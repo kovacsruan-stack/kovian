@@ -10,6 +10,9 @@ run() {
 run bash -lc "cd '$ROOT/kovi-ai' && npm run check"
 run bash -lc "cd '$ROOT/kovian-finance' && ./mvnw test"
 run bash -lc "cd '$ROOT/kovian-fitness' && ./mvnw test"
+run bash -lc "cd '$ROOT/kovian/dev' && test -f .env || cp .env.example .env"
 run bash -lc "cd '$ROOT/kovian/dev' && docker compose --env-file .env -f docker-compose.yml config -q"
+run bash -lc "cd '$ROOT/kovian/dev' && docker compose --env-file .env -f docker-compose.yml config --services | grep -E '^(postgres|redis|kovi-ai|finance|fitness|gateway|prometheus|grafana|mailpit)
+ >/dev/null"
 
 echo "All local repository checks passed."
