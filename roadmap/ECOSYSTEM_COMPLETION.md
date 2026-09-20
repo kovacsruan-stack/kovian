@@ -48,9 +48,9 @@
 - [ ] Marketplace
 - [x] Cross-domain analytics governance contract
 - [x] Unified account/identity governance contract
-- [ ] Unified identity runtime
+- [x] Unified identity runtime primitives (datastore-neutral governance runtime)
   - [x] Canonical identity governance contract
-- [ ] Cross-domain analytics runtime
+- [x] Cross-domain analytics runtime primitives (validation/signing)
   - [x] Governed event store, validation and retention lifecycle in Fitness and Finance
 
 ## Operations
@@ -60,6 +60,12 @@
 - [x] Observability baseline
 - [x] LGPD governance baseline
 - [ ] Production implementation and evidence
+  - [x] Security governance registry
+  - [x] AI cost governance registry
+  - [x] Feature flag governance registry
+  - [x] Billing governance registry
+  - [x] Chaos/resilience governance registry
+  - [x] KOVIAN Constitution enforcement in release readiness
 - [ ] Release management
   - [x] Release matrix blocks stale CI evidence
   - [x] Validation branch is explicit for feature-isolated KOVI work
