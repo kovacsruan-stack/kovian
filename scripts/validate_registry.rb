@@ -20,9 +20,11 @@ repositories.each do |r|
   github=r["github"].to_s
   branch=r["branch"].to_s
   abort "repository #{id} missing github" if github.empty?
-  abort "repository #{id} has invalid github path" unless github.match?(/A[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+z/)
+  abort "repository #{id} has invalid github path" unless github.match?(/\A[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\z/)
   abort "repository #{id} missing branch" if branch.empty?
-  abort "repository #{id} has invalid branch" unless branch.match?(/A[A-Za-z0-9._/-]+z/)
+  abort "repository #{id} has invalid branch" unless branch.match?(/\A[A-Za-z0-9._\/-]+\z/)
+  validation_branch=r["validationBranch"].to_s
+  abort "repository #{id} has invalid validationBranch" unless validation_branch.empty? || validation_branch.match?(/\A[A-Za-z0-9._\/-]+\z/)
 end
 
 products.each do |p|
