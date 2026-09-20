@@ -62,3 +62,13 @@ This means KOVI can evolve the ecosystem without receiving unrestricted control 
 6. Enable local KOVI DEV verification only after the native suites pass.
 7. Use GitHub branches/PRs for generated changes.
 8. Treat production deployment as a separate controlled step.
+
+## Smoke test
+
+After make up, run bash smoke-local.sh from dev/ to validate the local HTTP surfaces:
+- KOVI AI /health
+- Finance /actuator/health
+- Fitness /actuator/health
+- KOVIAN gateway /health
+
+These checks validate reachability only; they do not replace the full repository test suites.
