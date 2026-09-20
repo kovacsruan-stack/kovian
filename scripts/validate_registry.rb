@@ -37,10 +37,13 @@ end
 integrations.each do |i|
   id=i["id"].to_s
   %w[producer consumer].each do |k|
-    v=i[k].to_s
-    abort "integration #{id} missing #{k}" if v.empty?
-    next if v=="external"
-    abort "integration #{id}: unknown #{k} #{v}" unless repo_ids.include?(v) || product_ids.include?(v)
+    values=i[k].is_a?(Array) ? i[k] : [i[k]]
+    values=values.map(&:to_s).reject(&:empty?)
+    abort "integration #{id} missing #{k}" if values.empty?
+    values.each do |v|
+      next if v=="external"
+      abort "integration #{id}: unknown #{k} #{v}" unless repo_ids.include?(v) || product_ids.include?(v)
+    end
   end
 end
 
