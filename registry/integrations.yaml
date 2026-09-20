@@ -10,4 +10,4 @@ integrations:
   - { id: microsoft-365, producer: external, consumer: kovi-ai, mode: adapter, trust: oauth-scopes, contract: outlook-calendar, status: planned, access: governed }
   - { id: whatsapp, producer: external, consumer: kovi-ai, mode: adapter, trust: scoped-token, contract: messaging, status: planned, access: governed }
   - { id: telegram, producer: external, consumer: kovi-ai, mode: adapter, trust: bot-token, contract: messaging, status: planned, access: governed }
-  - { id: webhooks, producer: external, consumer: kovi-ai, mode: adapter, trust: signed-events, contract: event-ingress-egress, status: ready, access: governed }
+  - { id: webhooks, producer: external, consumer: kovi-ai, mode: adapter, trust: signed-events, contract: event-ingress-egress, status: ready, access: governed, replay_protection: required, signature_validation: required }
