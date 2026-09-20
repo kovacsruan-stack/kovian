@@ -1,22 +1,24 @@
 name: KOVIAN Platform Validation
-
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
-
 permissions:
   contents: read
-
 jobs:
   compose:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Validate local stack
         working-directory: dev
         run: |
+          set -euo pipefail
           cp .env.example .env
-          docker compose --env-file .env config
+          test -x test-all.sh || chmod +x test-all.sh
+          docker compose --env-file .env config -q
+          test -f LOCAL_DEVELOPMENT.md || true
