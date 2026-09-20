@@ -1,10 +1,12 @@
 COMPOSE=docker compose --env-file .env -f docker-compose.yml
-.PHONY: up infra apps platform down restart status logs test test-local validate build smoke clean backup
+.PHONY: up infra apps integrations platform down restart status logs test test-local validate build smoke clean backup
 up: infra apps platform
 infra:
 	$(COMPOSE) up -d postgres redis
 apps:
 	$(COMPOSE) --profile apps up -d --build
+integrations:
+	$(COMPOSE) --profile apps up -d n8n
 platform:
 	$(COMPOSE) --profile platform up -d
 down:
