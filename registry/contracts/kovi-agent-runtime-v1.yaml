@@ -1,0 +1,4 @@
+schemaVersion: 1
+contract: kovi-agent-runtime-v1
+owner: kovi-ai
+fields: [id, version, capabilities, tools, risk, enabled]
