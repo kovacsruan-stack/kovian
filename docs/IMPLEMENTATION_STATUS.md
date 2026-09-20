@@ -7,3 +7,10 @@
 - KOVI AI: 7523ccd3c8f0408125b38559f41c96f8b0e1c0a
 
 No workflow run was returned by the GitHub workflow-run lookup for these latest documentation checkpoints. Do not interpret that as pass or fail; the code changes still require observed CI/build execution.
+
+
+## 2026-09-20 mobile/security continuation
+- Gateway exposes the KOVI AI API route.
+- Baseline gateway security headers are enabled.
+- Fitness and Finance have independently installable PWA surfaces; KOVI AI has a functional mobile chat surface.
+- Latest KOVI AI security/memory/RAG work is committed, but no successful CI/build is inferred without observed execution.
