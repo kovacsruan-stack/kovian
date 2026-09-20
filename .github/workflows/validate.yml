@@ -18,6 +18,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Validate control-plane files
         run: |
           set -euo pipefail
@@ -67,6 +69,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Sync repository health
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -85,6 +89,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Sync CI health
         env:
           GITHUB_TOKEN: ${{ github.token }}
