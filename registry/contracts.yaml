@@ -1,0 +1,8 @@
+schemaVersion: 1
+contracts:
+  - { id: fitness-domain-tool-v1.1, producer: kovian-fitness, consumer: kovi-ai, access: governed-read, mutation_boundary: fitness-owned, authentication: signed-hmac, version: "1.1" }
+  - { id: finance-domain-tool-v1.4, producer: kovian-finance, consumer: kovi-ai, access: read-only, mutation_boundary: finance-owned, authentication: internal-api-key, version: "1.4" }
+  - { id: github-tool-surface-v2, producer: external, consumer: kovi-ai, access: governed-read-write, mutation_boundary: kovi-approval, authentication: token-allowlist, version: "2" }
+  - { id: deployment-sandbox, producer: external, consumer: kovi-ai, access: governed-write, mutation_boundary: execution-policy, authentication: scoped-credential, version: "1" }
+  - { id: database-control, producer: external, consumer: kovi-ai, access: governed-write, mutation_boundary: execution-policy, authentication: service-credential, version: "1" }
+  - { id: factory-tool-surface, producer: kovi-ai, consumer: kovian, access: governed-write, mutation_boundary: workspace-authorization, authentication: internal, version: "1" }
