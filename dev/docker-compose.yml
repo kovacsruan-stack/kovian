@@ -40,6 +40,7 @@ services:
       SUPABASE_SERVICE_ROLE_KEY: ${KOVI_SUPABASE_SERVICE_ROLE_KEY:-}
       KOVI_INTERNAL_API_KEY: ${KOVI_INTERNAL_API_KEY:-change-this-development-secret-at-least-32-chars}
       KOVI_DOMAIN_FEDERATION_SECRET: ${KOVI_DOMAIN_FEDERATION_SECRET:-change-this-domain-secret-at-least-32-chars}
+      KOVIAN_FITNESS_BASE_URL: http://fitness:10000
     ports: ["3000:3000"]
     profiles: ["apps"]
   finance:
