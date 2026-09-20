@@ -10,3 +10,6 @@ contracts:
   - { id: messaging, producer: external, consumer: kovi-ai, access: governed-write, mutation_boundary: scoped-token, authentication: scoped-token, version: "1" }
   - { id: event-ingress-egress, producer: external, consumer: kovi-ai, access: governed-read-write, mutation_boundary: signed-event, authentication: signed-events, version: "1" }
   - { id: factory-tool-surface, producer: kovi-ai, consumer: kovian, access: governed-write, mutation_boundary: workspace-authorization, authentication: internal, version: "1" }
+  - { id: unified-identity-v1, producer: kovian, consumer: [kovian-fitness, kovian-finance, kovi-ai], access: governed-read-write, mutation_boundary: source-owned, authentication: signed-subject, version: "1" }
+  - { id: cross-domain-analytics-v1, producer: [kovian-fitness, kovian-finance, kovi-ai], consumer: kovian, access: governed-read, mutation_boundary: source-owned, authentication: signed-events, version: "1" }
+  - { id: release-attestation-v1, producer: kovian, consumer: ecosystem, access: governed-read, mutation_boundary: control-plane-owned, authentication: hmac-sha256, version: "1" }
