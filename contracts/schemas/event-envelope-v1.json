@@ -1,0 +1,16 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "title":"KOVIAN Event Envelope v1",
+  "type":"object",
+  "required":["id","type","version","ownerId","occurredAt","payload"],
+  "properties":{
+    "id":{"type":"string","format":"uuid"},
+    "type":{"type":"string","minLength":1},
+    "version":{"type":"integer","minimum":1},
+    "ownerId":{"type":"string","format":"uuid"},
+    "occurredAt":{"type":"string","format":"date-time"},
+    "correlationId":{"type":["string","null"],"maxLength":100},
+    "payload":{"type":"object"}
+  },
+  "additionalProperties":false
+}
