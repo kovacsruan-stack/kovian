@@ -21,16 +21,15 @@ integrations.fetch("integrations", []).each do |integration|
 end
 
 required = {
-  "kovi-fitness" => %w[signed-hmac governed],
-  "kovi-finance" => %w[read-only finance-owned]
+  "kovi-fitness" => { "access" => "governed", "trust" => "signed-hmac", "mutation_boundary" => "fitness-owned" },
+  "kovi-finance" => { "access" => "read-only", "trust" => "governed-tool", "mutation_boundary" => "finance-owned" }
 }
 integrations_by_id = integrations.fetch("integrations", []).to_h { |i| [i.fetch("id"), i] }
 required.each do |id, expected|
   item = integrations_by_id[id]
   failures << "missing integration: #{id}" unless item
   next unless item
-  failures << "#{id}: unexpected access" unless expected.include?(item["access"])
-  failures << "#{id}: unexpected mutation boundary" if item["mutation_boundary"] && !expected.include?(item["mutation_boundary"])
+  expected.each { |key, value| failures << "#{id}: expected #{key}=#{value}" unless item[key] == value }
 end
 
 if failures.any?
