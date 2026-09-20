@@ -20,3 +20,8 @@ Future -> Business / Analytics / Marketplace
 ## Product templates
 
 KOVIAN Fitness and KOVIAN Finance are reusable product templates for KOVIAN Factory without moving domain ownership into this repository.
+
+
+## Integration control plane
+
+All integrations are represented in the ecosystem registry before implementation. KOVI AI owns orchestration and tool governance; domain repositories own domain truth. External adapters must enforce credential scope, workspace identity, capability allowlists, confirmation for side effects, idempotency and audit. Registry status values distinguish active, ready-for-credentials and planned integrations.
