@@ -1,0 +1,25 @@
+schemaVersion: 1
+operations:
+  environments: [development, staging, production]
+  backup:
+    frequency: daily
+    retention_days: 35
+    restore_test_frequency: monthly
+    immutable_copy: required
+  disaster_recovery:
+    rto_minutes: 120
+    rpo_minutes: 60
+    restore_evidence_required: true
+  security:
+    dependency_scan: required
+    secret_scan: required
+    least_privilege: required
+    branch_protection: required
+  observability:
+    logs: required
+    metrics: required
+    traces: recommended
+    alerting: required
+  release:
+    rollback_evidence_required: true
+    attestation_required: true
