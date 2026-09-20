@@ -75,11 +75,16 @@ services:
   fitness:
     build: { context: ../kovian-fitness, dockerfile: Dockerfile }
     environment:
-      DATABASE_URL: jdbc:postgresql://postgres:5432/kovian_fitness
-      DATABASE_USERNAME: kovian
-      DATABASE_PASSWORD: kovian_dev
-      REDIS_URL: redis://redis:6379
-      KOVIAN_JWT_SECRET: change-this-development-secret-at-least-32-chars
+      DB_URL: jdbc:postgresql://postgres:5432/kovian_fitness
+      DB_USERNAME: kovian
+      DB_PASSWORD: kovian_dev
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      PORT: 10000
+      SERVER_PORT: 10000
+      KOVI_AI_BASE_URL: http://kovi-ai:3000
+      KOVI_AI_INTERNAL_API_KEY: ${KOVI_INTERNAL_API_KEY:-change-this-development-secret-at-least-32-chars}
+      KOVI_DOMAIN_FEDERATION_SECRET: ${KOVI_DOMAIN_FEDERATION_SECRET:-change-this-domain-secret-at-least-32-chars}
     ports: ["8081:10000"]
     depends_on:
       postgres: { condition: service_healthy }
