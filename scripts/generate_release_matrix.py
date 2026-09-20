@@ -15,7 +15,7 @@ def get(url):
 matrix={}
 failures=[]
 for repo in sorted(required):
-    runs=get(f"https://api.github.com/repos/{repo}/actions/runs?branch={"main" if repo in main_only else "main"}&per_page=10").get("workflow_runs",[])
+    branch="main"\n    runs=get(f"https://api.github.com/repos/{repo}/actions/runs?branch={branch}&per_page=10").get("workflow_runs",[])
     latest=next((r for r in runs if r.get("status")=="completed"),None)
     matrix[repo]={
         "observed": bool(latest),
