@@ -19,3 +19,9 @@ contracts:
   - { id: kovi-agent-runtime-v1, producer: kovi-ai, consumer: kovian, access: governed, version: "1" }
   - { id: kovi-knowledge-v1, producer: kovi-ai, consumer: all, access: governed-read, version: "1" }
   - { id: kovi-evaluation-v1, producer: kovi-ai, consumer: kovian, access: release-gate, version: "1" }
+
+  - { id: kovi-self-improvement-v1, producer: kovi-ai, consumer: kovian, access: governed-write, mutation_boundary: human-approval, version: "1" }
+  - { id: kovi-voice-v1, producer: kovi-ai, consumer: all, access: governed, mutation_boundary: session-scope, version: "1" }
+  - { id: kovi-mobile-v1, producer: kovian, consumer: all, access: governed, mutation_boundary: device-scope, version: "1" }
+  - { id: kovi-forecasting-v1, producer: kovi-ai, consumer: all, access: governed-read, mutation_boundary: source-owned, version: "1" }
+  - { id: kovi-skills-v1, producer: kovi-ai, consumer: all, access: governed, mutation_boundary: skill-policy, version: "1" }
