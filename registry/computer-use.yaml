@@ -1,5 +1,3 @@
 schemaVersion: 1
-platform: computer-use
 owner: kovi-ai
-surfaces: [browser, terminal, ide, dashboards, internal-applications]
-controls: [sandbox-first, domain-allowlist, destructive-confirmation, screenshot-evidence, session-timeout]
+controls: [sandbox-first, allowlist, destructive-confirmation, session-scope, audit]
