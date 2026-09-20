@@ -46,6 +46,8 @@ services:
       KOVI_DEV_LOCAL_ROOT: /workspace
       KOVI_DEV_ALLOW_LOCAL_EXECUTION: ${KOVI_DEV_ALLOW_LOCAL_EXECUTION:-false}
       KOVIAN_FITNESS_BASE_URL: http://fitness:10000
+      KOVIAN_FINANCE_BASE_URL: http://finance:8080
+      KOVIAN_FINANCE_INTERNAL_API_KEY: ${KOVIAN_FINANCE_INTERNAL_API_KEY:-change-this-finance-domain-secret-at-least-32-chars}
     volumes:
       - ../../kovian:/workspace/kovian
       - ../../kovi-ai:/workspace/kovi-ai
@@ -61,6 +63,7 @@ services:
       DATABASE_PASSWORD: kovian_dev
       REDIS_URL: redis://redis:6379
       KOVIAN_JWT_SECRET: ${KOVIAN_JWT_SECRET:-change-this-development-secret-at-least-32-chars}
+      KOVIAN_KOVI_INTERNAL_API_KEY: ${KOVIAN_FINANCE_INTERNAL_API_KEY:-change-this-finance-domain-secret-at-least-32-chars}
     ports: ["8080:8080"]
     depends_on:
       postgres: { condition: service_healthy }
