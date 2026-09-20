@@ -7,7 +7,7 @@ registry = YAML.load_file(File.join(ROOT, "registry", "repositories.yaml"), alia
 integrations = YAML.load_file(File.join(ROOT, "registry", "integrations.yaml"), aliases: true)
 contracts = YAML.load_file(File.join(ROOT, "registry", "contracts.yaml"), aliases: true)
 failures = []
-%w[factory identity analytics operations release].each do |name|
+%w[factory identity analytics operations release constitution].each do |name|
   path = File.join(ROOT, "registry", "#{name}.yaml")
   failures << "missing platform registry: #{name}" unless File.file?(path)
 end
@@ -17,6 +17,8 @@ ids = repos.map { |r| r.fetch("id") }
   failures << "missing repository: #{id}" unless ids.include?(id)
 end
 
+constitution = YAML.load_file(File.join(ROOT, "registry", "constitution.yaml"), aliases: true)
+failures << "constitution missing immutable governance baseline" unless constitution["status"] == "immutable-governance-baseline"
 contracts_by_id = contracts.fetch("contracts", []).to_h { |c| [c.fetch("id"), c] }
 integrations.fetch("integrations", []).each do |integration|
   contract = contracts_by_id[integration.fetch("contract")]
