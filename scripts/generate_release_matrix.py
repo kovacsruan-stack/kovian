@@ -5,8 +5,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 registry=(ROOT/"registry"/"repositories.yaml").read_text()
 repos=re.findall(r'github:\s*([^,\s}]+)',registry)
-required={"kovacsruan-stack/kovi-ai","kovacsruan-stack/kovian-fitness","kovacsruan-stack/kovian-finance","kovacsruan-stack/kovian"}\nmain_only={"kovacsruan-stack/kovian-fitness","kovacsruan-stack/kovian-finance","kovacsruan-stack/kovian"}
-token=os.environ.get("GITHUB_TOKEN","")
+required={"kovacsruan-stack/kovi-ai","kovacsruan-stack/kovian-fitness","kovacsruan-stack/kovian-finance","kovacsruan-stack/kovian"}\ntoken=os.environ.get("GITHUB_TOKEN","")
 if not token:
     print("GITHUB_TOKEN is required",file=sys.stderr); sys.exit(1)
 def get(url):
@@ -22,9 +21,10 @@ for repo in sorted(required):
         "run_id": latest.get("id") if latest else None,
         "conclusion": latest.get("conclusion") if latest else None,
         "head_sha": latest.get("head_sha") if latest else None,
+        "branch_head_sha": head,
         "url": latest.get("html_url") if latest else None,
     }
-    if not latest or latest.get("conclusion")!="success":
+    if not latest or latest.get("conclusion")!="success" or latest.get("head_sha")!=head:
         failures.append(repo)
 out=ROOT/"artifacts"/"release-matrix.json"
 out.parent.mkdir(parents=True,exist_ok=True)
