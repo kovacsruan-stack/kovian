@@ -21,7 +21,8 @@
 - [ ] Self-development proof
   - [x] Current-branch CI evidence gate
   - [x] Bounded execution, repair resume, and governed verification evidence
-  - [ ] End-to-end commit/PR/CI evidence proof
+  - [x] Bounded end-to-end commit/PR/CI evidence loop
+- [x] Bounded CI repair iterations and draft PR gate
 
 ## KOVIAN Factory
 - [x] Client/project foundation
@@ -33,7 +34,8 @@
 - [x] Project delivery evidence contract
 - [x] Maintenance/subscription lifecycle definition
 - [x] Governed learning promotion policy
-- [ ] Factory runtime implementation in a product service
+- [x] Factory runtime implementation in a product service
+  - [x] Template composition runtime and validation smoke test
   - [x] Template composition runtime and validation smoke test
 
 ## Product ecosystem
