@@ -31,6 +31,8 @@ jobs:
           grep -q "github-tool-surface-v2" registry/contracts.yaml
           grep -q "execution-control:" registry/capabilities.yaml
           grep -q "tool-governance:" registry/capabilities.yaml
+      - name: Validate registry structure
+        run: ruby scripts/validate_registry.rb
       - name: Validate YAML syntax
         run: |
           ruby -e 'require "yaml"; Dir["registry/*.yaml"].each { |p| YAML.load_file(p, aliases: true) }'
