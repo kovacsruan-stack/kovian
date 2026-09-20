@@ -25,3 +25,9 @@ integrations:
   - { id: kovi-simulation, producer: kovi-ai, consumer: all, mode: internal, contract: kovi-simulation-v1, status: active, access: governed }
   - { id: kovi-computer-use, producer: kovi-ai, consumer: all, mode: sandbox, contract: kovi-computer-use-v1, status: active, access: governed-write }
   - { id: kovi-knowledge-platform, producer: kovi-ai, consumer: all, mode: internal, contract: kovi-knowledge-platform-v1, status: active, access: governed-read }
+
+  workflow-engine: { owner: kovian, status: active, contract: workflow-engine-v1 }
+  incident-management: { owner: kovian, status: active, contract: incident-management-v1 }
+  recovery-engine: { owner: kovian, status: governed, contract: recovery-engine-v1 }
+  consent-governance: { owner: kovian, status: governed, contract: consent-governance-v1 }
+  notification-governance: { owner: kovian, status: governed, contract: notification-governance-v1 }
