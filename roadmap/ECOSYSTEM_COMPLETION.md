@@ -49,3 +49,10 @@
 
 ## 2026-09-20 integration-control checkpoint
 KOVI now has a canonical integration catalog and capability governance surface. Fitness and Finance expose bounded domain contracts. External integrations are explicitly separated into active, ready-for-credentials and planned states; registry presence never implies production connectivity.
+
+
+### 2026-09-20 continuation checkpoint — governed operation metadata
+- KOVI integration definitions now support operation-level policy metadata, including read/write/destructive classification, idempotency and confirmation requirements.
+- GitHub operations are explicitly allowlisted as governed examples.
+- Finance KOVI capability discovery explicitly reports a read-only mutation surface.
+- Fitness federated action catalog is versioned and explicitly read-only at the catalog boundary.
