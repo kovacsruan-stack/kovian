@@ -16,6 +16,7 @@
 - [x] Durable agent loop
 - [x] GitHub operator
 - [ ] Self-development proof
+  - [x] Current-branch CI evidence gate
   - [x] Bounded execution, repair resume, and governed verification evidence
 
 ## KOVIAN Factory
@@ -47,9 +48,17 @@
 - [ ] Observability
 - [ ] LGPD governance
 - [ ] Release management
+  - [x] Release matrix blocks stale CI evidence
 
 ## 2026-09-20 control-plane hardening
 - Repository health synchronization is automated and artifact-backed.
 - Cross-repository CI health is now queried from GitHub Actions and stored as a bounded artifact.
 - Missing workflow runs remain explicit as `latest: null`; they are never interpreted as passing.
 - Release matrix remains a separate gate requiring observed workflow evidence and integration verification.
+
+## 2026-09-20 execution/security hardening
+- KOVI execution now validates workspace boundaries before sandbox creation.
+- KOVI execution bounds verification output explicitly.
+- GitHub operator validates commit message and repository path limits.
+- Control-plane release evidence tracks the registered validation branch separately from the canonical branch.
+- Finance and Fitness CI checkout credentials are disabled after checkout.
