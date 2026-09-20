@@ -18,4 +18,9 @@ capabilities:
   communication: { owner: kovi-ai, consumers: [all] }
   productivity: { owner: kovi-ai, consumers: [all] }
   external-development: { owner: kovi-ai, consumers: [kovian] }
+  security-center: { owner: kovian, consumers: [all], controls: [least-privilege, audit, vulnerability-response] }
+  ai-cost-governance: { owner: kovi-ai, consumers: [all], controls: [budgets, rate-limits, model-routing] }
+  feature-flags: { owner: kovian, consumers: [all], controls: [tenant-scoped, canary, kill-switch] }
+  billing-governance: { owner: kovian-finance, consumers: [all], controls: [idempotency, reconciliation, audit] }
+  chaos-resilience: { owner: kovian, consumers: [all], controls: [non-production, bounded, evidence] }
   autonomous-development: { owner: kovi-ai, consumers: [kovian], controls: [execution-policy, signed-evidence, bounded-repair, draft-pr-only] }
