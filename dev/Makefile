@@ -1,6 +1,6 @@
 COMPOSE=docker compose --env-file .env -f docker-compose.yml
 .PHONY: up infra apps platform down restart status logs test build clean backup
-up: infra apps
+up: infra apps platform
 infra:
 	$(COMPOSE) up -d postgres redis
 apps:
@@ -14,14 +14,14 @@ restart:
 status:
 	$(COMPOSE) ps
 logs:
-	$(COMPOSE) --profile apps logs -f --tail=200
+	$(COMPOSE) --profile apps --profile platform logs -f --tail=200
 build:
 	$(COMPOSE) --profile apps build
 test:
 	cd ../kovian-finance && mvn test
 	cd ../kovian-fitness && mvn test
 clean:
-	$(COMPOSE) --profile apps down -v
+	$(COMPOSE) --profile apps --profile platform down -v
 backup:
 	mkdir -p backups
 	docker exec $$(docker compose -f docker-compose.yml ps -q postgres) pg_dump -U kovian -d kovian > backups/kovian.sql
