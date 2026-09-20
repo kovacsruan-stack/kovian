@@ -20,6 +20,7 @@ build:
 test:
 	cd ../kovian-finance && mvn test
 	cd ../kovian-fitness && mvn test
+	cd ../kovi-ai && npm run check
 clean:
 	$(COMPOSE) --profile apps --profile platform down -v
 backup:
