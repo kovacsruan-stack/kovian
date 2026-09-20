@@ -23,6 +23,10 @@ end
 constitution = YAML.load_file(File.join(ROOT, "registry", "constitution.yaml"), aliases: true)
 failures << "constitution missing immutable governance baseline" unless constitution["status"] == "immutable-governance-baseline"
 
+capability_file = YAML.load_file(File.join(ROOT, "registry", "capabilities.yaml"), aliases: true)
+capabilities = capability_file.fetch("capabilities", {})
+failures << "capability registry is empty" if capabilities.empty?
+
 contract_list = contracts.fetch("contracts", [])
 contract_ids = contract_list.map { |c| c.fetch("id") }
 failures << "duplicate contract ids" unless contract_ids.uniq.length == contract_ids.length
