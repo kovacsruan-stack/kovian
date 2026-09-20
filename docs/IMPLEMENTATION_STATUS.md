@@ -47,3 +47,14 @@ No workflow run was returned by the GitHub workflow-run lookup for these latest 
 - Finance outbox and rule schedulers now expose reliability counters for local/Prometheus observability.
 - Fitness federation tests cover signed-identity replay and tamper rejection.
 - These checkpoints still require workstation execution before being considered validated.
+
+
+## 2026-09-20 KOVI runtime expansion
+
+- KOVI AI now has explicit agent, integration, approval, job and event runtime primitives.
+- n8n is defined as the external integration execution adapter, not a domain source of truth.
+- External integration capabilities registered: WhatsApp, Telegram, email, Google Calendar, Google Drive, Microsoft 365, webhooks and generic HTTP.
+- KOVI jobs persist in the `kovi.jobs` table and recover queued work on process startup.
+- Integration execution is audited through the existing KOVI audit service.
+- KOVIAN registry/contracts now include KOVI n8n, agent, job, event and approval contracts.
+- Local build/test execution is still required before these changes are considered validated.
