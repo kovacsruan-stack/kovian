@@ -98,3 +98,22 @@
 - [x] KOVIAN digital-twin governance registry
 - [x] Intelligence, agent, knowledge and evaluation contracts
 - [ ] Runtime implementation and production evidence for each capability
+
+
+## Expanded KOVI Capability Matrix
+
+- [x] Core intelligence governance and bounded planning primitives
+- [x] Multi-agent governance
+- [x] Knowledge graph governance
+- [x] Research/evidence governance
+- [x] Evaluation and regression governance
+- [x] Simulation governance
+- [x] Proactive intelligence governance
+- [x] Computer-use governance
+- [x] Digital twin governance
+- [x] Self-improvement governance
+- [x] Voice governance
+- [x] Mobile governance
+- [x] Forecasting governance
+- [x] Skills lifecycle governance
+- [ ] Production adapters, live providers, end-to-end homologation and operational evidence
