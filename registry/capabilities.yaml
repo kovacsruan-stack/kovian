@@ -18,3 +18,4 @@ capabilities:
   communication: { owner: kovi-ai, consumers: [all] }
   productivity: { owner: kovi-ai, consumers: [all] }
   external-development: { owner: kovi-ai, consumers: [kovian] }
+  autonomous-development: { owner: kovi-ai, consumers: [kovian], controls: [execution-policy, signed-evidence, bounded-repair, draft-pr-only] }
