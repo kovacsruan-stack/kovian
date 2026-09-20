@@ -13,12 +13,10 @@ The canonical integration environment is the developer workstation using the sib
 Render is not required for local validation.
 
 ## Latest checkpoint SHAs
-
-## Latest checkpoint SHAs
-- KOVIAN: 4089bec408781062a309d2bbe72eaee41bf50bf7
-- Finance: 58dda297f570faa0e0a8340c3aafc2f84386592d
-- Fitness: 045b58d368798867900c2428811c8802a059eaf2
-- KOVI AI: 7523ccd3c8f0408125b38559f41c96f8b0e1c0a
+- KOVIAN: f7e2664c2d5869ba73618c0a0c55a973297bae30
+- Finance: 29e13fb327feda10ec3198d2d1fe0dad1b477cfc
+- Fitness: c6c6f8815dea70254298b9cfdee67a28529c5f97
+- KOVI AI: 2e6e548916d37c2b18fc4c426e351e3c3eb7ccbc
 
 No workflow run was returned by the GitHub workflow-run lookup for these latest documentation checkpoints. Do not interpret that as pass or fail; the code changes still require observed CI/build execution.
 
@@ -40,3 +38,12 @@ No workflow run was returned by the GitHub workflow-run lookup for these latest 
 - The KOVIAN Compose stack mounts all four repositories for workstation-first integration testing.
 - Finance and Fitness build contexts are corrected to the sibling-repository layout.
 - Render is not part of the local validation path.
+
+
+## 2026-09-20 federation and verifier hardening
+- KOVI AI Finance reads can use the Finance-owned internal API instead of direct Supabase RPC access.
+- Finance local Compose wiring now supplies the domain credential required by the internal API.
+- KOVI DEV local verification now restricts command arguments as well as command names, preventing arbitrary Node/npm/npx execution.
+- Finance outbox and rule schedulers now expose reliability counters for local/Prometheus observability.
+- Fitness federation tests cover signed-identity replay and tamper rejection.
+- These checkpoints still require workstation execution before being considered validated.
