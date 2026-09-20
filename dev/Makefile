@@ -28,10 +28,7 @@ test:
 smoke:
 	bash smoke-local.sh
 test-local:
-	cd ../../kovian-finance && ./mvnw test
-	cd ../../kovian-fitness && ./mvnw test
-	cd ../../kovi-ai && npm run check
-	$(COMPOSE) config -q
+	bash test-all.sh
 clean:
 	$(COMPOSE) --profile apps --profile platform down -v
 backup:
