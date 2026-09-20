@@ -9,6 +9,11 @@ capabilities:
   fitness-domain: { owner: kovian-fitness, consumers: [kovi-ai], contract: fitness-domain-tool-v1.1, surfaces: [student_context, action_catalog, progress] }
   finance-domain: { owner: kovian-finance, consumers: [kovi-ai], contract: finance-domain-tool-v1.4, surfaces: [accounts, transactions, revenue, cash_flow, forecast, risk, context] }
   pricing-factory: { owner: kovi-ai, consumers: [kovian] }
+  factory-composition: { owner: kovian, consumers: [kovi-ai, fitness, finance, business, marketplace], contract: factory-tool-surface, surfaces: [templates, components, proposals, delivery, maintenance, learning] }
+  unified-identity: { owner: kovian, consumers: [kovi-ai, fitness, finance, business, analytics, marketplace], contract: unified-identity-v1, surfaces: [subject, tenant, mappings, audit] }
+  cross-domain-analytics: { owner: kovian, consumers: [kovi-ai, fitness, finance, analytics], contract: cross-domain-analytics-v1, surfaces: [events, retention, deletion, projections] }
+  release-governance: { owner: kovian, consumers: [all], contract: release-attestation-v1, surfaces: [matrix, attestation, rollback, evidence] }
+  operations-governance: { owner: kovian, consumers: [all], surfaces: [environments, backup, disaster-recovery, security, observability] }
   analytics: { owner: kovian-analytics, consumers: [kovian, kovi-ai, fitness, finance] }
   communication: { owner: kovi-ai, consumers: [all] }
   productivity: { owner: kovi-ai, consumers: [all] }
