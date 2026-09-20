@@ -1,0 +1,18 @@
+schemaVersion: 1
+factory:
+  templates:
+    - { id: fitness-starter, version: "1.0.0", domain: fitness, status: active, components: [identity, scheduling, training, billing] }
+    - { id: finance-starter, version: "1.0.0", domain: finance, status: active, components: [identity, accounts, transactions, billing] }
+  components:
+    - { id: identity, version: "1.0.0", status: active, ownership: control-plane }
+    - { id: scheduling, version: "1.0.0", status: active, ownership: fitness }
+    - { id: training, version: "1.0.0", status: active, ownership: fitness }
+    - { id: accounts, version: "1.0.0", status: active, ownership: finance }
+    - { id: transactions, version: "1.0.0", status: active, ownership: finance }
+    - { id: billing, version: "1.0.0", status: active, ownership: domain }
+  lifecycle:
+    proposal: { required_approvals: 1 }
+    contract: { required_approvals: 1 }
+    delivery: { required_evidence: [build, tests, security] }
+    maintenance: { renewal_required: true }
+    learning: { promotion_required: true, human_approval_required: true }
