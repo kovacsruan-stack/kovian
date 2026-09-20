@@ -38,3 +38,8 @@ capabilities:
   mobile: { owner: kovian, consumers: [all], controls: [device-binding, secure-storage, kill-switch] }
   forecasting: { owner: kovi-ai, consumers: [finance, business, operations, fitness], controls: [confidence, provenance, backtesting] }
   skills-marketplace: { owner: kovi-ai, consumers: [all], controls: [sandbox-validation, least-privilege, signature] }
+  research-intelligence: { owner: kovi-ai, consumers: [all], controls: [provenance, freshness, citation] }
+  simulation: { owner: kovi-ai, consumers: [all], controls: [isolated, bounded, evidence] }
+  computer-use: { owner: kovi-ai, consumers: [all], controls: [allowlist, confirmation, audit] }
+  agent-runtime: { owner: kovi-ai, consumers: [all], controls: [capability-isolation, context-isolation, step-budget] }
+  knowledge-platform: { owner: kovi-ai, consumers: [all], controls: [provenance, retention, deletion] }
