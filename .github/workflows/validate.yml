@@ -31,3 +31,19 @@ jobs:
       - name: Validate YAML syntax
         run: |
           ruby -e 'require "yaml"; Dir["registry/*.yaml"].each { |p| YAML.load_file(p, aliases: true) }'
+
+  repository-health:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sync repository health
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/sync_repository_health.py
+      - name: Upload repository health snapshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: kovian-repository-health
+          path: artifacts/repository-health.json
