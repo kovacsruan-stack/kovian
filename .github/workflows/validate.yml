@@ -23,7 +23,7 @@ jobs:
       - name: Validate control-plane files
         run: |
           set -euo pipefail
-          for file in README.md docs/ECOSYSTEM_ARCHITECTURE.md registry/products.yaml registry/repositories.yaml registry/integrations.yaml registry/capabilities.yaml registry/contracts.yaml registry/factory.yaml registry/identity.yaml registry/analytics.yaml registry/operations.yaml registry/release.yaml registry/constitution.yaml registry/security.yaml registry/ai-governance.yaml registry/feature-flags.yaml registry/billing.yaml registry/chaos.yaml contracts/README.md governance/DECISIONS.md roadmap/ECOSYSTEM_COMPLETION.md; do test -f "$file"; done
+          for file in README.md docs/ECOSYSTEM_ARCHITECTURE.md registry/products.yaml registry/repositories.yaml registry/integrations.yaml registry/capabilities.yaml registry/contracts.yaml registry/factory.yaml registry/identity.yaml registry/analytics.yaml registry/operations.yaml registry/release.yaml registry/constitution.yaml registry/intelligence.yaml registry/agents.yaml registry/knowledge.yaml registry/research.yaml registry/evaluation.yaml registry/simulation.yaml registry/proactive.yaml registry/computer-use.yaml registry/digital-twin.yaml registry/security.yaml registry/ai-governance.yaml registry/feature-flags.yaml registry/billing.yaml registry/chaos.yaml contracts/README.md governance/DECISIONS.md roadmap/ECOSYSTEM_COMPLETION.md; do test -f "$file"; done
       - name: Validate registry references and contract bindings
         run: |
           set -euo pipefail
