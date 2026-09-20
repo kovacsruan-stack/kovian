@@ -6,8 +6,8 @@ capabilities:
   tool-governance: { owner: kovi-ai, consumers: [all] }
   recommendations-actions: { owner: kovi-ai, consumers: [fitness, finance, business] }
   memory-rag: { owner: kovi-ai, consumers: [all] }
-  fitness-domain: { owner: kovian-fitness, consumers: [kovi-ai] }
-  finance-domain: { owner: kovian-finance, consumers: [kovi-ai] }
+  fitness-domain: { owner: kovian-fitness, consumers: [kovi-ai], contract: fitness-domain-tool-v1.1, surfaces: [student_context, action_catalog, progress] }
+  finance-domain: { owner: kovian-finance, consumers: [kovi-ai], contract: finance-domain-tool-v1.4, surfaces: [accounts, transactions, revenue, cash_flow, forecast, risk, context] }
   pricing-factory: { owner: kovi-ai, consumers: [kovian] }
   analytics: { owner: kovian-analytics, consumers: [kovian, kovi-ai, fitness, finance] }
   communication: { owner: kovi-ai, consumers: [all] }
