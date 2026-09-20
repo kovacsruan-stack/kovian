@@ -1,0 +1,6 @@
+schemaVersion: 1
+platform: resilience-testing
+owner: kovian
+scenarios: [database-unavailable, redis-unavailable, dependency-timeout, expired-credential, duplicate-event, stale-ci, failed-migration]
+controls: [non-production-only, approval-required, bounded-duration, evidence-required, automatic-cleanup]
+success_criteria: [health-restored, data-integrity-preserved, no-cross-tenant-leakage]
