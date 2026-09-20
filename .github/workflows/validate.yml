@@ -41,15 +41,20 @@ jobs:
           grep -q "execution-control:" registry/capabilities.yaml
           grep -q "tool-governance:" registry/capabilities.yaml
       - name: Validate Ruby scripts
-        run: ruby -c scripts/validate_registry.rb && ruby -c scripts/release_readiness.rb && ruby -c scripts/validate_platform_foundations.rb
+        run: ruby -c scripts/validate_registry.rb && ruby -c scripts/release_readiness.rb && ruby -c scripts/validate_platform_foundations.rb && ruby -c scripts/factory_compose.rb
       - name: Validate Python scripts
-        run: python3 -m py_compile scripts/sync_repository_health.py scripts/sync_ci_health.py scripts/generate_release_matrix.py
+        run: python3 -m py_compile scripts/sync_repository_health.py scripts/sync_ci_health.py scripts/generate_release_matrix.py scripts/validate_analytics_event.py scripts/factory_compose.py
       - name: Validate registry structure
         run: ruby scripts/validate_registry.rb
       - name: Validate platform foundations
         run: ruby scripts/validate_platform_foundations.rb
       - name: Validate release readiness
         run: ruby scripts/release_readiness.rb
+      - name: Smoke-test Factory composition
+        run: ruby scripts/factory_compose.rb fitness-starter > /tmp/factory-manifest.json
+      - name: Validate analytics event contract
+        run: |
+          printf '%s\n' '{"event_id":"ci-1","event_type":"ci.validation","subject_id":"ci-subject","tenant_id":"ci-tenant","occurred_at":"2026-09-20T12:00:00Z","source":"kovian-ci","schema_version":"kovian.event.v1"}' | python3 scripts/validate_analytics_event.py
       - name: Generate observed release matrix
         env:
           GITHUB_TOKEN: ${{ github.token }}
