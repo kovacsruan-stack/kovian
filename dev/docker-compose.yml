@@ -63,7 +63,7 @@ services:
       DATABASE_PASSWORD: kovian_dev
       REDIS_URL: redis://redis:6379
       KOVIAN_JWT_SECRET: ${KOVIAN_JWT_SECRET:-change-this-development-secret-at-least-32-chars}
-      KOVIAN_KOVI_INTERNAL_API_KEY: ${KOVIAN_FINANCE_INTERNAL_API_KEY:-change-this-finance-domain-secret-at-least-32-chars}
+      KOVI_INTERNAL_API_KEY: ${KOVIAN_FINANCE_INTERNAL_API_KEY:-change-this-finance-domain-secret-at-least-32-chars}
     ports: ["8080:8080"]
     depends_on:
       postgres: { condition: service_healthy }
