@@ -1,4 +1,5 @@
-schemaVersion: 1
-owner: kovi-ai
-controls: [capability-isolation, scoped-tools, context-isolation, step-budget, evidence]
-agents: [core, research, developer, data, finance, fitness, business, security, operations, product, qa]
+schemaVersion: 2
+agents:
+  - { id: kovi-assistant, version: "1.0.0", risk: LOW, status: active }
+  - { id: kovi-research, version: "1.0.0", risk: MEDIUM, status: active }
+  - { id: kovi-automation, version: "1.0.0", risk: HIGH, status: active }
