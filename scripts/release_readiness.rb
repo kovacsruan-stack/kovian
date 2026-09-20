@@ -6,6 +6,11 @@ ROOT = File.expand_path("..", __dir__)
 registry = YAML.load_file(File.join(ROOT, "registry", "repositories.yaml"), aliases: true)
 integrations = YAML.load_file(File.join(ROOT, "registry", "integrations.yaml"), aliases: true)
 contracts = YAML.load_file(File.join(ROOT, "registry", "contracts.yaml"), aliases: true)
+%w[factory identity analytics operations release].each do |name|
+  path = File.join(ROOT, "registry", "#{name}.yaml")
+  failures = [] unless defined?(failures)
+  failures << "missing platform registry: #{name}" unless File.file?(path)
+end
 
 failures = []
 repos = registry.fetch("repositories", [])
