@@ -1,0 +1,37 @@
+schemaVersion: 1
+integrationContractVersion: 1
+principles:
+  - KOVI never stores third-party secrets in source control, prompts, memory, logs or project artifacts.
+  - Every provider action has a stable capability name, owner, permission, timeout and audit event.
+  - Provider adapters are replaceable; domain logic depends on contracts, not vendor SDKs.
+  - Reads may be automated according to workspace policy; writes follow confirmation and execution policy.
+  - Webhooks are authenticated, replay-protected and idempotent.
+  - Provider failures are isolated and exposed as typed integration errors.
+actionShape:
+  required: [provider, capability, operation, workspaceId, requestId]
+  optional: [idempotencyKey, timeoutMs, dryRun, actorId]
+  result: [provider, capability, operation, requestId, status, data, auditId]
+security:
+  identity: signed-service-identity
+  secretStorage: environment-or-secret-manager
+  transport: tls
+  webhookReplayWindowSeconds: 300
+  defaultTimeoutMs: 15000
+  maxTimeoutMs: 120000
+  retry:
+    maxAttempts: 3
+    backoff: exponential
+    retryable: [429, 502, 503, 504]
+  audit:
+    record: [actor, provider, capability, operation, outcome, latencyMs, requestId, idempotencyKey]
+    neverRecord: [authorizationHeader, apiKey, accessToken, secret, webhookSignature]
+mcp:
+  role: tool-discovery-and-execution
+  policy: KOVI execution policy remains authoritative
+  naming: provider.capability.operation
+n8n:
+  role: workflow-automation
+  rule: n8n workflows may request KOVI-approved capabilities but cannot bypass KOVI authorization.
+  inbound: authenticated-webhook
+  outbound: integration-hub
+  idempotency: required-for-writes
