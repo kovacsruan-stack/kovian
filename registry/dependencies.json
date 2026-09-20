@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "dependencies": [
+    {"from":"kovian-fitness","to":"kovi-ai","contract":"domain-federation","direction":"outbound"},
+    {"from":"kovian-finance","to":"kovi-ai","contract":"controlled-finance-tools","direction":"outbound"},
+    {"from":"kovian-fitness","to":"kovian-finance","contract":"FITNESS_*_RECORDED.v1","direction":"events"},
+    {"from":"kovian-finance","to":"kovian-fitness","contract":"finance-context-tools","direction":"controlled"},
+    {"from":"kovian","to":"all","contract":"shared-platform-contracts","direction":"governance"}
+  ]
+}
