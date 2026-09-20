@@ -1,0 +1,29 @@
+schemaVersion: 1
+name: KOVIAN Constitution
+status: immutable-governance-baseline
+owner: kovian
+rules:
+  - id: security-first
+    statement: Security controls may not be weakened by automated agents.
+  - id: least-privilege
+    statement: Every automated capability must be explicitly granted and bounded.
+  - id: tenant-isolation
+    statement: Cross-tenant access is prohibited without an explicit governed contract.
+  - id: auditable-mutation
+    statement: Every mutation must have attributable evidence.
+  - id: destructive-approval
+    statement: Destructive or irreversible operations require explicit authorization.
+  - id: versioned-contracts
+    statement: Cross-domain contracts must be versioned before incompatible changes.
+  - id: reversible-releases
+    statement: Production releases must retain rollback evidence where technically possible.
+  - id: no-self-privilege
+    statement: KOVI may not grant itself new privileges or expand its capability allowlist.
+  - id: evidence-required
+    statement: Critical automated work is incomplete without verifiable execution evidence.
+  - id: source-ownership
+    statement: Domain systems remain authoritative for their own business facts.
+enforcement:
+  release_gate: required
+  execution_policy: required
+  audit: required
