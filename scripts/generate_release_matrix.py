@@ -10,9 +10,9 @@ ROOT = Path(__file__).resolve().parents[1]
 registry_text = (ROOT / "registry" / "repositories.yaml").read_text(encoding="utf-8")
 repositories = {}
 for line in registry_text.splitlines():
-    match = re.search(r"id:\s*([^,\s]+).*github:\s*([^,\s}]+).*branch:\s*([^,\s}]+)", line)
+    match = re.search(r"id:\s*([^,\s]+).*github:\s*([^,\s}]+).*branch:\s*([^,\s}]+)(?:.*validationBranch:\s*([^,\s}]+))?", line)
     if match:
-        repositories[match.group(1)] = {"github": match.group(2), "branch": match.group(3)}
+        repositories[match.group(1)] = {"github": match.group(2), "branch": match.group(3), "validationBranch": match.group(4) or match.group(3)}
 
 required = {"kovian", "kovi-ai", "kovian-fitness", "kovian-finance"}
 missing = sorted(required - repositories.keys())
@@ -42,7 +42,7 @@ failures = []
 for repo_id in sorted(required):
     config = repositories[repo_id]
     repo = config["github"]
-    branch = config["branch"]
+    branch = config["validationBranch"]
     runs = get_json(
         f"https://api.github.com/repos/{repo}/actions/runs"
         f"?branch={urllib.parse.quote(branch, safe='')}&per_page=10"
@@ -52,6 +52,7 @@ for repo_id in sorted(required):
     head_sha = head_response.get("object", {}).get("sha")
     matrix[repo] = {
         "branch": branch,
+        "registryBranch": config["branch"],
         "observed": bool(latest),
         "run_id": latest.get("id") if latest else None,
         "conclusion": latest.get("conclusion") if latest else None,
