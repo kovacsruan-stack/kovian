@@ -1,13 +1,13 @@
-schemaVersion: 2
+schemaVersion: 3
 integrations:
-  - { id: kovi-fitness, producer: kovian-fitness, consumer: kovi-ai, mode: federated, trust: signed-hmac, contract: fitness-domain-tool-v1.1, status: active, access: governed }
-  - { id: kovi-finance, producer: kovian-finance, consumer: kovi-ai, mode: federated, trust: governed-tool, contract: finance-domain-tool-v1.4, status: active, access: read-only }
-  - { id: factory, producer: kovi-ai, consumer: kovian, mode: internal, trust: workspace-authorization, contract: factory-tool-surface, status: active }
-  - { id: github, producer: external, consumer: kovi-ai, mode: adapter, trust: token-allowlist, contract: github-tool-surface-v2, status: ready-for-credentials, governance: operation-allowlist }
-  - { id: vercel, producer: external, consumer: kovi-ai, mode: adapter, trust: scoped-credential, contract: deployment-sandbox, status: ready-for-credentials }
-  - { id: supabase, producer: external, consumer: kovi-ai, mode: adapter, trust: service-credential, contract: database-control, status: ready-for-credentials }
-  - { id: google-workspace, producer: external, consumer: kovi-ai, mode: adapter, trust: oauth-scopes, contract: mail-calendar-drive, status: planned }
-  - { id: microsoft-365, producer: external, consumer: kovi-ai, mode: adapter, trust: oauth-scopes, contract: outlook-calendar, status: planned }
-  - { id: whatsapp, producer: external, consumer: kovi-ai, mode: adapter, trust: scoped-token, contract: messaging, status: planned }
-  - { id: telegram, producer: external, consumer: kovi-ai, mode: adapter, trust: bot-token, contract: messaging, status: planned }
-  - { id: webhooks, producer: external, consumer: kovi-ai, mode: adapter, trust: signed-events, contract: event-ingress-egress, status: ready }
+  - { id: kovi-fitness, producer: kovian-fitness, consumer: kovi-ai, mode: federated, trust: signed-hmac, contract: fitness-domain-tool-v1.1, status: active, access: governed, mutation_boundary: fitness-owned }
+  - { id: kovi-finance, producer: kovian-finance, consumer: kovi-ai, mode: federated, trust: governed-tool, contract: finance-domain-tool-v1.4, status: active, access: read-only, mutation_boundary: finance-owned }
+  - { id: factory, producer: kovi-ai, consumer: kovian, mode: internal, trust: workspace-authorization, contract: factory-tool-surface, status: active, access: governed-write, mutation_boundary: kovi-approval }
+  - { id: github, producer: external, consumer: kovi-ai, mode: adapter, trust: token-allowlist, contract: github-tool-surface-v2, status: ready-for-credentials, access: governed-read-write, governance: operation-allowlist }
+  - { id: vercel, producer: external, consumer: kovi-ai, mode: adapter, trust: scoped-credential, contract: deployment-sandbox, status: ready-for-credentials, access: governed-write, governance: execution-policy }
+  - { id: supabase, producer: external, consumer: kovi-ai, mode: adapter, trust: service-credential, contract: database-control, status: ready-for-credentials, access: governed-write, governance: execution-policy }
+  - { id: google-workspace, producer: external, consumer: kovi-ai, mode: adapter, trust: oauth-scopes, contract: mail-calendar-drive, status: planned, access: governed }
+  - { id: microsoft-365, producer: external, consumer: kovi-ai, mode: adapter, trust: oauth-scopes, contract: outlook-calendar, status: planned, access: governed }
+  - { id: whatsapp, producer: external, consumer: kovi-ai, mode: adapter, trust: scoped-token, contract: messaging, status: planned, access: governed }
+  - { id: telegram, producer: external, consumer: kovi-ai, mode: adapter, trust: bot-token, contract: messaging, status: planned, access: governed }
+  - { id: webhooks, producer: external, consumer: kovi-ai, mode: adapter, trust: signed-events, contract: event-ingress-egress, status: ready, access: governed }
