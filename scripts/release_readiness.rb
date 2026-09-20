@@ -7,10 +7,13 @@ registry = YAML.load_file(File.join(ROOT, "registry", "repositories.yaml"), alia
 integrations = YAML.load_file(File.join(ROOT, "registry", "integrations.yaml"), aliases: true)
 contracts = YAML.load_file(File.join(ROOT, "registry", "contracts.yaml"), aliases: true)
 failures = []
-%w[factory identity analytics operations release constitution security ai-governance feature-flags billing chaos intelligence agents knowledge research evaluation simulation proactive computer-use digital-twin self-improvement voice mobile forecasting skills].each do |name|
+
+required_registries = %w[factory identity analytics operations release constitution security ai-governance feature-flags billing chaos intelligence agents knowledge research evaluation simulation proactive computer-use digital-twin self-improvement voice mobile forecasting skills]
+required_registries.each do |name|
   path = File.join(ROOT, "registry", "#{name}.yaml")
   failures << "missing platform registry: #{name}" unless File.file?(path)
 end
+
 repos = registry.fetch("repositories", [])
 ids = repos.map { |r| r.fetch("id") }
 %w[kovian kovi-ai kovian-fitness kovian-finance].each do |id|
@@ -19,8 +22,16 @@ end
 
 constitution = YAML.load_file(File.join(ROOT, "registry", "constitution.yaml"), aliases: true)
 failures << "constitution missing immutable governance baseline" unless constitution["status"] == "immutable-governance-baseline"
-contracts_by_id = contracts.fetch("contracts", []).to_h { |c| [c.fetch("id"), c] }
-integrations.fetch("integrations", []).each do |integration|
+
+contract_list = contracts.fetch("contracts", [])
+contract_ids = contract_list.map { |c| c.fetch("id") }
+failures << "duplicate contract ids" unless contract_ids.uniq.length == contract_ids.length
+contracts_by_id = contract_list.to_h { |c| [c.fetch("id"), c] }
+
+integration_list = integrations.fetch("integrations", [])
+integration_ids = integration_list.map { |i| i.fetch("id") }
+failures << "duplicate integration ids" unless integration_ids.uniq.length == integration_ids.length
+integration_list.each do |integration|
   contract = contracts_by_id[integration.fetch("contract")]
   failures << "integration #{integration.fetch("id")} references missing contract" unless contract
 end
@@ -29,7 +40,7 @@ required = {
   "kovi-fitness" => { "access" => "governed", "trust" => "signed-hmac", "mutation_boundary" => "fitness-owned" },
   "kovi-finance" => { "access" => "read-only", "trust" => "governed-tool", "mutation_boundary" => "finance-owned" }
 }
-integrations_by_id = integrations.fetch("integrations", []).to_h { |i| [i.fetch("id"), i] }
+integrations_by_id = integration_list.to_h { |i| [i.fetch("id"), i] }
 required.each do |id, expected|
   item = integrations_by_id[id]
   failures << "missing integration: #{id}" unless item
