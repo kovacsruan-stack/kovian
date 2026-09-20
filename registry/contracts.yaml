@@ -31,8 +31,8 @@ contracts:
   - { id: kovi-computer-use-v1, producer: kovi-ai, consumer: all, access: governed-write, mutation_boundary: confirmation, version: "1" }
   - { id: kovi-knowledge-platform-v1, producer: kovi-ai, consumer: all, access: governed-read, mutation_boundary: source-owned, version: "1" }
 
-  - workflow-engine-v1: { owner: kovian, controls: [bounded-actions, confirmation, audit] }
-  - incident-management-v1: { owner: kovian, controls: [severity, escalation, tenant-isolation] }
-  - recovery-engine-v1: { owner: kovian, controls: [approval, bounded-steps, evidence] }
-  - consent-governance-v1: { owner: kovian, controls: [scope, purpose, expiration, revocation] }
-  - notification-governance-v1: { owner: kovian, controls: [tenant-scope, quiet-hours, audit] }
+  - { id: workflow-engine-v1, owner: kovian, controls: [bounded-actions, confirmation, audit] }
+  - { id: incident-management-v1, owner: kovian, controls: [severity, escalation, tenant-isolation] }
+  - { id: recovery-engine-v1, owner: kovian, controls: [approval, bounded-steps, evidence] }
+  - { id: consent-governance-v1, owner: kovian, controls: [scope, purpose, expiration, revocation] }
+  - { id: notification-governance-v1, owner: kovian, controls: [tenant-scope, quiet-hours, audit] }
