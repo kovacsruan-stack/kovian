@@ -1,22 +1,20 @@
-# KOVIAN Automation
+# KOVI external automation
 
-Shared workflow contract:
+The local stack includes n8n only as the external integration executor for KOVI AI.
 
-TRIGGER -> CONDITION -> ACTION
+Endpoint:
+- n8n: http://localhost:5678
 
-A workflow is scoped to an owner/organization and every execution has a correlation id.
+KOVI AI:
+- http://localhost:3000
 
-Initial trigger families:
-- financial event
-- fitness event
-- schedule
-- notification
-- webhook
+The KOVI AI integration runtime calls:
+POST /webhook/kovi/{integrationId}
 
-Initial action families:
-- create notification
-- publish event
-- call an authorized application tool
-- enqueue background work
+The shared development secret is configured with KOVI_N8N_API_KEY. Workflows should validate the Authorization header before executing external actions.
 
-Automation must be idempotent, auditable and permission-aware. Financial mutations always require the target domain service to enforce its own authorization and invariants.
+Recommended workflow pattern:
+
+KOVI → integration gateway → n8n webhook → external provider → response → KOVI
+
+Do not use n8n to mutate Finance/Fitness databases directly. Domain mutations remain behind their owned APIs and authorization rules.
