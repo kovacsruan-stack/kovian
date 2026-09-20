@@ -1,5 +1,6 @@
 #!/usr/bin/env ruby
 require "yaml"
+require "json"
 require "set"
 root=File.expand_path("..",__dir__)
 load_yaml=->(p){YAML.load_file(File.join(root,p),aliases:true)}
