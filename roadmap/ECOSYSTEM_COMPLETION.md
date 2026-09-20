@@ -84,3 +84,17 @@
 - GitHub operator validates commit message and repository path limits.
 - Control-plane release evidence tracks the registered validation branch separately from the canonical branch.
 - Finance and Fitness CI checkout credentials are disabled after checkout.
+
+## KOVI Intelligence Expansion
+
+- [x] Core intelligence governance registry
+- [x] Multi-agent governance registry
+- [x] Knowledge graph and memory governance registry
+- [x] Research/evidence governance registry
+- [x] AI evaluation and regression governance registry
+- [x] Simulation governance registry
+- [x] Proactive intelligence governance registry
+- [x] Computer-use governance registry
+- [x] KOVIAN digital-twin governance registry
+- [x] Intelligence, agent, knowledge and evaluation contracts
+- [ ] Runtime implementation and production evidence for each capability
