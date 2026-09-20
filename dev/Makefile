@@ -16,6 +16,8 @@ status:
 logs:
 	$(COMPOSE) --profile apps --profile platform logs -f --tail=200
 validate:
+	@test -f .env || (echo "Missing dev/.env. Run: cp .env.example .env" && exit 1)
+	@test -d ../../kovi-ai && test -d ../../kovian-finance && test -d ../../kovian-fitness
 	$(COMPOSE) config -q
 build:
 	$(COMPOSE) --profile apps build
