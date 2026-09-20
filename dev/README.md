@@ -24,6 +24,6 @@ KOVI AI, Business, Gateway and Observability will be added as their repositories
 
 - Gateway: http://localhost:8090
 - Prometheus: http://localhost:9090
-- Grafana: http://localhost:3000
+- Grafana: http://localhost:3001
 
 Run `make platform` after `make apps` to start gateway and observability, or `make up` to start the full local platform.
