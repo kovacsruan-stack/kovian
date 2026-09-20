@@ -25,6 +25,16 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
+  kovi-ai:
+    build: { context: ../../kovi-ai, dockerfile: Dockerfile }
+    environment:
+      NODE_ENV: development
+      PORT: 3000
+      KOVI_INTERNAL_API_KEY: change-this-development-secret-at-least-32-chars
+      KOVI_DOMAIN_FEDERATION_SECRET: change-this-domain-secret-at-least-32-chars
+      KOVI_FREE_ONLY: "true"
+    ports: ["3000:3000"]
+    profiles: ["apps"]
   finance:
     build: { context: ../kovian-finance, dockerfile: Dockerfile }
     environment:
@@ -55,7 +65,7 @@ services:
     profiles: ["platform"]
   grafana:
     image: grafana/grafana:12.1.1
-    ports: ["3000:3000"]
+    ports: ["3001:3000"]
     depends_on: [prometheus]
     volumes:
       - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
