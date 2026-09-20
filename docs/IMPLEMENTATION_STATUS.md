@@ -58,3 +58,11 @@ No workflow run was returned by the GitHub workflow-run lookup for these latest 
 - Integration execution is audited through the existing KOVI audit service.
 - KOVIAN registry/contracts now include KOVI n8n, agent, job, event and approval contracts.
 - Local build/test execution is still required before these changes are considered validated.
+
+
+## 2026-09-20 KOVI runtime expansion
+- KOVI AI now has initial agent, event, job, approval and external integration runtime foundations.
+- n8n is explicitly scoped as an external integration executor rather than a domain source of truth.
+- Local Compose includes n8n at port 5678 and KOVI AI is wired to its governed webhook boundary.
+- KOVIAN registry includes agent, automation, tool and integration contracts.
+- These additions require workstation typecheck/test and Compose execution before being considered validated.
