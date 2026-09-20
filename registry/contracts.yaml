@@ -36,3 +36,9 @@ contracts:
   - { id: recovery-engine-v1, owner: kovian, controls: [approval, bounded-steps, evidence] }
   - { id: consent-governance-v1, owner: kovian, controls: [scope, purpose, expiration, revocation] }
   - { id: notification-governance-v1, owner: kovian, controls: [tenant-scope, quiet-hours, audit] }
+
+  - { id: kovi-n8n-integration-v1, producer: kovi-ai, consumer: external, access: governed-write, mutation_boundary: approval-idempotency-audit, authentication: scoped-credential, version: "1" }
+  - { id: kovi-agent-registry-v1, producer: kovi-ai, consumer: kovian, access: governed, mutation_boundary: agent-policy, authentication: workspace-authorization, version: "1" }
+  - { id: kovi-job-runtime-v1, producer: kovi-ai, consumer: kovian, access: governed, mutation_boundary: workspace-scope, authentication: workspace-authorization, version: "1" }
+  - { id: kovi-event-runtime-v1, producer: kovi-ai, consumer: kovian, access: governed, mutation_boundary: source-owned, authentication: versioned-events, version: "1" }
+  - { id: kovi-approval-v1, producer: kovi-ai, consumer: kovian, access: governed-write, mutation_boundary: human-approval, authentication: workspace-authorization, version: "1" }
