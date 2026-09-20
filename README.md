@@ -29,3 +29,7 @@ KOVI AI remains the generative intelligence and orchestration layer. Domain prod
 | KOVI AI | kovacsruan-stack/kovi-ai | Intelligence/orchestration |
 | KOVIAN Fitness | kovacsruan-stack/kovian-fitness | Fitness domain |
 | KOVIAN Finance | kovacsruan-stack/kovian-finance | Finance domain |
+
+## Control-plane rule
+
+Ecosystem-level architecture, repository ownership, integration contracts, release state and cross-product decisions are coordinated here. Implementation remains in the owning repository.
