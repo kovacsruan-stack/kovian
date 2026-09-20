@@ -1,0 +1,8 @@
+schemaVersion: 1
+platform: security
+owner: kovian
+controls: [secret-management, dependency-scanning, supply-chain, authorization, audit, rate-limits, vulnerability-response, lgpd]
+principles: [least-privilege, deny-by-default, tenant-isolation, immutable-evidence]
+automated_actions:
+  allowed: [scan, report, quarantine, create-remediation-task]
+  prohibited: [self-grant-privilege, disable-security-controls, bypass-approval]
