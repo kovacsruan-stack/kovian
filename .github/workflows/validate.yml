@@ -6,9 +6,17 @@ on:
   workflow_dispatch:
   schedule:
     - cron: "17 5 * * *"
+permissions:
+  contents: read
+
+concurrency:
+  group: kovian-control-plane-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   validate:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - name: Validate control-plane files
@@ -52,3 +60,4 @@ jobs:
         with:
           name: kovian-repository-health
           path: artifacts/repository-health.json
+          retention-days: 14
