@@ -14,3 +14,8 @@ contracts:
   - { id: cross-domain-analytics-v1, producer: [kovian-fitness, kovian-finance, kovi-ai], consumer: kovian, access: governed-read, mutation_boundary: source-owned, authentication: signed-events, version: "1" }
   - { id: kovi-autonomous-development-v1, producer: kovi-ai, consumer: kovian, access: governed-write, mutation_boundary: execution-policy, authentication: signed-execution, version: "1" }
   - { id: release-attestation-v1, producer: kovian, consumer: ecosystem, access: governed-read, mutation_boundary: control-plane-owned, authentication: hmac-sha256, version: "1" }
+
+  - { id: kovi-intelligence-v1, producer: kovi-ai, consumer: kovian, access: governed, version: "1" }
+  - { id: kovi-agent-runtime-v1, producer: kovi-ai, consumer: kovian, access: governed, version: "1" }
+  - { id: kovi-knowledge-v1, producer: kovi-ai, consumer: all, access: governed-read, version: "1" }
+  - { id: kovi-evaluation-v1, producer: kovi-ai, consumer: kovian, access: release-gate, version: "1" }
