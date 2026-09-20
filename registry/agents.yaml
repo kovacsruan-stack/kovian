@@ -1,0 +1,16 @@
+schemaVersion: 1
+platform: multi-agent
+owner: kovi-ai
+orchestrator: kovi-core
+agents:
+  - { id: research, purpose: web-and-source-research }
+  - { id: developer, purpose: software-development }
+  - { id: data, purpose: data-and-analytics }
+  - { id: finance, purpose: finance-domain-reasoning }
+  - { id: fitness, purpose: fitness-domain-reasoning }
+  - { id: business, purpose: business-operations }
+  - { id: security, purpose: security-and-compliance }
+  - { id: operations, purpose: reliability-and-infrastructure }
+  - { id: product, purpose: product-planning }
+  - { id: qa, purpose: testing-and-validation }
+controls: [least-privilege, isolated-context, attributable-actions, evidence-required]
