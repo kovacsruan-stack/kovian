@@ -25,6 +25,11 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports: ["8025:8025", "1025:1025"]
+    profiles: ["apps"]
+
   kovi-ai:
     build: { context: ../../kovi-ai, dockerfile: Dockerfile }
     environment:
@@ -49,6 +54,7 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
+      mailpit: { condition: service_started }
     profiles: ["apps"]
   gateway:
     image: nginx:1.27-alpine
@@ -85,6 +91,10 @@ services:
       KOVI_AI_BASE_URL: http://kovi-ai:3000
       KOVI_AI_INTERNAL_API_KEY: ${KOVI_INTERNAL_API_KEY:-change-this-development-secret-at-least-32-chars}
       KOVI_DOMAIN_FEDERATION_SECRET: ${KOVI_DOMAIN_FEDERATION_SECRET:-change-this-domain-secret-at-least-32-chars}
+      MAIL_HOST: mailpit
+      MAIL_PORT: 1025
+      MAIL_USERNAME: ""
+      MAIL_PASSWORD: ""
     ports: ["8081:10000"]
     depends_on:
       postgres: { condition: service_healthy }
