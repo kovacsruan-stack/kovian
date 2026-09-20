@@ -7,7 +7,7 @@ registry = YAML.load_file(File.join(ROOT, "registry", "repositories.yaml"), alia
 integrations = YAML.load_file(File.join(ROOT, "registry", "integrations.yaml"), aliases: true)
 contracts = YAML.load_file(File.join(ROOT, "registry", "contracts.yaml"), aliases: true)
 failures = []
-%w[factory identity analytics operations release constitution security ai-governance feature-flags billing chaos intelligence agents knowledge research evaluation simulation proactive computer-use digital-twin].each do |name|
+%w[factory identity analytics operations release constitution security ai-governance feature-flags billing chaos intelligence agents knowledge research evaluation simulation proactive computer-use digital-twin self-improvement voice mobile forecasting skills].each do |name|
   path = File.join(ROOT, "registry", "#{name}.yaml")
   failures << "missing platform registry: #{name}" unless File.file?(path)
 end
