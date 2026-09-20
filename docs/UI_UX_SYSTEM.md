@@ -80,3 +80,22 @@ Verify:
 - safe areas
 - loading/error/empty states
 - accessible labels
+
+
+## Implementação atual
+
+### KOVIAN Fitness
+- Navegação mobile com bottom navigation + drawer secundário.
+- Safe-area e ações principais acessíveis por toque.
+- Componentes de Card/Input/Modal preparados para mobile.
+- Tabelas usam scroll horizontal contido quando necessário.
+- PWA e identidade KOVIAN aplicadas.
+
+### KOVIAN Finance
+- Shell responsivo com sidebar desktop, drawer mobile e bottom navigation.
+- Dashboard mobile-first.
+- Estados vazios e cartões contextuais para Contas, Transações, Metas e KOVI AI.
+- PWA metadata e configuração Vite/TypeScript.
+
+### Regra de evolução
+Toda nova tela deve ser revisada primeiro em 360px, depois 390px/430px e somente então em tablet/desktop. Nenhuma funcionalidade nova deve depender exclusivamente de hover, largura desktop ou mouse.
