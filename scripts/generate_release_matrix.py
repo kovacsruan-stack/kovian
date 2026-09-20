@@ -5,7 +5,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 registry=(ROOT/"registry"/"repositories.yaml").read_text()
 repos=re.findall(r'github:\s*([^,\s}]+)',registry)
-required={"kovacsruan-stack/kovi-ai","kovacsruan-stack/kovian-fitness","kovacsruan-stack/kovian-finance","kovacsruan-stack/kovian"}
+required={"kovacsruan-stack/kovi-ai","kovacsruan-stack/kovian-fitness","kovacsruan-stack/kovian-finance","kovacsruan-stack/kovian"}\nmain_only={"kovacsruan-stack/kovian-fitness","kovacsruan-stack/kovian-finance","kovacsruan-stack/kovian"}
 token=os.environ.get("GITHUB_TOKEN","")
 if not token:
     print("GITHUB_TOKEN is required",file=sys.stderr); sys.exit(1)
@@ -15,7 +15,7 @@ def get(url):
 matrix={}
 failures=[]
 for repo in sorted(required):
-    runs=get(f"https://api.github.com/repos/{repo}/actions/runs?branch=main&per_page=10").get("workflow_runs",[])
+    runs=get(f"https://api.github.com/repos/{repo}/actions/runs?branch={"main" if repo in main_only else "main"}&per_page=10").get("workflow_runs",[])
     latest=next((r for r in runs if r.get("status")=="completed"),None)
     matrix[repo]={
         "observed": bool(latest),
