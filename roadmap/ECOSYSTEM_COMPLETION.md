@@ -7,8 +7,8 @@
 - [x] Integration registry
 - [x] Capability ownership
 - [x] Canonical contract registry
-- [ ] Automated repository health sync
-- [ ] Cross-repo CI dashboard
+- [x] Automated repository health sync
+- [x] Cross-repo CI health snapshot
 - [ ] Release matrix
 
 ## KOVI execution
@@ -47,30 +47,8 @@
 - [ ] LGPD governance
 - [ ] Release management
 
-## 2026-09-20 integration-control checkpoint
-- KOVI has a canonical integration catalog and capability governance surface.
-- Fitness and Finance expose bounded domain contracts.
-- External integrations are separated into active, ready-for-credentials and planned states.
-- Registry presence never implies production connectivity.
-- Contract versions are canonicalized in registry/contracts.yaml.
-- Integration records explicitly describe access and mutation boundaries.
-
-## 2026-09-20 governed operation checkpoint
-- KOVI integration definitions support read/write/destructive classification, idempotency and confirmation requirements.
-- GitHub operations are allowlisted as governed examples.
-- Finance KOVI capability discovery is read-only.
-- Fitness federated action catalog is versioned and read-only at the catalog boundary.
-
-
-## 2026-09-20 control-plane implementation checkpoint
-- Added automated GitHub repository health synchronization for the canonical repository registry.
-- Added scheduled/manual CI execution and artifact publication of the cross-repository health snapshot.
-- Cross-repo CI dashboard and release matrix remain separate follow-up blocks because they require workflow-result aggregation beyond repository metadata.
-
-
-## Checkpoint 2026-09-20
-
-- Added structural registry validation covering duplicate IDs, required repository fields and integration references across registered products/repositories.
-- Integrated registry validation into the main control-plane validation workflow.
-- Repository health synchronization remains available as a scheduled/manual CI artifact.
-- Release readiness still requires observed green workflows and cross-repository integration evidence.
+## 2026-09-20 control-plane hardening
+- Repository health synchronization is automated and artifact-backed.
+- Cross-repository CI health is now queried from GitHub Actions and stored as a bounded artifact.
+- Missing workflow runs remain explicit as `latest: null`; they are never interpreted as passing.
+- Release matrix remains a separate gate requiring observed workflow evidence and integration verification.
