@@ -66,3 +66,11 @@
 - Added automated GitHub repository health synchronization for the canonical repository registry.
 - Added scheduled/manual CI execution and artifact publication of the cross-repository health snapshot.
 - Cross-repo CI dashboard and release matrix remain separate follow-up blocks because they require workflow-result aggregation beyond repository metadata.
+
+
+## Checkpoint 2026-09-20
+
+- Added structural registry validation covering duplicate IDs, required repository fields and integration references across registered products/repositories.
+- Integrated registry validation into the main control-plane validation workflow.
+- Repository health synchronization remains available as a scheduled/manual CI artifact.
+- Release readiness still requires observed green workflows and cross-repository integration evidence.
