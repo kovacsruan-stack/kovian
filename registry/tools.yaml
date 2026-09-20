@@ -1,0 +1,8 @@
+schemaVersion: 1
+tools:
+  - { id: domain-tools, owner: kovi-ai, source-of-truth: domain }
+  - { id: knowledge-search, owner: kovi-ai, access: governed-read }
+  - { id: research, owner: kovi-ai, access: governed-read }
+  - { id: integrations, owner: kovi-ai, executor: n8n, access: governed-write }
+  - { id: browser, owner: kovi-ai, access: sandboxed }
+  - { id: developer, owner: kovi-ai, access: confirmation-gated }
