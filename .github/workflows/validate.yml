@@ -23,7 +23,7 @@ jobs:
       - name: Validate control-plane files
         run: |
           set -euo pipefail
-          for file in README.md docs/ECOSYSTEM_ARCHITECTURE.md registry/products.yaml registry/repositories.yaml registry/integrations.yaml registry/capabilities.yaml registry/contracts.yaml registry/factory.yaml registry/identity.yaml registry/analytics.yaml registry/operations.yaml contracts/README.md governance/DECISIONS.md roadmap/ECOSYSTEM_COMPLETION.md; do test -f "$file"; done
+          for file in README.md docs/ECOSYSTEM_ARCHITECTURE.md registry/products.yaml registry/repositories.yaml registry/integrations.yaml registry/capabilities.yaml registry/contracts.yaml registry/factory.yaml registry/identity.yaml registry/analytics.yaml registry/operations.yaml registry/release.yaml contracts/README.md governance/DECISIONS.md roadmap/ECOSYSTEM_COMPLETION.md; do test -f "$file"; done
       - name: Validate registry references and contract bindings
         run: |
           set -euo pipefail
@@ -43,7 +43,7 @@ jobs:
       - name: Validate Ruby scripts
         run: ruby -c scripts/validate_registry.rb && ruby -c scripts/release_readiness.rb && ruby -c scripts/validate_platform_foundations.rb && ruby -c scripts/factory_compose.rb
       - name: Validate Python scripts
-        run: python3 -m py_compile scripts/sync_repository_health.py scripts/sync_ci_health.py scripts/generate_release_matrix.py scripts/validate_analytics_event.py scripts/factory_compose.py
+        run: python3 -m py_compile scripts/sync_repository_health.py scripts/sync_ci_health.py scripts/generate_release_matrix.py scripts/validate_analytics_event.py scripts/factory_compose.py scripts/generate_release_attestation.py scripts/verify_release_attestation.py
       - name: Validate registry structure
         run: ruby scripts/validate_registry.rb
       - name: Validate platform foundations
@@ -59,6 +59,14 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: python3 scripts/generate_release_matrix.py
+      - name: Generate unsigned release attestation
+        run: python3 scripts/generate_release_attestation.py
+      - name: Upload release evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: kovian-release-attestation
+          path: artifacts/release-attestation.json
+          retention-days: 365
       - name: Upload release matrix
         uses: actions/upload-artifact@v4
         if: always()
