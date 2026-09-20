@@ -1,12 +1,32 @@
-schemaVersion: 1
+schemaVersion: 2
 platform: ai-governance
 owner: kovi-ai
-controls: [model-routing, token-budget, cost-budget, rate-limit, prompt-boundary, tool-allowlist, evidence]
+controls:
+  - model-routing
+  - token-budget
+  - cost-budget
+  - rate-limit
+  - prompt-boundary
+  - tool-allowlist
+  - evidence
+  - agent-capability-isolation
+  - workflow-confirmation
+  - consent-scope
+  - simulation-isolation
+  - computer-use-confirmation
+  - recovery-approval
 budgets:
   request_tokens: bounded
   workspace_daily_cost: bounded
   workspace_monthly_cost: bounded
+  agent_steps: bounded
+  workflow_actions: bounded
 model_policy:
   fallback_allowed: true
   unsafe_capability_escalation: prohibited
   autonomous_mutation: execution-policy-required
+  production_side_effects: confirmation-required
+evidence:
+  execution: required
+  release: required
+  recovery: required
