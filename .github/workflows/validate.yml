@@ -46,6 +46,8 @@ jobs:
           grep -q "tool-governance:" registry/capabilities.yaml
       - name: Validate Ruby scripts
         run: ruby -c scripts/validate_registry.rb && ruby -c scripts/release_readiness.rb && ruby -c scripts/validate_platform_foundations.rb && ruby -c scripts/factory_compose.rb
+      - name: Test governance runtime
+        run: python3 -m unittest discover -s tests -p "test_*.py"
       - name: Validate Python scripts
         run: python3 -m py_compile scripts/sync_repository_health.py scripts/sync_ci_health.py scripts/generate_release_matrix.py scripts/validate_analytics_event.py scripts/factory_compose.py scripts/generate_release_attestation.py scripts/verify_release_attestation.py
       - name: Validate registry structure
