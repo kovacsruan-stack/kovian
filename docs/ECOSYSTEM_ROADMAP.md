@@ -71,3 +71,14 @@ Planned additions: KOVI AI, Business, Gateway and Observability as their runtime
 - Backup/restore validation
 - End-to-end smoke tests
 - Production observability and runbooks
+
+## KOVI operational runtime expansion
+The next runtime layer is implemented around KOVI AI rather than KOVIAN domain services:
+1. Agent registry and routing foundation
+2. Durable jobs and event persistence
+3. Durable approval and one-time approval consumption
+4. Governed integration registry and operation allowlists
+5. n8n execution adapter
+6. Local n8n runtime and smoke checks
+7. Domain event boundaries for Fitness and Finance
+8. Future provider adapters for WhatsApp, Telegram, Google Workspace, Microsoft 365 and generic signed webhooks
