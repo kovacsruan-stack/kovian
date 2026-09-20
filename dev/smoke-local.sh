@@ -15,6 +15,7 @@ check() {
 }
 
 check "KOVI AI" "http://localhost:3000/health"
+check "n8n" "http://localhost:5678/healthz"
 check "Finance" "http://localhost:8080/actuator/health"
 check "Fitness" "http://localhost:8081/actuator/health"
 check "Gateway" "http://localhost:8090/health"
