@@ -57,6 +57,9 @@ services:
     image: grafana/grafana:12.1.1
     ports: ["3000:3000"]
     depends_on: [prometheus]
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
     profiles: ["platform"]
   fitness:
     build: { context: ../kovian-fitness, dockerfile: Dockerfile }
