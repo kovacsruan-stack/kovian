@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "products": [
+    {"id":"kovian","repository":"kovacsruan-stack/kovian","kind":"control-plane","status":"active"},
+    {"id":"kovi-ai","repository":"kovacsruan-stack/kovi-ai","kind":"intelligence","status":"active"},
+    {"id":"kovian-finance","repository":"kovacsruan-stack/kovian-finance","kind":"domain","status":"active"},
+    {"id":"kovian-fitness","repository":"kovacsruan-stack/kovian-fitness","kind":"domain","status":"active"},
+    {"id":"kovian-business","repository":null,"kind":"domain","status":"planned"},
+    {"id":"kovian-analytics","repository":null,"kind":"analytics","status":"planned"},
+    {"id":"kovian-marketplace","repository":null,"kind":"commerce","status":"planned"}
+  ]
+}
