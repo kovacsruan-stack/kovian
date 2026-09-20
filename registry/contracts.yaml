@@ -5,4 +5,8 @@ contracts:
   - { id: github-tool-surface-v2, producer: external, consumer: kovi-ai, access: governed-read-write, mutation_boundary: kovi-approval, authentication: token-allowlist, version: "2" }
   - { id: deployment-sandbox, producer: external, consumer: kovi-ai, access: governed-write, mutation_boundary: execution-policy, authentication: scoped-credential, version: "1" }
   - { id: database-control, producer: external, consumer: kovi-ai, access: governed-write, mutation_boundary: execution-policy, authentication: service-credential, version: "1" }
+  - { id: mail-calendar-drive, producer: external, consumer: kovi-ai, access: governed-read-write, mutation_boundary: oauth-scope, authentication: oauth-scopes, version: "1" }
+  - { id: outlook-calendar, producer: external, consumer: kovi-ai, access: governed-read-write, mutation_boundary: oauth-scope, authentication: oauth-scopes, version: "1" }
+  - { id: messaging, producer: external, consumer: kovi-ai, access: governed-write, mutation_boundary: scoped-token, authentication: scoped-token, version: "1" }
+  - { id: event-ingress-egress, producer: external, consumer: kovi-ai, access: governed-read-write, mutation_boundary: signed-event, authentication: signed-events, version: "1" }
   - { id: factory-tool-surface, producer: kovi-ai, consumer: kovian, access: governed-write, mutation_boundary: workspace-authorization, authentication: internal, version: "1" }
