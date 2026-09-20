@@ -27,9 +27,4 @@ jobs:
           grep -q "tool-governance:" registry/capabilities.yaml
       - name: Validate YAML syntax
         run: |
-          python - <<'PY'
-          import pathlib
-          import yaml
-          for p in pathlib.Path("registry").glob("*.yaml"):
-              yaml.safe_load(p.read_text())
-          PY
+          ruby -e 'require "yaml"; Dir["registry/*.yaml"].each { |p| YAML.load_file(p, aliases: true) }'
