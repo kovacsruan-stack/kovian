@@ -1,4 +1,18 @@
-[object Object]
+# KOVIAN implementation status
+
+This file tracks implementation checkpoints only. A checkpoint is not a substitute for a successful local build, test run, or CI run.
+
+## Current validation model
+
+The canonical integration environment is the developer workstation using the sibling repositories:
+- kovian
+- kovi-ai
+- kovian-finance
+- kovian-fitness
+
+Render is not required for local validation.
+
+## Latest checkpoint SHAs
 
 ## Latest checkpoint SHAs
 - KOVIAN: 4089bec408781062a309d2bbe72eaee41bf50bf7
