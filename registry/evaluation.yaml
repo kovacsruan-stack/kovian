@@ -1,0 +1,6 @@
+schemaVersion: 1
+platform: ai-evaluation
+owner: kovi-ai
+benchmarks: [reasoning, coding, research, tool-use, memory, planning, safety, cost, latency, recovery]
+gates: [regression, security, quality, cost]
+release_rule: no-regression-on-critical-benchmarks
