@@ -11,7 +11,7 @@ jobs:
       - name: Validate control-plane files
         run: |
           set -euo pipefail
-          for file in README.md docs/ECOSYSTEM_ARCHITECTURE.md registry/products.yaml registry/repositories.yaml registry/integrations.yaml registry/capabilities.yaml contracts/README.md governance/DECISIONS.md roadmap/ECOSYSTEM_COMPLETION.md; do test -f "$file"; done
+          for file in README.md docs/ECOSYSTEM_ARCHITECTURE.md registry/products.yaml registry/repositories.yaml registry/integrations.yaml registry/capabilities.yaml contracts/README.md governance/DECISIONS.md roadmap/ECOSYSTEM_COMPLETION.md registry/services.yaml registry/integration-contracts.yaml registry/health-checks.yaml docs/KOVIAN_INTEGRATION_HUB.md docs/INTEGRATION_SETUP.md; do test -f "$file"; done
           grep -q "kovacsruan-stack/kovi-ai" registry/repositories.yaml
           grep -q "kovacsruan-stack/kovian-fitness" registry/repositories.yaml
           grep -q "kovacsruan-stack/kovian-finance" registry/repositories.yaml
