@@ -27,12 +27,13 @@
 - [x] Client/project foundation
 - [x] Pricing engine
 - [x] Fitness/Finance templates
-- [ ] Template composition/versioning
-- [ ] Component registry
-- [ ] Proposal/contract engine
-- [ ] Project delivery engine
-- [ ] Maintenance/subscription engine
-- [ ] Governed learning promotion
+- [x] Template composition/versioning contract
+- [x] Component registry
+- [x] Proposal/contract lifecycle definition
+- [x] Project delivery evidence contract
+- [x] Maintenance/subscription lifecycle definition
+- [x] Governed learning promotion policy
+- [ ] Factory runtime implementation in a product service
 
 ## Product ecosystem
 - [ ] Fitness production gate
@@ -40,17 +41,20 @@
 - [ ] Finance production gate
 - [x] Finance KOVI context contract
 - [ ] Business
-- [ ] Analytics
+- [ ] Analytics product runtime
 - [ ] Marketplace
-- [ ] Cross-domain analytics
-- [ ] Unified account/identity
+- [x] Cross-domain analytics governance contract
+- [x] Unified account/identity governance contract
+- [ ] Unified identity runtime
+- [ ] Cross-domain analytics runtime
 
 ## Operations
-- [ ] Deployments/environments
-- [ ] Backups/DR
-- [ ] Security posture
-- [ ] Observability
-- [ ] LGPD governance
+- [x] Deployments/environments policy
+- [x] Backups/DR policy and RTO/RPO targets
+- [x] Security posture baseline
+- [x] Observability baseline
+- [x] LGPD governance baseline
+- [ ] Production implementation and evidence
 - [ ] Release management
   - [x] Release matrix blocks stale CI evidence
   - [x] Validation branch is explicit for feature-isolated KOVI work
