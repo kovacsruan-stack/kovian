@@ -1,0 +1,8 @@
+schemaVersion: 1
+platform: knowledge
+owner: kovi-ai
+memory_types: [episodic, semantic, procedural, preference, project, organizational, temporal, decision]
+graph:
+  entities: [person, organization, product, repository, service, event, decision, document]
+  relationships: versioned
+controls: [tenant-isolation, provenance, retention, deletion, confidence]
