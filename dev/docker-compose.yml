@@ -39,12 +39,22 @@ services:
       SUPABASE_URL: ${KOVI_SUPABASE_URL:-}
       SUPABASE_SERVICE_ROLE_KEY: ${KOVI_SUPABASE_SERVICE_ROLE_KEY:-}
       KOVI_INTERNAL_API_KEY: ${KOVI_INTERNAL_API_KEY:-change-this-development-secret-at-least-32-chars}
-      KOVI_DOMAIN_FEDERATION_SECRET: ${KOVI_DOMAIN_FEDERATION_SECRET:-change-this-domain-secret-at-least-32-chars}
+      KOVI_DOMAIN_FEDERATION_SECRET: ${KOVI_DOMAIN_FEDERATION_SECRET:-change-this-domain-secret-at-least-32-characters}
+      KOVI_CORS_ALLOWED_ORIGINS: ${KOVI_CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:5173,http://localhost:5174}
+      KOVI_GITHUB_TOKEN: ${KOVI_GITHUB_TOKEN:-}
+      KOVI_GITHUB_ALLOWED_REPOSITORIES: ${KOVI_GITHUB_ALLOWED_REPOSITORIES:-kovacsruan-stack/kovian,kovacsruan-stack/kovi-ai,kovacsruan-stack/kovian-finance,kovacsruan-stack/kovian-fitness}
+      KOVI_DEV_LOCAL_ROOT: /workspace
+      KOVI_DEV_ALLOW_LOCAL_EXECUTION: ${KOVI_DEV_ALLOW_LOCAL_EXECUTION:-false}
       KOVIAN_FITNESS_BASE_URL: http://fitness:10000
+    volumes:
+      - ../../kovian:/workspace/kovian
+      - ../../kovi-ai:/workspace/kovi-ai
+      - ../../kovian-finance:/workspace/kovian-finance
+      - ../../kovian-fitness:/workspace/kovian-fitness
     ports: ["3000:3000"]
     profiles: ["apps"]
   finance:
-    build: { context: ../kovian-finance, dockerfile: Dockerfile }
+    build: { context: ../../kovian-finance, dockerfile: Dockerfile }
     environment:
       DATABASE_URL: jdbc:postgresql://postgres:5432/kovian_finance
       DATABASE_USERNAME: kovian
@@ -79,7 +89,7 @@ services:
       - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
     profiles: ["platform"]
   fitness:
-    build: { context: ../kovian-fitness, dockerfile: Dockerfile }
+    build: { context: ../../kovian-fitness, dockerfile: Dockerfile }
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/kovian_fitness
       DB_USERNAME: kovian
@@ -90,7 +100,7 @@ services:
       SERVER_PORT: 10000
       KOVI_AI_BASE_URL: http://kovi-ai:3000
       KOVI_AI_INTERNAL_API_KEY: ${KOVI_INTERNAL_API_KEY:-change-this-development-secret-at-least-32-chars}
-      KOVI_DOMAIN_FEDERATION_SECRET: ${KOVI_DOMAIN_FEDERATION_SECRET:-change-this-domain-secret-at-least-32-chars}
+      KOVI_DOMAIN_FEDERATION_SECRET: ${KOVI_DOMAIN_FEDERATION_SECRET:-change-this-domain-secret-at-least-32-characters}
       MAIL_HOST: mailpit
       MAIL_PORT: 1025
       MAIL_USERNAME: ""
