@@ -1,0 +1,5 @@
+schemaVersion: 1
+platform: mobile
+owner: kovian
+surfaces: [ios, android, push, offline-cache]
+controls: [device-binding, secure-storage, notification-consent, least-privilege, remote-kill-switch]
