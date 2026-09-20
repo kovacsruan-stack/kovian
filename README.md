@@ -29,3 +29,11 @@ KOVI AI remains the generative intelligence and orchestration layer. Domain prod
 | KOVI AI | kovacsruan-stack/kovi-ai | Intelligence/orchestration |
 | KOVIAN Fitness | kovacsruan-stack/kovian-fitness | Fitness domain |
 | KOVIAN Finance | kovacsruan-stack/kovian-finance | Finance domain |
+
+## Integration Hub
+
+The Integration Hub is the vendor-neutral control-plane for external providers. Provider credentials remain outside Git and model context. KOVI AI consumes normalized provider capabilities through API/MCP/n8n boundaries while execution policy, confirmation, audit, idempotency and health remain centralized.
+
+Registered providers: GitHub, Supabase, Vercel, Cloudflare, OpenRouter, Resend, Sentry, PostHog, Stripe, n8n, Figma and Canva.
+
+See `docs/KOVIAN_INTEGRATION_HUB.md`, `docs/INTEGRATION_SETUP.md` and `registry/services.yaml`.

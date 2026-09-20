@@ -1,0 +1,20 @@
+schemaVersion: 1
+healthChecks:
+  default:
+    timeoutMs: 5000
+    intervalSeconds: 300
+    failureThreshold: 3
+    recoveryThreshold: 2
+  github: { operation: authenticated_api }
+  supabase: { operation: project_api }
+  vercel: { operation: authenticated_api }
+  cloudflare: { operation: authenticated_api }
+  openrouter: { operation: model_catalog }
+  resend: { operation: authenticated_api }
+  sentry: { operation: authenticated_api }
+  posthog: { operation: authenticated_api }
+  stripe: { operation: authenticated_api }
+  n8n: { operation: authenticated_api }
+  figma: { operation: authenticated_api }
+  canva: { operation: authenticated_api }
+statuses: [HEALTHY, DEGRADED, DOWN, NOT_CONFIGURED, UNAUTHORIZED]

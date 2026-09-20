@@ -1,5 +1,18 @@
-schemaVersion: 1
+schemaVersion: 2
 integrations:
   - { id: kovi-fitness, producer: kovian-fitness, consumer: kovi-ai, mode: federated, trust: signed-hmac, contract: fitness-domain-tool }
   - { id: kovi-finance, producer: kovian-finance, consumer: kovi-ai, mode: federated, trust: governed-tool, contract: finance-domain-tool }
   - { id: factory, producer: kovi-ai, consumer: kovian, mode: internal, trust: workspace-authorization, contract: factory-tool-surface }
+  - { id: integration-hub, producer: kovian, consumer: kovi-ai, mode: platform, trust: execution-policy, contract: integration-contract-v1 }
+  - { id: github, producer: github, consumer: integration-hub, mode: external, trust: provider-token, contract: github-provider-v1 }
+  - { id: supabase, producer: supabase, consumer: integration-hub, mode: external, trust: provider-token, contract: supabase-provider-v1 }
+  - { id: vercel, producer: vercel, consumer: integration-hub, mode: external, trust: provider-token, contract: vercel-provider-v1 }
+  - { id: cloudflare, producer: cloudflare, consumer: integration-hub, mode: external, trust: provider-token, contract: cloudflare-provider-v1 }
+  - { id: openrouter, producer: openrouter, consumer: integration-hub, mode: external, trust: provider-token, contract: openrouter-provider-v1 }
+  - { id: resend, producer: resend, consumer: integration-hub, mode: external, trust: provider-token, contract: resend-provider-v1 }
+  - { id: sentry, producer: sentry, consumer: integration-hub, mode: external, trust: provider-token, contract: sentry-provider-v1 }
+  - { id: posthog, producer: posthog, consumer: integration-hub, mode: external, trust: provider-token, contract: posthog-provider-v1 }
+  - { id: stripe, producer: stripe, consumer: integration-hub, mode: external, trust: provider-token, contract: stripe-provider-v1 }
+  - { id: n8n, producer: n8n, consumer: integration-hub, mode: external, trust: provider-token, contract: n8n-provider-v1 }
+  - { id: figma, producer: figma, consumer: integration-hub, mode: external, trust: provider-token, contract: figma-provider-v1 }
+  - { id: canva, producer: canva, consumer: integration-hub, mode: external, trust: provider-token, contract: canva-provider-v1 }

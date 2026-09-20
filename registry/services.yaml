@@ -1,0 +1,124 @@
+schemaVersion: 1
+registry: kovian-services
+description: External service providers used by the KOVIAN ecosystem. Secrets are never stored here.
+services:
+  github:
+    category: development
+    required: true
+    phase: free
+    protocols: [rest, webhook, git]
+    integration_modes: [api, mcp]
+    capabilities: [repositories, branches, commits, pull_requests, issues, actions]
+    owner: kovi-ai
+    secret_ref: KOVIAN_GITHUB_TOKEN
+    health: authenticated_api
+  supabase:
+    category: database
+    required: true
+    phase: free
+    protocols: [rest, postgres, webhook]
+    integration_modes: [api, mcp]
+    capabilities: [database, auth, storage, realtime, edge_functions, migrations]
+    owner: domain_product
+    secret_ref: SUPABASE_ACCESS_TOKEN
+    health: project_api
+  vercel:
+    category: deployment
+    required: true
+    phase: free
+    protocols: [rest, webhook]
+    integration_modes: [api, mcp]
+    capabilities: [projects, deployments, domains, logs, environments]
+    owner: kovi-ai
+    secret_ref: VERCEL_TOKEN
+    health: authenticated_api
+  cloudflare:
+    category: infrastructure
+    required: true
+    phase: free
+    protocols: [rest, webhook, dns]
+    integration_modes: [api, mcp]
+    capabilities: [dns, workers, zones, security, tunnels]
+    owner: kovian
+    secret_ref: CLOUDFLARE_API_TOKEN
+    health: authenticated_api
+  openrouter:
+    category: ai
+    required: true
+    phase: free
+    protocols: [rest]
+    integration_modes: [api]
+    capabilities: [chat_models, model_routing, usage]
+    owner: kovi-ai
+    secret_ref: OPENROUTER_API_KEY
+    health: model_catalog
+  resend:
+    category: communication
+    required: false
+    phase: free
+    protocols: [rest, webhook]
+    integration_modes: [api]
+    capabilities: [transactional_email, domains, webhooks]
+    owner: kovian
+    secret_ref: RESEND_API_KEY
+    health: authenticated_api
+  sentry:
+    category: observability
+    required: false
+    phase: free
+    protocols: [rest, webhook]
+    integration_modes: [api]
+    capabilities: [errors, releases, issues, alerts]
+    owner: kovian
+    secret_ref: SENTRY_AUTH_TOKEN
+    health: authenticated_api
+  posthog:
+    category: analytics
+    required: false
+    phase: free
+    protocols: [rest, webhook]
+    integration_modes: [api]
+    capabilities: [events, analytics, feature_flags]
+    owner: kovian
+    secret_ref: POSTHOG_API_KEY
+    health: authenticated_api
+  stripe:
+    category: billing
+    required: false
+    phase: usage
+    protocols: [rest, webhook]
+    integration_modes: [api]
+    capabilities: [customers, checkout, subscriptions, invoices, webhooks]
+    owner: kovian
+    secret_ref: STRIPE_SECRET_KEY
+    health: authenticated_api
+  n8n:
+    category: automation
+    required: false
+    phase: free
+    protocols: [rest, webhook]
+    integration_modes: [api, webhook]
+    capabilities: [workflow_execution, webhooks, credentials, automation]
+    owner: kovi-ai
+    secret_ref: N8N_API_KEY
+    health: authenticated_api
+  figma:
+    category: design
+    required: false
+    phase: free
+    protocols: [rest, webhook]
+    integration_modes: [api, mcp]
+    capabilities: [files, components, comments]
+    owner: factory
+    secret_ref: FIGMA_ACCESS_TOKEN
+    health: authenticated_api
+  canva:
+    category: design
+    required: false
+    phase: free
+    protocols: [api]
+    integration_modes: [api, mcp]
+    capabilities: [designs, assets, templates]
+    owner: factory
+    secret_ref: CANVA_ACCESS_TOKEN
+    health: authenticated_api
