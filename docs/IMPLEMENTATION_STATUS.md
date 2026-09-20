@@ -36,3 +36,16 @@ cp .env.example .env
 Services: KOVI AI :3000, Finance :8080, Fitness :8081, Gateway :8090, Prometheus :9090, Grafana :3001, PostgreSQL :5432, Redis :6379.
 
 Do not treat local defaults as production secrets. Replace all development secrets before deployment.
+
+## Current estimated completion
+These are engineering scope estimates toward the documented 1.0/product-completion roadmaps, not test pass rates:
+
+| Project | Estimated completion | Main remaining work |
+|---|---:|---|
+| KOVIAN control plane | 72% | Core runtime, Automation runtime, production Gateway, production Observability, release orchestration |
+| KOVIAN Finance | 78% | domain audit/E2E, advanced banking/Open Finance, real event broker, production hardening, final frontend/release gates |
+| KOVIAN Fitness | 71% | remaining product flows, communications/scheduling/finance, full E2E/security/performance, production operations |
+| KOVI AI | 56% | Memory 2.0, RAG 2.0, observability/security hardening, user/RBAC/product surfaces, full E2E and production gates |
+| Ecosystem overall | 69% | shared Core/Automation, remaining products, cross-domain E2E, production readiness |
+
+Percentages must only increase when implementation or verified evidence supports the change. They are intentionally separate from CI/build status.
