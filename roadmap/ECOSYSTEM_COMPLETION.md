@@ -60,3 +60,9 @@
 - GitHub operations are allowlisted as governed examples.
 - Finance KOVI capability discovery is read-only.
 - Fitness federated action catalog is versioned and read-only at the catalog boundary.
+
+
+## 2026-09-20 control-plane implementation checkpoint
+- Added automated GitHub repository health synchronization for the canonical repository registry.
+- Added scheduled/manual CI execution and artifact publication of the cross-repository health snapshot.
+- Cross-repo CI dashboard and release matrix remain separate follow-up blocks because they require workflow-result aggregation beyond repository metadata.
