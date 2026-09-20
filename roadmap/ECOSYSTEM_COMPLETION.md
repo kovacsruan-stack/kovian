@@ -9,13 +9,14 @@
 - [x] Canonical contract registry
 - [x] Automated repository health sync
 - [x] Cross-repo CI health snapshot
-- [ ] Release matrix
+- [x] Release matrix validator and artifact gate
 
 ## KOVI execution
 - [x] Real isolated execution
 - [x] Durable agent loop
 - [x] GitHub operator
 - [ ] Self-development proof
+  - [x] Bounded execution, repair resume, and governed verification evidence
 
 ## KOVIAN Factory
 - [x] Client/project foundation
