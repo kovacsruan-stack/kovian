@@ -23,7 +23,7 @@ jobs:
       - name: Validate control-plane files
         run: |
           set -euo pipefail
-          for file in README.md docs/ECOSYSTEM_ARCHITECTURE.md registry/products.yaml registry/repositories.yaml registry/integrations.yaml registry/capabilities.yaml registry/contracts.yaml contracts/README.md governance/DECISIONS.md roadmap/ECOSYSTEM_COMPLETION.md; do test -f "$file"; done
+          for file in README.md docs/ECOSYSTEM_ARCHITECTURE.md registry/products.yaml registry/repositories.yaml registry/integrations.yaml registry/capabilities.yaml registry/contracts.yaml registry/factory.yaml registry/identity.yaml registry/analytics.yaml registry/operations.yaml contracts/README.md governance/DECISIONS.md roadmap/ECOSYSTEM_COMPLETION.md; do test -f "$file"; done
       - name: Validate registry references and contract bindings
         run: |
           set -euo pipefail
@@ -41,11 +41,13 @@ jobs:
           grep -q "execution-control:" registry/capabilities.yaml
           grep -q "tool-governance:" registry/capabilities.yaml
       - name: Validate Ruby scripts
-        run: ruby -c scripts/validate_registry.rb && ruby -c scripts/release_readiness.rb
+        run: ruby -c scripts/validate_registry.rb && ruby -c scripts/release_readiness.rb && ruby -c scripts/validate_platform_foundations.rb
       - name: Validate Python scripts
         run: python3 -m py_compile scripts/sync_repository_health.py scripts/sync_ci_health.py scripts/generate_release_matrix.py
       - name: Validate registry structure
         run: ruby scripts/validate_registry.rb
+      - name: Validate platform foundations
+        run: ruby scripts/validate_platform_foundations.rb
       - name: Validate release readiness
         run: ruby scripts/release_readiness.rb
       - name: Generate observed release matrix
