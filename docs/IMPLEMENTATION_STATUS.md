@@ -66,3 +66,6 @@ No workflow run was returned by the GitHub workflow-run lookup for these latest 
 - Local Compose includes n8n at port 5678 and KOVI AI is wired to its governed webhook boundary.
 - KOVIAN registry includes agent, automation, tool and integration contracts.
 - These additions require workstation typecheck/test and Compose execution before being considered validated.
+
+- KOVI runtime persistence now includes jobs, events and approvals in the KOVI schema.
+- External integration execution has explicit operation allowlists, idempotency and one-time approval consumption.
