@@ -71,6 +71,11 @@ services:
     ports: ["5678:5678"]
     volumes:
       - kovian_n8n:/home/node/.n8n
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:5678/healthz >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
     profiles: ["apps"]
   finance:
     build: { context: ../../kovian-finance, dockerfile: Dockerfile }
