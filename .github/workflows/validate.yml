@@ -23,7 +23,7 @@ jobs:
       - name: Validate control-plane files
         run: |
           set -euo pipefail
-          for file in README.md docs/ECOSYSTEM_ARCHITECTURE.md registry/products.yaml registry/repositories.yaml registry/integrations.yaml registry/capabilities.yaml registry/contracts.yaml registry/factory.yaml registry/identity.yaml registry/analytics.yaml registry/operations.yaml registry/release.yaml contracts/README.md governance/DECISIONS.md roadmap/ECOSYSTEM_COMPLETION.md; do test -f "$file"; done
+          for file in README.md docs/ECOSYSTEM_ARCHITECTURE.md registry/products.yaml registry/repositories.yaml registry/integrations.yaml registry/capabilities.yaml registry/contracts.yaml registry/factory.yaml registry/identity.yaml registry/analytics.yaml registry/operations.yaml registry/release.yaml registry/constitution.yaml contracts/README.md governance/DECISIONS.md roadmap/ECOSYSTEM_COMPLETION.md; do test -f "$file"; done
       - name: Validate registry references and contract bindings
         run: |
           set -euo pipefail
@@ -39,6 +39,10 @@ jobs:
           grep -q "finance-domain-tool-v1.4" registry/contracts.yaml
           grep -q "github-tool-surface-v2" registry/contracts.yaml
           grep -q "execution-control:" registry/capabilities.yaml
+          grep -q "autonomous-development:" registry/capabilities.yaml
+          grep -q "kovi-autonomous-development-v1" registry/contracts.yaml
+          grep -q "kovi-autonomous-development" registry/integrations.yaml
+          grep -q "KOVIAN Constitution" registry/constitution.yaml
           grep -q "tool-governance:" registry/capabilities.yaml
       - name: Validate Ruby scripts
         run: ruby -c scripts/validate_registry.rb && ruby -c scripts/release_readiness.rb && ruby -c scripts/validate_platform_foundations.rb && ruby -c scripts/factory_compose.rb
