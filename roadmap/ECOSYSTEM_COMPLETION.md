@@ -11,8 +11,8 @@
 - [x] Cross-repo CI health snapshot
 - [x] Release matrix validator and artifact gate
 - [x] Release matrix requires successful CI for the exact current validation-branch head
-- [ ] Immutable release evidence retention
-- [ ] Signed release attestations
+- [x] Release evidence artifact retention and SHA-256 manifest
+- [x] Signed release attestation implementation (HMAC-SHA256)
 
 ## KOVI execution
 - [x] Real isolated execution
@@ -34,6 +34,7 @@
 - [x] Maintenance/subscription lifecycle definition
 - [x] Governed learning promotion policy
 - [ ] Factory runtime implementation in a product service
+  - [x] Template composition runtime and validation smoke test
 
 ## Product ecosystem
 - [ ] Fitness production gate
@@ -46,7 +47,9 @@
 - [x] Cross-domain analytics governance contract
 - [x] Unified account/identity governance contract
 - [ ] Unified identity runtime
+  - [x] Canonical identity governance contract
 - [ ] Cross-domain analytics runtime
+  - [x] Governed event store, validation and retention lifecycle in Fitness and Finance
 
 ## Operations
 - [x] Deployments/environments policy
@@ -58,8 +61,8 @@
 - [ ] Release management
   - [x] Release matrix blocks stale CI evidence
   - [x] Validation branch is explicit for feature-isolated KOVI work
-  - [ ] Rollback runbook and evidence
-  - [ ] Release attestation
+  - [x] Rollback runbook and evidence contract
+  - [x] Release attestation implementation
 
 ## 2026-09-20 control-plane hardening
 - Repository health synchronization is automated and artifact-backed.
