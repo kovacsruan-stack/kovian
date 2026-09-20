@@ -1,5 +1,5 @@
 COMPOSE=docker compose --env-file .env -f docker-compose.yml
-.PHONY: up infra apps down restart status logs test build clean backup
+.PHONY: up infra apps platform down restart status logs test build clean backup
 up: infra apps
 infra:
 	$(COMPOSE) up -d postgres redis
