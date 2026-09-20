@@ -22,9 +22,7 @@ validate:
 build:
 	$(COMPOSE) --profile apps build
 test:
-	cd ../../kovian-finance && ./mvnw test
-	cd ../../kovian-fitness && ./mvnw test
-	cd ../../kovi-ai && npm run check
+	bash test-all.sh
 smoke:
 	bash smoke-local.sh
 test-local:
