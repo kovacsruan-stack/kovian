@@ -2,6 +2,15 @@ schemaVersion: 2
 capabilities:
   identity: { owner: kovi-ai, consumers: [all] }
   ai-orchestration: { owner: kovi-ai, consumers: [fitness, finance, business, analytics, marketplace] }
+  intelligence-core: { owner: kovi-ai, consumers: [all], controls: [planning, reasoning, uncertainty, replanning] }
+  multi-agent: { owner: kovi-ai, consumers: [all], controls: [least-privilege, isolated-context, evidence] }
+  knowledge-graph: { owner: kovi-ai, consumers: [all], controls: [provenance, retention, deletion] }
+  research-engine: { owner: kovi-ai, consumers: [all], controls: [citation-required, freshness-aware] }
+  ai-evaluation: { owner: kovi-ai, consumers: [all], controls: [regression, security, cost] }
+  simulation-engine: { owner: kovi-ai, consumers: [all], controls: [isolated, no-production-side-effects] }
+  proactive-intelligence: { owner: kovi-ai, consumers: [all], controls: [notification-budget, user-override] }
+  computer-use: { owner: kovi-ai, consumers: [all], controls: [sandbox-first, destructive-confirmation] }
+  digital-twin: { owner: kovian, consumers: [kovi-ai], controls: [freshness, provenance] }
   execution-control: { owner: kovi-ai, consumers: [kovian, fitness, finance, business] }
   tool-governance: { owner: kovi-ai, consumers: [all] }
   recommendations-actions: { owner: kovi-ai, consumers: [fitness, finance, business] }
