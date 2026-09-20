@@ -1,0 +1,6 @@
+schemaVersion: 1
+platform: self-improvement
+owner: kovi-ai
+lifecycle: [proposal, benchmark, security-review, human-approval, implementation, verification, rollout, rollback]
+prohibited: [self-grant-permission, self-disable-security, bypass-approval, unbounded-self-modification]
+evidence: [before, after, benchmark, security, cost, rollback]
