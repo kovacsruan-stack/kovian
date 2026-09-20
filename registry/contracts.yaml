@@ -29,5 +29,4 @@ contracts:
   - { id: kovi-research-v1, producer: kovi-ai, consumer: all, access: governed-read, mutation_boundary: evidence-owned, version: "1" }
   - { id: kovi-simulation-v1, producer: kovi-ai, consumer: all, access: governed, mutation_boundary: no-production-side-effects, version: "1" }
   - { id: kovi-computer-use-v1, producer: kovi-ai, consumer: all, access: governed-write, mutation_boundary: confirmation, version: "1" }
-  - { id: kovi-agent-runtime-v1, producer: kovi-ai, consumer: all, access: governed, mutation_boundary: agent-policy, version: "1" }
   - { id: kovi-knowledge-platform-v1, producer: kovi-ai, consumer: all, access: governed-read, mutation_boundary: source-owned, version: "1" }
