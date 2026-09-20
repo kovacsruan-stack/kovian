@@ -5,10 +5,12 @@ infra:
 	$(COMPOSE) up -d postgres redis
 apps:
 	$(COMPOSE) --profile apps up -d --build
+platform:
+	$(COMPOSE) --profile platform up -d
 down:
-	$(COMPOSE) --profile apps down
+	$(COMPOSE) --profile apps --profile platform down
 restart:
-	$(COMPOSE) --profile apps up -d --build --force-recreate
+	$(COMPOSE) --profile apps --profile platform up -d --build --force-recreate
 status:
 	$(COMPOSE) ps
 logs:
