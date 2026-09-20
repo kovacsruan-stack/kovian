@@ -1,0 +1,5 @@
+schemaVersion: 1
+platform: simulation
+owner: kovi-ai
+scenarios: [code-change, database-change, deployment, cost, workflow, failure]
+controls: [isolated, deterministic-when-possible, evidence-required, no-production-side-effects]
