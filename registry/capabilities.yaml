@@ -33,3 +33,8 @@ capabilities:
   billing-governance: { owner: kovian-finance, consumers: [all], controls: [idempotency, reconciliation, audit] }
   chaos-resilience: { owner: kovian, consumers: [all], controls: [non-production, bounded, evidence] }
   autonomous-development: { owner: kovi-ai, consumers: [kovian], controls: [execution-policy, signed-evidence, bounded-repair, draft-pr-only] }
+  self-improvement: { owner: kovi-ai, consumers: [all], controls: [benchmark, approval, rollback] }
+  voice: { owner: kovi-ai, consumers: [all], controls: [consent, session-scope, audit] }
+  mobile: { owner: kovian, consumers: [all], controls: [device-binding, secure-storage, kill-switch] }
+  forecasting: { owner: kovi-ai, consumers: [finance, business, operations, fitness], controls: [confidence, provenance, backtesting] }
+  skills-marketplace: { owner: kovi-ai, consumers: [all], controls: [sandbox-validation, least-privilege, signature] }
