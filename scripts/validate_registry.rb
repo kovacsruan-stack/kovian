@@ -1,4 +1,4 @@
-#!/usr/bin/env ruby
+<sub>#!/usr/bin/env ruby
 require "yaml"
 require "json"
 require "set"
@@ -50,3 +50,4 @@ integrations.each do |i|
 end
 
 puts({repositories:repositories.size,products:products.size,integrations:integrations.size,status:"ok"}.to_json)
+</sub>
