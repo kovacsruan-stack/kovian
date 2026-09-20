@@ -48,12 +48,29 @@ services:
       KOVIAN_FITNESS_BASE_URL: http://fitness:10000
       KOVIAN_FINANCE_BASE_URL: http://finance:8080
       KOVIAN_FINANCE_INTERNAL_API_KEY: ${KOVIAN_FINANCE_INTERNAL_API_KEY:-change-this-finance-domain-secret-at-least-32-chars}
+      KOVI_N8N_BASE_URL: http://n8n:5678
+      KOVI_N8N_API_KEY: ${KOVI_N8N_API_KEY:-change-this-n8n-secret-at-least-32-chars}
     volumes:
       - ../../kovian:/workspace/kovian
       - ../../kovi-ai:/workspace/kovi-ai
       - ../../kovian-finance:/workspace/kovian-finance
       - ../../kovian-fitness:/workspace/kovian-fitness
     ports: ["3000:3000"]
+    profiles: ["apps"]
+  n8n:
+    image: n8nio/n8n:latest
+    environment:
+      N8N_HOST: 0.0.0.0
+      N8N_PORT: 5678
+      N8N_PROTOCOL: http
+      N8N_SECURE_COOKIE: "false"
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_PERSONALIZATION_ENABLED: "false"
+      N8N_RUNNERS_ENABLED: "true"
+      N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
+    ports: ["5678:5678"]
+    volumes:
+      - kovian_n8n:/home/node/.n8n
     profiles: ["apps"]
   finance:
     build: { context: ../../kovian-finance, dockerfile: Dockerfile }
@@ -117,3 +134,4 @@ services:
 volumes:
   kovian_postgres:
   kovian_redis:
+  kovian_n8n:
