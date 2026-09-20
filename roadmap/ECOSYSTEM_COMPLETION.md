@@ -11,9 +11,9 @@
 - [ ] Release matrix
 
 ## KOVI execution
-- [ ] Real isolated execution
-- [ ] Durable agent loop
-- [ ] GitHub operator
+- [x] Real isolated execution
+- [x] Durable agent loop
+- [x] GitHub operator
 - [ ] Self-development proof
 
 ## KOVIAN Factory
@@ -29,7 +29,9 @@
 
 ## Product ecosystem
 - [ ] Fitness production gate
+- [x] KOVI integration governance catalog
 - [ ] Finance production gate
+- [x] Finance KOVI context contract
 - [ ] Business
 - [ ] Analytics
 - [ ] Marketplace
@@ -43,3 +45,7 @@
 - [ ] Observability
 - [ ] LGPD governance
 - [ ] Release management
+
+
+## 2026-09-20 integration-control checkpoint
+KOVI now has a canonical integration catalog and capability governance surface. Fitness and Finance expose bounded domain contracts. External integrations are explicitly separated into active, ready-for-credentials and planned states; registry presence never implies production connectivity.
