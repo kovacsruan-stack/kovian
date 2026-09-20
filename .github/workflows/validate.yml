@@ -1,0 +1,17 @@
+name: Validate KOVIAN Control Plane
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate control-plane files
+        run: |
+          set -euo pipefail
+          for file in README.md docs/ECOSYSTEM_ARCHITECTURE.md registry/products.yaml registry/repositories.yaml registry/integrations.yaml registry/capabilities.yaml contracts/README.md governance/DECISIONS.md roadmap/ECOSYSTEM_COMPLETION.md; do test -f "$file"; done
+          grep -q "kovacsruan-stack/kovi-ai" registry/repositories.yaml
+          grep -q "kovacsruan-stack/kovian-fitness" registry/repositories.yaml
+          grep -q "kovacsruan-stack/kovian-finance" registry/repositories.yaml
