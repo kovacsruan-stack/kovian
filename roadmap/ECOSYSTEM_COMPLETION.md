@@ -6,6 +6,7 @@
 - [x] Repository registry
 - [x] Integration registry
 - [x] Capability ownership
+- [x] Canonical contract registry
 - [ ] Automated repository health sync
 - [ ] Cross-repo CI dashboard
 - [ ] Release matrix
@@ -46,13 +47,16 @@
 - [ ] LGPD governance
 - [ ] Release management
 
-
 ## 2026-09-20 integration-control checkpoint
-KOVI now has a canonical integration catalog and capability governance surface. Fitness and Finance expose bounded domain contracts. External integrations are explicitly separated into active, ready-for-credentials and planned states; registry presence never implies production connectivity.
+- KOVI has a canonical integration catalog and capability governance surface.
+- Fitness and Finance expose bounded domain contracts.
+- External integrations are separated into active, ready-for-credentials and planned states.
+- Registry presence never implies production connectivity.
+- Contract versions are canonicalized in registry/contracts.yaml.
+- Integration records explicitly describe access and mutation boundaries.
 
-
-### 2026-09-20 continuation checkpoint — governed operation metadata
-- KOVI integration definitions now support operation-level policy metadata, including read/write/destructive classification, idempotency and confirmation requirements.
-- GitHub operations are explicitly allowlisted as governed examples.
-- Finance KOVI capability discovery explicitly reports a read-only mutation surface.
-- Fitness federated action catalog is versioned and explicitly read-only at the catalog boundary.
+## 2026-09-20 governed operation checkpoint
+- KOVI integration definitions support read/write/destructive classification, idempotency and confirmation requirements.
+- GitHub operations are allowlisted as governed examples.
+- Finance KOVI capability discovery is read-only.
+- Fitness federated action catalog is versioned and read-only at the catalog boundary.
