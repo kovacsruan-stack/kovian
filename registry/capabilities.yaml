@@ -1,8 +1,15 @@
-schemaVersion: 1
+schemaVersion: 2
 capabilities:
   identity: { owner: kovi-ai, consumers: [all] }
   ai-orchestration: { owner: kovi-ai, consumers: [fitness, finance, business, analytics, marketplace] }
+  execution-control: { owner: kovi-ai, consumers: [kovian, fitness, finance, business] }
+  tool-governance: { owner: kovi-ai, consumers: [all] }
+  recommendations-actions: { owner: kovi-ai, consumers: [fitness, finance, business] }
+  memory-rag: { owner: kovi-ai, consumers: [all] }
   fitness-domain: { owner: kovian-fitness, consumers: [kovi-ai] }
   finance-domain: { owner: kovian-finance, consumers: [kovi-ai] }
   pricing-factory: { owner: kovi-ai, consumers: [kovian] }
   analytics: { owner: kovian-analytics, consumers: [kovian, kovi-ai, fitness, finance] }
+  communication: { owner: kovi-ai, consumers: [all] }
+  productivity: { owner: kovi-ai, consumers: [all] }
+  external-development: { owner: kovi-ai, consumers: [kovian] }
