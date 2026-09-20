@@ -13,7 +13,7 @@ for line in registry_text.splitlines():
     if "id:" not in line or "github:" not in line or "branch:" not in line:
         continue
     def field(name):
-        match = re.search(rf"\\b{name}:\\s*([^,}} ]+)", line)
+        match = re.search(rf"\b{name}:\s*([^,} ]+)", line)
         return match.group(1) if match else None
     repo_id = field("id")
     github = field("github")
