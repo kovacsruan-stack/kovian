@@ -11,7 +11,7 @@ def repositories():
     text=REGISTRY.read_text(encoding="utf-8")
     rows=[]
     for line in text.splitlines():
-        m=re.search(r"id:\\s*([^,} ]+).*?github:\\s*([^,} ]+).*?branch:\\s*([^,} ]+)",line)
+        m=re.search(r"id:\s*([^,} ]+).*?github:\s*([^,} ]+).*?branch:\s*([^,} ]+)",line)
         if m: rows.append({"id":m.group(1),"github":m.group(2),"branch":m.group(3)})
     if not rows: raise RuntimeError("No repositories found in registry.")
     return rows
