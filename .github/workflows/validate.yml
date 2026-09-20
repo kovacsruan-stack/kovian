@@ -80,6 +80,12 @@ jobs:
           name: kovian-release-matrix
           path: artifacts/release-matrix.json
           retention-days: 14
+      - name: Validate release attestation
+        run: |
+          set -euo pipefail
+          test -f scripts/generate_release_attestation.py
+          test -f scripts/verify_release_attestation.py
+          python3 -m py_compile scripts/generate_release_attestation.py scripts/verify_release_attestation.py
       - name: Validate YAML syntax
         run: |
           ruby -e 'require "yaml"; Dir["registry/*.yaml"].each { |p| YAML.load_file(p, aliases: true) }'
