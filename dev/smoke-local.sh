@@ -4,7 +4,14 @@ set -euo pipefail
 check() {
   local name="$1" url="$2"
   echo "==> ${name}: ${url}"
-  curl --fail --silent --show-error --max-time 10 "$url" >/dev/null
+  for attempt in $(seq 1 30); do
+    if curl --fail --silent --show-error --max-time 3 "$url" >/dev/null; then
+      return 0
+    fi
+    sleep 2
+  done
+  echo "FAILED: ${name} did not become healthy within 60s" >&2
+  return 1
 }
 
 check "KOVI AI" "http://localhost:3000/health"
