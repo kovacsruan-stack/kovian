@@ -11,8 +11,8 @@ jobs:
       - name: Validate control-plane files
         run: |
           set -euo pipefail
-          for file in README.md docs/ECOSYSTEM_ARCHITECTURE.md registry/products.yaml registry/repositories.yaml registry/integrations.yaml registry/capabilities.yaml contracts/README.md governance/DECISIONS.md roadmap/ECOSYSTEM_COMPLETION.md; do test -f "$file"; done
-      - name: Validate registry references
+          for file in README.md docs/ECOSYSTEM_ARCHITECTURE.md registry/products.yaml registry/repositories.yaml registry/integrations.yaml registry/capabilities.yaml registry/contracts.yaml contracts/README.md governance/DECISIONS.md roadmap/ECOSYSTEM_COMPLETION.md; do test -f "$file"; done
+      - name: Validate registry references and contract bindings
         run: |
           set -euo pipefail
           grep -q "kovacsruan-stack/kovi-ai" registry/repositories.yaml
@@ -23,6 +23,9 @@ jobs:
           grep -q "id: github" registry/integrations.yaml
           grep -q "id: vercel" registry/integrations.yaml
           grep -q "id: supabase" registry/integrations.yaml
+          grep -q "fitness-domain-tool-v1.1" registry/contracts.yaml
+          grep -q "finance-domain-tool-v1.4" registry/contracts.yaml
+          grep -q "github-tool-surface-v2" registry/contracts.yaml
           grep -q "execution-control:" registry/capabilities.yaml
           grep -q "tool-governance:" registry/capabilities.yaml
       - name: Validate YAML syntax
