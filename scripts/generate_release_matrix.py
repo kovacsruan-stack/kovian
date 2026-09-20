@@ -10,9 +10,17 @@ ROOT = Path(__file__).resolve().parents[1]
 registry_text = (ROOT / "registry" / "repositories.yaml").read_text(encoding="utf-8")
 repositories = {}
 for line in registry_text.splitlines():
-    match = re.search(r"id:\s*([^,\s]+).*github:\s*([^,\s}]+).*branch:\s*([^,\s}]+)(?:.*validationBranch:\s*([^,\s}]+))?", line)
-    if match:
-        repositories[match.group(1)] = {"github": match.group(2), "branch": match.group(3), "validationBranch": match.group(4) or match.group(3)}
+    if "id:" not in line or "github:" not in line or "branch:" not in line:
+        continue
+    def field(name):
+        match = re.search(rf"\\b{name}:\\s*([^,}} ]+)", line)
+        return match.group(1) if match else None
+    repo_id = field("id")
+    github = field("github")
+    branch = field("branch")
+    validation_branch = field("validationBranch")
+    if repo_id and github and branch:
+        repositories[repo_id] = {"github": github, "branch": branch, "validationBranch": validation_branch or branch}
 
 required = {"kovian", "kovi-ai", "kovian-fitness", "kovian-finance"}
 missing = sorted(required - repositories.keys())
