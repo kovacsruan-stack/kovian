@@ -30,8 +30,6 @@ services:
     environment:
       NODE_ENV: development
       PORT: 3000
-      KOVI_INTERNAL_API_KEY: change-this-development-secret-at-least-32-chars
-      KOVI_DOMAIN_FEDERATION_SECRET: change-this-domain-secret-at-least-32-chars
       KOVI_FREE_ONLY: "true"
       SUPABASE_URL: ${KOVI_SUPABASE_URL:-}
       SUPABASE_SERVICE_ROLE_KEY: ${KOVI_SUPABASE_SERVICE_ROLE_KEY:-}
