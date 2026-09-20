@@ -1,5 +1,5 @@
 COMPOSE=docker compose --env-file .env -f docker-compose.yml
-.PHONY: up infra apps platform down restart status logs test test-local validate build clean backup
+.PHONY: up infra apps platform down restart status logs test test-local validate build smoke clean backup
 up: infra apps platform
 infra:
 	$(COMPOSE) up -d postgres redis
@@ -25,6 +25,8 @@ test:
 	cd ../../kovian-finance && ./mvnw test
 	cd ../../kovian-fitness && ./mvnw test
 	cd ../../kovi-ai && npm run check
+smoke:
+	bash smoke-local.sh
 test-local:
 	cd ../../kovian-finance && ./mvnw test
 	cd ../../kovian-fitness && ./mvnw test
