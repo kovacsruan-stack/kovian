@@ -14,3 +14,15 @@ No workflow run was returned by the GitHub workflow-run lookup for these latest 
 - Baseline gateway security headers are enabled.
 - Fitness and Finance have independently installable PWA surfaces; KOVI AI has a functional mobile chat surface.
 - Latest KOVI AI security/memory/RAG work is committed, but no successful CI/build is inferred without observed execution.
+
+
+## Latest workstation/KOVI DEV checkpoint
+
+- KOVI DEV now has governed repository inspection for the four existing repositories.
+- GitHub access is allowlisted across KOVIAN, KOVI AI, Finance and Fitness in the local environment examples.
+- KOVI can create isolated branches, atomic commits and draft pull requests through confirmation-gated tools.
+- Critical security/configuration paths are protected from direct automated commits.
+- Local verification is explicitly opt-in, repository allowlisted and restricted to mounted /workspace repositories.
+- The KOVIAN Compose stack mounts all four repositories for workstation-first integration testing.
+- Finance and Fitness build contexts are corrected to the sibling-repository layout.
+- Render is not part of the local validation path.
