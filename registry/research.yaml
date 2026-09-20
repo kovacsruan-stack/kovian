@@ -1,6 +1,3 @@
 schemaVersion: 1
-platform: research
 owner: kovi-ai
-capabilities: [multi-source-search, source-comparison, contradiction-detection, extraction, monitoring]
-evidence: [source-url, retrieved-at, claim, confidence, supporting-evidence]
-controls: [citation-required, freshness-aware, uncertainty-aware]
+controls: [source-provenance, freshness, contradiction-detection, citation, evidence-retention]
