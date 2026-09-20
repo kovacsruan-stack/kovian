@@ -1,0 +1,7 @@
+schemaVersion: 1
+contract: kovi-n8n-integration-v1
+owner: kovi-ai
+executor: n8n
+requiredHeaders: [authorization, x-kovi-execution-id, x-kovi-workspace-id, x-kovi-user-id, x-kovi-request-id]
+idempotency: required
+approval: required-for-risky-actions
