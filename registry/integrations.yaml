@@ -1,5 +1,13 @@
-schemaVersion: 1
+schemaVersion: 2
 integrations:
-  - { id: kovi-fitness, producer: kovian-fitness, consumer: kovi-ai, mode: federated, trust: signed-hmac, contract: fitness-domain-tool }
-  - { id: kovi-finance, producer: kovian-finance, consumer: kovi-ai, mode: federated, trust: governed-tool, contract: finance-domain-tool }
-  - { id: factory, producer: kovi-ai, consumer: kovian, mode: internal, trust: workspace-authorization, contract: factory-tool-surface }
+  - { id: kovi-fitness, producer: kovian-fitness, consumer: kovi-ai, mode: federated, trust: signed-hmac, contract: fitness-domain-tool, status: active }
+  - { id: kovi-finance, producer: kovian-finance, consumer: kovi-ai, mode: federated, trust: governed-tool, contract: finance-domain-tool, status: active }
+  - { id: factory, producer: kovi-ai, consumer: kovian, mode: internal, trust: workspace-authorization, contract: factory-tool-surface, status: active }
+  - { id: github, producer: external, consumer: kovi-ai, mode: adapter, trust: token-allowlist, contract: github-tool-surface, status: ready-for-credentials }
+  - { id: vercel, producer: external, consumer: kovi-ai, mode: adapter, trust: scoped-credential, contract: deployment-sandbox, status: ready-for-credentials }
+  - { id: supabase, producer: external, consumer: kovi-ai, mode: adapter, trust: service-credential, contract: database-control, status: ready-for-credentials }
+  - { id: google-workspace, producer: external, consumer: kovi-ai, mode: adapter, trust: oauth-scopes, contract: mail-calendar-drive, status: planned }
+  - { id: microsoft-365, producer: external, consumer: kovi-ai, mode: adapter, trust: oauth-scopes, contract: outlook-calendar, status: planned }
+  - { id: whatsapp, producer: external, consumer: kovi-ai, mode: adapter, trust: scoped-token, contract: messaging, status: planned }
+  - { id: telegram, producer: external, consumer: kovi-ai, mode: adapter, trust: bot-token, contract: messaging, status: planned }
+  - { id: webhooks, producer: external, consumer: kovi-ai, mode: adapter, trust: signed-events, contract: event-ingress-egress, status: ready }
