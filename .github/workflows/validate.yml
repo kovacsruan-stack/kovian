@@ -86,6 +86,14 @@ jobs:
           test -f scripts/generate_release_attestation.py
           test -f scripts/verify_release_attestation.py
           python3 -m py_compile scripts/generate_release_attestation.py scripts/verify_release_attestation.py
+      - name: Validate governance contract IDs
+        run: |
+          set -euo pipefail
+          ruby -e 'require "yaml"; d=YAML.load_file("registry/contracts.yaml")["contracts"]; abort "invalid contract entry" unless d.all? { |x| x.is_a?(Hash) && x.key?("id") }; abort "duplicate contract ids" unless d.map { |x| x["id"] }.uniq.size == d.size'
+      - name: Validate integration IDs
+        run: |
+          set -euo pipefail
+          ruby -e 'require "yaml"; d=YAML.load_file("registry/integrations.yaml")["integrations"]; abort "invalid integration entry" unless d.all? { |x| x.is_a?(Hash) && x.key?("id") }; abort "duplicate integration ids" unless d.map { |x| x["id"] }.uniq.size == d.size'
       - name: Validate YAML syntax
         run: |
           ruby -e 'require "yaml"; Dir["registry/*.yaml"].each { |p| YAML.load_file(p, aliases: true) }'
