@@ -40,6 +40,11 @@ capabilities:
   skills-marketplace: { owner: kovi-ai, consumers: [all], controls: [sandbox-validation, least-privilege, signature] }
   research-intelligence: { owner: kovi-ai, consumers: [all], controls: [provenance, freshness, citation] }
   simulation: { owner: kovi-ai, consumers: [all], controls: [isolated, bounded, evidence] }
-  computer-use: { owner: kovi-ai, consumers: [all], controls: [allowlist, confirmation, audit] }
   agent-runtime: { owner: kovi-ai, consumers: [all], controls: [capability-isolation, context-isolation, step-budget] }
   knowledge-platform: { owner: kovi-ai, consumers: [all], controls: [provenance, retention, deletion] }
+
+  workflow-engine: { owner: kovian, consumers: [all], controls: [bounded, approval, audit ] }
+  incident-management: { owner: kovian, consumers: [all], controls: [severity, escalation, audit] }
+  recovery-engine: { owner: kovian, consumers: [all], controls: [approved-plan, bounded, evidence] }
+  consent-governance: { owner: kovian, consumers: [all], controls: [purpose, scope, expiration, revocation] }
+  notification-governance: { owner: kovian, consumers: [all], controls: [quiet-hours, critical-bypass, tenant-scope] }
