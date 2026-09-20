@@ -20,3 +20,9 @@ integrations:
   - { id: kovi-agent-runtime, producer: kovi-ai, consumer: kovian, mode: internal, contract: kovi-agent-runtime-v1, status: active, access: governed }
   - { id: kovi-knowledge, producer: kovi-ai, consumer: all, mode: internal, contract: kovi-knowledge-v1, status: active, access: governed-read }
   - { id: kovi-evaluation, producer: kovi-ai, consumer: kovian, mode: internal, contract: kovi-evaluation-v1, status: active, access: release-gate }
+
+  - { id: kovi-research, producer: kovi-ai, consumer: all, mode: internal, contract: kovi-research-v1, status: active, access: governed-read }
+  - { id: kovi-simulation, producer: kovi-ai, consumer: all, mode: internal, contract: kovi-simulation-v1, status: active, access: governed }
+  - { id: kovi-computer-use, producer: kovi-ai, consumer: all, mode: sandbox, contract: kovi-computer-use-v1, status: active, access: governed-write }
+  - { id: kovi-agent-runtime, producer: kovi-ai, consumer: all, mode: internal, contract: kovi-agent-runtime-v1, status: active, access: governed }
+  - { id: kovi-knowledge-platform, producer: kovi-ai, consumer: all, mode: internal, contract: kovi-knowledge-platform-v1, status: active, access: governed-read }
