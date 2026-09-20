@@ -1,5 +1,5 @@
 COMPOSE=docker compose --env-file .env -f docker-compose.yml
-.PHONY: up infra apps platform down restart status logs test build clean backup
+.PHONY: up infra apps platform down restart status logs test test-local validate build clean backup
 up: infra apps platform
 infra:
 	$(COMPOSE) up -d postgres redis
@@ -15,12 +15,19 @@ status:
 	$(COMPOSE) ps
 logs:
 	$(COMPOSE) --profile apps --profile platform logs -f --tail=200
+validate:
+	$(COMPOSE) config -q
 build:
 	$(COMPOSE) --profile apps build
 test:
-	cd ../kovian-finance && mvn test
-	cd ../kovian-fitness && mvn test
-	cd ../kovi-ai && npm run check
+	cd ../../kovian-finance && ./mvnw test
+	cd ../../kovian-fitness && ./mvnw test
+	cd ../../kovi-ai && npm run check
+test-local:
+	cd ../../kovian-finance && ./mvnw test
+	cd ../../kovian-fitness && ./mvnw test
+	cd ../../kovi-ai && npm run check
+	$(COMPOSE) config -q
 clean:
 	$(COMPOSE) --profile apps --profile platform down -v
 backup:
