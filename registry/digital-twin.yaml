@@ -1,0 +1,5 @@
+schemaVersion: 1
+platform: digital-twin
+owner: kovian
+models: [repositories, services, databases, integrations, contracts, deployments, dependencies]
+controls: [read-model, freshness, provenance, tenant-isolation]
