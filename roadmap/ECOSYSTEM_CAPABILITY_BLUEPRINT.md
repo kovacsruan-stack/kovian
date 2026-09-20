@@ -41,3 +41,7 @@ AI services consume domain-owned context through explicit contracts. They do not
 7. Autonomous operations and factory composition.
 
 All capabilities remain feature-gated until their production verification evidence exists.
+
+## Verification gates
+
+A capability is considered implementation-complete only after source tests, static checks, integration checks, security checks and production-like homologation produce durable evidence. Registry status must remain governed/feature-gated until those gates are satisfied.
