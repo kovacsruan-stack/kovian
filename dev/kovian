@@ -6,6 +6,7 @@ case "$1" in
   up) make up;;
   infra) make infra;;
   apps) make apps;;
+  platform) make platform;;
   down) make down;;
   restart) make restart;;
   status) make status;;
@@ -14,5 +15,5 @@ case "$1" in
   build) make build;;
   backup) make backup;;
   clean) make clean;;
-  *) echo "Usage: ./kovian up|infra|apps|down|restart|status|logs|test|build|backup|clean"; exit 2;;
+  *) echo "Usage: ./kovian up|infra|apps|platform|down|restart|status|logs|test|build|backup|clean"; exit 2;;
 esac
