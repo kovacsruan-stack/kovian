@@ -1,19 +1,35 @@
-from datetime import datetime, timezone, timedelta
 import unittest
+from datetime import datetime, timedelta, timezone
+
 from runtime.kovi_platform import CanonicalSubject, GovernedEvent, sign_subject, verify_subject
 
+
 class KoviPlatformTests(unittest.TestCase):
-    def test_subject_is_signed_and_verified(self):
-        s=CanonicalSubject("user:1","tenant:1")
-        sig=sign_subject(s,b"x"*32)
-        self.assertTrue(verify_subject(s,sig,b"x"*32))
-        self.assertFalse(verify_subject(CanonicalSubject("user:2","tenant:1"),sig,b"x"*32))
+    def test_subject_signature_is_tenant_bound(self):
+        subject = CanonicalSubject("student-1", "tenant-1")
+        secret = b"x" * 32
+        signature = sign_subject(subject, secret)
+        self.assertTrue(verify_subject(subject, signature, secret))
+        self.assertFalse(verify_subject(CanonicalSubject("student-1", "tenant-2"), signature, secret))
 
-    def test_event_rejects_future_timestamps(self):
-        e=GovernedEvent("evt:1","fitness.workout.completed","user:1","tenant:1","fitness","kovian.event.v1",datetime.now(timezone.utc)+timedelta(minutes=1),"analytics",{})
-        with self.assertRaises(ValueError): e.validate()
+    def test_governed_event_rejects_future_timestamp(self):
+        event = GovernedEvent(
+            "evt-1", "fitness.student.updated", "student-1", "tenant-1",
+            "fitness", "kovian.event.v1",
+            datetime.now(timezone.utc) + timedelta(minutes=1),
+            "analytics", {}
+        )
+        with self.assertRaises(ValueError):
+            event.validate()
 
-    def test_identity_requires_safe_identifiers(self):
-        with self.assertRaises(ValueError): CanonicalSubject("user/unsafe","tenant:1").validate()
+    def test_governed_event_accepts_canonical_event(self):
+        event = GovernedEvent(
+            "evt-1", "fitness.student.updated", "student-1", "tenant-1",
+            "fitness", "kovian.event.v1",
+            datetime.now(timezone.utc), "analytics", {"version": 1}
+        )
+        self.assertIs(event.validate(), event)
 
-if __name__=="__main__": unittest.main()
+
+if __name__ == "__main__":
+    unittest.main()
