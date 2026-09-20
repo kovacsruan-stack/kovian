@@ -38,6 +38,10 @@ jobs:
           grep -q "github-tool-surface-v2" registry/contracts.yaml
           grep -q "execution-control:" registry/capabilities.yaml
           grep -q "tool-governance:" registry/capabilities.yaml
+      - name: Validate Ruby scripts
+        run: ruby -c scripts/validate_registry.rb && ruby -c scripts/release_readiness.rb
+      - name: Validate Python scripts
+        run: python3 -m py_compile scripts/sync_repository_health.py scripts/sync_ci_health.py scripts/generate_release_matrix.py
       - name: Validate registry structure
         run: ruby scripts/validate_registry.rb
       - name: Validate release readiness
