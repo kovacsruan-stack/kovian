@@ -54,7 +54,6 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
-      mailpit: { condition: service_started }
     profiles: ["apps"]
   gateway:
     image: nginx:1.27-alpine
@@ -99,6 +98,7 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
+      mailpit: { condition: service_started }
     profiles: ["apps"]
 volumes:
   kovian_postgres:
