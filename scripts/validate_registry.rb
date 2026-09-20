@@ -31,6 +31,7 @@ products.each do |p|
   id=p["id"].to_s
   repository=p["repository"].to_s
   abort "product #{id} missing repository" if repository.empty?
+  next if p["status"]=="planned" && !repo_ids.include?(repository)
   abort "product #{id} references unknown repository #{repository}" unless repo_ids.include?(repository)
 end
 
