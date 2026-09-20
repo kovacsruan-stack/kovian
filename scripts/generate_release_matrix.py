@@ -1,35 +1,83 @@
 #!/usr/bin/env python3
-import json, os, re, sys, urllib.request
+import json
+import os
+import re
+import sys
+import urllib.request\nimport urllib.parse
 from pathlib import Path
 
-ROOT=Path(__file__).resolve().parents[1]
-registry=(ROOT/"registry"/"repositories.yaml").read_text()
-repos=re.findall(r'github:\s*([^,\s}]+)',registry)
-required={"kovacsruan-stack/kovi-ai","kovacsruan-stack/kovian-fitness","kovacsruan-stack/kovian-finance","kovacsruan-stack/kovian"}\ntoken=os.environ.get("GITHUB_TOKEN","")
+ROOT = Path(__file__).resolve().parents[1]
+registry_text = (ROOT / "registry" / "repositories.yaml").read_text(encoding="utf-8")
+repositories = {}
+for line in registry_text.splitlines():
+    match = re.search(r"id:\s*([^,\s]+).*github:\s*([^,\s}]+).*branch:\s*([^,\s}]+)", line)
+    if match:
+        repositories[match.group(1)] = {"github": match.group(2), "branch": match.group(3)}
+
+required = {"kovian", "kovi-ai", "kovian-fitness", "kovian-finance"}
+missing = sorted(required - repositories.keys())
+if missing:
+    print("Release matrix blocked; registry is missing: " + ", ".join(missing), file=sys.stderr)
+    sys.exit(1)
+
+token = os.environ.get("GITHUB_TOKEN", "")
 if not token:
-    print("GITHUB_TOKEN is required",file=sys.stderr); sys.exit(1)
-def get(url):
-    req=urllib.request.Request(url,headers={"Authorization":f"Bearer {token}","Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"})
-    with urllib.request.urlopen(req,timeout=15) as r:return json.load(r)
-matrix={}
-failures=[]
-for repo in sorted(required):
-    branch="main"\n    runs=get(f"https://api.github.com/repos/{repo}/actions/runs?branch={branch}&per_page=10").get("workflow_runs",[])
-    latest=next((r for r in runs if r.get("status")=="completed"),None)
-    matrix[repo]={
+    print("GITHUB_TOKEN is required", file=sys.stderr)
+    sys.exit(1)
+
+def get_json(url):
+    request = urllib.request.Request(
+        url,
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Accept": "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28",
+        },
+    )
+    with urllib.request.urlopen(request, timeout=15) as response:
+        return json.load(response)
+
+matrix = {}
+failures = []
+for repo_id in sorted(required):
+    config = repositories[repo_id]
+    repo = config["github"]
+    branch = config["branch"]
+    runs = get_json(
+        f"https://api.github.com/repos/{repo}/actions/runs"
+        f"?branch={urllib.parse.quote(branch, safe='')}&per_page=10"
+    ).get("workflow_runs", [])
+    latest = next((run for run in runs if run.get("status") == "completed"), None)
+    head_response = get_json(f"https://api.github.com/repos/{repo}/git/ref/heads/{urllib.parse.quote(branch, safe='')}")
+    head_sha = head_response.get("object", {}).get("sha")
+    matrix[repo] = {
+        "branch": branch,
         "observed": bool(latest),
         "run_id": latest.get("id") if latest else None,
         "conclusion": latest.get("conclusion") if latest else None,
-        "head_sha": latest.get("head_sha") if latest else None,
-        "branch_head_sha": head,
+        "workflow_head_sha": latest.get("head_sha") if latest else None,
+        "branch_head_sha": head_sha,
         "url": latest.get("html_url") if latest else None,
     }
-    if not latest or latest.get("conclusion")!="success" or latest.get("head_sha")!=head:
+    if not latest or latest.get("conclusion") != "success" or latest.get("head_sha") != head_sha:
         failures.append(repo)
-out=ROOT/"artifacts"/"release-matrix.json"
-out.parent.mkdir(parents=True,exist_ok=True)
-out.write_text(json.dumps({"schemaVersion":1,"status":"ready" if not failures else "blocked","repositories":matrix,"blockedRepositories":failures},indent=2)+"\n")
+
+out = ROOT / "artifacts" / "release-matrix.json"
+out.parent.mkdir(parents=True, exist_ok=True)
+out.write_text(
+    json.dumps(
+        {
+            "schemaVersion": 2,
+            "status": "ready" if not failures else "blocked",
+            "repositories": matrix,
+            "blockedRepositories": failures,
+        },
+        indent=2,
+    )
+    + "\n",
+    encoding="utf-8",
+)
 if failures:
-    print("Release matrix blocked; missing successful CI evidence:",", ".join(failures),file=sys.stderr)
+    print("Release matrix blocked; successful CI must exist for current branch heads: " + ", ".join(failures), file=sys.stderr)
     sys.exit(1)
-print("Release matrix passed: all registered repositories have observed successful CI.")
+print("Release matrix passed: all registered repositories have successful CI for current branch heads.")
