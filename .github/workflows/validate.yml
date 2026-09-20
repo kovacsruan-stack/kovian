@@ -12,6 +12,24 @@ jobs:
         run: |
           set -euo pipefail
           for file in README.md docs/ECOSYSTEM_ARCHITECTURE.md registry/products.yaml registry/repositories.yaml registry/integrations.yaml registry/capabilities.yaml contracts/README.md governance/DECISIONS.md roadmap/ECOSYSTEM_COMPLETION.md; do test -f "$file"; done
+      - name: Validate registry references
+        run: |
+          set -euo pipefail
           grep -q "kovacsruan-stack/kovi-ai" registry/repositories.yaml
           grep -q "kovacsruan-stack/kovian-fitness" registry/repositories.yaml
           grep -q "kovacsruan-stack/kovian-finance" registry/repositories.yaml
+          grep -q "id: kovi-fitness" registry/integrations.yaml
+          grep -q "id: kovi-finance" registry/integrations.yaml
+          grep -q "id: github" registry/integrations.yaml
+          grep -q "id: vercel" registry/integrations.yaml
+          grep -q "id: supabase" registry/integrations.yaml
+          grep -q "execution-control:" registry/capabilities.yaml
+          grep -q "tool-governance:" registry/capabilities.yaml
+      - name: Validate YAML syntax
+        run: |
+          python - <<'PY'
+          import pathlib
+          import yaml
+          for p in pathlib.Path("registry").glob("*.yaml"):
+              yaml.safe_load(p.read_text())
+          PY
