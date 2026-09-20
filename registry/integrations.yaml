@@ -1,0 +1,5 @@
+schemaVersion: 1
+integrations:
+  - { id: kovi-fitness, producer: kovian-fitness, consumer: kovi-ai, mode: federated, trust: signed-hmac, contract: fitness-domain-tool }
+  - { id: kovi-finance, producer: kovian-finance, consumer: kovi-ai, mode: federated, trust: governed-tool, contract: finance-domain-tool }
+  - { id: factory, producer: kovi-ai, consumer: kovian, mode: internal, trust: workspace-authorization, contract: factory-tool-surface }
