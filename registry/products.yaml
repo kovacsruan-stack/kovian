@@ -1,0 +1,9 @@
+schemaVersion: 1
+products:
+  kovian: { name: KOVIAN, type: ecosystem-control-plane, repository: kovacsruan-stack/kovian, status: active }
+  kovi-ai: { name: KOVI AI, type: intelligence-platform, repository: kovacsruan-stack/kovi-ai, status: active }
+  kovian-fitness: { name: KOVIAN Fitness, type: domain-product, repository: kovacsruan-stack/kovian-fitness, status: active, sourceOfTruth: fitness }
+  kovian-finance: { name: KOVIAN Finance, type: domain-product, repository: kovacsruan-stack/kovian-finance, status: active, sourceOfTruth: finance }
+  kovian-business: { name: KOVIAN Business, type: future-product, repository: kovacsruan-stack/kovian-business, status: planned }
+  kovian-analytics: { name: KOVIAN Analytics, type: future-product, repository: kovacsruan-stack/kovian-analytics, status: planned }
+  kovian-marketplace: { name: KOVIAN Marketplace, type: future-product, repository: kovacsruan-stack/kovian-marketplace, status: planned }
