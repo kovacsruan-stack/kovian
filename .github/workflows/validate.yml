@@ -40,6 +40,8 @@ jobs:
           grep -q "tool-governance:" registry/capabilities.yaml
       - name: Validate registry structure
         run: ruby scripts/validate_registry.rb
+      - name: Validate release readiness
+        run: ruby scripts/release_readiness.rb
       - name: Validate YAML syntax
         run: |
           ruby -e 'require "yaml"; Dir["registry/*.yaml"].each { |p| YAML.load_file(p, aliases: true) }'
