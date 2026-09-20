@@ -26,7 +26,7 @@ def main():
     for row in repositories():
         item={**row}
         try:
-            payload=get_json(f"https://api.github.com/repos/{row["github"]}/actions/runs?branch={row["branch"]}&per_page=5",token)
+            payload=get_json(f"https://api.github.com/repos/{row['github']}/actions/runs?branch={row['branch']}&per_page=5",token)
             item["runs"]=[normalize_run(r) for r in payload.get("workflow_runs",[])]; item["latest"]=item["runs"][0] if item["runs"] else None; item["status"]="ok"
         except (urllib.error.URLError,TimeoutError,ValueError) as exc:
             failures+=1; item.update({"status":"error","error":str(exc)[:500],"runs":[]})
