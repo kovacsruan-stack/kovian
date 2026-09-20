@@ -23,7 +23,7 @@ capabilities:
   cross-domain-analytics: { owner: kovian, consumers: [kovi-ai, fitness, finance, analytics], contract: cross-domain-analytics-v1, surfaces: [events, retention, deletion, projections] }
   release-governance: { owner: kovian, consumers: [all], contract: release-attestation-v1, surfaces: [matrix, attestation, rollback, evidence] }
   operations-governance: { owner: kovian, consumers: [all], surfaces: [environments, backup, disaster-recovery, security, observability] }
-  analytics: { owner: kovian-analytics, consumers: [kovian, kovi-ai, fitness, finance] }
+  analytics: { owner: kovian, consumers: [kovian, kovi-ai, fitness, finance] }
   communication: { owner: kovi-ai, consumers: [all] }
   productivity: { owner: kovi-ai, consumers: [all] }
   external-development: { owner: kovi-ai, consumers: [kovian] }
