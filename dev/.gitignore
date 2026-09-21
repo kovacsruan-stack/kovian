@@ -1,3 +1,5 @@
 .env
+.env.kovi
+.env.local
 backups/
 *.log
