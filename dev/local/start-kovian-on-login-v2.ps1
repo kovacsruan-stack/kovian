@@ -16,12 +16,11 @@ if(Test-Path $envFile){$composeEnv=@("--env-file",$envFile)}
 & docker compose @composeEnv @files up -d fitness-db fitness-redis fitness-mail fitness-api fitness-web finance-db finance-redis finance-api finance-web 2>&1 | ForEach-Object { Log $_ }
 if($LASTEXITCODE -ne 0){
   Log "WARN | base ecosystem startup without rebuild failed; retrying with build"
-  & docker compose @files up -d --build fitness-db fitness-redis fitness-mail fitness-api fitness-web finance-db finance-redis finance-api finance-web 2>&1 | ForEach-Object { Log $_ }
+  & docker compose @composeEnv @files up -d --build fitness-db fitness-redis fitness-mail fitness-api fitness-web finance-db finance-redis finance-api finance-web 2>&1 | ForEach-Object { Log $_ }
 }
 if($LASTEXITCODE -ne 0){Log "ERROR | base ecosystem startup failed"; exit 1}
-$envFile = Join-Path $PSScriptRoot ".env.kovi"
 if(Test-Path $envFile){
-  & docker compose @files --profile ai up -d kovi-ai 2>&1 | ForEach-Object { Log $_ }
+  & docker compose @composeEnv @files --profile ai up -d kovi-ai 2>&1 | ForEach-Object { Log $_ }
   if($LASTEXITCODE -ne 0){
     Log "WARN | KOVI AI startup without rebuild failed; retrying with build"
     & docker compose @files --profile ai up -d --build kovi-ai 2>&1 | ForEach-Object { Log $_ }
