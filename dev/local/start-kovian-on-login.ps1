@@ -1,0 +1,23 @@
+# Starts the KOVIAN local ecosystem after Docker Desktop is ready.
+$ErrorActionPreference = "Continue"
+$Compose = "D:\GitHub\kovian\dev\local\docker-compose.local.yml"
+$LogDir = "D:\GitHub\kovian\dev\local\logs"
+$LogFile = Join-Path $LogDir "startup.log"
+New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
+function Log($m){Add-Content $LogFile "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') | $m"}
+for($i=0;$i -lt 60;$i++){
+  docker info *> $null
+  if($LASTEXITCODE -eq 0){break}
+  Start-Sleep -Seconds 5
+}
+docker info *> $null
+if($LASTEXITCODE -ne 0){Log "ERROR | Docker Engine not ready"; exit 1}
+Log "Docker Engine ready"
+& docker compose -f $Compose up -d --build fitness-db fitness-redis fitness-mail fitness-api fitness-web finance-db finance-redis finance-api finance-web 2>&1 | ForEach-Object { Log $_ }
+if($LASTEXITCODE -ne 0){Log "ERROR | base ecosystem startup failed"; exit 1}
+$envFile = "D:\GitHub\kovian\dev\local\.env.kovi"
+if(Test-Path $envFile){
+  & docker compose -f $Compose --profile ai up -d --build kovi-ai 2>&1 | ForEach-Object { Log $_ }
+  if($LASTEXITCODE -ne 0){Log "ERROR | KOVI AI startup failed"; exit 1}
+}
+Log "DONE | KOVIAN ecosystem startup completed"
