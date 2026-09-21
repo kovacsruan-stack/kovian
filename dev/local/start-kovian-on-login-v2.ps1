@@ -11,7 +11,11 @@ docker info *> $null
 if($LASTEXITCODE -ne 0){Log "ERROR | Docker Engine not ready"; exit 1}
 Log "Docker Engine ready"
 $files = @("-f",$Compose,"-f",$Override)
-& docker compose @files up -d --build fitness-db fitness-redis fitness-mail fitness-api fitness-web finance-db finance-redis finance-api finance-web 2>&1 | ForEach-Object { Log $_ }
+& docker compose @files up -d fitness-db fitness-redis fitness-mail fitness-api fitness-web finance-db finance-redis finance-api finance-web 2>&1 | ForEach-Object { Log $_ }
+if($LASTEXITCODE -ne 0){
+  Log "WARN | base ecosystem startup without rebuild failed; retrying with build"
+  & docker compose @files up -d --build fitness-db fitness-redis fitness-mail fitness-api fitness-web finance-db finance-redis finance-api finance-web 2>&1 | ForEach-Object { Log $_ }
+}
 if($LASTEXITCODE -ne 0){Log "ERROR | base ecosystem startup failed"; exit 1}
 $envFile = "D:\GitHub\kovian\dev\local\.env.kovi"
 if(Test-Path $envFile){
