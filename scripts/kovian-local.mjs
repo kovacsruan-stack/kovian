@@ -115,8 +115,19 @@ function compose(root, repoDir) {
   const result = run("docker", ["compose", "--progress", "plain", "-f", "docker-compose.local.yml", "up", "-d", "--build"], repo, { timeout: 900000 });
   let detail = result.stderr || result.stdout;
   if (result.code !== 0 && repoDir === "kovi-ai") {
-    const diagnostic = run(process.platform === "win32" ? "npm.cmd" : "npm", ["run", "typecheck", "--", "--pretty", "false"], repo, { timeout: 300000 });
-    detail += "\n\nLOCAL TYPECHECK DIAGNOSTICS:\n" + (diagnostic.stderr || diagnostic.stdout || "typecheck produced no diagnostic output");
+    const npm = process.platform === "win32" ? "npm.cmd" : "npm";
+    const candidates = [
+      { label: "npm build", command: npm, args: ["run", "build", "--", "--pretty", "false"] },
+      { label: "tsc direct", command: process.platform === "win32" ? "node.exe" : "node", args: ["node_modules/typescript/bin/tsc", "--noEmit", "--pretty", "false"] },
+      { label: "npm typecheck", command: npm, args: ["run", "typecheck", "--", "--pretty", "false"] }
+    ];
+    const diagnostics = [];
+    for (const candidate of candidates) {
+      const diagnostic = run(candidate.command, candidate.args, repo, { timeout: 300000 });
+      diagnostics.push(`[${candidate.label}] exit=${diagnostic.code}\n${diagnostic.stderr || diagnostic.stdout || "(no output)"}`);
+      if ((diagnostic.stderr || diagnostic.stdout).trim()) break;
+    }
+    detail += "\n\nLOCAL KOVI BUILD DIAGNOSTICS:\n" + diagnostics.join("\n\n");
   }
   return { skipped: false, code: result.code, detail };
 }
