@@ -3,7 +3,7 @@
 # Docker services are updated only after a successful Git fast-forward.
 
 $ErrorActionPreference = "Continue"
-$Mutex = New-Object System.Threading.Mutex($false, "Global\KOVIAN-Git-Sync")
+$Mutex = New-Object System.Threading.Mutex($false, "Local\KOVIAN-Git-Sync")
 $LockAcquired = $false
 try {
   $LockAcquired = $Mutex.WaitOne(0)
