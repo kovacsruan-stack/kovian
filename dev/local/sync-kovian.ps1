@@ -17,6 +17,8 @@ $ComposeOverride = Join-Path $Root "kovian\dev\local\docker-compose.local.paths.
 $LogDir = Join-Path $Root "kovian\dev\local\logs"
 $LogFile = Join-Path $LogDir "sync.log"
 $KoviEnv = Join-Path $Root "kovian\dev\local\.env.kovi"
+$ComposeEnv = @()
+if (Test-Path $KoviEnv) { $ComposeEnv = @("--env-file",$KoviEnv) }
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
 
 function Has-UsableKoviEnv {
@@ -56,7 +58,7 @@ function Docker-Update([string[]]$Services) {
   $files = @("-f",$Compose,"-f",$ComposeOverride)
   Push-Location (Split-Path $Compose)
   try {
-    & docker compose @files up -d --build @unique 2>&1 | ForEach-Object { Log "DOCKER | $_" }
+    & docker compose @ComposeEnv @files up -d --build @unique 2>&1 | ForEach-Object { Log "DOCKER | $_" }
     if ($LASTEXITCODE -ne 0) {
       Log "DOCKER | FAILED | exit=$LASTEXITCODE | services=$($unique -join ',')"
       Set-Variable -Name DockerUpdateFailed -Value $true -Scope 1
