@@ -18,7 +18,7 @@ Log "Docker Engine ready"
 if($LASTEXITCODE -ne 0){Log "ERROR | base ecosystem startup failed"; exit 1}
 $envFile = Join-Path $PSScriptRoot ".env.kovi"
 if(Test-Path $envFile){
-  & docker compose -f $Compose --profile ai up -d --build kovi-ai 2>&1 | ForEach-Object { Log $_ }
+  & docker compose --env-file $envFile -f $Compose -f $Override --profile ai up -d --build kovi-ai 2>&1 | ForEach-Object { Log $_ }
   if($LASTEXITCODE -ne 0){Log "ERROR | KOVI AI startup failed"; exit 1}
 }
 Log "DONE | KOVIAN ecosystem startup completed"
