@@ -1,0 +1,110 @@
+name: kovian-local
+services:
+  fitness-db:
+    image: postgres:16
+    environment: {POSTGRES_DB: fithub_db, POSTGRES_USER: postgres, POSTGRES_PASSWORD: postgres}
+    ports: ["55433:5432"]
+    volumes: ["fitness-db:/var/lib/postgresql/data"]
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -U postgres -d fithub_db"], interval: 5s, timeout: 5s, retries: 15}
+  fitness-redis:
+    image: redis:7-alpine
+    command: redis-server --requirepass password123 --appendonly yes
+    ports: ["56380:6379"]
+    volumes: ["fitness-redis:/data"]
+    healthcheck: {test: ["CMD", "redis-cli", "-a", "password123", "ping"], interval: 5s, timeout: 3s, retries: 15}
+  fitness-mail:
+    image: maildev/maildev
+    ports: ["1081:1080", "1026:1025"]
+  fitness-api:
+    build: {context: ../../kovian-fitness, dockerfile: Dockerfile}
+    ports: ["8081:8081"]
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      SERVER_PORT: 8081
+      DB_URL: jdbc:postgresql://fitness-db:5432/fithub_db
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      REDIS_HOST: fitness-redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: password123
+      MAIL_HOST: fitness-mail
+      MAIL_PORT: 1025
+      FRONTEND_URL: http://localhost:5173
+      APP_CORS_ALLOWED_ORIGINS: http://localhost:5173,http://localhost:5174
+      JWT_ACCESS_TOKEN_EXPIRATION: 3600000
+      JWT_REFRESH_TOKEN_EXPIRATION: 604800000
+      STORAGE_PROVIDER: local
+      AI_ENABLED: false
+      KOVI_AI_ENABLED: false
+    depends_on:
+      fitness-db: {condition: service_healthy}
+      fitness-redis: {condition: service_healthy}
+    healthcheck: {test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health | grep -q 'UP'"], interval: 10s, timeout: 5s, retries: 18, start_period: 30s}
+  fitness-web:
+    image: node:24-alpine
+    working_dir: /app
+    command: sh -c "npm ci && npm run dev -- --host 0.0.0.0 --port 5173"
+    ports: ["5173:5173"]
+    volumes: ["../../kovian-fitness/frontend:/app", "fitness-node-modules:/app/node_modules"]
+    depends_on: {fitness-api: {condition: service_healthy}}
+  finance-db:
+    image: postgres:16
+    environment: {POSTGRES_DB: kovian_finance, POSTGRES_USER: postgres, POSTGRES_PASSWORD: postgres}
+    ports: ["55434:5432"]
+    volumes: ["finance-db:/var/lib/postgresql/data"]
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -U postgres -d kovian_finance"], interval: 5s, timeout: 5s, retries: 15}
+  finance-redis:
+    image: redis:7-alpine
+    ports: ["56381:6379"]
+    volumes: ["finance-redis:/data"]
+    healthcheck: {test: ["CMD", "redis-cli", "ping"], interval: 5s, timeout: 3s, retries: 15}
+  finance-api:
+    build: {context: ../../kovian-finance, dockerfile: Dockerfile}
+    ports: ["8082:8082"]
+    environment:
+      SERVER_PORT: 8082
+      DATABASE_URL: jdbc:postgresql://finance-db:5432/kovian_finance
+      DATABASE_USERNAME: postgres
+      DATABASE_PASSWORD: postgres
+      REDIS_URL: redis://finance-redis:6379
+      KOVIAN_JWT_SECRET: local-kovian-finance-development-secret-0123456789
+      KOVIAN_RATE_LIMIT: 120
+      KOVI_INTERNAL_API_KEY: ${KOVIAN_FINANCE_INTERNAL_API_KEY:-local-finance-kovi-internal-key-0123456789}
+    depends_on:
+      finance-db: {condition: service_healthy}
+      finance-redis: {condition: service_healthy}
+    healthcheck: {test: ["CMD-SHELL", "wget -qO- http://localhost:8082/actuator/health | grep -q 'UP'"], interval: 10s, timeout: 5s, retries: 18, start_period: 30s}
+  finance-web:
+    image: node:24-alpine
+    working_dir: /app
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0 --port 5174"
+    ports: ["5174:5174"]
+    volumes: ["../../kovian-finance/frontend:/app", "finance-node-modules:/app/node_modules"]
+    depends_on: {finance-api: {condition: service_healthy}}
+  kovi-ai:
+    profiles: ["ai"]
+    build: {context: ../../kovi-ai, dockerfile: Dockerfile}
+    ports: ["3003:3003"]
+    env_file:
+      - path: .env.kovi
+        required: true
+    environment:
+      NODE_ENV: development
+      PORT: 3003
+      KOVIAN_FITNESS_BASE_URL: http://fitness-api:8081
+      KOVIAN_FINANCE_BASE_URL: http://finance-api:8082
+      KOVI_CORS_ALLOWED_ORIGINS: http://localhost:5173,http://localhost:5174
+      KOVI_DEV_LOCAL_ROOT: /workspace
+      KOVI_DEV_ALLOW_LOCAL_EXECUTION: "false"
+    volumes: ["../../:/workspace:ro"]
+    depends_on:
+      fitness-api: {condition: service_healthy}
+      finance-api: {condition: service_healthy}
+    healthcheck: {test: ["CMD-SHELL", "wget -qO- http://localhost:3003/health | grep -q 'kovi-ai'"], interval: 10s, timeout: 5s, retries: 12, start_period: 20s}
+volumes:
+  fitness-db:
+  fitness-redis:
+  fitness-node-modules:
+  finance-db:
+  finance-redis:
+  finance-node-modules:
