@@ -20,4 +20,5 @@ jobs:
           set -euo pipefail
           test -f docker-compose.local.yml
           test -f docker-compose.local.paths.yml
+          cp .env.kovi.example .env.kovi
           docker compose -f docker-compose.local.yml -f docker-compose.local.paths.yml config --quiet
