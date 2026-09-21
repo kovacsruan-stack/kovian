@@ -52,6 +52,22 @@ function findRoot() {
   return null;
 }
 
+function fetchRepo(root, item) {
+  const repo = path.join(root, item.dir);
+  if (!fs.existsSync(path.join(repo, ".git"))) return { id: item.id, skipped: true, detail: "repository not found" };
+  const result = git(repo, ["fetch", "--prune", "origin", REQUIRED_BRANCH]);
+  return {
+    id: item.id,
+    code: result.code,
+    ok: result.code === 0,
+    detail: result.stderr || result.stdout || "fetch completed"
+  };
+}
+
+function fetchAll(root) {
+  return REPOS.map((item) => fetchRepo(root, item));
+}
+
 function repoState(root, item) {
   const repo = path.join(root, item.dir);
   const branch = git(repo, ["branch", "--show-current"]);
@@ -150,8 +166,8 @@ function validate(root, states) {
 
 function main() {
   const mode = process.argv[2] || "validate";
-  if (["up", "validate", "state"].includes(mode) === false) {
-    console.error("Usage: node scripts/kovian-local.mjs [up|validate|state]");
+  if (["up", "validate", "state", "fetch", "watch"].includes(mode) === false) {
+    console.error("Usage: node scripts/kovian-local.mjs [up|validate|state|fetch|watch]");
     process.exit(2);
   }
 
@@ -164,6 +180,23 @@ function main() {
   const states = REPOS.map((item) => repoState(root, item));
   if (mode === "state") {
     console.log(JSON.stringify({ root, requiredBranch: REQUIRED_BRANCH, repositories: states }, null, 2));
+    return;
+  }
+  if (mode === "fetch") {
+    const fetched = fetchAll(root);
+    console.log(JSON.stringify({ root, requiredBranch: REQUIRED_BRANCH, fetched }, null, 2));
+    process.exit(fetched.some((x) => x.code !== 0 && !x.skipped) ? 1 : 0);
+  }
+
+  if (mode === "watch") {
+    const intervalMs = Math.max(60000, Number(process.env.KOVIAN_FETCH_INTERVAL_MS || 60000));
+    console.log(JSON.stringify({ event: "watch_started", root, intervalMs, requiredBranch: REQUIRED_BRANCH }));
+    const tick = () => {
+      const fetched = fetchAll(root);
+      console.log(JSON.stringify({ event: "fetch", at: new Date().toISOString(), fetched }));
+    };
+    tick();
+    setInterval(tick, intervalMs);
     return;
   }
 
