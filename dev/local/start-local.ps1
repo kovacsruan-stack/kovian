@@ -1,3 +1,4 @@
+param([switch]$Build)
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $compose = Join-Path $PSScriptRoot 'docker-compose.local.yml'
@@ -10,7 +11,7 @@ Write-Host 'Starting KOVIAN Fitness + Finance...' -ForegroundColor Cyan
 if ($LASTEXITCODE -ne 0) { throw 'Base ecosystem startup failed.' }
 if (Test-Path $envFile) {
   Write-Host 'Starting KOVI AI...' -ForegroundColor Cyan
-  & docker compose @files --profile ai up -d --build kovi-ai
+  if ($Build) { & docker compose @files --profile ai up -d --build kovi-ai } else { & docker compose @files --profile ai up -d kovi-ai }
   if ($LASTEXITCODE -ne 0) { throw 'KOVI AI startup failed.' }
 } else { Write-Host 'KOVI AI skipped: create dev/local/.env.kovi from .env.kovi.example.' -ForegroundColor Yellow }
 Write-Host ''
@@ -20,3 +21,4 @@ Write-Host 'Fitness API  http://localhost:8081/actuator/health'
 Write-Host 'Finance      http://localhost:5174'
 Write-Host 'Finance API  http://localhost:8082/actuator/health'
 if (Test-Path $envFile) { Write-Host 'KOVI AI      http://localhost:3003' }
+if ($Build) { Write-Host "Build mode enabled." -ForegroundColor Yellow } else { Write-Host "Use .\start-local.ps1 -Build after source/Dockerfile changes." -ForegroundColor DarkGray }
