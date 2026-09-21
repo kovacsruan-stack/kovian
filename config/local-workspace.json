@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "workspaceRootEnv": "KOVIAN_WORKSPACE_ROOT",
+  "defaultWindowsRoot": "D:\\GitHub",
+  "requiredBranch": "feat/local-dev-orchestration",
+  "gitClient": "GitHub Desktop",
+  "repositories": [
+    {"id":"KOVIAN","path":"KOVIAN","role":"ecosystem-control-plane","required":true},
+    {"id":"kovi-ai","path":"kovi-ai","role":"intelligence-orchestration","required":true},
+    {"id":"kovian-fitness","path":"kovian-fitness","role":"fitness-domain","required":true},
+    {"id":"kovian-finance","path":"kovian-finance","role":"finance-domain","required":true}
+  ],
+  "localOnly": true,
+  "productionExecutionAllowed": false,
+  "automaticBranchMutationAllowed": false,
+  "automaticWorkingTreeCleanupAllowed": false
+}
