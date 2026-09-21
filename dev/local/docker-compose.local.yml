@@ -11,7 +11,7 @@ services:
     command: redis-server --requirepass ${FITNESS_REDIS_PASSWORD:-password123} --appendonly yes
     ports: ["56380:6379"]
     volumes: ["fitness-redis:/data"]
-    healthcheck: {test: ["CMD-SHELL", "redis-cli -a "${FITNESS_REDIS_PASSWORD:-password123}" ping"], interval: 5s, timeout: 3s, retries: 15}
+    healthcheck: {test: ["CMD-SHELL", "redis-cli -a \"${FITNESS_REDIS_PASSWORD:-password123}\" ping"], interval: 5s, timeout: 3s, retries: 15}
   fitness-mail:
     image: maildev/maildev
     ports: ["1081:1080", "1026:1025"]
