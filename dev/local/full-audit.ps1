@@ -33,7 +33,7 @@ $r=Run "Fitness frontend build" "npm ci; if($LASTEXITCODE -eq 0){npm run build}"
 $r=Run "Finance Docker build" "docker compose -f ..\kovian\dev\local\docker-compose.local.yml -f ..\kovian\dev\local\docker-compose.local.paths.yml build finance-api" (Join-Path $Root "kovian");if($r-ne 0){$failed++}
 $r=Run "Finance frontend build" "npm install --package-lock=false; if($LASTEXITCODE -eq 0){npm run build}" (Join-Path $Root "kovian-finance\frontend");if($r-ne 0){$failed++}
 $r=Run "KOVI AI check" "npm install --package-lock=false; if($LASTEXITCODE -eq 0){npm run check}; if($LASTEXITCODE -eq 0){npm run build}" (Join-Path $Root "kovi-ai");if($r-ne 0){$failed++}
-$r=Run "KOVI AI Docker build" "docker compose -f ..\\kovian\\dev\\local\\docker-compose.local.yml -f ..\\kovian\\dev\\local\\docker-compose.local.paths.yml --profile ai build kovi-ai" $Kovian;if($r-ne 0){$failed++}
+$r=Run "KOVI AI Docker build" "docker compose -f ..\kovian\\dev\\local\\docker-compose.local.yml -f ..\kovian\\dev\\local\\docker-compose.local.paths.yml --profile ai build kovi-ai" $Kovian;if($r-ne 0){$failed++}
 Add-Content $Log "RESULT failures=$failed"
 Add-Content $Log "Audit completed at $(Get-Date -Format o)"
 if($failed-ne 0){exit 1}else{exit 0}
