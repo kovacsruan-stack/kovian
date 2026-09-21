@@ -16,7 +16,14 @@ $Compose = Join-Path $Root "kovian\dev\local\docker-compose.local.yml"
 $ComposeOverride = Join-Path $Root "kovian\dev\local\docker-compose.local.paths.yml"
 $LogDir = Join-Path $Root "kovian\dev\local\logs"
 $LogFile = Join-Path $LogDir "sync.log"
+$KoviEnv = Join-Path $Root "kovian\dev\local\.env.kovi"
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
+
+function Has-UsableKoviEnv {
+  if (-not (Test-Path $KoviEnv)) { return $false }
+  $raw = Get-Content -Path $KoviEnv -Raw
+  return ($raw -match "(?m)^SUPABASE_URL\s*=\s*https?://\S+") -and ($raw -match "(?m)^SUPABASE_SERVICE_ROLE_KEY\s*=\s*\S+")
+}
 
 function Log($Message) {
   Add-Content -Path $LogFile -Value "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') | $Message"
@@ -39,7 +46,11 @@ function Docker-Update([string[]]$Services) {
   }
 
   $unique = @($Services | Select-Object -Unique)
-  if ($unique.Count -eq 0) { return }
+  if ($unique -contains "kovi-ai" -and -not (Has-UsableKoviEnv)) {
+    Log "DOCKER | KOVI AI skipped; valid dev/local/.env.kovi with Supabase credentials is not configured"
+    $unique = @($unique | Where-Object { $_ -ne "kovi-ai" })
+  }
+  if ($unique.Count -eq 0) { return $true }
 
   Log "DOCKER | updating: $($unique -join ', ')"
   $files = @("-f",$Compose,"-f",$ComposeOverride)
@@ -80,12 +91,16 @@ function Health-Check {
         Log "HEALTH | $($c.Name) | NOT READY | $($_.Exception.Message)"
       }
     }
-    try {
-      $r = Invoke-WebRequest -Uri "http://localhost:3003/health" -UseBasicParsing -TimeoutSec 10
-      if ($r.StatusCode -lt 200 -or $r.StatusCode -ge 300) { $allHealthy = $false; Log "HEALTH | KOVI AI | HTTP $($r.StatusCode)" } else { Log "HEALTH | KOVI AI | HTTP $($r.StatusCode)" }
-    } catch {
-      $allHealthy = $false
-      Log "HEALTH | KOVI AI | not running or not ready"
+    if (Has-UsableKoviEnv) {
+      try {
+        $r = Invoke-WebRequest -Uri "http://localhost:3003/health" -UseBasicParsing -TimeoutSec 10
+        if ($r.StatusCode -lt 200 -or $r.StatusCode -ge 300) { $allHealthy = $false; Log "HEALTH | KOVI AI | HTTP $($r.StatusCode)" } else { Log "HEALTH | KOVI AI | HTTP $($r.StatusCode)" }
+      } catch {
+        $allHealthy = $false
+        Log "HEALTH | KOVI AI | not running or not ready"
+      }
+    } else {
+      Log "HEALTH | KOVI AI | skipped; local Supabase configuration absent"
     }
     if ($allHealthy) { return $true }
     Start-Sleep -Seconds 5
