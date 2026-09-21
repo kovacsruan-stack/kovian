@@ -1,7 +1,7 @@
 # KOVIAN full local audit. Does not modify repositories or start services.
 $ErrorActionPreference="Continue"
 Set-StrictMode -Version Latest
-$Root="D:\GitHub"
+$Root=Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
 $Kovian=Join-Path $Root "kovian"
 $LogDir=Join-Path $Kovian "dev\local\logs"
 $Log=Join-Path $LogDir "full-audit.log"
@@ -22,7 +22,7 @@ function Run([string]$name,[string]$cmd,[string]$wd) {
   Push-Location $wd
   $temp=[System.IO.Path]::GetTempFileName()
   try {
-    & powershell.exe -NoProfile -NonInteractive -Command $cmd *> $temp
+    & powershell.exe -NoProfile -NonInteractive -Command $cmd 2>&1 | Tee-Object -FilePath $temp | ForEach-Object { Add-Content -Path $Log -Value $_ }
     $code=$LASTEXITCODE
     Get-Content $temp | Add-Content $Log
     if($code -eq 0) {
@@ -145,7 +145,7 @@ $composeBase=Join-Path $Kovian "dev\local\docker-compose.local.yml"
 $composeOverride=Join-Path $Kovian "dev\local\docker-compose.local.paths.yml"
 $koviEnv=Join-Path $Kovian "dev\local\.env.kovi"
 $koviEnvExample=Join-Path $Kovian "dev\local\.env.kovi.example"
-if((Test-Path $koviEnvExample) -and -not(Test-Path $koviEnv)) { Copy-Item $koviEnvExample $koviEnv; Record "Created local .env.kovi from example for compose validation." }
+if((Test-Path $koviEnvExample) -and -not(Test-Path $koviEnv)) { Record "NOTICE local .env.kovi absent; KOVI AI local execution may be skipped." }
 if((Test-Path $composeBase) -and (Test-Path $composeOverride)) {
   docker compose -f $composeBase -f $composeOverride config --quiet
   if($LASTEXITCODE -ne 0) {
