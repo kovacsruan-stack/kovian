@@ -192,8 +192,10 @@ $composeOverride=Join-Path $Kovian "dev\local\docker-compose.local.paths.yml"
 $koviEnv=Join-Path $Kovian "dev\local\.env.kovi"
 $koviEnvExample=Join-Path $Kovian "dev\local\.env.kovi.example"
 if((Test-Path $koviEnvExample) -and -not(Test-Path $koviEnv)) { Record "NOTICE local .env.kovi absent; KOVI AI local execution may be skipped." }
+$composeEnv=@()
+if(Test-Path $koviEnv){$composeEnv=@("--env-file",$koviEnv)}
 if((Test-Path $composeBase) -and (Test-Path $composeOverride)) {
-  docker compose -f $composeBase -f $composeOverride config --quiet
+  docker compose @composeEnv -f $composeBase -f $composeOverride config --quiet
   if($LASTEXITCODE -ne 0) {
     Record "FAIL unified compose config"
     $failed++
@@ -217,7 +219,7 @@ $r=Run "KOVI AI check" "npm install --package-lock=false; if($LASTEXITCODE -eq 0
 $r=Run "KOVI AI Docker build" "docker compose -f $composeBase -f $composeOverride --profile ai build kovi-ai" $Kovian;if($r-ne 0){$failed++}
 
 try {
-  & docker compose -f $composeBase -f $composeOverride config --quiet 2>&1 | Tee-Object -FilePath $Log -Append
+  & docker compose @composeEnv -f $composeBase -f $composeOverride config --quiet 2>&1 | Tee-Object -FilePath $Log -Append
   if($LASTEXITCODE -ne 0){$failed++}
 } catch {
   Record ("FAIL final compose validation | "+$_.Exception.Message)
