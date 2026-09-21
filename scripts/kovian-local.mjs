@@ -109,10 +109,16 @@ function writeReport(root, report) {
 
 function compose(root, repoDir) {
   const repo = path.join(root, repoDir);
-  if (!fs.existsSync(path.join(repo, "docker-compose.local.yml"))) {
-    return { skipped: true, detail: "docker-compose.local.yml not present" };
+  const candidates = [
+    path.join(repo, "docker-compose.local.yml"),
+    path.join(repo, "docker", "docker-compose-local.yml")
+  ];
+  const composeFile = candidates.find((file) => fs.existsSync(file));
+  if (!composeFile) {
+    return { skipped: true, detail: "No supported local Docker Compose file found." };
   }
-  const result = run("docker", ["compose", "--progress", "plain", "-f", "docker-compose.local.yml", "up", "-d", "--build"], repo, { timeout: 900000 });
+  const composeDir = path.dirname(composeFile);
+  const result = run("docker", ["compose", "--progress", "plain", "-f", composeFile, "up", "-d", "--build"], composeDir, { timeout: 900000 });
   let detail = result.stderr || result.stdout;
   if (result.code !== 0 && repoDir === "kovi-ai") {
     const npm = process.platform === "win32" ? "npm.cmd" : "npm";
@@ -132,11 +138,17 @@ function compose(root, repoDir) {
   return { skipped: false, code: result.code, detail };
 }
 
-function health(url) {
-  const result = spawnSync(process.platform === "win32" ? "powershell.exe" : "curl", process.platform === "win32"
-    ? ["-NoProfile", "-Command", `try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 8 '${url}' | Out-Null; exit 0 } catch { exit 1 }`]
-    : ["-fsS", "--max-time", "8", url], { encoding: "utf8", windowsHide: true, timeout: 15000 });
-  return result.status === 0;
+function health(url, timeoutMs = 120000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const result = spawnSync(process.platform === "win32" ? "powershell.exe" : "curl", process.platform === "win32"
+      ? ["-NoProfile", "-Command", `try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 5 '${url}' | Out-Null; exit 0 } catch { exit 1 }`]
+      : ["-fsS", "--max-time", "5", url], { encoding: "utf8", windowsHide: true, timeout: 10000 });
+    if (result.status === 0) return true;
+    const waitUntil = Date.now() + 2000;
+    while (Date.now() < waitUntil) {}
+  }
+  return false;
 }
 
 function validate(root, states) {
@@ -159,7 +171,7 @@ function validate(root, states) {
   if (fs.existsSync(path.join(kovi, "package.json"))) {
     for (const command of [["npm", ["run", "typecheck"]], ["npm", ["run", "lint"]], ["npm", ["run", "test"]], ["npm", ["run", "build"]]]) {
       const r = run(command[0], command[1], kovi, { timeout: 900000 });
-      if (r.code !== 0) failed.push({ name: `KOVI AI: ${command[1].join(" ")}`, detail: r.stderr || r.stdout || "command failed" });
+      if (r.code !== 0) failed.push({ name: `KOVI AI: ${command[1].join(" ")}`, detail: r.stderr || r.stdout || (r.timedOut ? "command timed out" : "command failed") });
     }
   }
 
