@@ -42,7 +42,7 @@ function Docker-Update([string[]]$Services) {
     & docker compose @files up -d --build @unique 2>&1 | ForEach-Object { Log "DOCKER | $_" }
     if ($LASTEXITCODE -ne 0) {
       Log "DOCKER | FAILED | exit=$LASTEXITCODE | services=$($unique -join ',')"
-      $DockerUpdateFailed = $true
+      Set-Variable -Name DockerUpdateFailed -Value $true -Scope 1
       return $false
     }
     Log "DOCKER | UPDATED | services=$($unique -join ', ')"
@@ -51,7 +51,7 @@ function Docker-Update([string[]]$Services) {
     return $true
   } catch {
     Log "DOCKER | ERROR | $($_.Exception.Message)"
-    $DockerUpdateFailed = $true
+    Set-Variable -Name DockerUpdateFailed -Value $true -Scope 1
     return $false
   } finally {
     Pop-Location
