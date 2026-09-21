@@ -15,10 +15,9 @@ jobs:
         with:
           persist-credentials: false
       - name: Validate local stack
-        working-directory: dev
+        working-directory: dev/local
         run: |
           set -euo pipefail
-          cp .env.example .env
-          test -x test-all.sh || chmod +x test-all.sh
-          docker compose --env-file .env config -q
-          test -f LOCAL_DEVELOPMENT.md || true
+          test -f docker-compose.local.yml
+          test -f docker-compose.local.paths.yml
+          docker compose -f docker-compose.local.yml -f docker-compose.local.paths.yml config --quiet
