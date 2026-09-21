@@ -14,9 +14,11 @@ for($i=0;$i -lt 60;$i++){
 docker info *> $null
 if($LASTEXITCODE -ne 0){Log "ERROR | Docker Engine not ready"; exit 1}
 Log "Docker Engine ready"
-& docker compose -f $Compose -f $Override up -d --build fitness-db fitness-redis fitness-mail fitness-api fitness-web finance-db finance-redis finance-api finance-web 2>&1 | ForEach-Object { Log $_ }
+& docker compose @composeEnv -f $Compose -f $Override up -d --build fitness-db fitness-redis fitness-mail fitness-api fitness-web finance-db finance-redis finance-api finance-web 2>&1 | ForEach-Object { Log $_ }
 if($LASTEXITCODE -ne 0){Log "ERROR | base ecosystem startup failed"; exit 1}
 $envFile = Join-Path $PSScriptRoot ".env.kovi"
+$composeEnv=@()
+if(Test-Path $envFile){$composeEnv=@("--env-file",$envFile)}
 if(Test-Path $envFile){
   & docker compose --env-file $envFile -f $Compose -f $Override --profile ai up -d --build kovi-ai 2>&1 | ForEach-Object { Log $_ }
   if($LASTEXITCODE -ne 0){Log "ERROR | KOVI AI startup failed"; exit 1}
