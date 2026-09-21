@@ -10,3 +10,7 @@ automation:
     - financial_action
   idempotency: required
   audit: required
+  timeoutSeconds: 30
+  retry: bounded-exponential
+  deadLetter: required
+  workspaceIsolation: required
