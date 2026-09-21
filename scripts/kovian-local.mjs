@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 const REQUIRED_BRANCH = process.env.KOVIAN_REQUIRED_BRANCH || "feat/local-dev-orchestration";
 const DEFAULT_ROOT = process.env.KOVIAN_WORKSPACE_ROOT || "D:\\GitHub";
 const REPOS = [
-  { id: "KOVIAN", dir: "KOVIAN" },
+  { id: "KOVIAN", dir: "kovian" },
   { id: "kovi-ai", dir: "kovi-ai" },
   { id: "kovian-fitness", dir: "kovian-fitness" },
   { id: "kovian-finance", dir: "kovian-finance" }
@@ -96,7 +96,7 @@ function compose(root, repoDir) {
   if (!fs.existsSync(path.join(repo, "docker-compose.local.yml"))) {
     return { skipped: true, detail: "docker-compose.local.yml not present" };
   }
-  const result = run("docker", ["compose", "-f", "docker-compose.local.yml", "up", "-d", "--build"], repo, { timeout: 900000 });
+  const result = run("docker", ["compose", "--progress", "plain", "-f", "docker-compose.local.yml", "up", "-d", "--build"], repo, { timeout: 900000 });
   return { skipped: false, code: result.code, detail: result.stderr || result.stdout };
 }
 
