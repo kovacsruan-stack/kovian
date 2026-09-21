@@ -1,9 +1,11 @@
-# KOVIAN local repository synchronizer
-# Safe-by-default: only fast-forwards clean working trees. Never reset, merge or rebase.
+# KOVIAN local synchronizer + selective Docker updater
+# Safe-by-default: only fast-forwards clean repositories. Never reset, merge or rebase.
+# Docker services are updated only after a successful Git fast-forward.
 
 $ErrorActionPreference = "Continue"
 $Root = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
 $Repos = @("kovian","kovi-ai","kovian-fitness","kovian-finance")
+$Compose = Join-Path $Root "kovian\dev\local\docker-compose.local.yml"
 $LogDir = Join-Path $Root "kovian\dev\local\logs"
 $LogFile = Join-Path $LogDir "sync.log"
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
@@ -12,22 +14,75 @@ function Log($Message) {
   Add-Content -Path $LogFile -Value "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') | $Message"
 }
 
+function Docker-Update([string[]]$Services) {
+  if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
+    Log "DOCKER | unavailable; skipped update for $($Services -join ',')"
+    return
+  }
+  if (-not (Test-Path $Compose)) {
+    Log "DOCKER | compose file not found: $Compose"
+    return
+  }
+
+  $unique = @($Services | Select-Object -Unique)
+  if ($unique.Count -eq 0) { return }
+
+  Log "DOCKER | updating: $($unique -join ', ')"
+  Push-Location (Split-Path $Compose)
+  try {
+    & docker compose -f $Compose up -d --build @unique 2>&1 | ForEach-Object { Log "DOCKER | $_" }
+    if ($LASTEXITCODE -ne 0) {
+      Log "DOCKER | FAILED | exit=$LASTEXITCODE | services=$($unique -join ',')"
+      return
+    }
+    Log "DOCKER | UPDATED | services=$($unique -join ',')"
+  } catch {
+    Log "DOCKER | ERROR | $($_.Exception.Message)"
+  } finally {
+    Pop-Location
+  }
+}
+
+function Health-Check {
+  $checks = @(
+    @{Name="Fitness API"; Url="http://localhost:8081/actuator/health"},
+    @{Name="Finance API"; Url="http://localhost:8082/actuator/health"}
+  )
+  foreach ($c in $checks) {
+    try {
+      $r = Invoke-WebRequest -Uri $c.Url -UseBasicParsing -TimeoutSec 10
+      Log "HEALTH | $($c.Name) | HTTP $($r.StatusCode)"
+    } catch {
+      Log "HEALTH | $($c.Name) | NOT READY | $($_.Exception.Message)"
+    }
+  }
+  try {
+    $r = Invoke-WebRequest -Uri "http://localhost:3003/health" -UseBasicParsing -TimeoutSec 10
+    Log "HEALTH | KOVI AI | HTTP $($r.StatusCode)"
+  } catch {
+    Log "HEALTH | KOVI AI | not running or not ready"
+  }
+}
+
 foreach ($RepoName in $Repos) {
   $Repo = Join-Path $Root $RepoName
   if (-not (Test-Path (Join-Path $Repo ".git"))) { Log "SKIP | $RepoName | repository not found"; continue }
+
   Push-Location $Repo
   try {
     $branch = (git branch --show-current).Trim()
     if (-not $branch) { Log "SKIP | $RepoName | detached HEAD"; continue }
 
-    # Pull only from a configured GitHub branch; skips unexpected/local feature branches.
     $allowedBranches = @("feat/local-dev-orchestration", "main", "master")
     if ($allowedBranches -notcontains $branch) {
-      Log "SKIP | $RepoName | branch not approved for auto-sync: $branch"
+      Log "SKIP | $RepoName | branch not approved: $branch"
       continue
     }
 
-    if (git status --porcelain) { Log "SKIP | $RepoName | local changes detected on $branch"; continue }
+    if (git status --porcelain) {
+      Log "SKIP | $RepoName | local changes detected on $branch"
+      continue
+    }
 
     $fetchOutput = git fetch origin --prune 2>&1
     if ($LASTEXITCODE -ne 0) {
@@ -39,26 +94,65 @@ foreach ($RepoName in $Repos) {
     git rev-parse --verify $remoteRef 2>$null | Out-Null
     if ($LASTEXITCODE -ne 0) { Log "SKIP | $RepoName | no $remoteRef"; continue }
 
-    $local = (git rev-parse "HEAD").Trim()
+    $local = (git rev-parse HEAD).Trim()
     $remote = (git rev-parse $remoteRef).Trim()
-    if ($local -eq $remote) { Log "OK | $RepoName | up to date | $branch"; continue }
+    if ($local -eq $remote) {
+      Log "OK | $RepoName | up to date | $branch"
+      continue
+    }
 
     $behind = [int](git rev-list --count "$local..$remote")
     $ahead = [int](git rev-list --count "$remote..$local")
-    if ($ahead -gt 0 -and $behind -gt 0) { Log "BLOCKED | $RepoName | branches diverged | ahead=$ahead behind=$behind"; continue }
-    if ($ahead -gt 0) { Log "BLOCKED | $RepoName | local branch ahead by $ahead commit(s)"; continue }
+    if ($ahead -gt 0 -and $behind -gt 0) {
+      Log "BLOCKED | $RepoName | branches diverged | ahead=$ahead behind=$behind"
+      continue
+    }
+    if ($ahead -gt 0) {
+      Log "BLOCKED | $RepoName | local branch ahead by $ahead commit(s)"
+      continue
+    }
 
-    if ($behind -gt 0) {
-      $pullOutput = git pull --ff-only origin $branch 2>&1
-      if ($LASTEXITCODE -ne 0) {
-        Log "ERROR | $RepoName | git pull failed | $($pullOutput -join ' ')"
-        continue
+    $changedFiles = @(git diff --name-only "$local..$remote")
+    $pullOutput = git pull --ff-only origin $branch 2>&1
+    if ($LASTEXITCODE -ne 0) {
+      Log "ERROR | $RepoName | git pull failed | $($pullOutput -join ' ')"
+      continue
+    }
+
+    $pullOutput | ForEach-Object { Log "$RepoName | $_" }
+    Log "UPDATED | $RepoName | fast-forwarded by $behind commit(s)"
+
+    switch ($RepoName) {
+      "kovian-fitness" {
+        $apiChanged = $changedFiles | Where-Object { $_ -match '^(src/|pom.xml|mvnw|mvnw.cmd|Dockerfile|docker/)' }
+        $webChanged = $changedFiles | Where-Object { $_ -match '^frontend/' }
+        if ($apiChanged) { Docker-Update @("fitness-api") }
+        if ($webChanged) { Docker-Update @("fitness-web") }
       }
-      $pullOutput | ForEach-Object { Log "$RepoName | $_" }
-      Log "UPDATED | $RepoName | fast-forwarded by $behind commit(s)"
+      "kovian-finance" {
+        $apiChanged = $changedFiles | Where-Object { $_ -match '^(src/|pom.xml|mvnw|mvnw.cmd|Dockerfile|docker/)' }
+        $webChanged = $changedFiles | Where-Object { $_ -match '^frontend/' }
+        if ($apiChanged) { Docker-Update @("finance-api") }
+        if ($webChanged) { Docker-Update @("finance-web") }
+      }
+      "kovi-ai" {
+        Docker-Update @("kovi-ai")
+      }
+      "kovian" {
+        $composeChanged = $changedFiles | Where-Object { $_ -match '^dev/local/' }
+        if ($composeChanged) {
+          Docker-Update @("fitness-api","fitness-web","finance-api","finance-web")
+        } else {
+          Docker-Update @("kovi-ai")
+        }
+      }
     }
   } catch {
     Log "ERROR | $RepoName | $($_.Exception.Message)"
-  } finally { Pop-Location }
+  } finally {
+    Pop-Location
+  }
 }
-Log "DONE | synchronization cycle completed"
+
+Health-Check
+Log "DONE | synchronization + selective Docker update cycle completed"
