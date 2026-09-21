@@ -43,6 +43,43 @@ function Run([string]$name,[string]$cmd,[string]$wd) {
     Pop-Location
   }
 }
+function CheckRepositoryState([string]$repoName) {
+  $path=Join-Path $Root $repoName
+  $errors=0
+  $branch=(git -C $path branch --show-current).Trim()
+  if([string]::IsNullOrWhiteSpace($branch)) {
+    Record "FAIL repository state | $repoName | detached HEAD"
+    $errors++
+  } else {
+    Record "INFO repository state | $repoName | branch=$branch"
+    if($branch -ne "feat/local-dev-orchestration") { Record "NOTICE repository branch | $repoName | expected=feat/local-dev-orchestration actual=$branch" }
+  }
+  $porcelain=@(git -C $path status --porcelain=v1)
+  if($porcelain.Count -gt 0) {
+    Record "FAIL dirty working tree | $repoName"
+    $porcelain | ForEach-Object { Record ("  DIRTY | "+$_) }
+    $errors++
+  } else {
+    Record "PASS clean working tree | $repoName"
+  }
+  $remoteRef="origin/feat/local-dev-orchestration"
+  git -C $path rev-parse --verify $remoteRef *> $null
+  if($LASTEXITCODE -eq 0) {
+    $localSha=(git -C $path rev-parse HEAD).Trim()
+    $remoteSha=(git -C $path rev-parse $remoteRef).Trim()
+    if($localSha -ne $remoteSha) {
+      $counts=(git -C $path rev-list --left-right --count "$remoteRef...HEAD").Trim()
+      Record "FAIL repository drift | $repoName | remote..local=$counts | remote=$remoteSha | local=$localSha"
+      $errors++
+    } else {
+      Record "PASS repository synchronized | $repoName | $localSha"
+    }
+  } else {
+    Record "NOTICE repository remote ref unavailable | $repoName | $remoteRef"
+  }
+  return $errors
+}
+
 function CheckFlyway([string]$repoName) {
   $migrationDir=Join-Path $Root "$repoName\src\main\resources\db\migration"
   if(-not(Test-Path $migrationDir)) {
@@ -213,6 +250,8 @@ foreach($p in @("kovian","kovi-ai","kovian-fitness","kovian-finance")) {
   }
   $b=(git -C $path branch --show-current).Trim()
   Record "$p branch=$b"
+  $state=CheckRepositoryState $p
+  if($state -ne 0){$failed+=$state}
   git -C $path diff --check
   if($LASTEXITCODE -ne 0) {
     Record "FAIL $p git diff --check"
@@ -278,7 +317,7 @@ $r=Run "Finance Maven verify" "mvn -B -ntp clean verify" (Join-Path $Root "kovia
 $r=Run "Finance Docker build" "docker compose -f $composeBase -f $composeOverride build finance-api" $Kovian;if($r-ne 0){$failed++}
 $r=Run "Finance frontend build and lint" "npm install --package-lock=false; if($LASTEXITCODE -eq 0){npm run build}; if($LASTEXITCODE -eq 0){npm run lint --if-present}" (Join-Path $Root "kovian-finance\frontend");if($r-ne 0){$failed++}
 
-$r=Run "KOVI AI check" "npm install --package-lock=false; if($LASTEXITCODE -eq 0){npm run check}; if($LASTEXITCODE -eq 0){npm run build}" (Join-Path $Root "kovi-ai");if($r-ne 0){$failed++}
+$r=Run "KOVI AI check" "npm install --package-lock=false; if($LASTEXITCODE -eq 0){npm run typecheck}; if($LASTEXITCODE -eq 0){npm run lint}; if($LASTEXITCODE -eq 0){npm run test}; if($LASTEXITCODE -eq 0){npm run verify:pwa}; if($LASTEXITCODE -eq 0){npm run build}" (Join-Path $Root "kovi-ai");if($r-ne 0){$failed++}
 $r=Run "KOVI AI Docker build" "docker compose -f $composeBase -f $composeOverride --profile ai build kovi-ai" $Kovian;if($r-ne 0){$failed++}
 
 try {
