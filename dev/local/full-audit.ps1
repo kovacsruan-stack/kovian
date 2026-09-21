@@ -24,7 +24,6 @@ function Run([string]$name,[string]$cmd,[string]$wd) {
   try {
     & powershell.exe -NoProfile -NonInteractive -Command $cmd 2>&1 | Tee-Object -FilePath $temp | ForEach-Object { Add-Content -Path $Log -Value $_ }
     $code=$LASTEXITCODE
-    Get-Content $temp | Add-Content $Log
     if($code -eq 0) {
       $script:stageResults+="PASS | $name"
     } else {
