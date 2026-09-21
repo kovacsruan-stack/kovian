@@ -8,7 +8,7 @@ $Log=Join-Path $LogDir "full-audit.log"
 New-Item -ItemType Directory -Force -Path $LogDir|Out-Null
 $stageResults=@()
 function Run($name,$cmd,$wd){
-  if(-not(Test-Path $wd)){Add-Content $Log "FAIL missing working directory $wd";$stageResults+="FAIL | $name | missing working directory";return 1}
+  if(-not(Test-Path $wd)){Add-Content $Log "FAIL missing working directory $wd";$script:stageResults+="FAIL | $name | missing working directory";return 1}
   Add-Content $Log ("=== "+$name+" ===")
   Push-Location $wd
   $temp=[System.IO.Path]::GetTempFileName()
@@ -16,7 +16,7 @@ function Run($name,$cmd,$wd){
     & powershell.exe -NoProfile -NonInteractive -Command $cmd *> $temp
     $code=$LASTEXITCODE
     Get-Content $temp | Add-Content $Log
-    if($code -eq 0){$stageResults+="PASS | $name"}else{$stageResults+="FAIL | $name | exit=$code"}
+    if($code -eq 0){$script:stageResults+="PASS | $name"}else{$script:stageResults+="FAIL | $name | exit=$code"}
     Add-Content $Log ("RESULT | $name | exit=$code")
     return $code
   } finally {
