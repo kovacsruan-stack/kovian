@@ -1,11 +1,17 @@
 Set-StrictMode -Version Latest
+$ErrorActionPreference='Continue'
 $compose = Join-Path $PSScriptRoot 'docker-compose.local.yml'
 $override = Join-Path $PSScriptRoot 'docker-compose.local.paths.yml'
+if(-not (Get-Command docker -ErrorAction SilentlyContinue)){throw 'Docker Desktop is required.'}
 & docker compose -f $compose -f $override ps --format table
-Write-Host ''
-Write-Host 'Fitness API: http://localhost:8081/actuator/health'
-Write-Host 'Finance API: http://localhost:8082/actuator/health'
-Write-Host 'KOVI AI:     http://localhost:3003/health'
-Write-Host "Health:" -ForegroundColor Cyan
-$urls=@("http://localhost:8081/actuator/health","http://localhost:8082/actuator/health","http://localhost:3003/health")
-foreach($url in $urls){try{$r=Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 3;Write-Host "$url -> $($r.StatusCode)"}catch{Write-Host "$url -> unavailable" -ForegroundColor Yellow}}
+$checks=@(
+ @{Name='Fitness API';Url='http://localhost:8081/actuator/health'},
+ @{Name='Finance API';Url='http://localhost:8082/actuator/health'},
+ @{Name='KOVI AI';Url='http://localhost:3003/health'}
+)
+$failed=0
+foreach($c in $checks){
+ try{$r=Invoke-WebRequest -Uri $c.Url -UseBasicParsing -TimeoutSec 5;if($r.StatusCode -ge 200 -and $r.StatusCode -lt 300){Write-Host "$($c.Name): OK ($($r.StatusCode))" -ForegroundColor Green}else{$failed++;Write-Host "$($c.Name): HTTP $($r.StatusCode)" -ForegroundColor Yellow}}
+ catch{$failed++;Write-Host "$($c.Name): unavailable" -ForegroundColor Yellow}
+}
+if($failed -gt 0){exit 1}else{exit 0}
