@@ -19,22 +19,42 @@ foreach ($RepoName in $Repos) {
   try {
     $branch = (git branch --show-current).Trim()
     if (-not $branch) { Log "SKIP | $RepoName | detached HEAD"; continue }
+
+    # Pull only from a configured GitHub branch; skips unexpected/local feature branches.
+    $allowedBranches = @("feat/local-dev-orchestration", "main", "master")
+    if ($allowedBranches -notcontains $branch) {
+      Log "SKIP | $RepoName | branch not approved for auto-sync: $branch"
+      continue
+    }
+
     if (git status --porcelain) { Log "SKIP | $RepoName | local changes detected on $branch"; continue }
 
-    git fetch origin --prune 2>&1 | Out-Null
-    $remoteRef = "origin/$branch"
-    if (-not (git rev-parse --verify $remoteRef 2>$null)) { Log "SKIP | $RepoName | no $remoteRef"; continue }
+    $fetchOutput = git fetch origin --prune 2>&1
+    if ($LASTEXITCODE -ne 0) {
+      Log "ERROR | $RepoName | git fetch failed | $($fetchOutput -join ' ')"
+      continue
+    }
 
-    $local = (git rev-parse $branch).Trim()
+    $remoteRef = "origin/$branch"
+    git rev-parse --verify $remoteRef 2>$null | Out-Null
+    if ($LASTEXITCODE -ne 0) { Log "SKIP | $RepoName | no $remoteRef"; continue }
+
+    $local = (git rev-parse "HEAD").Trim()
     $remote = (git rev-parse $remoteRef).Trim()
     if ($local -eq $remote) { Log "OK | $RepoName | up to date | $branch"; continue }
 
     $behind = [int](git rev-list --count "$local..$remote")
     $ahead = [int](git rev-list --count "$remote..$local")
+    if ($ahead -gt 0 -and $behind -gt 0) { Log "BLOCKED | $RepoName | branches diverged | ahead=$ahead behind=$behind"; continue }
     if ($ahead -gt 0) { Log "BLOCKED | $RepoName | local branch ahead by $ahead commit(s)"; continue }
 
     if ($behind -gt 0) {
-      git pull --ff-only origin $branch 2>&1 | ForEach-Object { Log "$RepoName | $_" }
+      $pullOutput = git pull --ff-only origin $branch 2>&1
+      if ($LASTEXITCODE -ne 0) {
+        Log "ERROR | $RepoName | git pull failed | $($pullOutput -join ' ')"
+        continue
+      }
+      $pullOutput | ForEach-Object { Log "$RepoName | $_" }
       Log "UPDATED | $RepoName | fast-forwarded by $behind commit(s)"
     }
   } catch {
