@@ -1,0 +1,4 @@
+# Local validation generated state
+artifacts/local-validation/*.json
+artifacts/local-validation/run-*.json
+# Keep ERROR_REPORT.md tracked for governed repair intake
