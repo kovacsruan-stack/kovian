@@ -47,8 +47,6 @@ function Docker-Update([string[]]$Services) {
     }
     Log "DOCKER | UPDATED | services=$($unique -join ', ')"
     return $true
-    Log "DOCKER | UPDATED | services=$($unique -join ',')"
-    return $true
   } catch {
     Log "DOCKER | ERROR | $($_.Exception.Message)"
     Set-Variable -Name DockerUpdateFailed -Value $true -Scope 1
@@ -78,8 +76,9 @@ function Health-Check {
     }
     try {
       $r = Invoke-WebRequest -Uri "http://localhost:3003/health" -UseBasicParsing -TimeoutSec 10
-      Log "HEALTH | KOVI AI | HTTP $($r.StatusCode)"
+      if ($r.StatusCode -lt 200 -or $r.StatusCode -ge 300) { $allHealthy = $false; Log "HEALTH | KOVI AI | HTTP $($r.StatusCode)" } else { Log "HEALTH | KOVI AI | HTTP $($r.StatusCode)" }
     } catch {
+      $allHealthy = $false
       Log "HEALTH | KOVI AI | not running or not ready"
     }
     if ($allHealthy) { return $true }
