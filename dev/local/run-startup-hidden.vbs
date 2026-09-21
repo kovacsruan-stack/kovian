@@ -1,3 +1,7 @@
+Set fso = CreateObject("Scripting.FileSystemObject")
 Set shell = CreateObject("WScript.Shell")
-shell.Run "powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File ""D:\GitHub\kovian\dev\local\start-kovian-on-login-v2.ps1""", 0, False
+base = fso.GetParentFolderName(WScript.ScriptFullName)
+script = fso.BuildPath(base, "start-kovian-on-login-v2.ps1")
+shell.Run "powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File " & Chr(34) & script & Chr(34), 0, False
 Set shell = Nothing
+Set fso = Nothing
