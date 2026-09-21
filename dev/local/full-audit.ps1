@@ -161,6 +161,26 @@ function CheckLocalAutomation {
   return $errors
 }
 
+function CheckSupabaseSecurity {
+  $dir=Join-Path $Root "kovi-ai\supabase\migrations"
+  if(-not(Test-Path $dir)){Record "SKIP Supabase security audit | migrations absent";return 0}
+  $errors=0
+  foreach($file in Get-ChildItem -Path $dir -Filter "*.sql" -File) {
+    $raw=Get-Content $file.FullName -Raw
+    if($raw -match "(?i)security definer") {
+      if($raw -notmatch "(?i)revoke all on function") {
+        Record "FAIL Supabase security definer without revoke | $($file.Name)"
+        $errors++
+      } else { Record "PASS Supabase security definer grants | $($file.Name)" }
+      if($raw -notmatch "(?i)set search_path") {
+        Record "FAIL Supabase security definer without explicit search_path | $($file.Name)"
+        $errors++
+      }
+    }
+  }
+  return $errors
+}
+
 function CheckYaml([string]$repoName) {
   $workflows=Join-Path $Root "$repoName\.github\workflows"
   if(-not(Test-Path $workflows)) {
@@ -203,6 +223,7 @@ $failed += CheckJson "kovi-ai" "tsconfig.json"
 $failed += CheckJson "kovian-fitness" "frontend\package.json"
 $failed += CheckJson "kovian-finance" "frontend\package.json"
 $failed += CheckContractStrings
+$failed += CheckSupabaseSecurity
 $failed += CheckPowerShell "kovian"
 $failed += CheckLocalAutomation
 $failed += CheckYaml "kovian"
