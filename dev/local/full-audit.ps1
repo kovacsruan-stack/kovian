@@ -19,11 +19,19 @@ function Run([string]$name,[string]$cmd,[string]$wd) {
     return 1
   }
   Record ("=== "+$name+" ===")
+  $safe=($name -replace '[^A-Za-z0-9._-]','_')
+  $stdout=Join-Path $LogDir ($safe+".stdout.log")
+  $stderr=Join-Path $LogDir ($safe+".stderr.log")
   Push-Location $wd
-  $temp=[System.IO.Path]::GetTempFileName()
   try {
-    & powershell.exe -NoProfile -NonInteractive -Command $cmd 2>&1 | Tee-Object -FilePath $temp | ForEach-Object { Add-Content -Path $Log -Value $_ }
-    $code=$LASTEXITCODE
+    Remove-Item $stdout,$stderr -Force -ErrorAction SilentlyContinue
+    $p=Start-Process -FilePath "powershell.exe" -WorkingDirectory $wd -ArgumentList @("-NoProfile","-NonInteractive","-Command",$cmd) -RedirectStandardOutput $stdout -RedirectStandardError $stderr -Wait -PassThru
+    $code=$p.ExitCode
+    if(Test-Path $stdout){Get-Content $stdout -ErrorAction SilentlyContinue | ForEach-Object {Record $_}}
+    if(Test-Path $stderr){
+      $stderrLines=Get-Content $stderr -ErrorAction SilentlyContinue
+      foreach($line in $stderrLines){Record ("STDERR | "+$line)}
+    }
     if($code -eq 0) {
       $script:stageResults+="PASS | $name"
     } else {
@@ -32,11 +40,9 @@ function Run([string]$name,[string]$cmd,[string]$wd) {
     Record ("RESULT | $name | exit=$code")
     return $code
   } finally {
-    if(Test-Path $temp) { Remove-Item $temp -Force -ErrorAction SilentlyContinue }
     Pop-Location
   }
 }
-
 function CheckFlyway([string]$repoName) {
   $migrationDir=Join-Path $Root "$repoName\src\main\resources\db\migration"
   if(-not(Test-Path $migrationDir)) {
