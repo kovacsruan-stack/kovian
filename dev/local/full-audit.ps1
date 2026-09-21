@@ -197,6 +197,24 @@ function CheckKoviApiScopes {
   return 0
 }
 
+function CheckFederationContracts {
+  $checks=@(
+    @{name="Fitness KOVI action tool";path=(Join-Path $Root "kovi-ai\src\domain\tools\tool-factory.ts");needle='"fitness.get_action_catalog"'},
+    @{name="Fitness action controller";path=(Join-Path $Root "kovian-fitness\src\main\java\com\dev\quikkkk\modules\ai\controller\KoviFitnessActionCatalogController.java");needle='TOOL_NAME = "fitness.get_action_catalog"'},
+    @{name="Fitness action adapter";path=(Join-Path $Root "kovi-ai\src\infrastructure\fitness\kovi-fitness-adapter.ts");needle='allowedTools:["fitness.get_action_catalog"]'},
+    @{name="Finance contract v1.4";path=(Join-Path $Root "kovian-finance\src\main\java\com\kovian\finance\ai\api\KoviFinanceInternalController.java");needle='contractVersion","1.4"'},
+    @{name="Finance registry contract";path=(Join-Path $Kovian "registry\contracts.yaml");needle='id: finance-domain-tool-v1.4'}
+  )
+  $errors=0
+  foreach($c in $checks){
+    if(-not(Test-Path $c.path)){Record "FAIL federation contract | $($c.name) | missing file";$errors++;continue}
+    $raw=Get-Content $c.path -Raw
+    if(-not $raw.Contains($c.needle)){Record "FAIL federation contract | $($c.name) | missing expected binding";$errors++}
+    else{Record "PASS federation contract | $($c.name)"}
+  }
+  return $errors
+}
+
 function CheckKoviLocalEnv {
   $path=Join-Path $Kovian "dev\local\.env.kovi"
   $errors=0
@@ -326,6 +344,7 @@ $failed += CheckPowerShell "kovian"
 $failed += CheckLocalAutomation
 $failed += CheckKoviLocalEnv
 $failed += CheckKoviApiScopes
+$failed += CheckFederationContracts
 $failed += CheckYaml "kovian"
 $failed += CheckYaml "kovi-ai"
 $failed += CheckYaml "kovian-fitness"
