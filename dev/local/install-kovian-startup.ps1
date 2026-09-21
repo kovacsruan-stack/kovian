@@ -1,5 +1,5 @@
 $ErrorActionPreference = "Stop"
-$launcher = "D:\GitHub\kovian\dev\local\run-startup-hidden.vbs"
+$launcher = Join-Path $PSScriptRoot "run-startup-hidden.vbs"
 $taskName = "KOVIAN Ecosystem Startup"
 $action = New-ScheduledTaskAction -Execute "wscript.exe" -Argument ('"' + $launcher + '"')
 $trigger = New-ScheduledTaskTrigger -AtLogOn
