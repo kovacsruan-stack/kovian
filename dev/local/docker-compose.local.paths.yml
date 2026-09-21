@@ -1,0 +1,26 @@
+# Local path corrections for the sibling-repository layout:
+# D:\GitHub\kovian
+# D:\GitHub\kovian-fitness
+# D:\GitHub\kovian-finance
+# D:\GitHub\kovi-ai
+services:
+  fitness-api:
+    build:
+      context: ../../../kovian-fitness
+      dockerfile: Dockerfile
+  fitness-web:
+    volumes:
+      - ../../../kovian-fitness/frontend:/app
+  finance-api:
+    build:
+      context: ../../../kovian-finance
+      dockerfile: Dockerfile
+  finance-web:
+    volumes:
+      - ../../../kovian-finance/frontend:/app
+  kovi-ai:
+    build:
+      context: ../../../kovi-ai
+      dockerfile: Dockerfile
+    volumes:
+      - ../../../:/workspace:ro

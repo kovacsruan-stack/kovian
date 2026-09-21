@@ -15,10 +15,35 @@ jobs:
         with:
           persist-credentials: false
       - name: Validate local stack
-        working-directory: dev
+        working-directory: dev/local
         run: |
           set -euo pipefail
-          cp .env.example .env
-          test -x test-all.sh || chmod +x test-all.sh
-          docker compose --env-file .env config -q
-          test -f LOCAL_DEVELOPMENT.md || true
+          test -f docker-compose.local.yml
+          test -f docker-compose.local.paths.yml
+          cp .env.kovi.example .env.kovi
+          docker compose -f docker-compose.local.yml -f docker-compose.local.paths.yml config --quiet
+
+  diagnostic:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Capture compose diagnostics
+        working-directory: dev/local
+        shell: bash
+        run: |
+          set +e
+          cp .env.kovi.example .env.kovi
+          docker compose -f docker-compose.local.yml -f docker-compose.local.paths.yml config > kovian-compose-diagnostics.log 2>&1
+          echo "COMPOSE_CONFIG_EXIT=$?" >> kovian-compose-diagnostics.log
+          docker compose version >> kovian-compose-diagnostics.log 2>&1
+          docker version >> kovian-compose-diagnostics.log 2>&1
+          exit 0
+      - name: Upload diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kovian-platform-diagnostics
+          path: dev/local/kovian-compose-diagnostics.log
+          if-no-files-found: warn
