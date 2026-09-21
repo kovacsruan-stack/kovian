@@ -6,6 +6,7 @@ $ErrorActionPreference = "Continue"
 $Root = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
 $Repos = @("kovian","kovi-ai","kovian-fitness","kovian-finance")
 $Compose = Join-Path $Root "kovian\dev\local\docker-compose.local.yml"
+$ComposeOverride = Join-Path $Root "kovian\dev\local\docker-compose.local.paths.yml"
 $LogDir = Join-Path $Root "kovian\dev\local\logs"
 $LogFile = Join-Path $LogDir "sync.log"
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
@@ -28,9 +29,10 @@ function Docker-Update([string[]]$Services) {
   if ($unique.Count -eq 0) { return }
 
   Log "DOCKER | updating: $($unique -join ', ')"
+  $files = @("-f",$Compose,"-f",$ComposeOverride)
   Push-Location (Split-Path $Compose)
   try {
-    & docker compose -f $Compose up -d --build @unique 2>&1 | ForEach-Object { Log "DOCKER | $_" }
+    & docker compose @files up -d --build @unique 2>&1 | ForEach-Object { Log "DOCKER | $_" }
     if ($LASTEXITCODE -ne 0) {
       Log "DOCKER | FAILED | exit=$LASTEXITCODE | services=$($unique -join ',')"
       return
