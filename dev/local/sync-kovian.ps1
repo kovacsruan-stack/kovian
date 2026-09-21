@@ -41,11 +41,14 @@ function Docker-Update([string[]]$Services) {
     & docker compose @files up -d --build @unique 2>&1 | ForEach-Object { Log "DOCKER | $_" }
     if ($LASTEXITCODE -ne 0) {
       Log "DOCKER | FAILED | exit=$LASTEXITCODE | services=$($unique -join ',')"
-      return
+      return $false
     }
+    return $true
     Log "DOCKER | UPDATED | services=$($unique -join ',')"
+    return $true
   } catch {
     Log "DOCKER | ERROR | $($_.Exception.Message)"
+    return $false
   } finally {
     Pop-Location
   }
