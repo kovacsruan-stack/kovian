@@ -4,6 +4,7 @@ $Compose = Join-Path $PSScriptRoot "docker-compose.local.yml"
 $Override = Join-Path $PSScriptRoot "docker-compose.local.paths.yml"
 $LogDir = Join-Path $PSScriptRoot "logs"
 $LogFile = Join-Path $LogDir "startup.log"
+$envFile = Join-Path $PSScriptRoot ".env.kovi"
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
 function Log($m){Add-Content $LogFile "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') | $m"}
 for($i=0;$i -lt 60;$i++){ docker info *> $null; if($LASTEXITCODE -eq 0){break}; Start-Sleep -Seconds 5 }
@@ -23,7 +24,7 @@ if(Test-Path $envFile){
   & docker compose @composeEnv @files --profile ai up -d kovi-ai 2>&1 | ForEach-Object { Log $_ }
   if($LASTEXITCODE -ne 0){
     Log "WARN | KOVI AI startup without rebuild failed; retrying with build"
-    & docker compose @files --profile ai up -d --build kovi-ai 2>&1 | ForEach-Object { Log $_ }
+    & docker compose @composeEnv @files --profile ai up -d --build kovi-ai 2>&1 | ForEach-Object { Log $_ }
   }
   if($LASTEXITCODE -ne 0){Log "ERROR | KOVI AI startup failed"; exit 1}
 }
