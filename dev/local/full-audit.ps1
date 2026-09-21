@@ -169,6 +169,31 @@ function CheckContractStrings {
   }
   return $errors
 }
+function CheckKoviLocalEnv {
+  $path=Join-Path $Kovian "dev\local\.env.kovi"
+  $errors=0
+  if(-not(Test-Path $path)) {
+    Record "FAIL KOVI local env | missing dev/local/.env.kovi (copy .env.kovi.example and configure required values)"
+    return 1
+  }
+  $raw=Get-Content $path -Raw
+  foreach($name in @("SUPABASE_URL","SUPABASE_SERVICE_ROLE_KEY","KOVI_INTERNAL_API_KEY","KOVI_DOMAIN_FEDERATION_SECRET","KOVIAN_FINANCE_INTERNAL_API_KEY")) {
+    if($raw -notmatch "(?m)^$name=(.+)$") {
+      Record "FAIL KOVI local env | missing or blank $name"
+      $errors++
+    }
+  }
+  foreach($name in @("KOVI_INTERNAL_API_KEY","KOVI_DOMAIN_FEDERATION_SECRET","KOVIAN_FINANCE_INTERNAL_API_KEY")) {
+    $m=[regex]::Match($raw,"(?m)^"+[regex]::Escape($name)+"=(.*)$")
+    if($m.Success -and $m.Groups[1].Value.Length -lt 32) {
+      Record "FAIL KOVI local env | $name must contain at least 32 characters"
+      $errors++
+    }
+  }
+  if($errors -eq 0){Record "PASS KOVI local env | required values present and sized correctly"}
+  return $errors
+}
+
 function CheckLocalAutomation {
   $localPath=Join-Path $Kovian "dev\local"
   $errors=0
@@ -271,6 +296,7 @@ $failed += CheckContractStrings
 $failed += CheckSupabaseSecurity
 $failed += CheckPowerShell "kovian"
 $failed += CheckLocalAutomation
+$failed += CheckKoviLocalEnv
 $failed += CheckYaml "kovian"
 $failed += CheckYaml "kovi-ai"
 $failed += CheckYaml "kovian-fitness"
@@ -293,7 +319,7 @@ $composeBase=Join-Path $Kovian "dev\local\docker-compose.local.yml"
 $composeOverride=Join-Path $Kovian "dev\local\docker-compose.local.paths.yml"
 $koviEnv=Join-Path $Kovian "dev\local\.env.kovi"
 $koviEnvExample=Join-Path $Kovian "dev\local\.env.kovi.example"
-if((Test-Path $koviEnvExample) -and -not(Test-Path $koviEnv)) { Record "NOTICE local .env.kovi absent; KOVI AI local execution may be skipped." }
+if((Test-Path $koviEnvExample) -and -not(Test-Path $koviEnv)) { Record "FAIL local .env.kovi absent; KOVI AI compose profile cannot be considered configured." }
 $composeEnv=@()
 if(Test-Path $koviEnv){$composeEnv=@("--env-file",$koviEnv)}
 if((Test-Path $composeBase) -and (Test-Path $composeOverride)) {
