@@ -84,6 +84,48 @@ function CheckPowerShell([string]$repoName) {
   return $errors
 }
 
+function CheckJson([string]$repoName,[string]$relativePath) {
+  $path=Join-Path $Root "$repoName\$relativePath"
+  if(-not(Test-Path $path)) {
+    Record "FAIL JSON missing | $path"
+    return 1
+  }
+  try {
+    Get-Content $path -Raw | ConvertFrom-Json | Out-Null
+    Record "PASS JSON | $repoName/$relativePath"
+    return 0
+  } catch {
+    Record "FAIL JSON | $repoName/$relativePath | $($_.Exception.Message)"
+    return 1
+  }
+}
+
+function CheckContractStrings {
+  $rules=@(
+    @{Name="Fitness action catalog";Needle="fitness.get_action_catalog";Repo="kovian-fitness"},
+    @{Name="Finance risk federation";Needle="finance.get_risk";Repo="kovian-finance"},
+    @{Name="KOVI federation secret";Needle="KOVI_DOMAIN_FEDERATION_SECRET";Repo="kovian-fitness"}
+  )
+  $errors=0
+  foreach($rule in $rules) {
+    $repoRoot=Join-Path $Root $rule.Repo
+    if(-not(Test-Path $repoRoot)) {
+      Record "FAIL contract scan repo missing | $($rule.Repo)"
+      $errors++
+      continue
+    }
+    $hits=Get-ChildItem -Path $repoRoot -Recurse -File -ErrorAction SilentlyContinue |
+      Where-Object { $_.FullName -notmatch "\\(.git|node_modules|target|dist|build)\\" -and $_.Extension -in @(".ts",".tsx",".java",".yml",".yaml",".json",".properties",".sql") } |
+      Select-String -SimpleMatch -Pattern $rule.Needle -List -ErrorAction SilentlyContinue
+    if(-not $hits) {
+      Record "FAIL contract surface | $($rule.Name) | $($rule.Repo) | $($rule.Needle)"
+      $errors++
+    } else {
+      Record "PASS contract surface | $($rule.Name) | $($rule.Repo)"
+    }
+  }
+  return $errors
+}
 function CheckYaml([string]$repoName) {
   $workflows=Join-Path $Root "$repoName\.github\workflows"
   if(-not(Test-Path $workflows)) {
@@ -121,6 +163,11 @@ foreach($p in @("kovian","kovi-ai","kovian-fitness","kovian-finance")) {
 
 $failed += CheckFlyway "kovian-fitness"
 $failed += CheckFlyway "kovian-finance"
+$failed += CheckJson "kovi-ai" "package.json"
+$failed += CheckJson "kovi-ai" "tsconfig.json"
+$failed += CheckJson "kovian-fitness" "frontend\package.json"
+$failed += CheckJson "kovian-finance" "frontend\package.json"
+$failed += CheckContractStrings
 $failed += CheckPowerShell "kovian"
 $failed += CheckYaml "kovian"
 $failed += CheckYaml "kovi-ai"
