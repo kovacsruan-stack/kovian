@@ -97,7 +97,12 @@ function compose(root, repoDir) {
     return { skipped: true, detail: "docker-compose.local.yml not present" };
   }
   const result = run("docker", ["compose", "--progress", "plain", "-f", "docker-compose.local.yml", "up", "-d", "--build"], repo, { timeout: 900000 });
-  return { skipped: false, code: result.code, detail: result.stderr || result.stdout };
+  let detail = result.stderr || result.stdout;
+  if (result.code !== 0 && repoDir === "kovi-ai" && fs.existsSync(path.join(repo, "node_modules", ".bin", "tsc"))) {
+    const diagnostic = run(process.platform === "win32" ? "npm.cmd" : "npm", ["run", "typecheck"], repo, { timeout: 300000 });
+    detail += "\n\nLOCAL TYPECHECK DIAGNOSTICS:\n" + (diagnostic.stderr || diagnostic.stdout || "typecheck produced no diagnostic output");
+  }
+  return { skipped: false, code: result.code, detail };
 }
 
 function health(url) {
