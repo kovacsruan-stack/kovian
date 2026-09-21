@@ -114,8 +114,8 @@ function compose(root, repoDir) {
   }
   const result = run("docker", ["compose", "--progress", "plain", "-f", "docker-compose.local.yml", "up", "-d", "--build"], repo, { timeout: 900000 });
   let detail = result.stderr || result.stdout;
-  if (result.code !== 0 && repoDir === "kovi-ai" && fs.existsSync(path.join(repo, "node_modules", ".bin", "tsc"))) {
-    const diagnostic = run(process.platform === "win32" ? "npm.cmd" : "npm", ["run", "typecheck"], repo, { timeout: 300000 });
+  if (result.code !== 0 && repoDir === "kovi-ai") {
+    const diagnostic = run(process.platform === "win32" ? "npm.cmd" : "npm", ["run", "typecheck", "--", "--pretty", "false"], repo, { timeout: 300000 });
     detail += "\n\nLOCAL TYPECHECK DIAGNOSTICS:\n" + (diagnostic.stderr || diagnostic.stdout || "typecheck produced no diagnostic output");
   }
   return { skipped: false, code: result.code, detail };
