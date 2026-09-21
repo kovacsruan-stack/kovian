@@ -1,8 +1,8 @@
 # Starts the KOVIAN local ecosystem after Docker Desktop is ready.
 $ErrorActionPreference = "Continue"
-$Compose = "D:\GitHub\kovian\dev\local\docker-compose.local.yml"
-$Override = "D:\GitHub\kovian\dev\local\docker-compose.local.paths.yml"
-$LogDir = "D:\GitHub\kovian\dev\local\logs"
+$Compose = Join-Path $PSScriptRoot "docker-compose.local.yml"
+$Override = Join-Path $PSScriptRoot "docker-compose.local.paths.yml"
+$LogDir = Join-Path $PSScriptRoot "logs"
 $LogFile = Join-Path $LogDir "startup.log"
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
 function Log($m){Add-Content $LogFile "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') | $m"}
@@ -11,13 +11,15 @@ docker info *> $null
 if($LASTEXITCODE -ne 0){Log "ERROR | Docker Engine not ready"; exit 1}
 Log "Docker Engine ready"
 $files = @("-f",$Compose,"-f",$Override)
-& docker compose @files up -d fitness-db fitness-redis fitness-mail fitness-api fitness-web finance-db finance-redis finance-api finance-web 2>&1 | ForEach-Object { Log $_ }
+$composeEnv=@()
+if(Test-Path $envFile){$composeEnv=@("--env-file",$envFile)}
+& docker compose @composeEnv @files up -d fitness-db fitness-redis fitness-mail fitness-api fitness-web finance-db finance-redis finance-api finance-web 2>&1 | ForEach-Object { Log $_ }
 if($LASTEXITCODE -ne 0){
   Log "WARN | base ecosystem startup without rebuild failed; retrying with build"
   & docker compose @files up -d --build fitness-db fitness-redis fitness-mail fitness-api fitness-web finance-db finance-redis finance-api finance-web 2>&1 | ForEach-Object { Log $_ }
 }
 if($LASTEXITCODE -ne 0){Log "ERROR | base ecosystem startup failed"; exit 1}
-$envFile = "D:\GitHub\kovian\dev\local\.env.kovi"
+$envFile = Join-Path $PSScriptRoot ".env.kovi"
 if(Test-Path $envFile){
   & docker compose @files --profile ai up -d kovi-ai 2>&1 | ForEach-Object { Log $_ }
   if($LASTEXITCODE -ne 0){
