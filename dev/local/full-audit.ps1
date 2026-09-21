@@ -91,6 +91,10 @@ function CheckYaml([string]$repoName) {
     Record "SKIP workflow YAML syntax | $repoName"
     return 0
   }
+  if(-not(Get-Command ruby -ErrorAction SilentlyContinue)) {
+    Record "SKIP workflow YAML syntax | $repoName | Ruby not installed"
+    return 0
+  }
   $cmd="ruby -e 'require ""yaml""; Dir["".github/workflows/*.yml"","".github/workflows/*.yaml""].flatten.each { |p| YAML.load_file(p, aliases: true) }'"
   return (Run ("Workflow YAML syntax | "+$repoName) $cmd (Join-Path $Root $repoName))
 }
@@ -139,6 +143,9 @@ if(-not(Get-Command docker -ErrorAction SilentlyContinue)) {
 
 $composeBase=Join-Path $Kovian "dev\local\docker-compose.local.yml"
 $composeOverride=Join-Path $Kovian "dev\local\docker-compose.local.paths.yml"
+$koviEnv=Join-Path $Kovian "dev\local\.env.kovi"
+$koviEnvExample=Join-Path $Kovian "dev\local\.env.kovi.example"
+if((Test-Path $koviEnvExample) -and -not(Test-Path $koviEnv)) { Copy-Item $koviEnvExample $koviEnv; Record "Created local .env.kovi from example for compose validation." }
 if((Test-Path $composeBase) -and (Test-Path $composeOverride)) {
   docker compose -f $composeBase -f $composeOverride config --quiet
   if($LASTEXITCODE -ne 0) {
