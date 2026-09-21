@@ -11,8 +11,10 @@ function Test-KoviEnv {
 }
 if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { throw 'Docker Desktop is required.' }
 $files = @('-f',$compose,'-f',$override)
+$composeEnv = @()
+if (Test-Path $envFile) { $composeEnv = @('--env-file',$envFile) }
 Write-Host 'Starting KOVIAN Fitness + Finance...' -ForegroundColor Cyan
-& docker compose @files up -d fitness-db fitness-redis fitness-mail finance-db finance-redis
+& docker compose @composeEnv @files up -d fitness-db fitness-redis fitness-mail finance-db finance-redis
 if ($LASTEXITCODE -ne 0) { throw 'Infrastructure startup failed.' }
 & docker compose @files up -d fitness-api fitness-web finance-api finance-web
 if ($LASTEXITCODE -ne 0) { throw 'Base ecosystem startup failed.' }
