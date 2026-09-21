@@ -30,7 +30,8 @@ if(Test-Path "$Kovian\dev\local\docker-compose.local.paths.yml"){
 
 $r=Run "Fitness Maven verify" ".\mvnw.cmd -B clean verify" (Join-Path $Root "kovian-fitness");if($r-ne 0){$failed++}
 $r=Run "Fitness frontend build" "npm ci; if($LASTEXITCODE -eq 0){npm run build}; if($LASTEXITCODE -eq 0){npm run lint}" (Join-Path $Root "kovian-fitness\frontend");if($r-ne 0){$failed++}
-$r=Run "Finance Docker build" "mvn -B clean verify" (Join-Path $Root "kovian");if($r-ne 0){$failed++}
+$r=Run "Finance Maven verify" "mvn -B clean verify" (Join-Path $Root "kovian-finance");if($r-ne 0){$failed++}
+$r=Run "Finance Docker build" "docker compose -f ..\kovian\dev\local\docker-compose.local.yml -f ..\kovian\dev\local\docker-compose.local.paths.yml build finance-api" $Kovian;if($r-ne 0){$failed++}
 $r=Run "Finance frontend build" "npm install --package-lock=false; if($LASTEXITCODE -eq 0){npm run build}" (Join-Path $Root "kovian-finance\frontend");if($r-ne 0){$failed++}
 $r=Run "KOVI AI check" "npm install --package-lock=false; if($LASTEXITCODE -eq 0){npm run check}; if($LASTEXITCODE -eq 0){npm run build}" (Join-Path $Root "kovi-ai");if($r-ne 0){$failed++}
 $r=Run "KOVI AI Docker build" "docker compose -f ..\kovian\\dev\\local\\docker-compose.local.yml -f ..\kovian\\dev\\local\\docker-compose.local.paths.yml --profile ai build kovi-ai" $Kovian;if($r-ne 0){$failed++}
