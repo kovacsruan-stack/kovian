@@ -29,7 +29,13 @@ function Docker-Update([string[]]$Services) {
   }
   if (-not (Test-Path $Compose)) {
     Log "DOCKER | compose file not found: $Compose"
-    return
+    Set-Variable -Name DockerUpdateFailed -Value $true -Scope 1
+    return $false
+  }
+  if (-not (Test-Path $ComposeOverride)) {
+    Log "DOCKER | compose override not found: $ComposeOverride"
+    Set-Variable -Name DockerUpdateFailed -Value $true -Scope 1
+    return $false
   }
 
   $unique = @($Services | Select-Object -Unique)
