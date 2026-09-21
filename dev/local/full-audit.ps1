@@ -126,6 +126,41 @@ function CheckContractStrings {
   }
   return $errors
 }
+function CheckLocalAutomation {
+  $localPath=Join-Path $Kovian "dev\local"
+  $errors=0
+  foreach($file in Get-ChildItem -Path $localPath -File | Where-Object { $_.Extension -in @(".ps1",".vbs") }) {
+    $raw=Get-Content $file.FullName -Raw
+    if($raw -match "D:\\GitHub\\kovian") {
+      Record "FAIL hardcoded local path | $($file.Name)"
+      $errors++
+    }
+  }
+  foreach($name in @("start-kovian-on-login-v2.ps1","start-kovian-on-login.ps1")) {
+    $path=Join-Path $localPath $name
+    if(Test-Path $path) {
+      $raw=Get-Content $path -Raw
+      $composeAt=$raw.IndexOf("@composeEnv")
+      $envAt=$raw.IndexOf('$envFile = Join-Path')
+      if($composeAt -ge 0 -and ($envAt -lt 0 -or $envAt -gt $composeAt)) {
+        Record "FAIL startup env initialization order | $name"
+        $errors++
+      } else { Record "PASS startup env initialization order | $name" }
+    }
+  }
+  foreach($name in @("start-local.ps1","sync-kovian.ps1")) {
+    $path=Join-Path $localPath $name
+    if(Test-Path $path) {
+      $raw=Get-Content $path -Raw
+      if($raw -notmatch "\$PSScriptRoot" -or $raw -notmatch "Set-StrictMode") {
+        Record "FAIL local automation hardening | $name"
+        $errors++
+      } else { Record "PASS local automation hardening | $name" }
+    }
+  }
+  return $errors
+}
+
 function CheckYaml([string]$repoName) {
   $workflows=Join-Path $Root "$repoName\.github\workflows"
   if(-not(Test-Path $workflows)) {
@@ -169,6 +204,7 @@ $failed += CheckJson "kovian-fitness" "frontend\package.json"
 $failed += CheckJson "kovian-finance" "frontend\package.json"
 $failed += CheckContractStrings
 $failed += CheckPowerShell "kovian"
+$failed += CheckLocalAutomation
 $failed += CheckYaml "kovian"
 $failed += CheckYaml "kovi-ai"
 $failed += CheckYaml "kovian-fitness"
