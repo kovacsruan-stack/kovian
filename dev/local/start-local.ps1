@@ -1,7 +1,6 @@
 param([switch]$Build)
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
-Set-StrictMode -Version Latest
 $compose = Join-Path $PSScriptRoot 'docker-compose.local.yml'
 $override = Join-Path $PSScriptRoot 'docker-compose.local.paths.yml'
 $envFile = Join-Path $PSScriptRoot '.env.kovi'
