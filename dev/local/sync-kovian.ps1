@@ -3,6 +3,12 @@
 # Docker services are updated only after a successful Git fast-forward.
 
 $ErrorActionPreference = "Continue"
+$Mutex = New-Object System.Threading.Mutex($false, "Global\KOVIAN-Git-Sync")
+$LockAcquired = $false
+try {
+  $LockAcquired = $Mutex.WaitOne(0)
+  if (-not $LockAcquired) { exit 0 }
+} catch { exit 1 }
 $Root = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
 $Repos = @("kovian","kovi-ai","kovian-fitness","kovian-finance")
 $Compose = Join-Path $Root "kovian\dev\local\docker-compose.local.yml"
@@ -158,3 +164,5 @@ foreach ($RepoName in $Repos) {
 
 Health-Check
 Log "DONE | synchronization + selective Docker update cycle completed"
+if ($LockAcquired) { try { $Mutex.ReleaseMutex() } catch {} }
+$Mutex.Dispose()
