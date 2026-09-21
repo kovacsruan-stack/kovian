@@ -5,6 +5,7 @@
 $ErrorActionPreference = "Continue"
 $Mutex = New-Object System.Threading.Mutex($false, "Local\KOVIAN-Git-Sync")
 $LockAcquired = $false
+$DockerUpdateFailed = $false
 try {
   $LockAcquired = $Mutex.WaitOne(0)
   if (-not $LockAcquired) { exit 0 }
@@ -41,13 +42,16 @@ function Docker-Update([string[]]$Services) {
     & docker compose @files up -d --build @unique 2>&1 | ForEach-Object { Log "DOCKER | $_" }
     if ($LASTEXITCODE -ne 0) {
       Log "DOCKER | FAILED | exit=$LASTEXITCODE | services=$($unique -join ',')"
+      $DockerUpdateFailed = $true
       return $false
     }
+    Log "DOCKER | UPDATED | services=$($unique -join ', ')"
     return $true
     Log "DOCKER | UPDATED | services=$($unique -join ',')"
     return $true
   } catch {
     Log "DOCKER | ERROR | $($_.Exception.Message)"
+    $DockerUpdateFailed = $true
     return $false
   } finally {
     Pop-Location
@@ -59,20 +63,29 @@ function Health-Check {
     @{Name="Fitness API"; Url="http://localhost:8081/actuator/health"},
     @{Name="Finance API"; Url="http://localhost:8082/actuator/health"}
   )
-  foreach ($c in $checks) {
-    try {
-      $r = Invoke-WebRequest -Uri $c.Url -UseBasicParsing -TimeoutSec 10
-      Log "HEALTH | $($c.Name) | HTTP $($r.StatusCode)"
-    } catch {
-      Log "HEALTH | $($c.Name) | NOT READY | $($_.Exception.Message)"
+  $allHealthy = $true
+  for ($attempt = 1; $attempt -le 6; $attempt++) {
+    $allHealthy = $true
+    foreach ($c in $checks) {
+      try {
+        $r = Invoke-WebRequest -Uri $c.Url -UseBasicParsing -TimeoutSec 10
+        if ($r.StatusCode -lt 200 -or $r.StatusCode -ge 300) { $allHealthy = $false; Log "HEALTH | $($c.Name) | HTTP $($r.StatusCode)" }
+        else { Log "HEALTH | $($c.Name) | HTTP $($r.StatusCode)" }
+      } catch {
+        $allHealthy = $false
+        Log "HEALTH | $($c.Name) | NOT READY | $($_.Exception.Message)"
+      }
     }
+    try {
+      $r = Invoke-WebRequest -Uri "http://localhost:3003/health" -UseBasicParsing -TimeoutSec 10
+      Log "HEALTH | KOVI AI | HTTP $($r.StatusCode)"
+    } catch {
+      Log "HEALTH | KOVI AI | not running or not ready"
+    }
+    if ($allHealthy) { return $true }
+    Start-Sleep -Seconds 5
   }
-  try {
-    $r = Invoke-WebRequest -Uri "http://localhost:3003/health" -UseBasicParsing -TimeoutSec 10
-    Log "HEALTH | KOVI AI | HTTP $($r.StatusCode)"
-  } catch {
-    Log "HEALTH | KOVI AI | not running or not ready"
-  }
+  return $false
 }
 
 foreach ($RepoName in $Repos) {
@@ -165,7 +178,13 @@ foreach ($RepoName in $Repos) {
   }
 }
 
-Health-Check
+$healthOk = Health-Check
+if ($DockerUpdateFailed -or -not $healthOk) {
+  Log "DONE | synchronization completed with failures | dockerFailed=$DockerUpdateFailed healthOk=$healthOk"
+  if ($LockAcquired) { try { $Mutex.ReleaseMutex() } catch {} }
+  $Mutex.Dispose()
+  exit 1
+}
 Log "DONE | synchronization + selective Docker update cycle completed"
 if ($LockAcquired) { try { $Mutex.ReleaseMutex() } catch {} }
 $Mutex.Dispose()
