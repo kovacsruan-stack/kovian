@@ -1,11 +1,13 @@
 # KOVIAN full local audit. Does not modify repositories or start services.
 $ErrorActionPreference="Continue"
+Set-StrictMode -Version Latest
 $Root="D:\GitHub"
 $Kovian=Join-Path $Root "kovian"
 $LogDir=Join-Path $Kovian "dev\local\logs"
 $Log=Join-Path $LogDir "full-audit.log"
 New-Item -ItemType Directory -Force -Path $LogDir|Out-Null
 function Run($name,$cmd,$wd){
+  if(-not(Test-Path $wd)){Add-Content $Log "FAIL missing working directory $wd";return 1}
   Add-Content $Log ("=== "+$name+" ===")
   Push-Location $wd
   try { & powershell.exe -NoProfile -NonInteractive -Command $cmd 2>&1 | Tee-Object -FilePath $Log -Append; return $LASTEXITCODE }
@@ -26,10 +28,11 @@ if(Test-Path "$Kovian\dev\local\docker-compose.local.paths.yml"){
  if($LASTEXITCODE-ne 0){Add-Content $Log "FAIL compose config";$failed++}else{Add-Content $Log "OK compose config"}
 }else{Add-Content $Log "FAIL compose override missing";$failed++}
 
-$r=Run "Fitness Maven compile" ".\mvnw.cmd -B -DskipTests clean package" (Join-Path $Root "kovian-fitness");if($r-ne 0){$failed++}
+$r=Run "Fitness Maven verify" ".\mvnw.cmd -B -DskipTests clean package" (Join-Path $Root "kovian-fitness");if($r-ne 0){$failed++}
 $r=Run "Fitness frontend build" "npm ci; if($LASTEXITCODE -eq 0){npm run build}" (Join-Path $Root "kovian-fitness\frontend");if($r-ne 0){$failed++}
-$r=Run "Finance Docker compile" "docker compose -f ..\kovian\dev\local\docker-compose.local.yml -f ..\kovian\dev\local\docker-compose.local.paths.yml build finance-api" (Join-Path $Root "kovian");if($r-ne 0){$failed++}
+$r=Run "Finance Docker build" "docker compose -f ..\kovian\dev\local\docker-compose.local.yml -f ..\kovian\dev\local\docker-compose.local.paths.yml build finance-api" (Join-Path $Root "kovian");if($r-ne 0){$failed++}
 $r=Run "Finance frontend build" "npm install --package-lock=false; if($LASTEXITCODE -eq 0){npm run build}" (Join-Path $Root "kovian-finance\frontend");if($r-ne 0){$failed++}
-$r=Run "KOVI AI check" "npm install --package-lock=false; if($LASTEXITCODE -eq 0){npm run check}" (Join-Path $Root "kovi-ai");if($r-ne 0){$failed++}
+$r=Run "KOVI AI check" "npm install --package-lock=false; if($LASTEXITCODE -eq 0){npm run check}; if($LASTEXITCODE -eq 0){npm run build}" (Join-Path $Root "kovi-ai");if($r-ne 0){$failed++}
 Add-Content $Log "RESULT failures=$failed"
+Add-Content $Log "Audit completed at $(Get-Date -Format o)"
 if($failed-ne 0){exit 1}else{exit 0}
