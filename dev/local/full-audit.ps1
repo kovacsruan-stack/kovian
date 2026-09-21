@@ -169,6 +169,34 @@ function CheckContractStrings {
   }
   return $errors
 }
+function CheckKoviApiScopes {
+  $httpPath=Join-Path $Root "kovi-ai\src\api\http-server.ts"
+  $apiPath=Join-Path $Root "kovi-ai\src\application\api\api-key-service.ts"
+  $toolPaths=@(
+    (Join-Path $Root "kovi-ai\src\domain\tools\tool-factory.ts"),
+    (Join-Path $Root "kovi-ai\src\domain\tools\dev-tools.ts"),
+    (Join-Path $Root "kovi-ai\src\domain\tools\github-tools.ts"),
+    (Join-Path $Root "kovi-ai\src\domain\tools\integration-tools.ts")
+  )
+  foreach($p in @($httpPath,$apiPath)+$toolPaths){if(-not(Test-Path $p)){Record "FAIL KOVI API scopes | missing $p";return 1}}
+  $http=Get-Content $httpPath -Raw
+  $api=Get-Content $apiPath -Raw
+  $used=New-Object System.Collections.Generic.HashSet[string]
+  foreach($m in [regex]::Matches($http,'scopeFor\([^,]+,\s*"([^"]+)"\)')){$null=$used.Add($m.Groups[1].Value)}
+  foreach($p in $toolPaths){
+    $raw=Get-Content $p -Raw
+    foreach($m in [regex]::Matches($raw,'requiredApiScope:"([^"]+)"')){$null=$used.Add($m.Groups[1].Value)}
+  }
+  $declared=New-Object System.Collections.Generic.HashSet[string]
+  $scopeBlock=[regex]::Match($api,'export const KOVI_API_SCOPES\s*=\s*\[(.*?)\]\s+as const;', [System.Text.RegularExpressions.RegexOptions]::Singleline)
+  if(-not $scopeBlock.Success){Record "FAIL KOVI API scopes | declaration not found";return 1}
+  foreach($m in [regex]::Matches($scopeBlock.Groups[1].Value,'"([^"]+)"')){$null=$declared.Add($m.Groups[1].Value)}
+  $missing=@($used | Where-Object { -not $declared.Contains($_) })
+  if($missing.Count -gt 0){Record ("FAIL KOVI API scopes | missing declarations: "+($missing -join ", "));return $missing.Count}
+  Record ("PASS KOVI API scopes | used="+$used.Count+" declared="+$declared.Count)
+  return 0
+}
+
 function CheckKoviLocalEnv {
   $path=Join-Path $Kovian "dev\local\.env.kovi"
   $errors=0
@@ -297,6 +325,7 @@ $failed += CheckSupabaseSecurity
 $failed += CheckPowerShell "kovian"
 $failed += CheckLocalAutomation
 $failed += CheckKoviLocalEnv
+$failed += CheckKoviApiScopes
 $failed += CheckYaml "kovian"
 $failed += CheckYaml "kovi-ai"
 $failed += CheckYaml "kovian-fitness"
