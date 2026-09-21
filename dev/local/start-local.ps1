@@ -6,7 +6,7 @@ $envFile = Join-Path $PSScriptRoot '.env.kovi'
 if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { throw 'Docker Desktop is required.' }
 $files = @('-f',$compose,'-f',$override)
 Write-Host 'Starting KOVIAN Fitness + Finance...' -ForegroundColor Cyan
-& docker compose @files up -d fitness-db fitness-redis fitness-mail fitness-api fitness-web finance-db finance-redis finance-api finance-web
+& docker compose @files up -d fitness-db fitness-redis fitness-mail finance-db finance-redis; if ($LASTEXITCODE -eq 0) { & docker compose @files up -d fitness-api fitness-web finance-api finance-web }
 if ($LASTEXITCODE -ne 0) { throw 'Base ecosystem startup failed.' }
 if (Test-Path $envFile) {
   Write-Host 'Starting KOVI AI...' -ForegroundColor Cyan
