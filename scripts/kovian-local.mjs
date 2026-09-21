@@ -69,7 +69,7 @@ function repoState(root, item) {
 }
 
 function writeReport(root, report) {
-  const dir = path.join(root, "KOVIAN", "artifacts", "local-validation");
+  const dir = path.join(root, "kovian", "artifacts", "local-validation");
   fs.mkdirSync(dir, { recursive: true });
   const stamp = new Date().toISOString().replaceAll(":", "-");
   fs.writeFileSync(path.join(dir, "latest.json"), JSON.stringify(report, null, 2));
