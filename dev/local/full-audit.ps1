@@ -275,6 +275,25 @@ function CheckLocalAutomation {
   return $errors
 }
 
+function CheckKoviDatabaseGovernance {
+  $migrationDir=Join-Path $Root "kovi-ai\supabase\migrations"
+  $files=Get-ChildItem -Path $migrationDir -Filter "*.sql" -File -ErrorAction SilentlyContinue
+  $required=@(
+    @{Needle="create or replace function kovi.consume_rate_limit";Label="consume_rate_limit"},
+    @{Needle="create or replace function kovi.reserve_rate_limit_tokens";Label="reserve_rate_limit_tokens"},
+    @{Needle="create or replace function kovi.reconcile_rate_limit_tokens";Label="reconcile_rate_limit_tokens"},
+    @{Needle="revoke all on function kovi.consume_rate_limit";Label="rate-limit revoke"},
+    @{Needle="grant execute on function kovi.consume_rate_limit";Label="rate-limit grant"}
+  )
+  $errors=0
+  $all=($files | ForEach-Object {Get-Content $_.FullName -Raw}) -join [Environment]::NewLine
+  foreach($rule in $required){
+    if($all -notmatch [regex]::Escape($rule.Needle)){Record "FAIL KOVI database governance | missing $($rule.Label)";$errors++}
+    else{Record "PASS KOVI database governance | $($rule.Label)"}
+  }
+  return $errors
+}
+
 function CheckSupabaseSecurity {
   $dir=Join-Path $Root "kovi-ai\supabase\migrations"
   if(-not(Test-Path $dir)){Record "SKIP Supabase security audit | migrations absent";return 0}
@@ -340,6 +359,7 @@ $failed += CheckJson "kovian-fitness" "frontend\package.json"
 $failed += CheckJson "kovian-finance" "frontend\package.json"
 $failed += CheckContractStrings
 $failed += CheckSupabaseSecurity
+$failed += CheckKoviDatabaseGovernance
 $failed += CheckPowerShell "kovian"
 $failed += CheckLocalAutomation
 $failed += CheckKoviLocalEnv
