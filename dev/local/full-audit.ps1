@@ -5,55 +5,174 @@ $Root="D:\GitHub"
 $Kovian=Join-Path $Root "kovian"
 $LogDir=Join-Path $Kovian "dev\local\logs"
 $Log=Join-Path $LogDir "full-audit.log"
-New-Item -ItemType Directory -Force -Path $LogDir|Out-Null
+New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
 $stageResults=@()
-function Run($name,$cmd,$wd){
-  if(-not(Test-Path $wd)){Add-Content $Log "FAIL missing working directory $wd";$script:stageResults+="FAIL | $name | missing working directory";return 1}
-  Add-Content $Log ("=== "+$name+" ===")
+
+function Record([string]$message) {
+  Add-Content -Path $Log -Value $message
+}
+
+function Run([string]$name,[string]$cmd,[string]$wd) {
+  if(-not(Test-Path $wd)) {
+    Record "FAIL missing working directory $wd"
+    $script:stageResults+="FAIL | $name | missing working directory"
+    return 1
+  }
+  Record ("=== "+$name+" ===")
   Push-Location $wd
   $temp=[System.IO.Path]::GetTempFileName()
   try {
     & powershell.exe -NoProfile -NonInteractive -Command $cmd *> $temp
     $code=$LASTEXITCODE
     Get-Content $temp | Add-Content $Log
-    if($code -eq 0){$script:stageResults+="PASS | $name"}else{$script:stageResults+="FAIL | $name | exit=$code"}
-    Add-Content $Log ("RESULT | $name | exit=$code")
+    if($code -eq 0) {
+      $script:stageResults+="PASS | $name"
+    } else {
+      $script:stageResults+="FAIL | $name | exit=$code"
+    }
+    Record ("RESULT | $name | exit=$code")
     return $code
   } finally {
-    if(Test-Path $temp){Remove-Item $temp -Force -ErrorAction SilentlyContinue}
+    if(Test-Path $temp) { Remove-Item $temp -Force -ErrorAction SilentlyContinue }
     Pop-Location
   }
 }
-Add-Content $Log ("KOVIAN FULL AUDIT "+(Get-Date -Format o))
-$failed=0
-foreach($p in @("kovian","kovi-ai","kovian-fitness","kovian-finance")){
- $path=Join-Path $Root $p
- if(-not(Test-Path (Join-Path $path ".git"))){Add-Content $Log "MISSING REPO $p";$failed++;continue}
- $b=(git -C $path branch --show-current).Trim()
- Add-Content $Log "$p branch=$b"
- git -C $path diff --check
- if($LASTEXITCODE -ne 0){Add-Content $Log "FAIL $p git diff --check";$failed++}else{Add-Content $Log "OK $p git diff --check"}
-}
-if(-not(Get-Command docker -ErrorAction SilentlyContinue)){Add-Content $Log "FAIL docker command missing";$failed++}
-else{docker info *> $null;if($LASTEXITCODE-ne 0){Add-Content $Log "FAIL Docker Engine";$failed++}else{Add-Content $Log "OK Docker Engine"}}
-if(Test-Path "$Kovian\dev\local\docker-compose.local.paths.yml"){
- docker compose -f "$Kovian\dev\local\docker-compose.local.yml" -f "$Kovian\dev\local\docker-compose.local.paths.yml" config --quiet
- if($LASTEXITCODE-ne 0){Add-Content $Log "FAIL compose config";$failed++}else{Add-Content $Log "OK compose config"}
-}else{Add-Content $Log "FAIL compose override missing";$failed++}
 
-$r=Run "Fitness Maven verify" ".\mvnw.cmd -B clean verify" (Join-Path $Root "kovian-fitness");if($r-ne 0){$failed++}
-$r=Run "Fitness frontend build" "npm ci; if($LASTEXITCODE -eq 0){npm run build}; if($LASTEXITCODE -eq 0){npm run lint}" (Join-Path $Root "kovian-fitness\frontend");if($r-ne 0){$failed++}
-$r=Run "Finance Maven verify" "mvn -B clean verify" (Join-Path $Root "kovian-finance");if($r-ne 0){$failed++}
-$r=Run "Finance Docker build" "docker compose -f ..\kovian\dev\local\docker-compose.local.yml -f ..\kovian\dev\local\docker-compose.local.paths.yml build finance-api" $Kovian;if($r-ne 0){$failed++}
-$r=Run "Finance frontend build" "npm install --package-lock=false; if($LASTEXITCODE -eq 0){npm run build}" (Join-Path $Root "kovian-finance\frontend");if($r-ne 0){$failed++}
+function CheckFlyway([string]$repoName) {
+  $migrationDir=Join-Path $Root "$repoName\src\main\resources\db\migration"
+  if(-not(Test-Path $migrationDir)) {
+    Record "SKIP Flyway check | $repoName | migration directory absent"
+    return 0
+  }
+  $entries=Get-ChildItem -Path $migrationDir -File -Filter "*.sql" | ForEach-Object {
+    if($_.Name -match '^(V[^_]+)__') {
+      [PSCustomObject]@{Version=$Matches[1];File=$_.Name}
+    }
+  }
+  $duplicates=$entries | Group-Object Version | Where-Object { $_.Count -gt 1 }
+  if($duplicates) {
+    foreach($dup in $duplicates) {
+      Record ("FAIL Flyway duplicate | "+$repoName+" | "+$dup.Name+" | "+(($dup.Group.File)-join ", "))
+    }
+    return 1
+  }
+  Record "PASS Flyway version uniqueness | $repoName"
+  return 0
+}
+
+function CheckPowerShell([string]$repoName) {
+  $count=0
+  $errors=0
+  $path=Join-Path $Root "$repoName\dev\local"
+  if(-not(Test-Path $path)) {
+    Record "SKIP PowerShell syntax | $repoName | no dev/local directory"
+    return 0
+  }
+  foreach($file in Get-ChildItem -Path $path -Filter "*.ps1" -File) {
+    $count++
+    $tokens=$null
+    $parseErrors=$null
+    [System.Management.Automation.Language.Parser]::ParseFile($file.FullName,[ref]$tokens,[ref]$parseErrors) | Out-Null
+    if($parseErrors.Count -gt 0) {
+      $errors++
+      Record ("FAIL PowerShell syntax | "+$file.FullName)
+      $parseErrors | ForEach-Object { Record ("  "+$_.Message) }
+    }
+  }
+  if($errors -eq 0) {
+    Record "PASS PowerShell syntax | $repoName | files=$count"
+  }
+  return $errors
+}
+
+function CheckYaml([string]$repoName) {
+  $workflows=Join-Path $Root "$repoName\.github\workflows"
+  if(-not(Test-Path $workflows)) {
+    Record "SKIP workflow YAML syntax | $repoName"
+    return 0
+  }
+  $cmd="ruby -e 'require ""yaml""; Dir["".github/workflows/*.yml"","".github/workflows/*.yaml""].flatten.each { |p| YAML.load_file(p, aliases: true) }'"
+  return (Run ("Workflow YAML syntax | "+$repoName) $cmd (Join-Path $Root $repoName))
+}
+
+Record ("KOVIAN FULL AUDIT "+(Get-Date -Format o))
+$failed=0
+
+foreach($p in @("kovian","kovi-ai","kovian-fitness","kovian-finance")) {
+  $path=Join-Path $Root $p
+  if(-not(Test-Path (Join-Path $path ".git"))) {
+    Record "MISSING REPO $p"
+    $failed++
+    continue
+  }
+  $b=(git -C $path branch --show-current).Trim()
+  Record "$p branch=$b"
+  git -C $path diff --check
+  if($LASTEXITCODE -ne 0) {
+    Record "FAIL $p git diff --check"
+    $failed++
+  } else {
+    Record "PASS $p git diff --check"
+  }
+}
+
+$failed += CheckFlyway "kovian-fitness"
+$failed += CheckFlyway "kovian-finance"
+$failed += CheckPowerShell "kovian"
+$failed += CheckYaml "kovian"
+$failed += CheckYaml "kovi-ai"
+$failed += CheckYaml "kovian-fitness"
+$failed += CheckYaml "kovian-finance"
+
+if(-not(Get-Command docker -ErrorAction SilentlyContinue)) {
+  Record "FAIL docker command missing"
+  $failed++
+} else {
+  docker info *> $null
+  if($LASTEXITCODE -ne 0) {
+    Record "FAIL Docker Engine"
+    $failed++
+  } else {
+    Record "PASS Docker Engine"
+  }
+}
+
+$composeBase=Join-Path $Kovian "dev\local\docker-compose.local.yml"
+$composeOverride=Join-Path $Kovian "dev\local\docker-compose.local.paths.yml"
+if((Test-Path $composeBase) -and (Test-Path $composeOverride)) {
+  docker compose -f $composeBase -f $composeOverride config --quiet
+  if($LASTEXITCODE -ne 0) {
+    Record "FAIL unified compose config"
+    $failed++
+  } else {
+    Record "PASS unified compose config"
+  }
+} else {
+  Record "FAIL unified compose files missing"
+  $failed++
+}
+
+$r=Run "Fitness Maven verify" ".\mvnw.cmd -B -ntp clean verify" (Join-Path $Root "kovian-fitness");if($r-ne 0){$failed++}
+$r=Run "Fitness frontend build and lint" "npm ci; if($LASTEXITCODE -eq 0){npm run build}; if($LASTEXITCODE -eq 0){npm run lint}" (Join-Path $Root "kovian-fitness\frontend");if($r-ne 0){$failed++}
+$r=Run "Fitness Docker build" "docker compose -f $composeBase -f $composeOverride build fitness-api" $Kovian;if($r-ne 0){$failed++}
+
+$r=Run "Finance Maven verify" "mvn -B -ntp clean verify" (Join-Path $Root "kovian-finance");if($r-ne 0){$failed++}
+$r=Run "Finance Docker build" "docker compose -f $composeBase -f $composeOverride build finance-api" $Kovian;if($r-ne 0){$failed++}
+$r=Run "Finance frontend build and lint" "npm install --package-lock=false; if($LASTEXITCODE -eq 0){npm run build}; if($LASTEXITCODE -eq 0){npm run lint --if-present}" (Join-Path $Root "kovian-finance\frontend");if($r-ne 0){$failed++}
+
 $r=Run "KOVI AI check" "npm install --package-lock=false; if($LASTEXITCODE -eq 0){npm run check}; if($LASTEXITCODE -eq 0){npm run build}" (Join-Path $Root "kovi-ai");if($r-ne 0){$failed++}
-$r=Run "KOVI AI Docker build" "docker compose -f ..\kovian\\dev\\local\\docker-compose.local.yml -f ..\kovian\\dev\\local\\docker-compose.local.paths.yml --profile ai build kovi-ai" $Kovian;if($r-ne 0){$failed++}
+$r=Run "KOVI AI Docker build" "docker compose -f $composeBase -f $composeOverride --profile ai build kovi-ai" $Kovian;if($r-ne 0){$failed++}
+
 try {
-  & docker compose -f "$Kovian\dev\local\docker-compose.local.yml" -f "$Kovian\dev\local\docker-compose.local.paths.yml" config --quiet 2>&1 | Tee-Object -FilePath $Log -Append
+  & docker compose -f $composeBase -f $composeOverride config --quiet 2>&1 | Tee-Object -FilePath $Log -Append
   if($LASTEXITCODE -ne 0){$failed++}
-} catch { $failed++ }
-Add-Content $Log "=== AUDIT SUMMARY ==="
-$stageResults | ForEach-Object { Add-Content $Log $_ }
-Add-Content $Log "RESULT failures=$failed"
-Add-Content $Log "Audit completed at $(Get-Date -Format o)"
+} catch {
+  Record ("FAIL final compose validation | "+$_.Exception.Message)
+  $failed++
+}
+
+Record "=== AUDIT SUMMARY ==="
+$stageResults | ForEach-Object { Record $_ }
+Record "RESULT failures=$failed"
+Record "Audit completed at $(Get-Date -Format o)"
 if($failed-ne 0){exit 1}else{exit 0}
