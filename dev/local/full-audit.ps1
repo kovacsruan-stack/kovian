@@ -6,12 +6,23 @@ $Kovian=Join-Path $Root "kovian"
 $LogDir=Join-Path $Kovian "dev\local\logs"
 $Log=Join-Path $LogDir "full-audit.log"
 New-Item -ItemType Directory -Force -Path $LogDir|Out-Null
+$stageResults=@()
 function Run($name,$cmd,$wd){
-  if(-not(Test-Path $wd)){Add-Content $Log "FAIL missing working directory $wd";return 1}
+  if(-not(Test-Path $wd)){Add-Content $Log "FAIL missing working directory $wd";$stageResults+=\"FAIL | $name | missing working directory\";return 1}
   Add-Content $Log ("=== "+$name+" ===")
   Push-Location $wd
-  try { & powershell.exe -NoProfile -NonInteractive -Command $cmd 2>&1 | Tee-Object -FilePath $Log -Append; return $LASTEXITCODE }
-  finally { Pop-Location }
+  $temp=[System.IO.Path]::GetTempFileName()
+  try {
+    & powershell.exe -NoProfile -NonInteractive -Command $cmd *> $temp
+    $code=$LASTEXITCODE
+    Get-Content $temp | Add-Content $Log
+    if($code -eq 0){$stageResults+=\"PASS | $name\"}else{$stageResults+=\"FAIL | $name | exit=$code\"}
+    Add-Content $Log (\"RESULT | $name | exit=$code\")
+    return $code
+  } finally {
+    if(Test-Path $temp){Remove-Item $temp -Force -ErrorAction SilentlyContinue}
+    Pop-Location
+  }
 }
 Add-Content $Log ("KOVIAN FULL AUDIT "+(Get-Date -Format o))
 $failed=0
@@ -39,6 +50,8 @@ try {
   & docker compose -f "$Kovian\dev\local\docker-compose.local.yml" -f "$Kovian\dev\local\docker-compose.local.paths.yml" config --quiet 2>&1 | Tee-Object -FilePath $Log -Append
   if($LASTEXITCODE -ne 0){$failed++}
 } catch { $failed++ }
+Add-Content $Log "=== AUDIT SUMMARY ==="
+$stageResults | ForEach-Object { Add-Content $Log $_ }
 Add-Content $Log "RESULT failures=$failed"
 Add-Content $Log "Audit completed at $(Get-Date -Format o)"
 if($failed-ne 0){exit 1}else{exit 0}
