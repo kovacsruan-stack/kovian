@@ -31,6 +31,8 @@ foreach($p in @("kovian","kovi-ai","kovian-fitness","kovian-finance")){
  if(-not(Test-Path (Join-Path $path ".git"))){Add-Content $Log "MISSING REPO $p";$failed++;continue}
  $b=(git -C $path branch --show-current).Trim()
  Add-Content $Log "$p branch=$b"
+ git -C $path diff --check
+ if($LASTEXITCODE -ne 0){Add-Content $Log "FAIL $p git diff --check";$failed++}else{Add-Content $Log "OK $p git diff --check"}
 }
 if(-not(Get-Command docker -ErrorAction SilentlyContinue)){Add-Content $Log "FAIL docker command missing";$failed++}
 else{docker info *> $null;if($LASTEXITCODE-ne 0){Add-Content $Log "FAIL Docker Engine";$failed++}else{Add-Content $Log "OK Docker Engine"}}
