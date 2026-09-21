@@ -1,17 +1,17 @@
 $ErrorActionPreference = 'Stop'
 $compose = Join-Path $PSScriptRoot 'docker-compose.local.yml'
+$override = Join-Path $PSScriptRoot 'docker-compose.local.paths.yml'
 $envFile = Join-Path $PSScriptRoot '.env.kovi'
 if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { throw 'Docker Desktop is required.' }
+$files = @('-f',$compose,'-f',$override)
 Write-Host 'Starting KOVIAN Fitness + Finance...' -ForegroundColor Cyan
-& docker compose -f $compose up -d --build fitness-db fitness-redis fitness-mail fitness-api fitness-web finance-db finance-redis finance-api finance-web
+& docker compose @files up -d --build fitness-db fitness-redis fitness-mail fitness-api fitness-web finance-db finance-redis finance-api finance-web
 if ($LASTEXITCODE -ne 0) { throw 'Base ecosystem startup failed.' }
 if (Test-Path $envFile) {
   Write-Host 'Starting KOVI AI...' -ForegroundColor Cyan
-  & docker compose -f $compose --profile ai up -d --build kovi-ai
+  & docker compose @files --profile ai up -d --build kovi-ai
   if ($LASTEXITCODE -ne 0) { throw 'KOVI AI startup failed.' }
-} else {
-  Write-Host 'KOVI AI skipped: create dev/local/.env.kovi from .env.kovi.example and add Supabase credentials.' -ForegroundColor Yellow
-}
+} else { Write-Host 'KOVI AI skipped: create dev/local/.env.kovi from .env.kovi.example.' -ForegroundColor Yellow }
 Write-Host ''
 Write-Host 'KOVIAN ecosystem local:' -ForegroundColor Green
 Write-Host 'Fitness      http://localhost:5173'
