@@ -1,2 +1,3 @@
 $compose = Join-Path $PSScriptRoot 'docker-compose.local.yml'
-& docker compose -f $compose down
+$override = Join-Path $PSScriptRoot 'docker-compose.local.paths.yml'
+& docker compose -f $compose -f $override down
