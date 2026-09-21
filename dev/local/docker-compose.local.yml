@@ -36,6 +36,7 @@ services:
       STORAGE_PROVIDER: local
       AI_ENABLED: false
       KOVI_AI_ENABLED: false
+      KOVI_DOMAIN_FEDERATION_SECRET: ${KOVI_DOMAIN_FEDERATION_SECRET:-local-kovi-federation-key-change-me-32-characters-min}
     depends_on:
       fitness-db: {condition: service_healthy}
       fitness-redis: {condition: service_healthy}
