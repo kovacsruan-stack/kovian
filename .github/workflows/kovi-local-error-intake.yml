@@ -32,7 +32,6 @@ jobs:
               owner: context.repo.owner,
               repo: context.repo.repo,
               state: "open",
-              labels: "kovi-local-validation",
               per_page: 100
             });
             const duplicate = existing.find(issue => issue.body?.includes(marker));
@@ -44,6 +43,5 @@ jobs:
               owner: context.repo.owner,
               repo: context.repo.repo,
               title: "KOVI local validation failure — governed repair intake",
-              labels: ["kovi-local-validation"],
               body: `${marker}\n\n## Source\nLocal KOVIAN validation on branch \`feat/local-dev-orchestration\`.\n\n## Error report\n\n\`\`\`markdown\n${body.slice(0, 50000)}\n\`\`\`\n\n## Governance\nThis issue is an intake signal only. It does not authorize production changes, branch mutation, merge, or deployment. KOVI DEV must reproduce the failure, create a bounded repair task, capture evidence, and revalidate before any human approval gate.`
             });
