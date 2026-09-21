@@ -19,7 +19,11 @@ if($LASTEXITCODE -ne 0){
 if($LASTEXITCODE -ne 0){Log "ERROR | base ecosystem startup failed"; exit 1}
 $envFile = "D:\GitHub\kovian\dev\local\.env.kovi"
 if(Test-Path $envFile){
-  & docker compose @files --profile ai up -d --build kovi-ai 2>&1 | ForEach-Object { Log $_ }
+  & docker compose @files --profile ai up -d kovi-ai 2>&1 | ForEach-Object { Log $_ }
+  if($LASTEXITCODE -ne 0){
+    Log "WARN | KOVI AI startup without rebuild failed; retrying with build"
+    & docker compose @files --profile ai up -d --build kovi-ai 2>&1 | ForEach-Object { Log $_ }
+  }
   if($LASTEXITCODE -ne 0){Log "ERROR | KOVI AI startup failed"; exit 1}
 }
 Log "DONE | KOVIAN ecosystem startup completed"
