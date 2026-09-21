@@ -1,7 +1,6 @@
 # KOVIAN full local audit. Does not modify repositories or start services.
 $ErrorActionPreference="Continue"
 Set-StrictMode -Version Latest
-Set-StrictMode -Version Latest
 $Root="D:\GitHub"
 $Kovian=Join-Path $Root "kovian"
 $LogDir=Join-Path $Kovian "dev\local\logs"
