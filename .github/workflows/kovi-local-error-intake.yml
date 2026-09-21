@@ -1,0 +1,49 @@
+name: KOVIAN Local Error Intake
+
+on:
+  push:
+    paths:
+      - "artifacts/local-validation/ERROR_REPORT.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  intake:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout error report
+        uses: actions/checkout@v4
+      - name: Create governed repair intake
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require("fs");
+            const reportPath = "artifacts/local-validation/ERROR_REPORT.md";
+            if (!fs.existsSync(reportPath)) {
+              core.setFailed("ERROR_REPORT.md not found");
+              return;
+            }
+            const body = fs.readFileSync(reportPath, "utf8");
+            const marker = "<!-- kovian-local-validation-intake -->";
+            const existing = await github.paginate(github.rest.issues.listForRepo, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: "open",
+              labels: "kovi-local-validation",
+              per_page: 100
+            });
+            const duplicate = existing.find(issue => issue.body?.includes(marker));
+            if (duplicate) {
+              core.info(`Existing repair intake issue #${duplicate.number}; no duplicate created.`);
+              return;
+            }
+            await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: "KOVI local validation failure — governed repair intake",
+              labels: ["kovi-local-validation"],
+              body: `${marker}\n\n## Source\nLocal KOVIAN validation on branch \`feat/local-dev-orchestration\`.\n\n## Error report\n\n\`\`\`markdown\n${body.slice(0, 50000)}\n\`\`\`\n\n## Governance\nThis issue is an intake signal only. It does not authorize production changes, branch mutation, merge, or deployment. KOVI DEV must reproduce the failure, create a bounded repair task, capture evidence, and revalidate before any human approval gate.`
+            });
