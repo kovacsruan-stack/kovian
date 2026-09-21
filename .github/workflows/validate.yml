@@ -62,12 +62,15 @@ jobs:
         run: |
           printf '%s\n' '{"event_id":"ci-1","event_type":"ci.validation","subject_id":"ci-subject","tenant_id":"ci-tenant","occurred_at":"2026-09-20T12:00:00Z","source":"kovian-ci","schema_version":"kovian.event.v1"}' | python3 scripts/validate_analytics_event.py
       - name: Generate observed release matrix
+        if: github.event_name != 'pull_request'
         env:
-          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ secrets.KOVIAN_CROSS_REPO_TOKEN || github.token }}
         run: python3 scripts/generate_release_matrix.py
       - name: Generate unsigned release attestation
+        if: github.event_name != 'pull_request'
         run: python3 scripts/generate_release_attestation.py
       - name: Upload release evidence
+        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: kovian-release-attestation
@@ -75,12 +78,13 @@ jobs:
           retention-days: 365
       - name: Upload release matrix
         uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && github.event_name != 'pull_request'
         with:
           name: kovian-release-matrix
           path: artifacts/release-matrix.json
           retention-days: 14
       - name: Validate release attestation
+        if: github.event_name != 'pull_request'
         run: |
           set -euo pipefail
           test -f scripts/generate_release_attestation.py
@@ -98,6 +102,7 @@ jobs:
         run: |
           ruby -e 'require "yaml"; Dir["registry/*.yaml"].each { |p| YAML.load_file(p, aliases: true) }'
   repository-health:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -108,7 +113,7 @@ jobs:
           persist-credentials: false
       - name: Sync repository health
         env:
-          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ secrets.KOVIAN_CROSS_REPO_TOKEN || github.token }}
         run: python3 scripts/sync_repository_health.py
       - name: Upload repository health snapshot
         uses: actions/upload-artifact@v4
@@ -117,6 +122,7 @@ jobs:
           path: artifacts/repository-health.json
           retention-days: 14
   ci-health:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -128,7 +134,7 @@ jobs:
           persist-credentials: false
       - name: Sync CI health
         env:
-          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ secrets.KOVIAN_CROSS_REPO_TOKEN || github.token }}
         run: python3 scripts/sync_ci_health.py
       - name: Upload CI health snapshot
         uses: actions/upload-artifact@v4
