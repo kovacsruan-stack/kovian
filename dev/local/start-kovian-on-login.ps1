@@ -4,6 +4,9 @@ $Compose = Join-Path $PSScriptRoot "docker-compose.local.yml"
 $Override = Join-Path $PSScriptRoot "docker-compose.local.paths.yml"
 $LogDir = Join-Path $PSScriptRoot "logs"
 $LogFile = Join-Path $LogDir "startup.log"
+$envFile = Join-Path $PSScriptRoot ".env.kovi"
+$composeEnv=@()
+if(Test-Path $envFile){$composeEnv=@("--env-file",$envFile)}
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
 function Log($m){Add-Content $LogFile "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') | $m"}
 for($i=0;$i -lt 60;$i++){
@@ -16,9 +19,6 @@ if($LASTEXITCODE -ne 0){Log "ERROR | Docker Engine not ready"; exit 1}
 Log "Docker Engine ready"
 & docker compose @composeEnv -f $Compose -f $Override up -d --build fitness-db fitness-redis fitness-mail fitness-api fitness-web finance-db finance-redis finance-api finance-web 2>&1 | ForEach-Object { Log $_ }
 if($LASTEXITCODE -ne 0){Log "ERROR | base ecosystem startup failed"; exit 1}
-$envFile = Join-Path $PSScriptRoot ".env.kovi"
-$composeEnv=@()
-if(Test-Path $envFile){$composeEnv=@("--env-file",$envFile)}
 if(Test-Path $envFile){
   & docker compose --env-file $envFile -f $Compose -f $Override --profile ai up -d --build kovi-ai 2>&1 | ForEach-Object { Log $_ }
   if($LASTEXITCODE -ne 0){Log "ERROR | KOVI AI startup failed"; exit 1}
