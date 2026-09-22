@@ -1,0 +1,88 @@
+schemaVersion: 1
+id: kovian-monetization
+name: KOVIAN Monetization System
+status: active
+owner: kovian
+accounting_owner: kovian-finance
+pricing_intelligence_owner: kovi-ai
+principles:
+  - recurring-revenue
+  - usage-linked-revenue
+  - transaction-revenue
+  - marketplace-revenue
+  - enterprise-revenue
+  - services-revenue
+  - transparent-pricing
+  - human-controlled-commercial-decisions
+  - no-hidden-usage
+  - tenant-isolated-accounting
+economic_primitives: [subscription, usage, transaction_fee, commission, take_rate, license, implementation, support, infrastructure, api]
+lifecycle: [discovery, offer, quote, checkout, subscription, usage, invoice, collection, reconciliation, renewal, cancellation, learning]
+streams:
+  - { id: fitness-saas, category: subscription, product: kovian-fitness, status: foundation }
+  - { id: ai-usage, category: usage, product: kovi-ai, status: foundation }
+  - { id: ai-workforce, category: subscription, product: kovi-ai, status: foundation }
+  - { id: business-saas, category: subscription, product: kovian-business, status: planned }
+  - { id: white-label, category: license, product: kovian, status: planned }
+  - { id: professional-seats, category: subscription, product: kovian-fitness, status: planned }
+  - { id: marketplace-take-rate, category: take_rate, product: kovian-marketplace, status: planned }
+  - { id: professional-marketplace, category: commission, product: kovian-marketplace, status: planned }
+  - { id: payment-processing-fee, category: transaction_fee, product: kovian-finance, status: planned }
+  - { id: finance-premium, category: subscription, product: kovian-finance, status: planned }
+  - { id: finance-b2b, category: subscription, product: kovian-finance, status: planned }
+  - { id: financial-partner-revenue-share, category: commission, product: kovian-finance, status: planned }
+  - { id: premium-integrations, category: subscription, product: kovian, status: planned }
+  - { id: automation-product, category: usage, product: kovi-ai, status: planned }
+  - { id: autonomous-agents, category: usage, product: kovi-ai, status: planned }
+  - { id: kovi-dev, category: subscription, product: kovi-ai, status: foundation }
+  - { id: custom-software, category: implementation, product: kovi-ai, status: foundation }
+  - { id: hosting-infrastructure, category: infrastructure, product: kovi-ai, status: planned }
+  - { id: kovi-api, category: usage, product: kovi-ai, status: planned }
+  - { id: kovi-ai-api, category: usage, product: kovi-ai, status: planned }
+  - { id: analytics-bi, category: subscription, product: kovian-analytics, status: planned }
+  - { id: premium-reports, category: subscription, product: kovian-analytics, status: planned }
+  - { id: benchmarking, category: subscription, product: kovian-analytics, status: planned }
+  - { id: franchises, category: license, product: kovian-fitness, status: planned }
+  - { id: enterprise-licensing, category: license, product: kovian, status: planned }
+  - { id: dedicated-instances, category: infrastructure, product: kovian, status: planned }
+  - { id: private-cloud-on-premise, category: license, product: kovian, status: planned }
+  - { id: premium-support, category: support, product: kovian, status: planned }
+  - { id: consulting-implementation, category: implementation, product: kovi-ai, status: foundation }
+  - { id: kovian-academy, category: subscription, product: kovian, status: planned }
+  - { id: premium-community, category: subscription, product: kovian, status: planned }
+  - { id: certification, category: license, product: kovian, status: planned }
+  - { id: partner-revenue-share, category: commission, product: kovian-marketplace, status: planned }
+  - { id: advertising, category: advertising, product: kovian, status: secondary }
+  - { id: privacy-safe-data-products, category: data_product, product: kovian-analytics, status: planned }
+  - { id: saas-agent-marketplace, category: take_rate, product: kovian-marketplace, status: planned }
+  - { id: identity-sso, category: subscription, product: kovian, status: planned }
+  - { id: automation-cloud, category: usage, product: kovi-ai, status: planned }
+  - { id: embedded-reseller-revenue-share, category: commission, product: kovian-marketplace, status: planned }
+  - { id: ecosystem-platform-revenue, category: mixed, product: kovian, status: planned }
+phases:
+  - id: phase-1
+    name: foundations-and-fastest-revenue
+    streams: [fitness-saas, ai-usage, ai-workforce, kovi-dev, custom-software, consulting-implementation, white-label]
+  - id: phase-2
+    name: scale-through-usage-and-network
+    streams: [automation-product, autonomous-agents, kovi-api, professional-marketplace, marketplace-take-rate, finance-premium, finance-b2b, analytics-bi]
+  - id: phase-3
+    name: platform-and-enterprise
+    streams: [ai-workforce, kovi-ai-api, hosting-infrastructure, enterprise-licensing, dedicated-instances, private-cloud-on-premise, identity-sso, automation-cloud]
+  - id: phase-4
+    name: ecosystem-network
+    streams: [saas-agent-marketplace, partner-revenue-share, privacy-safe-data-products, certification, kovian-academy, premium-community, franchises]
+controls:
+  billing: immutable-ledger-and-reconciliation
+  usage: metered-and-attributable
+  entitlements: versioned
+  pricing: explainable-and-human-approved
+  refunds: governed
+  taxes: accounting-owned
+  marketplace: seller-buyer-separation
+  data: aggregate-and-anonymize-before-commercial-use
+evolution:
+  add_stream: registry-change-plus-versioned-schema
+  retire_stream: deprecation-before-removal
+  pricing_change: effective-dated-version
+  breaking_change: migration-and-approval

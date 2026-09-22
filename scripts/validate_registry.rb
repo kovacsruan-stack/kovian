@@ -9,9 +9,27 @@ repositories=(load_yaml.call("registry/repositories.yaml")["repositories"]||[])
 products_raw=(load_yaml.call("registry/products.yaml")["products"]||{})
 products=products_raw.is_a?(Hash) ? products_raw.map{|id,v| v.merge("id"=>id)} : products_raw
 integrations=(load_yaml.call("registry/integrations.yaml")["integrations"]||[])
+system_memory=load_yaml.call("registry/system-memory.yaml")
+monetization=load_yaml.call("registry/monetization.yaml")
 
 repo_ids=repositories.map{|r|r["id"]}.to_set
 product_ids=products.map{|p|p["id"]}.to_set
+
+abort "system memory schemaVersion must be 1" unless system_memory["schemaVersion"]==1
+abort "system memory must be active" unless system_memory["status"]=="active"
+abort "system memory must define authority" unless system_memory["authority"].is_a?(Hash)
+abort "system memory must define evolution policy" unless system_memory.dig("evolution","policy")=="governed-evolution"
+
+streams=monetization.fetch("streams",[])
+abort "monetization must define at least 40 streams" unless streams.length>=40
+stream_ids=streams.map{|s|s["id"]}
+abort "duplicate monetization stream ids" unless stream_ids.uniq.size==stream_ids.size
+stream_id_set=stream_ids.to_set
+monetization.fetch("phases",[]).each do |phase|
+  phase.fetch("streams",[]).each do |id|
+    abort "monetization phase #{phase["id"]} references unknown stream #{id}" unless stream_id_set.include?(id)
+  end
+end
 abort "duplicate repository ids" unless repo_ids.size==repositories.size
 abort "duplicate product ids" unless product_ids.size==products.size
 

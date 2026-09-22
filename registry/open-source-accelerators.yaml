@@ -1,0 +1,70 @@
+version: "1.0"
+policy:
+  default_mode: reference_first
+  production_reuse: apache2_mit_or_compatible
+  copyleft_mode: isolated_service_or_reference
+  source_copy_requires_license_review: true
+accelerators:
+  - id: wger
+    repository: wger-project/wger
+    domain: fitness
+    license: AGPL-3.0-or-later
+    mode: reference_or_isolated_service
+    value: exercise_routines_nutrition_domain
+    priority: high
+  - id: actual-budget
+    repository: actualbudget/actual
+    domain: finance
+    license: MIT
+    mode: reference_or_optional_service
+    value: budgeting_accounts_finance_ux
+    priority: high
+  - id: killbill
+    repository: killbill/killbill
+    domain: finance
+    license: Apache-2.0
+    mode: integration_candidate
+    value: subscriptions_billing_payments
+    priority: high
+  - id: lago
+    repository: getlago/lago
+    domain: commerce
+    license: AGPL-3.0
+    mode: isolated_service_or_reference
+    value: usage_billing_entitlements_invoices
+    priority: high
+  - id: openfga
+    repository: openfga/openfga
+    domain: platform
+    license: Apache-2.0
+    mode: integration_candidate
+    value: relationship_based_authorization
+    priority: critical
+  - id: temporal
+    repository: temporalio/sdk-typescript
+    domain: kovi-ai
+    license: MIT
+    mode: integration_candidate
+    value: durable_workflows_retries_recovery
+    priority: critical
+  - id: opentelemetry-java
+    repository: open-telemetry/opentelemetry-java
+    domain: observability
+    license: Apache-2.0
+    mode: integration_candidate
+    value: traces_metrics_instrumentation
+    priority: high
+  - id: openhands
+    repository: All-Hands-AI/OpenHands
+    domain: kovi-ai
+    license: review_per_component
+    mode: reference_or_isolated_runner
+    value: agentic_software_engineering
+    priority: critical
+  - id: langgraph
+    repository: langchain-ai/langgraphjs
+    domain: kovi-ai
+    license: MIT
+    mode: reference_or_dependency_candidate
+    value: stateful_agent_graphs
+    priority: high

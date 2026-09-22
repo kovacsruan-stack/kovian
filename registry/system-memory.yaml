@@ -1,0 +1,68 @@
+schemaVersion: 1
+id: kovian-system-memory
+name: KOVIAN System Memory
+status: active
+authority:
+  precedence: [constitution, versioned-contracts, domain-source-of-truth, system-memory, implementation-artifacts]
+  overrides: system-memory-never-overrides-higher-authority
+persistence:
+  repository_owned: true
+  version_controlled: true
+  append_history: required
+  silent_deletion: prohibited
+  supersession: explicit-version-and-rationale
+evolution:
+  policy: governed-evolution
+  compatibility: preserve-backward-compatibility-when-possible
+  migration_required_for_breaking_changes: true
+  human_approval_for_governance_changes: true
+  evidence_required_for_material_changes: true
+brand:
+  ecosystem: KOVIAN
+  intelligence: KOVI AI
+  fitness: KOVIAN Fitness
+  finance: KOVIAN Finance
+products:
+  - id: kovian
+    role: ecosystem-control-plane
+  - id: kovi-ai
+    role: intelligence-orchestration-and-software-factory
+  - id: kovian-fitness
+    role: fitness-domain-product
+  - id: kovian-finance
+    role: financial-source-of-truth-and-billing-domain
+  - id: kovian-business
+    role: future-business-domain
+  - id: kovian-analytics
+    role: future-analytics-domain
+  - id: kovian-marketplace
+    role: future-ecosystem-marketplace
+commercial_memory:
+  model: subscription-plus-usage-plus-transaction-plus-marketplace-plus-enterprise-plus-services
+  decision_rule: commercial-capabilities-must-be-modular-and-composable
+  accounting_owner: kovian-finance
+  intelligence_owner: kovi-ai
+  policy_owner: kovian
+  domain_facts_remain_source_owned: true
+implementation:
+  canonical_registry: registry/monetization.yaml
+  pricing_engine: kovi-ai/application/pricing
+  billing_registry: registry/billing.yaml
+  analytics_registry: registry/analytics.yaml
+  integration_registry: registry/integrations.yaml
+  roadmap:
+    phase_1: foundations-and-fastest-revenue
+    phase_2: usage-agents-marketplace-and-finance
+    phase_3: platform-api-cloud-enterprise
+    phase_4: full-ecosystem-network
+memory_anchors:
+  strategy: docs/KOVIAN_SYSTEM_MEMORY.md
+  monetization: registry/monetization.yaml
+  governance: registry/constitution.yaml
+  architecture: docs/ECOSYSTEM_ARCHITECTURE.md
+  implementation: roadmap/ECOSYSTEM_COMPLETION.md
+  monetization_implementation_state: docs/KOVIAN_MONETIZATION_IMPLEMENTATION_STATE.md
+  open_source_accelerators: registry/open-source-accelerators.yaml
+  open_source_accelerator_matrix: docs/OPEN_SOURCE_ACCELERATOR_MATRIX.md
+  operational_completion_model: docs/OPERATIONAL_COMPLETION_MODEL.md
+  kovi_commercial: ../kovi-ai/docs/KOVI_PRICING_ENGINE.md

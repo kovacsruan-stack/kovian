@@ -23,7 +23,7 @@ jobs:
       - name: Validate control-plane files
         run: |
           set -euo pipefail
-          for file in README.md docs/ECOSYSTEM_ARCHITECTURE.md registry/products.yaml registry/repositories.yaml registry/integrations.yaml registry/capabilities.yaml registry/contracts.yaml registry/factory.yaml registry/identity.yaml registry/analytics.yaml registry/operations.yaml registry/release.yaml registry/constitution.yaml registry/intelligence.yaml registry/agents.yaml registry/knowledge.yaml registry/research.yaml registry/evaluation.yaml registry/simulation.yaml registry/proactive.yaml registry/computer-use.yaml registry/digital-twin.yaml registry/security.yaml registry/ai-governance.yaml registry/feature-flags.yaml registry/billing.yaml registry/chaos.yaml contracts/README.md governance/DECISIONS.md roadmap/ECOSYSTEM_COMPLETION.md; do test -f "$file"; done
+          for file in README.md docs/ECOSYSTEM_ARCHITECTURE.md registry/products.yaml registry/repositories.yaml registry/integrations.yaml registry/capabilities.yaml registry/contracts.yaml registry/factory.yaml registry/identity.yaml registry/analytics.yaml registry/operations.yaml registry/release.yaml registry/constitution.yaml registry/intelligence.yaml registry/agents.yaml registry/knowledge.yaml registry/research.yaml registry/evaluation.yaml registry/simulation.yaml registry/proactive.yaml registry/computer-use.yaml registry/digital-twin.yaml registry/security.yaml registry/ai-governance.yaml registry/feature-flags.yaml registry/billing.yaml registry/monetization.yaml registry/system-memory.yaml registry/chaos.yaml contracts/README.md governance/DECISIONS.md roadmap/ECOSYSTEM_COMPLETION.md; do test -f "$file"; done
       - name: Validate registry references and contract bindings
         run: |
           set -euo pipefail
@@ -43,6 +43,7 @@ jobs:
           grep -q "kovi-autonomous-development-v1" registry/contracts.yaml
           grep -q "kovi-autonomous-development" registry/integrations.yaml
           grep -q "KOVIAN Constitution" registry/constitution.yaml
+          grep -q "KOVIAN System Memory" docs/KOVIAN_SYSTEM_MEMORY.md
           grep -q "tool-governance:" registry/capabilities.yaml
       - name: Validate Ruby scripts
         run: ruby -c scripts/validate_registry.rb && ruby -c scripts/release_readiness.rb && ruby -c scripts/validate_platform_foundations.rb && ruby -c scripts/factory_compose.rb
@@ -50,6 +51,8 @@ jobs:
         run: python3 -m unittest discover -s tests -p "test_*.py"
       - name: Validate Python scripts
         run: python3 -m py_compile scripts/sync_repository_health.py scripts/sync_ci_health.py scripts/generate_release_matrix.py scripts/validate_analytics_event.py scripts/factory_compose.py scripts/generate_release_attestation.py scripts/verify_release_attestation.py
+      - name: Validate persistent ecosystem memory and monetization
+        run: python3 scripts/validate_registry.py
       - name: Validate registry structure
         run: ruby scripts/validate_registry.rb
       - name: Validate platform foundations

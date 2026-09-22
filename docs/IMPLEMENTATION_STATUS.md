@@ -67,5 +67,7 @@ No workflow run was returned by the GitHub workflow-run lookup for these latest 
 - KOVIAN registry includes agent, automation, tool and integration contracts.
 - These additions require workstation typecheck/test and Compose execution before being considered validated.
 
+- Operational completion is now governed by `docs/OPERATIONAL_COMPLETION_MODEL.md`; implementation-scope percentages must not be reported as production or operational readiness.
+
 - KOVI runtime persistence now includes jobs, events and approvals in the KOVI schema.
 - External integration execution has explicit operation allowlists, idempotency and one-time approval consumption.

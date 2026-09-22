@@ -4,7 +4,6 @@ integrations:
   - { id: kovi-finance, producer: kovian-finance, consumer: kovi-ai, mode: federated, trust: governed-tool, contract: finance-domain-tool-v1.4, status: active, access: read-only, mutation_boundary: finance-owned }
   - { id: factory, producer: kovi-ai, consumer: kovian, mode: internal, trust: workspace-authorization, contract: factory-tool-surface, status: active, access: governed-write, mutation_boundary: kovi-approval }
   - { id: github, producer: external, consumer: kovi-ai, mode: adapter, trust: token-allowlist, contract: github-tool-surface-v2, status: ready-for-credentials, access: governed-read-write, governance: operation-allowlist }
-  - { id: vercel, producer: external, consumer: kovi-ai, mode: adapter, trust: scoped-credential, contract: deployment-sandbox, status: ready-for-credentials, access: governed-write, governance: execution-policy }
   - { id: supabase, producer: external, consumer: kovi-ai, mode: adapter, trust: service-credential, contract: database-control, status: ready-for-credentials, access: governed-write, governance: execution-policy }
   - { id: google-workspace, producer: external, consumer: kovi-ai, mode: adapter, trust: oauth-scopes, contract: mail-calendar-drive, status: planned, access: governed }
   - { id: microsoft-365, producer: external, consumer: kovi-ai, mode: adapter, trust: oauth-scopes, contract: outlook-calendar, status: planned, access: governed }
@@ -38,3 +37,25 @@ integrations:
   - { id: kovi-approvals, producer: kovi-ai, consumer: kovian, mode: internal, trust: workspace-authorization, contract: kovi-approval-v1, status: active, access: governed-write }
 
   - { id: notification-governance, owner: kovian, status: governed, contract: notification-governance-v1 }
+  - { id: remote-desktop-commander, producer: external, consumer: kovi-ai, mode: workstation, trust: device-session, contract: kovi-workstation-execution-v1, status: connected, access: governed-execute, mutation_boundary: execution-policy }
+  - { id: resend, producer: external, consumer: [kovi-ai, kovian-fitness], mode: adapter, trust: scoped-api-key, contract: transactional-email-v1, status: adapter-ready, access: governed-write, governance: secret-reference-approval-audit }
+  - { id: posthog, producer: external, consumer: ecosystem, mode: adapter, trust: scoped-credential, contract: product-analytics-v1, status: available, access: governed-read-write }
+  - { id: amplitude, producer: external, consumer: ecosystem, mode: adapter, trust: scoped-credential, contract: product-analytics-v1, status: available, access: governed-read-write }
+  - { id: firecrawl, producer: external, consumer: kovi-ai, mode: adapter, trust: scoped-credential, contract: research-fetch-v1, status: available, access: governed-read }
+  - { id: exa, producer: external, consumer: kovi-ai, mode: adapter, trust: scoped-credential, contract: research-search-v1, status: available, access: governed-read }
+  - { id: parallel-search, producer: external, consumer: kovi-ai, mode: adapter, trust: scoped-credential, contract: research-search-v1, status: available, access: governed-read }
+  - { id: vercel, producer: external, consumer: kovi-ai, mode: adapter, trust: scoped-credential, contract: deployment-v1, status: ready-for-credentials, access: governed-write, governance: execution-policy }
+  - { id: render, producer: external, consumer: kovi-ai, mode: adapter, trust: scoped-credential, contract: deployment-v1, status: ready-for-credentials, access: governed-write, governance: execution-policy }
+  - { id: railway, producer: external, consumer: kovi-ai, mode: adapter, trust: scoped-credential, contract: deployment-v1, status: ready-for-credentials, access: governed-write, governance: execution-policy }
+  - { id: netlify, producer: external, consumer: kovi-ai, mode: adapter, trust: scoped-credential, contract: deployment-v1, status: ready-for-credentials, access: governed-write, governance: execution-policy }
+  - { id: appdeploy, producer: external, consumer: kovi-ai, mode: adapter, trust: scoped-credential, contract: app-deployment-v1, status: available, access: governed-write, governance: execution-policy }
+  - { id: figma, producer: external, consumer: kovi-ai, mode: adapter, trust: scoped-credential, contract: design-generation-v1, status: available, access: governed-read-write }
+  - { id: canva, producer: external, consumer: ecosystem, mode: adapter, trust: scoped-credential, contract: creative-assets-v1, status: available, access: governed-read-write }
+  - { id: notion, producer: external, consumer: kovi-ai, mode: adapter, trust: oauth-scopes, contract: documentation-v1, status: available, access: governed-read-write }
+  - { id: linear, producer: external, consumer: kovi-ai, mode: adapter, trust: oauth-scopes, contract: project-management-v1, status: available, access: governed-read-write }
+  - { id: hubspot, producer: external, consumer: kovian-fitness, mode: adapter, trust: oauth-scopes, contract: crm-v1, status: available, access: governed-read-write }
+  - { id: slack, producer: external, consumer: ecosystem, mode: adapter, trust: oauth-scopes, contract: collaboration-v1, status: available, access: governed-read-write }
+  - { id: aws, producer: external, consumer: kovi-ai, mode: adapter, trust: scoped-credential, contract: cloud-infrastructure-v1, status: available, access: governed-write, governance: execution-policy }
+  - { id: sentinelx, producer: external, consumer: kovian, mode: operator, trust: device-session, contract: host-operations-v1, status: available, access: governed-execute }
+  - { id: malwarebytes, producer: external, consumer: kovian, mode: operator, trust: scoped-account, contract: security-verification-v1, status: available, access: governed-read }
+  - { id: privacyhawk, producer: external, consumer: kovian, mode: operator, trust: scoped-account, contract: privacy-audit-v1, status: available, access: governed-read }
