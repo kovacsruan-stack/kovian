@@ -18,7 +18,10 @@ repos = registry.fetch("repositories", [])
 ids = repos.map { |r| r.fetch("id") }
 failures << "duplicate repository ids" unless ids.uniq.length == ids.length
 repos.each do |repo|
-  failures << "repository #{repo.fetch("id")}: missing url" unless repo["url"].is_a?(String) && !repo["url"].strip.empty?
+  id = repo.fetch("id")
+  github = repo["github"]
+  failures << "repository #{id}: missing github repository" unless github.is_a?(String) && github.match?(/\A[^\/\s]+\/[^\/\s]+\z/)
+  failures << "repository #{id}: missing branch" unless repo["branch"].is_a?(String) && !repo["branch"].strip.empty?
 end
 %w[kovian kovi-ai kovian-fitness kovian-finance].each do |id|
   failures << "missing repository: #{id}" unless ids.include?(id)
