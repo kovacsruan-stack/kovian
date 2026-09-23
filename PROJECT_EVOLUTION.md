@@ -36,7 +36,6 @@ Domain repositories remain the source of truth for domain data. KOVI AI provides
 
 New evolution entries should record the date, affected repository, intent, validation evidence and any known blocker. Keep entries concise and factual.
 
-
 ## 2026-09-23 — Cline-derived KOVI foundation
 
 - Created `feat/kovi-cline-foundation` from `main`.
@@ -45,3 +44,11 @@ New evolution entries should record the date, affected repository, intent, valid
 - Added Project Factory, QA Engine, Cost Guard, Deployment Engine and Portfolio Engine specifications.
 - Added initial TypeScript contracts for orchestration, project planning and resource protection.
 - Preserved the boundary where KOVI AI owns intelligence/orchestration and KOVIAN remains the ecosystem control plane.
+
+## 2026-09-23 — Cline runtime migration phase 1
+
+- Frozen upstream Cline snapshot at `9c0e4aaee09f6593eb8d06ec4a35bf19b7dc33f1`.
+- Added `docs/KOVI_CLINE_MIGRATION.md` with provenance, mapping and explicit exclusions.
+- Added `packages/kovi-runtime` with initial runtime task/event/tool contracts and budget enforcement.
+- Added runtime budget tests for tool calls and retries.
+- Source-level migration remains incremental to avoid overwriting existing KOVI functionality.
