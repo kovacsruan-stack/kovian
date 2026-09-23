@@ -47,3 +47,9 @@ New evolution entries should record the date, affected repository, intent, valid
 - Added KOVI-owned agent/configuration skeleton directories for `.agents`, `.cline`, `.clinerules`, `.codex`, `.claude`, `apps`, `sdk` and `evals`.
 - Kept migration provenance and Apache 2.0 attribution in the existing Cline migration documentation.
 - No credentials, generated state or host-specific configuration was copied.
+
+
+## 2026-09-23 — Cline-derived runtime governance alignment
+
+- Extended the ecosystem registry for the Cline-derived agent runtime with human-approval, release-gate and recovery controls.
+- KOVI AI remains the owner of the runtime capability; domain repositories remain owners of domain data and workflows.
