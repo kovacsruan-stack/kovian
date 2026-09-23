@@ -41,3 +41,9 @@ New evolution entries should record the date, affected repository, intent, valid
 - Registered the commerce/content studio repository in the ecosystem registry.
 - Registered the bounded Cline-derived agent-runtime capability and commerce factory template.
 - Added `.kovi/project.yaml` and `docs/KOVI_DELIVERY_GATE.md` for machine-readable delivery governance.
+
+## 2026-09-23 — Cline-derived repository skeleton
+
+- Added KOVI-owned agent/configuration skeleton directories for `.agents`, `.cline`, `.clinerules`, `.codex`, `.claude`, `apps`, `sdk` and `evals`.
+- Kept migration provenance and Apache 2.0 attribution in the existing Cline migration documentation.
+- No credentials, generated state or host-specific configuration was copied.
