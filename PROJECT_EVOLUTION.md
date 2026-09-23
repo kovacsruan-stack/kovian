@@ -35,3 +35,9 @@ Domain repositories remain the source of truth for domain data. KOVI AI provides
 ## Change log
 
 New evolution entries should record the date, affected repository, intent, validation evidence and any known blocker. Keep entries concise and factual.
+
+## 2026-09-23 — KOVI delivery contract
+
+- Registered the commerce/content studio repository in the ecosystem registry.
+- Registered the bounded Cline-derived agent-runtime capability and commerce factory template.
+- Added `.kovi/project.yaml` and `docs/KOVI_DELIVERY_GATE.md` for machine-readable delivery governance.
