@@ -78,7 +78,9 @@ run_step() {
 need_cmd git
 need_cmd ruby
 need_cmd python3
-need_cmd "$MAVEN_BIN"
+if [[ "$SKIP_FINANCE" -eq 0 ]]; then
+  need_cmd "$MAVEN_BIN"
+fi
 
 if [[ "$RUN_INFRA" -eq 1 ]]; then
   need_cmd docker
