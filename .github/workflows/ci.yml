@@ -1,0 +1,23 @@
+name: KOVIAN Control Plane CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  integrity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate repository references
+        shell: bash
+        run: |
+          test -f README.md
+          test -f PROJECT_EVOLUTION.md
+          test -f TEAM_RK_REFERENCE_MATRIX.md
+          grep -q "kovacsruan-stack/kovi-ai" README.md
+          grep -q "kovacsruan-stack/kovian-fitness" README.md
+          grep -q "kovacsruan-stack/kovian-finance" README.md
