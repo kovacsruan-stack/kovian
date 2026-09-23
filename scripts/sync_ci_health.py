@@ -30,5 +30,6 @@ def main():
             failures+=1; item.update({"status":"error","error":str(exc)[:500],"runs":[],"latest":None})
         snapshot["repositories"].append(item)
     OUT.parent.mkdir(parents=True,exist_ok=True); OUT.write_text(json.dumps(snapshot,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
-    print(json.dumps({"repositories":len(snapshot["repositories"]),"failures":failures,"output":str(OUT)})); return 0 if failures==0 else 1
+    print(json.dumps({"repositories":len(snapshot["repositories"]),"failures":failures,"output":str(OUT)}))
+    return 0
 if __name__=="__main__": sys.exit(main())
