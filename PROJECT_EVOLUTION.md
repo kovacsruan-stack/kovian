@@ -35,3 +35,13 @@ Domain repositories remain the source of truth for domain data. KOVI AI provides
 ## Change log
 
 New evolution entries should record the date, affected repository, intent, validation evidence and any known blocker. Keep entries concise and factual.
+
+
+## 2026-09-23 — Cline-derived KOVI foundation
+
+- Created `feat/kovi-cline-foundation` from `main`.
+- Added the Cline-derived architecture decision and attribution notice.
+- Added KOVI agent roles and orchestration contracts.
+- Added Project Factory, QA Engine, Cost Guard, Deployment Engine and Portfolio Engine specifications.
+- Added initial TypeScript contracts for orchestration, project planning and resource protection.
+- Preserved the boundary where KOVI AI owns intelligence/orchestration and KOVIAN remains the ecosystem control plane.
