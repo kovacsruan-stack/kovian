@@ -14,6 +14,7 @@ required_registries.each do |name|
   failures << "missing platform registry: #{name}" unless File.file?(path)
 end
 
+failures << "repositories registry schemaVersion must be 1" unless registry["schemaVersion"] == 1
 repos = registry.fetch("repositories", [])
 ids = repos.map { |r| r.fetch("id") }
 failures << "duplicate repository ids" unless ids.uniq.length == ids.length
