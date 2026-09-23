@@ -33,3 +33,20 @@ KOVI AI remains the generative intelligence and orchestration layer. Domain prod
 ## KOVI Intelligence Architecture
 
 KOVI is governed as an intelligence platform rather than a single model. The platform registry covers core intelligence, multi-agent orchestration, memory/knowledge, research, evaluation, simulation, proactive intelligence, computer use, digital twin, autonomous development, security and operations. Runtime implementations remain versioned and are promoted only after tests, evidence and release gates pass.
+## Quality and local QA standard
+
+Every product change follows the same delivery gate: inspect the affected domain, implement the smallest production-safe change, run automated validation, run local browser QA for user-facing flows when applicable, review the diff, and only then promote the change.
+
+### Canonical verification order
+
+1. Static/type/compile validation
+2. Unit and integration tests
+3. Security and dependency checks
+4. Local runtime verification
+5. Local browser QA for frontend and end-to-end flows
+6. Regression review against the ecosystem contracts
+7. Commit with a focused message
+
+Local QA is mandatory for UI changes. The browser should validate the actual running application rather than relying only on source inspection or build success. Backend-only changes still require the strongest applicable automated validation.
+
+See docs/LOCAL_QA_STANDARD.md for the reusable checklist.
