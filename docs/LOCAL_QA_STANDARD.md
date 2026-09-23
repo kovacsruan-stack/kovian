@@ -39,3 +39,36 @@ For a web application, validate the real running build in a browser:
 ## Completion gate
 
 A change is ready to promote only when automated validation and applicable local QA both pass, or when a documented blocking dependency is explicitly known and isolated from the change.
+
+
+## Local Chromium runner
+
+The canonical local ecosystem validation is orchestrated from KOVI AI:
+
+```bash
+npm run kovian:up
+npm run kovian:validate
+```
+
+The validation sequence includes the Fitness, Finance and KOVI AI frontend Chromium smoke suites after the relevant frontend builds. Each frontend exposes:
+
+```bash
+npm run qa:chromium
+```
+
+The suites run real Chromium against the local application, including desktop Chromium in the ecosystem gate. Mobile Chromium remains available in each Playwright configuration for responsive regression runs.
+
+### Browser evidence
+
+Playwright retains traces and screenshots on failure. The ecosystem validator writes machine-readable and HTML validation reports under `artifacts/local-validation/`. A Chromium failure makes the ecosystem validation fail and therefore prevents the local gate from being considered ready.
+
+### QA contract
+
+A smoke test must verify the real rendered application, not a mocked component tree. At minimum it checks:
+
+- HTTP navigation succeeds.
+- The document is visible and has a language.
+- Critical product identity is rendered.
+- Known startup/runtime error text is absent.
+- Uncaught page errors and browser console errors are zero.
+- Desktop Chromium is covered by the release gate.
