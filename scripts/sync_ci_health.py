@@ -37,6 +37,8 @@ def main():
         except (urllib.error.URLError,TimeoutError,ValueError,KeyError) as exc:
             failures+=1; item.update({"status":"error","error":str(exc)[:500],"runs":[],"latest":None})
         snapshot["repositories"].append(item)
+    statuses=[item.get("status") for item in snapshot["repositories"]]
+    snapshot["summary"]={"ok":statuses.count("ok"),"inProgress":statuses.count("in-progress"),"failing":statuses.count("failing"),"noRuns":statuses.count("no-runs"),"errors":statuses.count("error"),"healthy":all(v=="ok" for v in statuses)}
     OUT.parent.mkdir(parents=True,exist_ok=True); OUT.write_text(json.dumps(snapshot,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
     print(json.dumps({"repositories":len(snapshot["repositories"]),"failures":failures,"output":str(OUT)}))
     return 0
