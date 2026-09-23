@@ -40,27 +40,32 @@ For a web application, validate the real running build in a browser:
 
 A change is ready to promote only when automated validation and applicable local QA both pass, or when a documented blocking dependency is explicitly known and isolated from the change.
 
+## Local Playwright runner
 
-## Local Chromium runner
+The canonical browser QA is local and does not depend on Desktop Commander, GitHub Actions credits or another hosted CI service.
 
-The canonical local ecosystem validation is orchestrated from KOVI AI:
+From the KOVI AI repository:
 
-```bash
-npm run kovian:up
-npm run kovian:validate
-```
+    npm run kovian:up
+    npm run kovian:qa
 
-The validation sequence includes the Fitness, Finance and KOVI AI frontend Chromium smoke suites after the relevant frontend builds. Each frontend exposes:
+The local runner installs the Chromium browser when necessary and executes the Playwright suites for KOVI AI, KOVIAN Fitness and KOVIAN Finance. Each suite covers desktop Chromium and mobile Chromium.
 
-```bash
-npm run qa:chromium
-```
+For a single frontend:
 
-The suites run real Chromium against the local application, including desktop Chromium in the ecosystem gate. Mobile Chromium remains available in each Playwright configuration for responsive regression runs.
+    cd frontend
+    npm run qa:chromium
+    npm run test:e2e
+
+`qa:chromium` is the fast desktop release smoke. `test:e2e` runs the complete configured browser matrix.
 
 ### Browser evidence
 
-Playwright retains traces and screenshots on failure. The ecosystem validator writes machine-readable and HTML validation reports under `artifacts/local-validation/`. A Chromium failure makes the ecosystem validation fail and therefore prevents the local gate from being considered ready.
+Playwright retains traces and screenshots on failure. The ecosystem validator writes machine-readable and HTML validation reports under `artifacts/local-validation/`. The ecosystem browser runner writes its summary under `artifacts/local-qa/latest.json`. Browser failures make the corresponding local QA command fail.
+
+### Exploratory browser layer
+
+Opera Browser Connector may be used for manual visual/exploratory inspection after deterministic Playwright QA. It is complementary, not the source of truth for automated regression.
 
 ### QA contract
 
@@ -72,4 +77,5 @@ A smoke test must verify the real rendered application, not a mocked component t
 - Known startup/runtime error text is absent.
 - Uncaught page errors and browser console errors are zero.
 - Desktop Chromium is covered by the release gate.
-- SPA deep-link routes are explicitly smoke-tested because server fallback failures can otherwise produce false-positive root-page QA.
+- Mobile Chromium is available through the full local suite.
+- SPA deep-link routes are explicitly smoke-tested where applicable.
