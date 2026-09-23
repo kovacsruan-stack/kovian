@@ -72,3 +72,4 @@ A smoke test must verify the real rendered application, not a mocked component t
 - Known startup/runtime error text is absent.
 - Uncaught page errors and browser console errors are zero.
 - Desktop Chromium is covered by the release gate.
+- SPA deep-link routes are explicitly smoke-tested because server fallback failures can otherwise produce false-positive root-page QA.
