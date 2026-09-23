@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "integrations": [
+    {"id":"github","category":"development","mode":"connector","status":"active"},
+    {"id":"vercel","category":"hosting","mode":"platform","status":"ready"},
+    {"id":"supabase","category":"data","mode":"managed","status":"active-for-kovi"},
+    {"id":"posthog","category":"analytics","mode":"client-server","status":"ready"},
+    {"id":"resend","category":"email","mode":"api","status":"active-for-fitness"},
+    {"id":"stripe","category":"billing","mode":"api-webhook","status":"ready"},
+    {"id":"slack","category":"operations","mode":"webhook-oauth","status":"ready"},
+    {"id":"notion","category":"knowledge","mode":"connector","status":"ready"},
+    {"id":"figma","category":"design","mode":"connector","status":"ready"},
+    {"id":"canva","category":"content","mode":"connector","status":"ready"},
+    {"id":"browser-qa","category":"quality","mode":"browser","status":"ready"},
+    {"id":"openai-platform","category":"ai","mode":"api","status":"optional-in-kovi"},
+    {"id":"vercel-ai-sdk","category":"ai","mode":"library","status":"ready"},
+    {"id":"vercel-ai-gateway","category":"ai","mode":"platform","status":"ready"},
+    {"id":"vercel-queues","category":"async","mode":"platform","status":"ready"},
+    {"id":"vercel-sandbox","category":"security","mode":"platform","status":"ready"},
+    {"id":"vercel-firewall","category":"security","mode":"platform","status":"ready"},
+    {"id":"opentelemetry","category":"observability","mode":"sdk","status":"active"}
+  ]
+}
