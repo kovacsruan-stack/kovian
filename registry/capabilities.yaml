@@ -43,7 +43,7 @@ capabilities:
   agent-runtime: { owner: kovi-ai, consumers: [all], controls: [capability-isolation, context-isolation, step-budget] }
   knowledge-platform: { owner: kovi-ai, consumers: [all], controls: [provenance, retention, deletion] }
   commerce-content-studio: { owner: tiktok-shop-app, consumers: [kovi-ai, kovian], controls: [provider-routing, cost-governance, human-approval, idempotency] }
-  cline-derived-agent-runtime: { owner: kovi-ai, consumers: [all], controls: [tool-boundary, step-budget, evidence, sandbox-first] }
+  cline-derived-agent-runtime: { owner: kovi-ai, consumers: [all], controls: [tool-boundary, step-budget, evidence, sandbox-first, human-approval, release-gate, recovery] }
 
   workflow-engine: { owner: kovian, consumers: [all], controls: [bounded, approval, audit ] }
   incident-management: { owner: kovian, consumers: [all], controls: [severity, escalation, audit] }
