@@ -50,3 +50,16 @@ Every product change follows the same delivery gate: inspect the affected domain
 Local QA is mandatory for UI changes. The browser should validate the actual running application rather than relying only on source inspection or build success. Backend-only changes still require the strongest applicable automated validation.
 
 See docs/LOCAL_QA_STANDARD.md for the reusable checklist.
+
+
+## KOVI Agent Foundation
+
+KOVI now adopts a Cline-derived agent-engine foundation under `packages/`, while keeping KOVIAN as the ecosystem control plane. The derivative layer adds Project Factory, orchestration policy, QA, deployment, portfolio generation and cost controls.
+
+See:
+- `KOVI_CLiNE_FOUNDATION.md`
+- `docs/KOVI_AGENT_ARCHITECTURE.md`
+- `docs/KOVI_PROJECT_FACTORY.md`
+- `docs/KOVI_QA_ENGINE.md`
+- `docs/KOVI_COST_GUARD.md`
+- `NOTICE-KOVI-CLINE.md`
