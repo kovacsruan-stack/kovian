@@ -94,6 +94,14 @@ jobs:
         run: |
           set -euo pipefail
           ruby -e 'require "yaml"; d=YAML.load_file("registry/integrations.yaml")["integrations"]; abort "invalid integration entry" unless d.all? { |x| x.is_a?(Hash) && x.key?("id") }; abort "duplicate integration ids" unless d.map { |x| x["id"] }.uniq.size == d.size'
+      - name: Secret pattern scan
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git grep -nI -E '(sk-[A-Za-z0-9_-]{20,}|AIza[A-Za-z0-9_-]{20,}|BEGIN (RSA|OPENSSH|EC|DSA) PRIVATE KEY|AKIA[0-9A-Z]{16})' -- '*.yml' '*.yaml' '*.json' '*.rb' '*.py' '*.md' '*.js' '*.ts' '*.tsx'; then
+            echo 'Potential credential material detected in tracked text.'
+            exit 1
+          fi
       - name: Validate YAML syntax
         run: |
           ruby -e 'require "yaml"; Dir["registry/*.yaml"].each { |p| YAML.load_file(p, aliases: true) }'
