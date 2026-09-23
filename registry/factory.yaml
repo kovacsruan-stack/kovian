@@ -3,6 +3,7 @@ factory:
   templates:
     - { id: fitness-starter, version: "1.0.0", domain: fitness, status: active, components: [identity, scheduling, training, billing] }
     - { id: finance-starter, version: "1.0.0", domain: finance, status: active, components: [identity, accounts, transactions, billing] }
+    - { id: commerce-content-studio, version: "1.0.0", domain: commerce, status: active, components: [identity, product-catalog, creative-pipeline, provider-routing, cost-governance] }
   components:
     - { id: identity, version: "1.0.0", status: active, ownership: control-plane }
     - { id: scheduling, version: "1.0.0", status: active, ownership: fitness }
