@@ -4,3 +4,4 @@ repositories:
   - { id: kovi-ai, github: kovacsruan-stack/kovi-ai, kind: intelligence, branch: main }
   - { id: kovian-fitness, github: kovacsruan-stack/kovian-fitness, kind: domain, branch: main }
   - { id: kovian-finance, github: kovacsruan-stack/kovian-finance, kind: domain, branch: main }
+  - { id: tiktok-shop-app, github: kovacsruan-stack/tiktok-shop-app, kind: product, branch: main }
