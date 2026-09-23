@@ -1,0 +1,22 @@
+schemaVersion: 1
+project: kovian
+role: ecosystem-control-plane
+owner: kovacsruan-stack/kovian
+stack:
+  - Python
+qualityGates:
+  - python-tests
+  - registry-validation
+  - contract-validation
+  - security-review
+qa:
+  - local-runtime
+  - ecosystem-smoke
+deployment: control-plane-coordination-only
+policies:
+  noSecretsInRepo: true
+  noUnboundedRetries: true
+  requireEvidenceBeforePromotion: true
+  requireBrowserQaForUi: true
+  preserveDomainOwnership: true
+  costGuard: true
