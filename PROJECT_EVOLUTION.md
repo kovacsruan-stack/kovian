@@ -35,3 +35,11 @@ Domain repositories remain the source of truth for domain data. KOVI AI provides
 ## Change log
 
 New evolution entries should record the date, affected repository, intent, validation evidence and any known blocker. Keep entries concise and factual.
+
+## 2026-09-23 — Ecosystem continuous hardening
+
+- Created isolated hardening branches for KOVI AI, KOVIAN Fitness, KOVIAN Finance and the control plane.
+- Added durable continuation checkpoints to all four repositories.
+- Preserved domain ownership and KOVI orchestration boundaries.
+- Standardized the next validation order across products: static/type/compile → tests → security/dependencies → runtime → Chromium QA → cross-repository contract review.
+- No cross-product production promotion is implied by these checkpoint commits.
