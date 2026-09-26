@@ -237,3 +237,33 @@ This is the active scope boundary for the first launch. The objective is to redu
 4. Do not remove export, privacy, security, account recovery, billing/plan state, or other controls needed to protect user data.
 5. Remove a screen/function permanently only after confirming it has no inbound route/link, no API consumer, no cross-product contract, no persisted data dependency and no required user workflow.
 6. The current navigation PRs are a **navigation-scope reduction**, not proof that underlying features have been removed or that any product is release-ready.
+
+
+## Execution status snapshot — 2026-09-26
+
+This snapshot separates repository-level preparation from verified product readiness. It is intentionally conservative: source inspection and the existence of scripts are not runtime evidence.
+
+| Product | Work currently represented by the open MVP PR | Build/typecheck | Unit/integration tests | Browser QA | Auth + persistence | Release status |
+|---|---|---|---|---|---|---|
+| KOVIAN Central | Ecosystem hardening and launch documentation | Not run in this checkpoint | Not run in this checkpoint | Not run in this checkpoint | Not verified in this checkpoint | Not release-cleared |
+| KOVIAN Finance | Secondary navigation/deep-link behavior | Not run in this checkpoint | Not run in this checkpoint | Not run in this checkpoint | Not verified in this checkpoint | Not release-cleared |
+| KOVIAN Fitness | Secondary navigation/deep-link behavior | Not run in this checkpoint | Not run in this checkpoint | Not run in this checkpoint | Not verified in this checkpoint | Not release-cleared |
+| KOVI AI | Secondary navigation and provider environment guardrails | Not run in this checkpoint | Not run in this checkpoint | Not run in this checkpoint | Not verified in this checkpoint | Not release-cleared |
+
+### Evidence required to advance a product
+
+A product can move from **not release-cleared** only when its own PR contains:
+1. Exact commit SHA and a reviewed, scoped diff.
+2. Actual build/typecheck and test outcomes, including commands and runtime versions.
+3. Browser evidence for the core journey and direct/deep links where applicable.
+4. Authentication, authorization, tenant isolation and persistence checks.
+5. A documented production configuration and cost/quota failure behavior.
+6. A recorded decision on remaining defects and rollback/backup readiness.
+
+A deployment status, successful build badge, or source-level review alone does not satisfy these requirements. If a validation environment, secret, service, or quota is unavailable, record **not run** and name the blocker; do not convert it to a pass.
+
+### Safe execution boundary
+
+- Keep work on isolated feature/documentation branches.
+- Do not merge, change `main`, or manually publish/deploy without explicit approval.
+- Before pushing application code, verify whether repository integrations automatically deploy from branch updates. If that behavior cannot be ruled out, limit the change to read-only review or documentation and report the constraint.
