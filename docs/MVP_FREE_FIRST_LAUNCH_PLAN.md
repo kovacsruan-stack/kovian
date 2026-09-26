@@ -130,3 +130,54 @@ Passing this checklist does not itself authorize merge or deployment. Obtain exp
 - Repository metadata/tree and selected manifests/environment examples inspected remotely on 2026-09-26.
 - No application build, unit test, browser test, security scanner or live production flow was executed by this documentation change.
 - No PR was merged, no default branch was changed, and no deployment was performed.
+
+
+## Repository-specific validation commands (verified against current manifests)
+
+Run these from a clean checkout. These are commands to execute, not test results.
+
+### KOVIAN Finance
+- Frontend: `cd frontend && npm ci && npm run build && npm run lint && npm test`
+- Browser QA: `cd frontend && npx playwright install chromium && npm run qa:chromium`
+- Backend: `./mvnw test` (Java 21)
+- Frontend scripts present: build, lint, Vitest, Playwright E2E and Chromium QA.
+- Lockfile present: `frontend/package-lock.json`.
+- Vite defaults the API proxy to `http://localhost:8082`; override `VITE_API_PROXY_TARGET` for the intended environment. Its non-hosted build writes into the backend static resources directory, so verify build output and packaging together.
+
+### KOVIAN Fitness
+- Frontend: `cd frontend && npm ci && npm run build && npm run lint && npm test`
+- Browser QA: `cd frontend && npx playwright install chromium && npm run qa:chromium`
+- Backend: `./mvnw test` (Java 21)
+- Frontend scripts present: build, lint, Vitest, Playwright E2E and Chromium QA.
+- Lockfile present: `frontend/package-lock.json`.
+- Vite defaults `VITE_API_PROXY_TARGET` to a hosted API URL. Override explicitly for local QA; otherwise local tests may unintentionally exercise a remote backend. Confirm the default remains the intended public API before release.
+- The backend declares PostgreSQL, Redis, mail, object storage/MinIO and observability-related dependencies. Verify which services are mandatory for core journeys and whether they can be disabled or replaced in the MVP without weakening persistence, authentication or required workflows. Do not remove dependencies solely based on this list.
+
+### KOVI AI
+- Backend/core: `npm ci && npm run check`
+- Runtime bundle: `npm run build:runtime`
+- Frontend: `cd frontend && npm ci && npm run build && npm run lint && npm test`
+- Browser QA: `cd frontend && npx playwright install chromium && npm run qa:chromium`
+- Lockfiles present: root `package-lock.json` and `frontend/package-lock.json`.
+- Frontend Vite proxies `/v1` and `/health` to `127.0.0.1:3003` in development/preview. Verify deployment routing separately; a browser build must not assume that loopback points to the backend in a separate service.
+- `npm run check` includes typecheck, lint, unit tests and PWA verification; it does not by itself prove that the bundled runtime starts or that provider calls succeed.
+
+### KOVIAN Central
+- The repository's README defines the central control-plane role and links the local QA standard. Follow the repository's documented QA standard for any code/UI change.
+- Do not treat the central repository's local Docker/Postgres/observability setup as a production requirement without a specific need.
+
+## Free-first cost-risk findings to verify
+
+- A free application host does not imply a free or persistent database, Redis, object storage, email delivery, logs or AI inference.
+- Fitness's declared Redis, mail and object-storage integrations may add operational cost or setup burden. Map them to actual MVP paths before deciding whether to defer them.
+- Finance includes Redis and PostgreSQL integrations. Confirm whether Redis is required for authentication/session or caching and what happens when it is unavailable.
+- KOVI AI's free provider strategy is documented, but the release gate must test actual runtime behavior: no configured provider, quota/rate-limit errors, provider timeout, and proof that a billable provider is never selected while free-only mode is enabled.
+- Do not add a new vendor to solve a problem until the existing deployment and account limits have been checked.
+
+## Next execution batch
+
+1. Run the commands above in the available local environment using Node 24 and Java 21; do not rely on Actions.
+2. If the environment or credentials needed for a test are unavailable, record the test as **not run** rather than passing.
+3. Fix only reproducible blockers on the relevant work branch; add regression tests where practical.
+4. Re-run the narrow failing test, then the applicable full validation set.
+5. Update each PR with evidence and remaining risks. Keep all PRs unmerged until explicitly approved.
