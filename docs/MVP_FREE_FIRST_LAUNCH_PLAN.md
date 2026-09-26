@@ -267,3 +267,24 @@ A deployment status, successful build badge, or source-level review alone does n
 - Keep work on isolated feature/documentation branches.
 - Do not merge, change `main`, or manually publish/deploy without explicit approval.
 - Before pushing application code, verify whether repository integrations automatically deploy from branch updates. If that behavior cannot be ruled out, limit the change to read-only review or documentation and report the constraint.
+
+
+## Post-merge CI baseline — 2026-09-26
+
+The MVP PRs were merged into each product's `main` with explicit approval. The first GitHub Actions runs observed immediately after those merges completed with failures. This is a **failed validation baseline**, not evidence that the applications themselves are broken; detailed step logs were not retrievable through the available connector, so the root causes remain unconfirmed.
+
+| Repository | Main commit | Observed workflow result | Follow-up |
+|---|---|---|---|
+| Central | `8a490eb4daaf11af986930bdda787fa93f522b0c` | Platform validation: failed; other checks included failed/cancelled results | Inspect check annotations and job logs in GitHub Actions; run the local stack validation |
+| Finance | `2e46c0843ff4d112d3dacda618416dabf48c4271` | CI build, diagnostic, security, frontend QA and PWA checks reported failures | Retrieve each job's annotations/artifacts; run Maven and frontend validation locally |
+| Fitness | `d02132e7c864d528489f431294d74ca573d11db9` | Frontend/backend/build/QA/security/PWA checks reported failures; deploy check skipped | Retrieve annotations and logs; isolate whether failures are setup, dependency, test or build related |
+| KOVI AI | `109cf1728d0fcd312db768ff7ff1a07168ae217d` | Frontend validation, security, diagnostic and check workflows reported failures | Retrieve annotations and logs; run root and frontend validation locally |
+
+### Immediate validation actions
+
+1. Open the linked Actions runs from each repository's **Actions** tab and inspect the first failing step and check annotations. The available connector returned no step summaries and could not retrieve the log blobs/artifacts for these runs.
+2. Do not rerun workflows merely to obtain a green badge while CI credits or quotas are constrained.
+3. Reproduce the first concrete failure locally with the repository's documented Node 24 / Java 21 toolchain and lockfiles.
+4. Fix only a confirmed root cause, add a regression test where practical, and record the exact command and result.
+5. Do not treat merge success as release readiness. All four products remain **not release-cleared** until their core journeys, security boundaries and persistence are verified.
+
