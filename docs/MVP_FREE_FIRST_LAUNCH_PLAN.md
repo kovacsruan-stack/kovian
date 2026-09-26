@@ -181,3 +181,59 @@ Run these from a clean checkout. These are commands to execute, not test results
 3. Fix only reproducible blockers on the relevant work branch; add regression tests where practical.
 4. Re-run the narrow failing test, then the applicable full validation set.
 5. Update each PR with evidence and remaining risks. Keep all PRs unmerged until explicitly approved.
+
+## Concrete MVP screen and feature reduction — 2026-09-26
+
+This is the active scope boundary for the first launch. The objective is to reduce the **default user journey and visible navigation**, not to delete domain logic or data. Secondary routes stay in the codebase until usage, dependencies, authorization and data migration implications have been reviewed.
+
+### KOVIAN Central — control plane only
+**Keep in the first-launch surface**
+- Ecosystem overview and links to the four canonical repositories/products.
+- Product status/availability and environment-aware links.
+- Essential contracts, architecture and release/health documentation.
+
+**Defer from the user-facing MVP**
+- New product surfaces for Business, Analytics and Marketplace until they have a working, independently validated product journey.
+- Advanced orchestration, autonomous operations and observability dashboards as launch-critical UI.
+- Duplicate product functionality that belongs in Finance, Fitness or KOVI AI.
+
+### KOVIAN Finance — personal finance core
+**Keep prominent**
+- Overview/dashboard.
+- Transactions.
+- Accounts and balances.
+
+**Secondary / defer from primary navigation**
+- Transfers, cards, budgets, goals, reports, forecasting, net worth, insights, debts, notifications, calendar, recurring transactions, categories, settings and import/export.
+- Keep settings, export/backup and any data-protection controls reachable when required; do not hide a safety or data-portability control merely to make the menu shorter.
+- Do not remove routes, financial records, account calculations, or transaction mutation logic in this navigation pass.
+
+### KOVIAN Fitness — training and coaching core
+**Keep prominent by role**
+- CLIENT: dashboard, workouts, calendar, progress.
+- TRAINER: dashboard, calendar, students, trainer workouts.
+- ADMIN: dashboard, calendar, students, finance.
+
+**Secondary / defer from primary navigation**
+- Advanced analytics, automations, content, commercial/marketplace, relationship/check-in monitoring, inventory, business units, brand studios, learning, knowledge management, platform expansion, and advanced administration.
+- Keep account/profile, communication, notifications, privacy, nutrition, physical assessments and safety-relevant information reachable in role-appropriate secondary navigation.
+- Preserve all route-level role checks and tenant/user isolation. Navigation visibility is not authorization.
+
+### KOVI AI — assistant core
+**Keep prominent**
+- Overview.
+- Chat and conversation history.
+- Projects.
+
+**Secondary / defer from primary navigation**
+- Code workspace, development task orchestration, research/knowledge ingestion, automations/integrations and advanced settings/API-key management.
+- Keep security settings, usage/cost visibility and key management reachable; do not remove them from the product.
+- Do not enable paid-provider fallback to simplify the experience. Free-only policy and permission-gated tool execution remain release requirements.
+
+### Implementation rules for this reduction
+1. Keep the first screen/menu focused on the role's core journey; place secondary modules behind a clearly labeled **More** or equivalent entry.
+2. Do not delete routes or database tables in this pass. A hidden route is not a security boundary; server-side authorization remains mandatory.
+3. Preserve direct links and redirects for existing routes where feasible so bookmarks do not break.
+4. Do not remove export, privacy, security, account recovery, billing/plan state, or other controls needed to protect user data.
+5. Remove a screen/function permanently only after confirming it has no inbound route/link, no API consumer, no cross-product contract, no persisted data dependency and no required user workflow.
+6. The current navigation PRs are a **navigation-scope reduction**, not proof that underlying features have been removed or that any product is release-ready.
