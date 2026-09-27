@@ -256,9 +256,9 @@ function App() {
 
   const save = async () => {
     const requiredKeys: Record<string, string[]> = {
-      students: ['name'],
+      students: ['name', 'modality'],
       modalities: ['name'],
-      lessons: ['student', 'date'],
+      lessons: ['student', 'modality', 'date'],
       payments: ['student', 'amount', 'dueDate', 'status'],
     };
     const requiredFields = current.fields.filter(([key]) => (requiredKeys[section] || []).includes(key));
