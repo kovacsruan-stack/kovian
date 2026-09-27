@@ -138,6 +138,7 @@ function App() {
   const [referenceClasses, setReferenceClasses] = useState<RecordItem[]>([]);
   const [referenceLessons, setReferenceLessons] = useState<RecordItem[]>([]);
   const [referenceEnrollments, setReferenceEnrollments] = useState<RecordItem[]>([]);
+  const [referencePayments, setReferencePayments] = useState<RecordItem[]>([]);
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -164,6 +165,18 @@ function App() {
   const totalSeats = activeClasses.reduce((sum, item) => sum + Math.max(0, Number(item.capacity) || 0), 0);
   const occupiedSeats = activeEnrollments.filter(enrollment => activeClasses.some(klass => String(klass.id) === String(enrollment.classId))).length;
   const occupancyPercent = totalSeats ? Math.round((occupiedSeats / totalSeats) * 100) : 0;
+  const dateKey = (date: Date) => [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+  const reminderToday = dateKey(new Date());
+  const reminderHorizon = dateKey(new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate() + 7));
+  const paymentReminders = referencePayments.filter(payment => {
+    const status = String(payment.status || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase();
+    const due = String(payment.dueDate || '').slice(0, 10);
+    return /pendente|parcial|atrasad|aberto|unpaid|pending/.test(status) && /^\\d{4}-\\d{2}-\\d{2}$/.test(due) && due <= reminderHorizon;
+  });
+  const enrollmentReminders = activeEnrollments.filter(enrollment => {
+    const endDate = String(enrollment.endDate || '').slice(0, 10);
+    return /^\\d{4}-\\d{2}-\\d{2}$/.test(endDate) && endDate >= reminderToday && endDate <= reminderHorizon;
+  });
 
   const calendarDays = useMemo(() => {
     const today = new Date();
@@ -260,31 +273,34 @@ function App() {
   }, [section, user]);
 
   const refreshReferenceData = async () => {
-    const [studentsResult, modalitiesResult, classesResult, lessonsResult, enrollmentsResult] = await Promise.all([
+    const [studentsResult, modalitiesResult, classesResult, lessonsResult, enrollmentsResult, paymentsResult] = await Promise.all([
       api.get('/api/students'),
       api.get('/api/modalities'),
       api.get('/api/classes'),
       api.get('/api/lessons'),
       api.get('/api/enrollments'),
+      api.get('/api/payments'),
     ]);
     setReferenceStudents((studentsResult.data.items || []) as RecordItem[]);
     setReferenceModalities((modalitiesResult.data.items || []) as RecordItem[]);
     setReferenceClasses((classesResult.data.items || []) as RecordItem[]);
     setReferenceLessons((lessonsResult.data.items || []) as RecordItem[]);
     setReferenceEnrollments((enrollmentsResult.data.items || []) as RecordItem[]);
+    setReferencePayments((paymentsResult.data.items || []) as RecordItem[]);
   };
 
   useEffect(() => {
     if (!user) return;
     let active = true;
-    Promise.all([api.get('/api/students'), api.get('/api/modalities'), api.get('/api/classes'), api.get('/api/lessons'), api.get('/api/enrollments')])
-      .then(([studentsResult, modalitiesResult, classesResult, lessonsResult, enrollmentsResult]) => {
+    Promise.all([api.get('/api/students'), api.get('/api/modalities'), api.get('/api/classes'), api.get('/api/lessons'), api.get('/api/enrollments'), api.get('/api/payments')])
+      .then(([studentsResult, modalitiesResult, classesResult, lessonsResult, enrollmentsResult, paymentsResult]) => {
         if (!active) return;
         setReferenceStudents((studentsResult.data.items || []) as RecordItem[]);
         setReferenceModalities((modalitiesResult.data.items || []) as RecordItem[]);
         setReferenceClasses((classesResult.data.items || []) as RecordItem[]);
         setReferenceLessons((lessonsResult.data.items || []) as RecordItem[]);
         setReferenceEnrollments((enrollmentsResult.data.items || []) as RecordItem[]);
+        setReferencePayments((paymentsResult.data.items || []) as RecordItem[]);
       })
       .catch(() => {
         if (active) setError('Não foi possível carregar a lista de alunos e modalidades. Atualize a tela e tente novamente.');
@@ -787,6 +803,25 @@ function App() {
               </div>
               <div className="occupancy-meta"><span>{occupiedSeats} matrículas ativas</span><span>{totalSeats} vagas · {activeClasses.length} turmas ativas</span></div>
               {occupancyPercent > 100 && <p className="occupancy-warning">Atenção: as matrículas atuais excedem a capacidade total cadastrada. Revise as turmas e matrículas.</p>}
+            </section>
+            <section className="panel reminders-panel">
+              <div className="occupancy-heading">
+                <div><h2>Próximos vencimentos</h2><p className="muted">Pendências nos próximos 7 dias, incluindo atrasos</p></div>
+                <button className="secondary" onClick={() => setSection('payments')}>Ver pagamentos</button>
+              </div>
+              <div className="reminder-grid">
+                <button className="reminder-card" onClick={() => setSection('payments')}>
+                  <span>Mensalidades em aberto</span>
+                  <strong>{paymentReminders.length}</strong>
+                  <small>Com vencimento até {reminderHorizon}</small>
+                </button>
+                <button className="reminder-card" onClick={() => setSection('enrollments')}>
+                  <span>Matrículas a renovar</span>
+                  <strong>{enrollmentReminders.length}</strong>
+                  <small>Encerram até {reminderHorizon}</small>
+                </button>
+              </div>
+              <p className="calendar-note">Este painel apenas sinaliza pendências dentro do sistema. Não envia mensagens nem altera cobranças automaticamente.</p>
             </section>
             <section className="panel dashboard-shortcuts">
               <div>
