@@ -56,7 +56,7 @@ async function validateDomainRecord(
     const time = String(record.time ?? '').trim();
     const capacity = Number(record.capacity);
     const duration = Number(record.duration || 60);
-    if (!name || !modality || !days || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time)) {
+    if (!name || !modality || !days || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) {
       return { message: 'Informe nome, modalidade, dias e horário válido para a turma.', status: 400 };
     }
     if (!Number.isInteger(capacity) || capacity < 1 || capacity > 500 || !Number.isInteger(duration) || duration < 1 || duration > 600) {
@@ -69,7 +69,7 @@ async function validateDomainRecord(
     for (const other of result.items) {
       if (String(other.id) === String(currentId || '') || !isActive(other.status)) continue;
       const otherTime = String(other.time ?? '').slice(0, 5);
-      if (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(otherTime)) continue;
+      if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(otherTime)) continue;
       const sharesDay = weekdayDates.some(date => classRunsOn(days, date) && classRunsOn(other.days, date));
       if (!sharesDay) continue;
       const otherStart = Number(otherTime.slice(0, 2)) * 60 + Number(otherTime.slice(3, 5));
@@ -97,8 +97,8 @@ async function validateDomainRecord(
     if (!klass || !isActive(klass.status)) return { message: 'A turma selecionada não existe ou está inativa.', status: 404 };
     const startDate = String(record.startDate ?? '');
     const endDate = String(record.endDate ?? '');
-    if (startDate && !/^\\d{4}-\\d{2}-\\d{2}$/.test(startDate)) return { message: 'Data inicial inválida.', status: 400 };
-    if (endDate && !/^\\d{4}-\\d{2}-\\d{2}$/.test(endDate)) return { message: 'Data final inválida.', status: 400 };
+    if (startDate && !/^\d{4}-\d{2}-\d{2}$/.test(startDate)) return { message: 'Data inicial inválida.', status: 400 };
+    if (endDate && !/^\d{4}-\d{2}-\d{2}$/.test(endDate)) return { message: 'Data final inválida.', status: 400 };
     if (startDate && endDate && endDate < startDate) return { message: 'A data final não pode ser anterior à inicial.', status: 400 };
     const result = await db.list<Record<string, unknown>>('enrollments', { limit: 100 });
     if (result.items.length >= 100) return { message: 'Limite de 100 matrículas atingido; implemente paginação antes de validar vagas.', status: 409 };
