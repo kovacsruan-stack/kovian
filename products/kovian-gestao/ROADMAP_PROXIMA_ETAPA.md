@@ -97,3 +97,14 @@ Evoluir o sistema sem perder os dados atuais, mantendo o trabalho versionado no 
 - [ ] Confirmar endpoints e autenticação reais em cada produto.
 - [ ] Implementar cliente de integração e outbox/retry no backend.
 - [ ] Validar recebimentos parciais, estornos, reconciliação e autorização ponta a ponta.
+
+
+### Etapa 6 — CRM inicial (código implementado; validação pendente)
+- [x] Adicionar recurso protegido de leads ao Gestão usando a autorização administrativa já existente.
+- [x] Adicionar cadastro de nome, telefone, e-mail, origem, interesse, etapa, próximo contato e observações.
+- [x] Validar nome, formato básico de e-mail, telefone, etapa permitida e data de retorno.
+- [x] Incluir busca, edição e exportação CSV pelo fluxo genérico já existente.
+- [x] Adicionar cenário de QA para desktop e mobile.
+- [ ] Confirmar disponibilidade/provisionamento da tabela `leads` no ambiente AppDeploy.
+- [ ] Executar build, testes e QA funcional com dados sintéticos.
+- [ ] Definir política de retenção, consentimento e exclusão de dados de leads antes de usar com contatos reais.
