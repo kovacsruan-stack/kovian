@@ -100,7 +100,6 @@ const sections = [
     fields: [
       ['lessonId', 'Aula vinculada'],
       ['student', 'Aluno'],
-      ['studentId', 'ID do aluno'],
       ['classId', 'ID da turma'],
       ['className', 'Turma'],
       ['date', 'Data'],
@@ -259,7 +258,7 @@ function App() {
     setReferenceStudents((studentsResult.data.items || []) as RecordItem[]);
     setReferenceModalities((modalitiesResult.data.items || []) as RecordItem[]);
     setReferenceClasses((classesResult.data.items || []) as RecordItem[]);
-    setReferenceLessons((arguments as any));
+    setReferenceLessons((lessonsResult.data.items || []) as RecordItem[]);
   };
 
   useEffect(() => {
@@ -383,6 +382,10 @@ function App() {
       attendance: ['lessonId', 'studentId', 'status'],
       payments: ['student', 'amount', 'dueDate', 'status'], 
     };
+    if ((section === 'enrollments' || section === 'attendance') && !form.studentId) {
+      setError('Selecione um aluno cadastrado para vincular pelo ID.');
+      return;
+    }
     const requiredFields = current.fields.filter(([key]) => (requiredKeys[section] || []).includes(key));
     const missing = requiredFields.find(([key]) => !form[key]?.trim());
     if (missing) {
@@ -881,7 +884,7 @@ function App() {
                           value={form[key] || (section === 'students' ? 'Ativo' : section === 'payments' ? 'Pendente' : '')}
                           onChange={e => setForm(p => ({ ...p, [key]: e.target.value }))}
                         >
-                          {(section === 'students' || section === 'classes' || section === 'enrollments' ? ['Ativo', 'Inativo'] : section === 'payments' ? ['Pendente', 'Pago', 'Parcial', 'Atrasado'] : ['Agendada', 'Realizada', 'Cancelada']).map(value => <option key={value} value={value}>{value}</option>)}
+                          {(section === 'students' || section === 'classes' || section === 'enrollments' ? ['Ativo', 'Inativo'] : section === 'payments' ? ['Pendente', 'Pago', 'Parcial', 'Atrasado'] : section === 'attendance' ? ['Pendente', 'Presente', 'Falta', 'Falta justificada', 'Reposição'] : ['Agendada', 'Realizada', 'Cancelada']).map(value => <option key={value} value={value}>{value}</option>)}
                         </select>
                       ) : key === 'modality' ? (
                         <select
@@ -1021,7 +1024,7 @@ function App() {
                         <tr key={item.id}>
                           {current.fields.map(([key, label]) => (
                             <td key={key} data-label={label}>
-                              {String(item[key] ?? '—')}
+                              {String((key === 'classId' ? referenceClasses.find(klass => String(klass.id) === String(item[key]))?.name : key === 'lessonId' ? (() => { const lesson = referenceLessons.find(candidate => String(candidate.id) === String(item[key])); return lesson ? String(lesson.date || '') + ' · ' + String(lesson.time || '').slice(0, 5) + ' · ' + String(lesson.className || 'Aula') : item[key]; })() : item[key]) ?? '—')}
                             </td>
                           ))}
                           <td data-label="Ações" className="row-actions">
