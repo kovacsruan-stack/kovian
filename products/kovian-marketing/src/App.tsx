@@ -6,7 +6,7 @@ const initial: Item[] = [
   { id: 2, name: 'Planejamento inicial', detail: 'Organize sua operação', status: 'Planejado' },
 ];
 export default function App() {
- const [items,setItems] = useState<Item[]>(()=>{try{const saved=localStorage.getItem('products/kovian-marketing/src/App.tsx');return saved?JSON.parse(saved):initial}catch{return initial}}); useEffect(()=>{localStorage.setItem('products/kovian-marketing/src/App.tsx',JSON.stringify(items))},[items]);
+ const [items,setItems] = useState<Item[]>(()=>{try{const saved=localStorage.getItem('kovian-marketing-items');return saved?JSON.parse(saved):initial}catch{return initial}}); useEffect(()=>{try{localStorage.setItem('kovian-marketing-items',JSON.stringify(items))}catch{}},[items]);
  const [query,setQuery] = useState('');
  const [name,setName] = useState('');
  const [detail,setDetail] = useState('');
