@@ -266,5 +266,26 @@
       "Simulate a failure loading reference lists after import"
     ],
     "expected": "The UI confirms the student save or import succeeded and separately asks the administrator to refresh related lists; it does not invite a duplicate submission by claiming the primary operation failed."
+  },
+  {
+    "name": "Dashboard financial indicators distinguish paid and open charges",
+    "viewport": "desktop and mobile",
+    "covers": [
+      "dashboard finance",
+      "paid amount",
+      "overdue charges",
+      "partial payment safety"
+    ],
+    "description": "Checks financial cards use payment status and paid date, and do not count the full nominal value of a partially paid charge as a net balance.",
+    "setup": [
+      "Use isolated test records only: one paid payment with a paid date in the current month, one fully pending overdue payment, and one partial payment."
+    ],
+    "steps": [
+      "Open Relatórios",
+      "Compare the received-this-month value against paid records dated this month",
+      "Compare overdue counts against overdue records",
+      "Check that nominal open/overdue totals exclude partial records until received amounts are modeled"
+    ],
+    "expected": "The paid amount includes only records marked paid with a payment date in the current month; overdue count includes overdue open/partial records; nominal open and overdue amounts exclude partial records to avoid overstating the balance."
   }
 ]
