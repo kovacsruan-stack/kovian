@@ -1774,3 +1774,15 @@ button:disabled {
 }
 
 .calendar-day.outside-month { opacity:.48; background:#f3f5f8; }
+
+
+.occupancy-panel { margin-bottom:18px; }
+.occupancy-heading { display:flex; justify-content:space-between; align-items:center; gap:16px; }
+.occupancy-heading h2 { margin:0; }
+.occupancy-heading .muted { margin:5px 0 0; }
+.occupancy-heading strong { font-size:26px; }
+.occupancy-bar { height:10px; background:#e8edf3; border-radius:999px; overflow:hidden; margin:16px 0 9px; }
+.occupancy-bar span { display:block; height:100%; background:#16a34a; border-radius:999px; transition:width .2s ease; }
+.occupancy-meta { display:flex; justify-content:space-between; gap:12px; color:#738096; font-size:12px; }
+.occupancy-warning { color:#b45309; font-size:12px; margin:10px 0 0; }
+@media (max-width:480px) { .occupancy-meta { flex-direction:column; gap:4px; } }
