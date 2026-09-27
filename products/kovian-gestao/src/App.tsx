@@ -876,7 +876,7 @@ function App() {
               <section className="panel form-panel">
                 <h2>{editing ? 'Editar cadastro' : 'Novo registro'}</h2>
                 <div className="form-grid">
-                  {current.fields.map(([key, label]) => (
+                  {current.fields.filter(([key]) => section !== 'attendance' || !['classId', 'className', 'date'].includes(key)).map(([key, label]) => (
                     <label key={key}>
                       {label}
                       {key === 'status' ? (
