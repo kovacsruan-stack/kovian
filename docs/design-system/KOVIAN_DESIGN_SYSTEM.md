@@ -4,7 +4,7 @@
 
 The official KOVIAN logo is the exact supplied artwork: a luminous teal/green and cyan/blue geometric K mark, inside a dark rounded-square inset and a white rounded outer frame, on a black background.
 
-**Do not redraw, trace, approximate, recolor, crop, stretch, simplify, or replace this logo with a text letter or generic icon.** Use the original supplied asset unchanged. Keep its aspect ratio and clear space. Do not invent product-specific logo variants. Until the original binary asset is committed to the shared assets directory, do not substitute a recreated logo.
+**Do not redraw, trace, approximate, recolor, crop, stretch, simplify, or replace this logo with a text letter or generic icon.** Use the original supplied asset unchanged. Keep its aspect ratio and clear space. Do not invent product-specific logo variants. The canonical SVG is stored at `products/design-system/kovian-logo.svg`. The same artwork is used in the Fitness, Finance and KOVI AI public assets, and is copied into Gestão's public assets. Keep the artwork byte-for-byte identical when syncing it.
 
 ## Ecosystem products
 
