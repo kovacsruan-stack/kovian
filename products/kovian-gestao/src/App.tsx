@@ -313,7 +313,10 @@ function App() {
     setEditing(item);
     setAdding(true);
     setError('');
-    setForm(Object.fromEntries(current.fields.map(([key]) => [key, String(item[key] ?? '')])));
+    setForm({
+      ...Object.fromEntries(current.fields.map(([key]) => [key, String(item[key] ?? '')])),
+      ...(item.studentId != null ? { studentId: String(item.studentId) } : {}),
+    });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
