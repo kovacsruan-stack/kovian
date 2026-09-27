@@ -298,7 +298,11 @@ function App() {
       setEditing(null);
       await load(section);
       if (section === 'students' || section === 'modalities') {
-        await refreshReferenceData();
+        try {
+          await refreshReferenceData();
+        } catch {
+          setError('Cadastro salvo, mas não foi possível atualizar as listas relacionadas. Atualize a tela antes de continuar.');
+        }
       }
     } catch {
       setError(
