@@ -95,3 +95,15 @@ Não importar nem versionar dados pessoais de alunos no repositório. A validaç
 - [ ] Confirmar APIs/autenticação reais de Fitness e Finance.
 - [ ] Implementar e testar integrações em ambiente isolado.
 - [ ] Validar idempotência, retries, reconciliação, permissões e trilha de auditoria.
+
+
+## Identidade visual e navegação do ecossistema
+- [x] Usar o SVG oficial KOVIAN na tela de login e na barra lateral.
+- [x] Manter o arquivo de logo idêntico ao asset canônico do design system.
+- [x] Importar tokens visuais compartilhados.
+- [x] Adicionar atalhos para KOVI AI, Fitness e Finance sem conceder acesso entre produtos.
+- [x] Usar portas locais apenas em desenvolvimento e URLs explícitas no deploy.
+- [ ] Configurar as três URLs públicas no ambiente de build/deploy quando os endereços estiverem definidos.
+- [ ] Validar links, login, tema, foco de teclado e layout em 320px, 390px, tablet e desktop.
+- [ ] Executar build e QA funcional em ambiente isolado.
+- [ ] Confirmar o logo exibido visualmente em todos os produtos.
