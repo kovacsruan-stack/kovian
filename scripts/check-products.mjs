@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 
 const products = [
   'products/kovian-gestao',
+  'products/kovian-os',
   'products/kovian-crm',
   'products/kovian-agenda',
   'products/kovian-marketing',
