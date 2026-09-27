@@ -13,15 +13,18 @@ Evoluir o sistema sem perder os dados atuais, mantendo o trabalho versionado no 
 
 ## Etapas e critérios de aceite
 
-### Etapa 1 — Dashboard e indicadores (em andamento)
+### Etapa 1 — Dashboard e indicadores (implementação inicial concluída; validação pendente)
 - [x] Exibir indicadores de alunos ativos/inativos e projeção mensal existente.
 - [x] Mostrar valor nominal de cobranças integrais em aberto e vencidas.
-- [x] Mostrar valores recebidos no mês a partir de pagamentos com status pago e data de pagamento.
+- [x] Mostrar valores recebidos no mês com base no valor recebido informado ou no valor integral de pagamentos marcados como pagos.
+- [x] Adicionar campo opcional `receivedAmount` aos pagamentos e validar que não exceda o valor da cobrança.
+- [x] Calcular saldo restante para pagamentos com valor recebido registrado.
 - [ ] Validar métricas com dados de teste e comparar com registros da base existente.
-- Observação: pagamentos parciais não são abatidos porque o modelo atual não registra o valor já recebido por parcela. Não interpretar os totais de cobranças integrais como saldo líquido de contas parcialmente pagas.
+- Compatibilidade: pagamentos antigos continuam válidos. Para registros antigos marcados como parciais sem `receivedAmount`, o sistema não inventa o valor já recebido nem estima o saldo restante.
 
 ### Etapa 2 — Financeiro completo
-- Definir modelo explícito para valor original, valor recebido, saldo, descontos, juros/multa e histórico de movimentações.
+- [x] Iniciar modelo explícito com valor original, valor recebido e saldo restante.
+- [ ] Evoluir para histórico de movimentações, descontos, juros/multa e conciliação.
 - Manter compatibilidade/migração não destrutiva para pagamentos existentes.
 - Adicionar filtros por competência, vencimento, status e aluno; conciliação e visão de caixa.
 - Critério: totais reconciliáveis com a soma dos lançamentos e testes de migração/rollback.
