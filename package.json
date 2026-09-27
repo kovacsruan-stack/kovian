@@ -1,0 +1,8 @@
+{
+  "name": "kovian-ecosystem",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check:products": "node scripts/check-products.mjs"
+  }
+}
