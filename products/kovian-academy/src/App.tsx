@@ -17,8 +17,8 @@ const exportCsv = <T extends object,>(filename: string, rows: T[]) => {
   if (!rows.length) return;
   const columns = Object.keys(rows[0] as Record<string, unknown>);
   const quote = (value: unknown) => '"' + String(value ?? '').replace(/"/g, '""') + '"';
-  const csv = [columns.map(quote).join(','), ...rows.map(row => columns.map(key => quote((row as Record<string, unknown>)[key])).join(','))].join('\\r\\n');
-  const blob = new Blob(['\\uFEFF', csv], { type: 'text/csv;charset=utf-8;' });
+  const csv = [columns.map(quote).join(','), ...rows.map(row => columns.map(key => quote((row as Record<string, unknown>)[key])).join(','))].join('\r\n');
+  const blob = new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url; anchor.download = filename; document.body.appendChild(anchor); anchor.click(); anchor.remove();
