@@ -16,6 +16,11 @@ Esta lista é para a etapa de publicação no AppDeploy. O commit no GitHub, por
 - [x] Cabeçalho móvel compacto: nome ao lado da marca, sem e-mail e sem botão Sair duplicado.
 - [x] Corrigido o reconhecimento de datas/status no filtro de pagamentos atrasados.
 - [x] Cenário de regressão para preenchimento de pagamento/aula incluído em `tests/tests.json`.
+- [x] Seletores de aluno em aulas e pagamentos usam o ID do cadastro, não o nome visível.
+- [x] Nomes iguais são diferenciados no seletor por telefone ou sufixo do ID.
+- [x] Registros antigos sem `studentId` continuam identificáveis como cadastro legado até seleção explícita.
+- [x] Falha ao atualizar listas auxiliares é apresentada separadamente de um cadastro/importação já concluídos.
+- [x] Suíte de QA ampliada para 15 cenários documentados em `tests/tests.json`.
 
 ## Validar no AppDeploy antes de publicar
 - [ ] Aplicar as alterações do GitHub ao snapshot de origem do AppDeploy.

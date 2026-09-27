@@ -158,5 +158,113 @@
       "Select a student who has a modality assigned"
     ],
     "expected": "Payment fields are prefilled from the selected student, and the lesson modality is filled from that student's record; the administrator can review and change values before saving."
+  },
+  {
+    "name": "Start a new record after opening edit mode",
+    "viewport": "mobile",
+    "covers": [
+      "edit state reset",
+      "new record creation",
+      "prevent accidental overwrite"
+    ],
+    "description": "Verifies that choosing Novo cadastro after opening an existing record does not keep the previous record in edit mode.",
+    "steps": [
+      "Sign in as the authorized administrator",
+      "Open Alunos and edit an existing student",
+      "Choose Novo cadastro",
+      "Enter a different name and save"
+    ],
+    "expected": "A new student is created and the previously selected student remains unchanged."
+  },
+  {
+    "name": "Select a student by record identity when names repeat",
+    "viewport": "mobile",
+    "covers": [
+      "student selector",
+      "duplicate names",
+      "stable record identity"
+    ],
+    "description": "Verifies payment and lesson forms use the selected student's record ID while displaying the student's name.",
+    "steps": [
+      "Sign in as the authorized administrator",
+      "Create or identify two student records with the same display name",
+      "Open a payment or lesson form",
+      "Select each student record in turn and save a test record"
+    ],
+    "expected": "The selected student record ID is preserved and the associated student details are prefilled from the chosen record."
+  },
+  {
+    "name": "Use mobile forms without automatic focus zoom",
+    "viewport": "mobile",
+    "covers": [
+      "iOS Safari",
+      "input focus",
+      "user-controlled zoom",
+      "safe-area layout"
+    ],
+    "description": "Checks the mobile form controls remain readable and do not trigger Safari's automatic focus zoom.",
+    "steps": [
+      "Open KOVIAN Gestão in iPhone Safari",
+      "Open a student form",
+      "Focus text, numeric, date, time and select controls",
+      "Use the bottom actions and navigate between sections"
+    ],
+    "expected": "Form controls use readable text sizing, focus remains visible, the page does not jump into automatic focus zoom, and the user's manual zoom remains available."
+  },
+  {
+    "name": "Generate one monthly charge per student record",
+    "viewport": "desktop",
+    "covers": [
+      "monthly billing",
+      "student ID",
+      "duplicate-name records",
+      "legacy payment compatibility"
+    ],
+    "description": "Verifies monthly billing deduplicates by student identity for new records and remains conservative when an older payment has no student ID.",
+    "steps": [
+      "Sign in as the authorized administrator",
+      "Ensure two active student records can share a display name but have distinct IDs",
+      "Generate monthly charges",
+      "Run the monthly generation again for the same month"
+    ],
+    "expected": "Each eligible student record receives at most one charge for the month; repeated generation creates no duplicates, and legacy payments without student IDs are not duplicated by matching name."
+  },
+  {
+    "name": "Student selectors use stable record IDs",
+    "viewport": "mobile and desktop",
+    "covers": [
+      "lesson student selector",
+      "payment student selector",
+      "duplicate student names",
+      "editing legacy records"
+    ],
+    "description": "Checks that selecting a student stores the selected record ID rather than using the display name as the option value.",
+    "steps": [
+      "Create or identify two student records with the same display name and distinct IDs",
+      "Open the new lesson form and select the second record",
+      "Save and edit the lesson",
+      "Open the new payment form and select the second record",
+      "Save and edit the payment",
+      "Open a legacy lesson or payment that has a student name but no studentId"
+    ],
+    "expected": "The selected student's ID is preserved through create/edit for both lessons and payments, duplicate names remain distinguishable, and legacy records remain visible with their current name until an administrator selects a specific student."
+  },
+  {
+    "name": "Successful saves and imports remain clearly reported if reference refresh fails",
+    "viewport": "desktop and mobile",
+    "covers": [
+      "save feedback",
+      "import feedback",
+      "network failure handling",
+      "duplicate submission prevention"
+    ],
+    "description": "Checks that a secondary refresh failure is not reported as if the primary save/import failed.",
+    "steps": [
+      "Save a valid student while the save endpoint succeeds",
+      "Simulate a failure loading the reference student/modality lists after the save",
+      "Import a valid CSV while the import endpoint succeeds",
+      "Simulate a failure loading reference lists after import"
+    ],
+    "expected": "The UI confirms the student save or import succeeded and separately asks the administrator to refresh related lists; it does not invite a duplicate submission by claiming the primary operation failed."
   }
 ]
