@@ -1772,3 +1772,5 @@ button:disabled {
   .calendar-nav { width:100%; }
   .calendar-nav button { flex:1; }
 }
+
+.calendar-day.outside-month { opacity:.48; background:#f3f5f8; }
