@@ -131,7 +131,7 @@ export const handler = router({
       const body = ctx.body as { startDate?: unknown; endDate?: unknown };
       const startDate = typeof body?.startDate === 'string' ? body.startDate : '';
       const endDate = typeof body?.endDate === 'string' ? body.endDate : '';
-      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(startDate) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(endDate)) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate) || !/^\d{4}-\d{2}-\d{2}$/.test(endDate)) {
         return error('Informe as datas no formato AAAA-MM-DD.', 400);
       }
       const start = new Date(startDate + 'T12:00:00');
