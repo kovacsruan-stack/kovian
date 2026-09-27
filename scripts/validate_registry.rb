@@ -1,4 +1,4 @@
-<sub>#!/usr/bin/env ruby
+#!/usr/bin/env ruby
 require "yaml"
 require "json"
 require "set"
@@ -9,6 +9,25 @@ repositories=(load_yaml.call("registry/repositories.yaml")["repositories"]||[])
 products_raw=(load_yaml.call("registry/products.yaml")["products"]||{})
 products=products_raw.is_a?(Hash) ? products_raw.map{|id,v| v.merge("id"=>id)} : products_raw
 integrations=(load_yaml.call("registry/integrations.yaml")["integrations"]||[])
+
+# Keep the human-readable YAML registry and machine-readable JSON catalog aligned.
+products_json=JSON.parse(File.read(File.join(root,"registry/products.json")))
+json_products=products_json.fetch("products")
+yaml_by_id=products.to_h{|p|[p["id"],p]}
+json_by_id=json_products.to_h{|p|[p["id"],p]}
+abort "duplicate product ids in JSON catalog" unless json_by_id.size==json_products.size
+abort "product registry IDs differ between YAML and JSON" unless yaml_by_id.keys.to_set==json_by_id.keys.to_set
+yaml_by_id.each do |id,p|
+  json=json_by_id.fetch(id)
+  %w[name repository].each do |field|
+    next if p[field].to_s==json[field].to_s
+    abort "product #{id}: #{field} differs between YAML and JSON"
+  end
+end
+abort "expected control-plane entry kovian" unless yaml_by_id.key?("kovian")
+portfolio_ids=yaml_by_id.keys-["kovian"]
+abort "expected exactly 16 product experiences, found #{portfolio_ids.size}" unless portfolio_ids.size==16
+abort "products catalog schemaVersion must be 1" unless products_json["schemaVersion"]==1
 
 repo_ids=repositories.map{|r|r["id"]}.to_set
 product_ids=products.map{|p|p["id"]}.to_set
@@ -50,4 +69,3 @@ integrations.each do |i|
 end
 
 puts({repositories:repositories.size,products:products.size,integrations:integrations.size,status:"ok"}.to_json)
-</sub>

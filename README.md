@@ -14,6 +14,8 @@ KOVIAN is the central repository for the KOVIAN ecosystem. It does not replace p
 - KOVIAN Business — business operations and CRM
 - KOVIAN Analytics — cross-domain analytics and BI
 - KOVIAN Marketplace — ecosystem commerce and partner surface
+- KOVI Codex — safe AI-assisted software development across local and cloud workspaces
+- KOVIAN Social Media — organic social and paid-ad analytics
 
 ## Central role
 
@@ -29,6 +31,8 @@ KOVI AI remains the generative intelligence and orchestration layer. Domain prod
 | KOVI AI | kovacsruan-stack/kovi-ai | Intelligence/orchestration |
 | KOVIAN Fitness | kovacsruan-stack/kovian-fitness | Fitness domain |
 | KOVIAN Finance | kovacsruan-stack/kovian-finance | Finance domain |
+| KOVI Codex | products/kovi-codex/ | Development workspace; local companion required for PC edits |
+| KOVIAN Social Media | products/kovian-social-media/ | Social and paid-media analytics |
 
 ## KOVI Intelligence Architecture
 
@@ -50,3 +54,12 @@ Every product change follows the same delivery gate: inspect the affected domain
 Local QA is mandatory for UI changes. The browser should validate the actual running application rather than relying only on source inspection or build success. Backend-only changes still require the strongest applicable automated validation.
 
 See docs/LOCAL_QA_STANDARD.md for the reusable checklist.
+
+## Portfolio execution
+
+- [16-product MVP acceptance catalog](docs/PRODUCT_MVP_CATALOG.md)
+- [Portfolio status and execution board](docs/PORTFOLIO_STATUS.md)
+- [Ecosystem roadmap](docs/ECOSYSTEM_ROADMAP.md)
+- [Release gates](docs/RELEASE_GATES.md)
+
+The catalog defines acceptance criteria, not implementation claims. Progress percentages must be calculated from verified criteria and checks. KOVIAN Gestão production remains protected; no production edits or deployment occur without explicit authorization.

@@ -1,9 +1,19 @@
 schemaVersion: 1
 products:
-  kovian: { name: KOVIAN, type: ecosystem-control-plane, repository: kovacsruan-stack/kovian, status: active }
+  kovian: { name: KOVIAN Control Plane, type: ecosystem-control-plane, repository: kovacsruan-stack/kovian, status: active }
+  kovian-gestao: { name: KOVIAN Gestão, type: business-management-product, repository: kovacsruan-stack/kovian, path: products/kovian-gestao, status: active }
+  kovian-os: { name: KOVIAN OS, type: ecosystem-shell, repository: kovacsruan-stack/kovian-os, status: planned }
   kovi-ai: { name: KOVI AI, type: intelligence-platform, repository: kovacsruan-stack/kovi-ai, status: active }
   kovian-fitness: { name: KOVIAN Fitness, type: domain-product, repository: kovacsruan-stack/kovian-fitness, status: active, sourceOfTruth: fitness }
   kovian-finance: { name: KOVIAN Finance, type: domain-product, repository: kovacsruan-stack/kovian-finance, status: active, sourceOfTruth: finance }
-  kovian-business: { name: KOVIAN Business, type: future-product, repository: kovacsruan-stack/kovian-business, status: planned }
-  kovian-analytics: { name: KOVIAN Analytics, type: future-product, repository: kovacsruan-stack/kovian-analytics, status: planned }
-  kovian-marketplace: { name: KOVIAN Marketplace, type: future-product, repository: kovacsruan-stack/kovian-marketplace, status: planned }
+  kovian-crm: { name: KOVIAN CRM, type: business-product, repository: kovacsruan-stack/kovian-crm, status: planned }
+  kovian-agenda: { name: KOVIAN Agenda, type: business-product, repository: kovacsruan-stack/kovian-agenda, status: planned }
+  kovian-marketing: { name: KOVIAN Marketing, type: business-product, repository: kovacsruan-stack/kovian-marketing, status: planned }
+  kovian-academy: { name: KOVIAN Academy, type: learning-product, repository: kovacsruan-stack/kovian-academy, status: planned }
+  kovian-store: { name: KOVIAN Store, type: commerce-product, repository: kovacsruan-stack/kovian-store, status: planned }
+  kovian-people: { name: KOVIAN People, type: people-product, repository: kovacsruan-stack/kovian-people, status: planned }
+  kovian-business: { name: KOVIAN Business, type: business-platform, repository: kovacsruan-stack/kovian-business, status: planned }
+  kovian-analytics: { name: KOVIAN Analytics / Insights, type: analytics-product, repository: kovacsruan-stack/kovian-analytics, status: planned }
+  kovian-marketplace: { name: KOVIAN Marketplace, type: marketplace-product, repository: kovacsruan-stack/kovian-marketplace, status: planned }
+  kovi-codex: { name: KOVI Codex, type: developer-agent, repository: kovacsruan-stack/kovi-codex, status: planned }
+  kovian-social-media: { name: KOVIAN Social Media, type: social-media-product, repository: kovacsruan-stack/kovian-social-media, status: planned }
