@@ -32,7 +32,7 @@ export default function App() {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('Todos');
   const [tasks, setTasks] = useState<Task[]>(() => {
-    try { const raw = localStorage.getItem('kovian-os-tasks'); return raw ? JSON.parse(raw) as Task[] : initialTasks; }
+    try { const raw = localStorage.getItem('kovian-os-tasks'); const parsed: unknown = raw ? JSON.parse(raw) : null; return Array.isArray(parsed) ? parsed as Task[] : initialTasks; }
     catch { return initialTasks; }
   });
   const [taskTitle, setTaskTitle] = useState('');
