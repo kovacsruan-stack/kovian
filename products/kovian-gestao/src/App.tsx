@@ -678,7 +678,7 @@ function App() {
     return (
       <main className="login-shell">
         <div className="login-card">
-          <img className="brand-mark brand-mark-image" src={`${import.meta.env.BASE_URL}kovian-logo.svg`} alt="Logo oficial KOVIAN" />
+          <img className="brand-mark brand-mark-image" src={`${import.meta.env.BASE_URL}kovian-icon.svg`} alt="Logo oficial KOVIAN" />
           <p className="eyebrow">GESTÃO INTELIGENTE</p>
           <h1>
             KOVIAN <span>Gestão</span>
@@ -699,7 +699,7 @@ function App() {
     <div className="layout">
       <aside className="sidebar">
         <div className="brand">
-          <img className="brand-mark brand-mark-image small" src={`${import.meta.env.BASE_URL}kovian-logo.svg`} alt="Logo oficial KOVIAN" />
+          <img className="brand-mark brand-mark-image small" src={`${import.meta.env.BASE_URL}kovian-icon.svg`} alt="Logo oficial KOVIAN" />
           <div className="brand-title">
             <b>KOVIAN</b>
             <small>GESTÃO</small>
