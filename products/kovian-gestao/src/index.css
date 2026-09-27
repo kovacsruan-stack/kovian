@@ -4,14 +4,6 @@
 @tailwind utilities;
 
  :root {
-  --kovian-primary: #047857;
-  --kovian-primary-hover: #065f46;
-  --kovian-accent: #10b981;
-  --kovian-background: #f8fafc;
-  --kovian-surface: #ffffff;
-  --kovian-text: #0f172a;
-  --kovian-muted: #64748b;
-  --kovian-border: #e2e8f0;
   font-family:
     Inter,
     ui-sans-serif,
@@ -20,8 +12,8 @@
     BlinkMacSystemFont,
     'Segoe UI',
     sans-serif;
-  color: #0f172a;
-  background: #f8fafc;
+  color: var(--kovian-text);
+  background: var(--kovian-background);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
 }
