@@ -41,3 +41,13 @@ As alterações de código foram gravadas no repositório GitHub `kovacsruan-sta
 
 ## Dados
 Não importar nem versionar dados pessoais de alunos no repositório. A validação deve usar o banco já existente e registros de teste identificáveis, removidos ao final.
+
+
+## Próxima etapa — indicadores financeiros e evolução segura (2026-09-27)
+- [x] Adicionar indicadores de valores recebidos no mês e cobranças integrais em aberto/vencidas ao Dashboard.
+- [x] Evitar tratar pagamentos parciais como saldo integral, pois o modelo atual não registra o valor recebido parcialmente.
+- [x] Documentar o roadmap de financeiro, agenda/presença, mobile, lembretes, segurança/backups e crescimento.
+- [x] Adicionar cenário de regressão para os indicadores financeiros.
+- [ ] Executar build/typecheck e testes de fluxo no ambiente de desenvolvimento.
+- [ ] Conferir os indicadores contra registros de teste isolados e, depois, reconciliar somente leitura com a base existente.
+- [ ] Não publicar, migrar ou alterar a base online sem autorização explícita.
