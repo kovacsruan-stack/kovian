@@ -264,7 +264,7 @@ function App() {
       if (target !== 'reports')
         setCounts(prev => ({
           ...prev,
-          [target]: (result.data.items || []).length,
+          [target]: asRecordItems(result.data.items).length,
         }));
       if (target === 'reports') setCounts(result.data.counts || {});
     } catch (e) {
@@ -333,12 +333,12 @@ function App() {
     Promise.all([api.get('/api/students'), api.get('/api/modalities'), api.get('/api/classes'), api.get('/api/lessons'), api.get('/api/enrollments'), api.get('/api/payments')])
       .then(([studentsResult, modalitiesResult, classesResult, lessonsResult, enrollmentsResult, paymentsResult]) => {
         if (!active) return;
-        setReferenceStudents((studentsResult.data.items || []) as RecordItem[]);
-        setReferenceModalities((modalitiesResult.data.items || []) as RecordItem[]);
-        setReferenceClasses((classesResult.data.items || []) as RecordItem[]);
-        setReferenceLessons((lessonsResult.data.items || []) as RecordItem[]);
-        setReferenceEnrollments((enrollmentsResult.data.items || []) as RecordItem[]);
-        setReferencePayments((paymentsResult.data.items || []) as RecordItem[]);
+        setReferenceStudents(asRecordItems(studentsResult.data.items));
+        setReferenceModalities(asRecordItems(modalitiesResult.data.items));
+        setReferenceClasses(asRecordItems(classesResult.data.items));
+        setReferenceLessons(asRecordItems(lessonsResult.data.items));
+        setReferenceEnrollments(asRecordItems(enrollmentsResult.data.items));
+        setReferencePayments(asRecordItems(paymentsResult.data.items));
       })
       .catch(() => {
         if (active) setError('Não foi possível carregar a lista de alunos e modalidades. Atualize a tela e tente novamente.');
