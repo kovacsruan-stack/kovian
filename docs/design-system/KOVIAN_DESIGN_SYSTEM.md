@@ -24,6 +24,13 @@ Each product keeps its domain workflows, navigation, and permissions. Shared vis
 - Preserve each app's existing theme behavior while mapping shared semantic roles to the same values.
 - Prefer local/system fonts and existing icon packages. Do not add paid dependencies or mandatory remote font services.
 
+## Ecosystem navigation
+
+- KOVIAN Fitness, Finance and KOVI AI links use explicit `VITE_KOVIAN_FITNESS_URL`, `VITE_KOVIAN_FINANCE_URL` and `VITE_KOVI_AI_URL` configuration in deployed environments.
+- Local development may use the documented Vite ports; never point production users to localhost or development ports.
+- Hide a cross-product link when no production URL is configured. Open external products in a new tab with `rel="noopener noreferrer"`.
+- Cross-product navigation does not grant access or share sessions; each product must enforce its own authentication and authorization.
+
 ## Free-first workflow
 
 - GitHub branches and pull requests for version control and review.
