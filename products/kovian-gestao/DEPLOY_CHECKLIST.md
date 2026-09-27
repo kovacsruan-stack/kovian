@@ -82,3 +82,9 @@ Não importar nem versionar dados pessoais de alunos no repositório. A validaç
 - [ ] QA em ambiente isolado: geração repetida, limite de capacidade, conflito de horários, datas de matrícula, chamadas e responsividade.
 - [ ] Revisar atomicidade e paginação antes de usar com volume superior aos limites atuais.
 - [ ] Integrações Finance/Fitness, lembretes e automações continuam fora desta entrega.
+
+
+## Alertas operacionais
+- [x] Adicionar painel in-app de cobranças próximas/atrasadas e matrículas a vencer.
+- [ ] Validar os alertas com datas de teste em ambiente isolado.
+- [ ] Não habilitar envio externo sem configuração e consentimento explícitos.
