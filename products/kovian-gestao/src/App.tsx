@@ -100,7 +100,7 @@ function App() {
   const [importing, setImporting] = useState(false);
   const [studentStatusFilter, setStudentStatusFilter] = useState('all');
   const [paymentStatusFilter, setPaymentStatusFilter] = useState('all');
-  const [dashboard, setDashboard] = useState({ activeStudents: 0, inactiveStudents: 0, monthlyProjection: 0, overduePayments: 0, paymentsThisMonth: 0 });
+  const [dashboard, setDashboard] = useState({ activeStudents: 0, inactiveStudents: 0, monthlyProjection: 0, overduePayments: 0, overdueAmount: 0, outstandingAmount: 0, paidAmountThisMonth: 0, paymentsThisMonth: 0 });
 
   const current = sections.find(s => s.id === section)!;
   const load = async (target = section) => {
@@ -201,17 +201,25 @@ function App() {
           return Boolean(raw) && !Number.isNaN(date.getTime()) && date.getMonth() === month && date.getFullYear() === year;
         });
         const todayKey = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, '0'), String(today.getDate()).padStart(2, '0')].join('-');
-        const overduePayments = payments.filter(payment => {
-          const status = String(payment.status || '').toLowerCase();
+        const amountOf = (payment: RecordItem) => {
+          const amount = Number(String(payment.amount ?? '0').replace(',', '.'));
+          return Number.isFinite(amount) && amount > 0 ? amount : 0;
+        };
+        const isPaid = (payment: RecordItem) => /^(pago|paga|paid|quitado|recebido)$/i.test(String(payment.status || '').trim());
+        const isUnpaid = (payment: RecordItem) => /pendente|atrasad|aberto|unpaid|pending|vencid|parcial/i.test(String(payment.status || '').trim());
+        const overdueRecords = payments.filter(payment => {
           const due = String(payment.dueDate || '');
-          const isUnpaid = /pendente|atrasad|aberto|unpaid|pending|vencid|parcial/i.test(status);
-          return isUnpaid && /^\d{4}-\d{2}-\d{2}/.test(due) && due.slice(0, 10) < todayKey;
-        }).length;
+          return isUnpaid(payment) && /^\\d{4}-\\d{2}-\\d{2}/.test(due) && due.slice(0, 10) < todayKey;
+        });
+        const outstandingRecords = payments.filter(payment => !isPaid(payment) && isUnpaid(payment));
         setDashboard({
           activeStudents: activeStudents.length,
           inactiveStudents: students.length - activeStudents.length,
           monthlyProjection: activeStudents.reduce((sum, student) => sum + (Number(String(student.monthlyFee ?? '0').replace(',', '.')) || 0), 0),
-          overduePayments,
+          overduePayments: overdueRecords.length,
+          overdueAmount: overdueRecords.reduce((sum, payment) => sum + amountOf(payment), 0),
+          outstandingAmount: outstandingRecords.reduce((sum, payment) => sum + amountOf(payment), 0),
+          paidAmountThisMonth: paymentsThisMonth.filter(isPaid).reduce((sum, payment) => sum + amountOf(payment), 0),
           paymentsThisMonth: paymentsThisMonth.length,
         });
       })
@@ -586,7 +594,17 @@ function App() {
               <button className="stat-card stat-action" onClick={() => setSection('payments')}>
                 <span><AlertCircle size={16} /> Pagamentos em atraso</span>
                 <strong>{dashboard.overduePayments}</strong>
-                <small>Com status pendente e vencimento passado</small>
+                <small>{dashboard.overdueAmount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })} vencidos · tocar para abrir</small>
+              </button>
+              <button className="stat-card stat-action" onClick={() => setSection('payments')}>
+                <span><Wallet size={16} /> Em aberto</span>
+                <strong>{dashboard.outstandingAmount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</strong>
+                <small>Saldo de cobranças pendentes, parciais ou em atraso</small>
+              </button>
+              <button className="stat-card">
+                <span><CreditCard size={16} /> Recebido neste mês</span>
+                <strong>{dashboard.paidAmountThisMonth.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</strong>
+                <small>Valores marcados como pagos com data neste mês</small>
               </button>
               <button className="stat-card stat-action" onClick={() => setSection('payments')}>
                 <span><Clock3 size={16} /> Pagamentos neste mês</span>
