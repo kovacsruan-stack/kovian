@@ -61,3 +61,11 @@ Não importar nem versionar dados pessoais de alunos no repositório. A validaç
 - [x] Adicionar cenário de regressão para recebimentos parciais e saldo restante (17 cenários documentados no total).
 - [ ] Executar build/typecheck e validar os cálculos com registros de teste isolados.
 - [ ] Confirmar que relatórios financeiros reconciliam com os lançamentos existentes.
+
+
+## Agenda, turmas e matrículas — estrutura inicial
+- [x] Adicionar recursos de turmas e matrículas no modelo do backend.
+- [x] Incluir campos de turma e presença no cadastro de aulas, sem migrar nem apagar registros antigos.
+- [ ] Implementar calendário visual, seletores relacionais e validações de capacidade/choque de horário.
+- [ ] Testar CRUD com banco isolado e confirmar compatibilidade com aulas legadas.
+- [ ] Não publicar no AppDeploy nem alterar dados online sem autorização explícita.
