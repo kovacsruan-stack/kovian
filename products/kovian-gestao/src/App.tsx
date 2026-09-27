@@ -227,8 +227,8 @@ function App() {
       const dueDate = String(item.dueDate || '').slice(0, 10);
       const today = new Date();
       const todayKey = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, '0'), String(today.getDate()).padStart(2, '0')].join('-');
-      const paymentStatus = status.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');
-      const overdue = /pendente|atrasad|aberto|unpaid|pending|parcial/.test(paymentStatus) && /^\\d{4}-\\d{2}-\\d{2}$/.test(dueDate) && dueDate < todayKey;
+      const paymentStatus = status.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      const overdue = /pendente|atrasad|aberto|unpaid|pending|parcial/.test(paymentStatus) && /^\d{4}-\d{2}-\d{2}$/.test(dueDate) && dueDate < todayKey;
       const matchesPaymentStatus = section !== 'payments' || paymentStatusFilter === 'all' || (paymentStatusFilter === 'overdue' ? overdue || /atrasad|vencid/.test(paymentStatus) : paymentStatus.includes(paymentStatusFilter));
       return matchesSearch && matchesStudentStatus && matchesPaymentStatus;
     }),
@@ -501,7 +501,6 @@ function App() {
             </div>
             <div className="user-text">
               <b>{user.name || 'Administrador'}</b>
-              <small>{user.email}</small>
             </div>
           </div>
           <button
@@ -654,7 +653,18 @@ function App() {
                         <select
                           required={section === 'students' || section === 'lessons'}
                           value={form[key] || ''}
-                          onChange={e => setForm(p => ({ ...p, [key]: e.target.value }))}
+                          onChange={e => {
+                            const value = e.target.value;
+                            const selected = referenceModalities.find(item => String(item.name || '') === value);
+                            setForm(p => ({
+                              ...p,
+                              [key]: value,
+                              ...(section === 'students' && selected ? {
+                                ...(selected.price != null && String(selected.price).trim() !== '' ? { monthlyFee: String(selected.price) } : {}),
+                                ...(selected.frequency != null && String(selected.frequency).trim() !== '' ? { frequency: String(selected.frequency) } : {}),
+                              } : {}),
+                            }));
+                          }}
                         >
                           <option value="">{referenceModalities.length ? 'Selecione uma modalidade cadastrada' : 'Nenhuma modalidade cadastrada'}</option>
                           {form[key] && !referenceModalities.some(item => String(item.name) === form[key]) && <option value={form[key]}>{form[key]} (atual)</option>}
@@ -668,7 +678,24 @@ function App() {
                         <select
                           required={section === 'lessons' || section === 'payments'}
                           value={form[key] || ''}
-                          onChange={e => setForm(p => ({ ...p, [key]: e.target.value }))}
+                          onChange={e => {
+                            const value = e.target.value;
+                            const selected = referenceStudents.find(item => String(item.name || '') === value);
+                            setForm(p => ({
+                              ...p,
+                              [key]: value,
+                              ...(selected && section === 'payments' ? {
+                                ...(selected.monthlyFee != null ? { amount: String(selected.monthlyFee) } : {}),
+                                ...(!p.dueDate ? { dueDate: (() => {
+                                  const now = new Date();
+                                  const day = Math.min(28, Math.max(1, Number(selected.dueDay) || 10));
+                                  return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(day).padStart(2, '0')].join('-');
+                                })() } : {}),
+                                ...(!p.status ? { status: 'Pendente' } : {}),
+                              } : {}),
+                              ...(selected && section === 'lessons' && selected.modality ? { modality: String(selected.modality) } : {}),
+                            }));
+                          }}
                         >
                           <option value="">{referenceStudents.length ? 'Selecione um aluno cadastrado' : 'Nenhum aluno cadastrado'}</option>
                           {form[key] && !referenceStudents.some(item => String(item.name) === form[key]) && <option value={form[key]}>{form[key]} (atual)</option>}
