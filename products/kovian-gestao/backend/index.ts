@@ -277,7 +277,13 @@ export const handler = router({
         }
       }
       if (generated.length > 250) return error('O período produziria mais de 250 aulas. Reduza o intervalo.', 400);
-      if (generated.length * enrollments.length > 500) return error('A geração pode produzir mais de 500 registros de chamada. Reduza o período ou a quantidade de matrículas.', 400);
+      const existingLessonsInRange = lessons.filter(lesson => {
+        const dateValue = String(lesson.date ?? '').slice(0, 10);
+        return Boolean(lesson.classId) && dateValue >= startDate && dateValue <= endDate;
+      }).length;
+      if ((generated.length + existingLessonsInRange) * enrollments.length > 500) {
+        return error('A geração pode produzir mais de 500 registros de chamada. Reduza o período ou a quantidade de matrículas.', 400);
+      }
       let createdLessons = 0;
       if (generated.length) {
         const ids = await db.add('lessons', generated);
