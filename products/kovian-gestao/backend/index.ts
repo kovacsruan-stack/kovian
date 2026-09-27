@@ -119,7 +119,7 @@ export const handler = router({
         db.list<Record<string, unknown>>('students', { limit: 100 }),
         db.list<Record<string, unknown>>('payments', { limit: 100 }),
       ]);
-      const normalize = (value: unknown) => String(value ?? '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').trim().toLocaleLowerCase('pt-BR');
+      const normalize = (value: unknown) => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLocaleLowerCase('pt-BR');
       const monthPayments = payments.filter(payment => String(payment.dueDate ?? '').slice(0, 7) === month);
       const alreadyBilledIds = new Set(monthPayments.filter(payment => payment.studentId != null && String(payment.studentId) !== '').map(payment => String(payment.studentId)));
       const legacyBilledNames = new Set(monthPayments.filter(payment => payment.studentId == null || String(payment.studentId) === '').map(payment => normalize(payment.student)));
