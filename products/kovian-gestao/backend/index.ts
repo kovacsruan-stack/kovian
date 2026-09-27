@@ -15,6 +15,7 @@ const TABLES: Record<string, string> = {
   lessons: 'lessons',
   classes: 'classes',
   enrollments: 'enrollments',
+  attendance: 'attendance',
   payments: 'payments',
 };
 const protectedRoute = [
@@ -22,6 +23,25 @@ const protectedRoute = [
   withScopes('email'),
   requireAdminEmailAllowlist(ADMIN_EMAILS),
 ];
+
+ 
+function normalized(value: unknown): string {
+  return String(value ?? '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').trim().toLocaleLowerCase('pt-BR');
+}
+function isActive(value: unknown): boolean {
+  return !/^(inativo|inactive|false|0|cancelada|cancelado)$/i.test(String(value ?? 'Ativo').trim());
+}
+function dateKey(date: Date): string {
+  return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+}
+function classRunsOn(days: unknown, date: Date): boolean {
+  const tokens = normalized(days).split(/[,;/|]+/).map(value => value.trim()).filter(Boolean);
+  const names = ['domingo', 'segunda', 'terca', 'quarta', 'quinta', 'sexta', 'sabado'];
+  const full = names[date.getDay()];
+  const short = full.slice(0, 3);
+  const mondayIndex = (date.getDay() + 6) % 7 + 1;
+  return tokens.some(token => token === full || token === short || token === String(mondayIndex) || token === String(date.getDay()));
+}
 
 function cleanRecord(value: unknown): Record<string, unknown> | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
@@ -103,6 +123,103 @@ export const handler = router({
       const ids = await db.add('students', fresh);
       const imported = ids.filter((id): id is string => Boolean(id)).length;
       return json({ imported, skipped: records.length - imported });
+    },
+  ],
+  'POST /api/lessons/generate-recurring': [
+    ...protectedRoute,
+    async ctx => {
+      const body = ctx.body as { startDate?: unknown; endDate?: unknown };
+      const startDate = typeof body?.startDate === 'string' ? body.startDate : '';
+      const endDate = typeof body?.endDate === 'string' ? body.endDate : '';
+      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(startDate) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(endDate)) {
+        return error('Informe as datas no formato AAAA-MM-DD.', 400);
+      }
+      const start = new Date(startDate + 'T12:00:00');
+      const end = new Date(endDate + 'T12:00:00');
+      if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || dateKey(start) !== startDate || dateKey(end) !== endDate || end < start) {
+        return error('O período informado é inválido.', 400);
+      }
+      const days = Math.floor((Date.UTC(end.getFullYear(), end.getMonth(), end.getDate()) - Date.UTC(start.getFullYear(), start.getMonth(), start.getDate())) / 86400000) + 1;
+      if (days > 31) return error('Gere no máximo 31 dias por vez.', 400);
+      const [classesResult, lessonsResult, enrollmentsResult, attendanceResult] = await Promise.all([
+        db.list<Record<string, unknown>>('classes', { limit: 100 }),
+        db.list<Record<string, unknown>>('lessons', { limit: 100 }),
+        db.list<Record<string, unknown>>('enrollments', { limit: 100 }),
+        db.list<Record<string, unknown>>('attendance', { limit: 100 }),
+      ]);
+      if ([classesResult, lessonsResult, enrollmentsResult, attendanceResult].some(result => result.items.length >= 100)) {
+        return error('Uma lista atingiu o limite de 100 registros. A geração foi bloqueada para evitar duplicidades; implemente paginação antes de continuar.', 409);
+      }
+      const classes = classesResult.items.filter(item => isActive(item.status));
+      const lessons = [...lessonsResult.items];
+      const enrollments = enrollmentsResult.items.filter(item => isActive(item.status) && item.studentId && item.classId);
+      const attendance = [...attendanceResult.items];
+      const generated: Record<string, unknown>[] = [];
+      const rangeDates: Date[] = [];
+      for (let cursor = new Date(start); cursor <= end; cursor.setDate(cursor.getDate() + 1)) rangeDates.push(new Date(cursor));
+      for (const date of rangeDates) {
+        const dateValue = dateKey(date);
+        for (const klass of classes) {
+          if (!classRunsOn(klass.days, date)) continue;
+          const classId = String(klass.id ?? '');
+          const time = String(klass.time ?? '').slice(0, 5);
+          const exists = lessons.some(lesson => String(lesson.classId ?? '') === classId && String(lesson.date ?? '').slice(0, 10) === dateValue && String(lesson.time ?? '').slice(0, 5) === time);
+          if (exists) continue;
+          generated.push({
+            classId,
+            className: String(klass.name ?? ''),
+            modality: String(klass.modality ?? ''),
+            date: dateValue,
+            time,
+            duration: String(klass.duration ?? ''),
+            status: 'Agendada',
+            attendance: 'Pendente',
+            generatedFromClass: true,
+          });
+        }
+      }
+      if (generated.length > 250) return error('O período produziria mais de 250 aulas. Reduza o intervalo.', 400);
+      let createdLessons = 0;
+      if (generated.length) {
+        const ids = await db.add('lessons', generated);
+        createdLessons = ids.filter((id): id is string => Boolean(id)).length;
+        generated.forEach((record, index) => {
+          const id = ids[index];
+          if (id) lessons.push({ ...record, id });
+        });
+      }
+      const lessonById = new Map(lessons.filter(lesson => lesson.id).map(lesson => [String(lesson.id), lesson]));
+      const attendanceToCreate: Record<string, unknown>[] = [];
+      for (const lesson of lessonById.values()) {
+        const dateValue = String(lesson.date ?? '').slice(0, 10);
+        if (dateValue < startDate || dateValue > endDate || !lesson.classId) continue;
+        for (const enrollment of enrollments) {
+          if (String(enrollment.classId) !== String(lesson.classId)) continue;
+          const enrollmentStart = String(enrollment.startDate ?? '');
+          const enrollmentEnd = String(enrollment.endDate ?? '');
+          if (enrollmentStart && dateValue < enrollmentStart) continue;
+          if (enrollmentEnd && dateValue > enrollmentEnd) continue;
+          const studentId = String(enrollment.studentId);
+          const alreadyExists = attendance.some(item => String(item.lessonId ?? '') === String(lesson.id) && String(item.studentId ?? '') === studentId);
+          if (alreadyExists) continue;
+          attendanceToCreate.push({
+            lessonId: String(lesson.id),
+            studentId,
+            student: String(enrollment.student ?? ''),
+            classId: String(lesson.classId),
+            className: String(lesson.className ?? ''),
+            date: dateValue,
+            status: 'Pendente',
+          });
+        }
+      }
+      if (attendanceToCreate.length > 500) return error('A chamada geraria mais de 500 registros. Reduza o período.', 400);
+      let createdAttendance = 0;
+      if (attendanceToCreate.length) {
+        const ids = await db.add('attendance', attendanceToCreate);
+        createdAttendance = ids.filter((id): id is string => Boolean(id)).length;
+      }
+      return json({ createdLessons, createdAttendance, skipped: generated.length - createdLessons, startDate, endDate });
     },
   ],
   'POST /api/payments/generate-monthly': [
