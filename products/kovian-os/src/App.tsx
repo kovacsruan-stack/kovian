@@ -47,6 +47,13 @@ export default function App() {
   const categories = useMemo(() => ['Todos', ...Array.from(new Set(apps.map(app => app.category)))], []);
   const filtered = apps.filter(app => (category === 'Todos' || app.category === category) && normalizeSearch(app.name + ' ' + app.description + ' ' + app.category).includes(normalizeSearch(query)));
   const completed = tasks.filter(task => task.done).length;
+  function exportTasks() {
+    if (!tasks.length) return;
+    const csv = ['Título,Concluída', ...tasks.map(task => `\"${task.title.replace(/\"/g, '\"\"')}\",${task.done ? 'Sim' : 'Não'}`)].join('\\r\\n');
+    const url = URL.createObjectURL(new Blob(['\\uFEFF', csv], { type: 'text/csv;charset=utf-8;' }));
+    const link = document.createElement('a'); link.href = url; link.download = 'kovian-os-tarefas.csv'; document.body.appendChild(link); link.click(); link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
   function addTask(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const title = taskTitle.trim().slice(0, 120);
@@ -72,7 +79,7 @@ export default function App() {
         <div className="app-grid">{filtered.map(app => <article className="app-card" key={app.id}><div className="app-card-top"><span className={'app-icon icon-' + app.id}>{app.name.replace('KOVIAN ', '').replace('KOVI ', '').slice(0, 2).toUpperCase()}</span><span className={app.status === 'Disponível' ? 'tag ready' : 'tag building'}>{app.status}</span></div><p className="app-category">{app.category}</p><h3>{app.name}</h3><p className="app-description">{app.description}</p><a className="open-app" href={app.href} target={app.href.startsWith('http') ? '_blank' : undefined} rel={app.href.startsWith('http') ? 'noreferrer' : undefined}>{app.id === 'os' ? 'Você está aqui' : 'Ver código'} <span>↗</span></a></article>)}</div>
         {filtered.length === 0 && <p className="empty">Nenhum aplicativo corresponde à sua busca.</p>}
       </section>
-      <section className="tasks-panel" id="tasks"><div className="section-heading"><div><span className="eyebrow">FOCO DO DIA</span><h2>Minhas tarefas</h2><p>Checklist pessoal salvo localmente.</p></div><span className="task-count">{completed}/{tasks.length} concluídas</span></div><form className="task-form" onSubmit={addTask}><input value={taskTitle} onChange={e => setTaskTitle(e.target.value)} placeholder="Adicionar uma tarefa..." aria-label="Nova tarefa" maxLength={120}/><button type="submit">Adicionar</button></form><ul className="task-list">{tasks.map(task => <li key={task.id}><label><input type="checkbox" checked={task.done} onChange={e => setTasks(current => current.map(item => item.id === task.id ? {...item, done: e.target.checked} : item))}/><span className={task.done ? 'done' : ''}>{task.title}</span></label><button className="delete-task" type="button" aria-label={'Excluir tarefa ' + task.title} onClick={() => setTasks(current => current.filter(item => item.id !== task.id))}>×</button></li>)}</ul></section>
+      <section className="tasks-panel" id="tasks"><div className="section-heading"><div><span className="eyebrow">FOCO DO DIA</span><h2>Minhas tarefas</h2><p>Checklist pessoal salvo localmente.</p></div><div><span className="task-count">{completed}/{tasks.length} concluídas</span> <button type="button" className="filter" onClick={exportTasks}>Exportar CSV</button></div></div><form className="task-form" onSubmit={addTask}><input value={taskTitle} onChange={e => setTaskTitle(e.target.value)} placeholder="Adicionar uma tarefa..." aria-label="Nova tarefa" maxLength={120}/><button type="submit">Adicionar</button></form><ul className="task-list">{tasks.map(task => <li key={task.id}><label><input type="checkbox" checked={task.done} onChange={e => setTasks(current => current.map(item => item.id === task.id ? {...item, done: e.target.checked} : item))}/><span className={task.done ? 'done' : ''}>{task.title}</span></label><button className="delete-task" type="button" aria-label={'Excluir tarefa ' + task.title} onClick={() => setTasks(current => current.filter(item => item.id !== task.id))}>×</button></li>)}</ul></section>
       <footer className="footer">KOVIAN OS <span>•</span> MVP local · Não há autenticação, sincronização ou integração entre produtos nesta versão.</footer>
     </section>
   </main>;
