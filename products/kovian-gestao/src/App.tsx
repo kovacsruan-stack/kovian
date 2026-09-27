@@ -825,8 +825,12 @@ function App() {
                 </div>
                 <div className="calendar-grid">
                   {calendarDays.map(day => {
-                    const scheduledClasses = referenceClasses.filter(item => classOccursOn(item, day.date) && !/^(inativo|inactive|false|0)$/i.test(String(item.status ?? 'Ativo').trim()));
                     const dayLessons = items.filter(item => String(item.date || '').slice(0, 10) === day.key);
+                    const scheduledClasses = referenceClasses.filter(item =>
+                      classOccursOn(item, day.date) &&
+                      !/^(inativo|inactive|false|0)$/i.test(String(item.status ?? 'Ativo').trim()) &&
+                      !dayLessons.some(lesson => String(lesson.classId || '') === String(item.id))
+                    );
                     return <div className={day.inMonth ? "calendar-day" : "calendar-day outside-month"} key={day.key}>
                       <div className="calendar-day-heading"><b>{day.label}</b><span>{day.shortDate}</span></div>
                       {scheduledClasses.map(item => <div className="calendar-event recurring" key={'class-' + item.id}><b>{String(item.time || '—').slice(0, 5)} · {String(item.name || 'Turma')}</b><span>{String(item.modality || 'Modalidade')} · {String(item.capacity || '—')} vagas</span><small>Turma recorrente</small></div>)}
@@ -835,7 +839,7 @@ function App() {
                     </div>;
                   })}
                 </div>
-                <p className="calendar-note">Turmas recorrentes são exibidas conforme os dias cadastrados. Aulas individuais aparecem pela data registrada. A recorrência ainda não cria ocorrências automaticamente.</p>
+                <p className="calendar-note">As turmas ativas aparecem conforme os dias cadastrados. Use “Gerar próximos 30 dias” para criar as aulas e as chamadas das matrículas vigentes. Aulas já existentes são preservadas.</p>
               </section>
             )}
             <div className="toolbar">
