@@ -695,7 +695,7 @@ function App() {
                           <option value="">{referenceModalities.length ? 'Selecione uma modalidade cadastrada' : 'Nenhuma modalidade cadastrada'}</option>
                           {form[key] && !referenceModalities.some(item => String(item.name) === form[key]) && <option value={form[key]}>{form[key]} (atual)</option>}
                           {referenceModalities.map(item => (
-                            <option key={item.id} value={String(item.name || '')}>
+                            <option key={item.id} value={String(item.id || '')}>
                               {String(item.name || 'Modalidade')}
                             </option>
                           ))}
@@ -703,7 +703,7 @@ function App() {
                       ) : key === 'student' ? (
                         <select
                           required={section === 'lessons' || section === 'payments'}
-                          value={form.studentId || String(referenceStudents.find(item => String(item.name || '') === form[key])?.id || (form[key] ? 'legacy:' + form[key] : ''))}
+                          value={form.studentId && referenceStudents.some(item => String(item.id) === String(form.studentId)) ? String(form.studentId) : (form[key] ? 'legacy:' + form[key] : '')}
                           onChange={e => {
                             const value = e.target.value;
                             const selected = referenceStudents.find(item => String(item.id) === value);
@@ -725,7 +725,7 @@ function App() {
                           }}
                         >
                           <option value="">{referenceStudents.length ? 'Selecione um aluno cadastrado' : 'Nenhum aluno cadastrado'}</option>
-                          {form[key] && !referenceStudents.some(item => String(item.name) === form[key]) && <option value={'legacy:' + form[key]}>{form[key]} (atual)</option>}
+                          {form[key] && (!form.studentId || !referenceStudents.some(item => String(item.id) === String(form.studentId))) && <option value={'legacy:' + form[key]}>{form[key]} (cadastro antigo)</option>}
                           {referenceStudents
                             .filter(item => section !== 'lessons' || !/^(inativo|inactive|false|0)$/i.test(String(item.status ?? 'Ativo').trim()))
                             .map(item => (
