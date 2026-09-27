@@ -88,3 +88,10 @@ Não importar nem versionar dados pessoais de alunos no repositório. A validaç
 - [x] Adicionar painel in-app de cobranças próximas/atrasadas e matrículas a vencer.
 - [ ] Validar os alertas com datas de teste em ambiente isolado.
 - [ ] Não habilitar envio externo sem configuração e consentimento explícitos.
+
+
+## Integrações KOVIAN
+- [x] Documentar contratos conceituais e responsabilidades por domínio.
+- [ ] Confirmar APIs/autenticação reais de Fitness e Finance.
+- [ ] Implementar e testar integrações em ambiente isolado.
+- [ ] Validar idempotência, retries, reconciliação, permissões e trilha de auditoria.
