@@ -82,3 +82,10 @@ Evoluir o sistema sem perder os dados atuais, mantendo o trabalho versionado no 
 - [ ] Tornar as operações de capacidade e deduplicação transacionais; as verificações atuais não substituem restrições únicas no banco.
 - [ ] Implementar paginação/consultas filtradas antes de ultrapassar os limites atuais.
 - [ ] Executar build, typecheck e QA de integração em ambiente isolado.
+
+
+### Etapa 5 — Alertas operacionais (in-app)
+- [x] Exibir cobranças em aberto com vencimento até os próximos 7 dias, incluindo atrasos.
+- [x] Exibir matrículas ativas com encerramento nos próximos 7 dias.
+- [x] Manter alertas apenas informativos; não enviar mensagens nem alterar cobranças automaticamente.
+- [ ] Integrar envio de notificações/WhatsApp somente após definir provedor, consentimento, templates e autorização.
