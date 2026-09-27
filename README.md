@@ -6,8 +6,6 @@ Technology ecosystem control plane.
 
 KOVIAN is the central repository for the KOVIAN ecosystem. It does not replace product repositories or KOVI AI. It defines how the ecosystem is organized, versioned, integrated, governed and delivered.
 
-##
-
 - Product portfolio and expansion roadmap: `docs/product-strategy/KOVIAN_PRODUCT_PORTFOLIO.md`
 
 ## Ecosystem
