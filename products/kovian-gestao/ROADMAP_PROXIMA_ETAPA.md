@@ -68,9 +68,13 @@ Evoluir o sistema sem perder os dados atuais, mantendo o trabalho versionado no 
 - [x] Construir visualização semanal/mensal de calendário com navegação por datas (as ocorrências de aulas ainda precisam ser geradas/registradas).
 - [x] Usar IDs estáveis nos vínculos de aluno/turma e seletor de aula para a chamada.
 - [x] Validar capacidade de turma, conflitos de horário, matrícula duplicada e vigência básica no backend (limites de 100 registros ainda exigem paginação).
-- [x] Gerar lista de chamada por aluno/aula com status pendente e opções de presença/falta/reposição.\n- [ ] Criar trilha imutável de alterações de presença e regras de crédito/reposição.
+- [x] Gerar lista de chamada por aluno/aula com status pendente e opções de presença/falta/reposição.
+- [ ] Criar trilha imutável de alterações de presença e regras de crédito/reposição.
 - [ ] Adicionar paginação antes de depender de contagens ou validações de capacidade em bases com mais de 100 registros.
-- [ ] Criar integração autenticada com KOVIAN Fitness; não compartilhar banco diretamente.\n- [ ] Integrar recebimentos do Gestão ao Finance com chave idempotente e reconciliação.\n- [ ] Implementar lembretes/renovações e mensagens com autorização explícita.\n- [ ] Implementar métricas de frequência, retenção e cancelamento.
+- [ ] Criar integração autenticada com KOVIAN Fitness; não compartilhar banco diretamente.
+- [ ] Integrar recebimentos do Gestão ao Finance com chave idempotente e reconciliação.
+- [ ] Implementar lembretes/renovações e mensagens com autorização explícita.
+- [ ] Implementar métricas de frequência, retenção e cancelamento.
 
 
 ### Etapa 4 — Agenda operacional (implementação inicial)
