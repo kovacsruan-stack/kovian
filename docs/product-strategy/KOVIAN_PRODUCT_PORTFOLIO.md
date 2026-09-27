@@ -20,6 +20,8 @@ Expand KOVIAN from its four current products into a coherent, modular business p
 These are product candidates, not yet separate applications. Prefer adding a module to an existing product until real users, distinct permissions, and independent release needs justify a separate app.
 
 ### 1. KOVIAN CRM — Leads and relationships
+**Status:** first implementation added as a module in KOVIAN Gestão; runtime validation and database provisioning remain pending.
+
 **Problem:** Prospects and customer conversations are scattered across messages and spreadsheets.
 
 **MVP**
@@ -28,9 +30,14 @@ These are product candidates, not yet separate applications. Prefer adding a mod
 - Follow-up queue and simple conversion reports.
 - Import/export with validation and duplicate detection.
 
-**Boundaries:** CRM owns prospecting activity. Once a person becomes a customer/student, link to Gestão using a stable ID rather than duplicating the operational record.
+**Implemented in code so far**
+- Protected lead resource and a Gestão section with name, phone, email, source, interest, stage, next follow-up and notes.
+- Basic server-side validation for name, email, phone, stage and follow-up date.
+- Reuses existing search, edit and CSV export patterns.
 
-**Later:** approved messaging integrations, segmentation and attribution. No bulk messaging or external notifications without explicit consent and configuration.
+**Still required:** verify the `leads` table in AppDeploy, run build/typecheck and functional tests, then add consent/retention/deletion behavior before real contact data is stored.
+
+**Boundaries:** CRM owns prospecting activity. Once a person becomes a customer/student, link to Gestão using a stable ID rather than duplicating the operational record.
 
 ### 2. KOVIAN Agenda — Booking and resource scheduling
 **Problem:** Businesses need a unified view of appointments, classes, staff and spaces.
