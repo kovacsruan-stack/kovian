@@ -155,7 +155,12 @@ function App() {
 
   const current = sections.find(s => s.id === section)!;
   const activeClasses = referenceClasses.filter(item => !/^(inativo|inactive|false|0)$/i.test(String(item.status ?? 'Ativo').trim()));
-  const activeEnrollments = referenceEnrollments.filter(item => !/^(inativo|inactive|false|0)$/i.test(String(item.status ?? 'Ativo').trim()));
+  const occupancyToday = [new Date().getFullYear(), String(new Date().getMonth() + 1).padStart(2, '0'), String(new Date().getDate()).padStart(2, '0')].join('-');
+  const activeEnrollments = referenceEnrollments.filter(item =>
+    !/^(inativo|inactive|false|0)$/i.test(String(item.status ?? 'Ativo').trim()) &&
+    (!String(item.startDate || '') || String(item.startDate) <= occupancyToday) &&
+    (!String(item.endDate || '') || String(item.endDate) >= occupancyToday)
+  );
   const totalSeats = activeClasses.reduce((sum, item) => sum + Math.max(0, Number(item.capacity) || 0), 0);
   const occupiedSeats = activeEnrollments.filter(enrollment => activeClasses.some(klass => String(klass.id) === String(enrollment.classId))).length;
   const occupancyPercent = totalSeats ? Math.round((occupiedSeats / totalSeats) * 100) : 0;
