@@ -210,5 +210,23 @@
       "Use the bottom actions and navigate between sections"
     ],
     "expected": "Form controls use readable text sizing, focus remains visible, the page does not jump into automatic focus zoom, and the user's manual zoom remains available."
+  },
+  {
+    "name": "Generate one monthly charge per student record",
+    "viewport": "desktop",
+    "covers": [
+      "monthly billing",
+      "student ID",
+      "duplicate-name records",
+      "legacy payment compatibility"
+    ],
+    "description": "Verifies monthly billing deduplicates by student identity for new records and remains conservative when an older payment has no student ID.",
+    "steps": [
+      "Sign in as the authorized administrator",
+      "Ensure two active student records can share a display name but have distinct IDs",
+      "Generate monthly charges",
+      "Run the monthly generation again for the same month"
+    ],
+    "expected": "Each eligible student record receives at most one charge for the month; repeated generation creates no duplicates, and legacy payments without student IDs are not duplicated by matching name."
   }
 ]
