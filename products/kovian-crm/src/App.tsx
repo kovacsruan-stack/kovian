@@ -48,6 +48,15 @@ export default function App() {
   }), [leads, query, stageFilter])
   const pipeline = leads.filter(lead => lead.stage !== 'Convertido').reduce((sum, lead) => sum + lead.value, 0)
   const converted = leads.filter(lead => lead.stage === 'Convertido').length
+  const exportLeads = () => {
+    if (!leads.length) return
+    const columns: Array<keyof Lead> = ['id', 'name', 'company', 'email', 'value', 'stage', 'updatedAt']
+    const quote = (value: unknown) => '\"' + String(value ?? '').replace(/\"/g, '\"\"') + '\"'
+    const csv = [columns.map(quote).join(','), ...leads.map(lead => columns.map(key => quote(lead[key])).join(','))].join('\\r\\n')
+    const url = URL.createObjectURL(new Blob(['\\uFEFF', csv], { type: 'text/csv;charset=utf-8;' }))
+    const link = document.createElement('a'); link.href = url; link.download = 'kovian-crm-contatos.csv'; document.body.appendChild(link); link.click(); link.remove()
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
   const addLead = (event: FormEvent) => {
     event.preventDefault()
     if (!form.name.trim() || !form.company.trim() || !form.email.trim()) return
@@ -79,7 +88,7 @@ export default function App() {
           <article className="stat-card"><div className="stat-top"><span>Em qualificação</span><span className="stat-icon amber"><Activity size={17}/></span></div><div className="stat-value">{leads.filter(lead => lead.stage === 'Qualificado').length}</div><div className="stat-foot"><span className="muted"><ArrowDownRight size={14}/> Acompanhe o próximo passo</span></div></article>
         </div>
         <section className="panel">
-          <div className="panel-heading"><div><h2>Contatos e oportunidades</h2><p>Gerencie o andamento de cada relacionamento.</p></div><button className="secondary-button" onClick={() => { setQuery(''); setStageFilter('Todos') }}><Filter size={15}/> Limpar filtros</button></div>
+          <div className="panel-heading"><div><h2>Contatos e oportunidades</h2><p>Gerencie o andamento de cada relacionamento.</p></div><div className="panel-actions"><button className="secondary-button" onClick={() => { setQuery(''); setStageFilter('Todos') }}><Filter size={15}/> Limpar filtros</button><button className="secondary-button" onClick={exportLeads}>Exportar CSV</button></div></div>
           <div className="toolbar"><label className="search-box"><Search size={17}/><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Buscar nome, empresa ou e-mail..." /></label><select aria-label="Filtrar por etapa" value={stageFilter} onChange={event => setStageFilter(event.target.value)}><option>Todos</option>{stages.map(stage => <option key={stage}>{stage}</option>)}</select></div>
           <div className="table-wrap"><table><thead><tr><th>CONTATO</th><th>EMPRESA</th><th>VALOR POTENCIAL</th><th>ETAPA</th><th>ATUALIZADO</th><th/></tr></thead><tbody>{filtered.map(lead => <tr key={lead.id}><td><div className="contact-cell"><div className="contact-avatar">{lead.name.split(' ').map(part => part[0]).slice(0,2).join('').toUpperCase()}</div><div><strong>{lead.name}</strong><small>{lead.email}</small></div></div></td><td>{lead.company}</td><td className="money">{money(lead.value)}</td><td><select className={`stage-select stage-${lead.stage.toLowerCase().replace(' ', '-')}`} aria-label={`Etapa de ${lead.name}`} value={lead.stage} onChange={event => changeStage(lead.id, event.target.value as Stage)}>{stages.map(stage => <option key={stage}>{stage}</option>)}</select></td><td className="updated">{lead.updatedAt}</td><td><button className="icon-button" aria-label={`Excluir ${lead.name}`} onClick={() => { if (window.confirm(`Remover ${lead.name} dos contatos?`)) { persist(leads.filter(item => item.id !== lead.id)); setNotice('Contato removido.') } }}><MoreHorizontal size={18}/></button></td></tr>)}</tbody></table>{filtered.length === 0 && <div className="empty-state"><Search size={22}/><strong>Nenhum contato encontrado</strong><span>Tente mudar a busca ou o filtro selecionado.</span></div>}</div>
           <div className="table-footer"><span>Mostrando <b>{filtered.length}</b> de <b>{leads.length}</b> contatos</span><span>Armazenamento local <span className="status-dot"/></span></div>
