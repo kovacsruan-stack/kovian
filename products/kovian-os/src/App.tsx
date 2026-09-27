@@ -49,8 +49,8 @@ export default function App() {
   const completed = tasks.filter(task => task.done).length;
   function exportTasks() {
     if (!tasks.length) return;
-    const csv = ['Título,Concluída', ...tasks.map(task => `\"${task.title.replace(/\"/g, '\"\"')}\",${task.done ? 'Sim' : 'Não'}`)].join('\\r\\n');
-    const url = URL.createObjectURL(new Blob(['\\uFEFF', csv], { type: 'text/csv;charset=utf-8;' }));
+    const csv = ['Título,Concluída', ...tasks.map(task => `\"${task.title.replace(/\"/g, '\"\"')}\",${task.done ? 'Sim' : 'Não'}`)].join('\r\n');
+    const url = URL.createObjectURL(new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8;' }));
     const link = document.createElement('a'); link.href = url; link.download = 'kovian-os-tarefas.csv'; document.body.appendChild(link); link.click(); link.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
