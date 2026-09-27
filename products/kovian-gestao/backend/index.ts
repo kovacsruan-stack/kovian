@@ -43,6 +43,104 @@ function classRunsOn(days: unknown, date: Date): boolean {
   return tokens.some(token => token === full || token === short || token === String(mondayIndex) || token === String(date.getDay()));
 }
 
+async function validateDomainRecord(
+  resource: string,
+  incoming: Record<string, unknown>,
+  currentId?: string,
+): Promise<{ record?: Record<string, unknown>; message?: string; status?: number }> {
+  const record = { ...incoming };
+  if (resource === 'classes') {
+    const name = String(record.name ?? '').trim();
+    const modality = String(record.modality ?? '').trim();
+    const days = String(record.days ?? '').trim();
+    const time = String(record.time ?? '').trim();
+    const capacity = Number(record.capacity);
+    const duration = Number(record.duration || 60);
+    if (!name || !modality || !days || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time)) {
+      return { message: 'Informe nome, modalidade, dias e horário válido para a turma.', status: 400 };
+    }
+    if (!Number.isInteger(capacity) || capacity < 1 || capacity > 500 || !Number.isInteger(duration) || duration < 1 || duration > 600) {
+      return { message: 'Capacidade ou duração inválida.', status: 400 };
+    }
+    const result = await db.list<Record<string, unknown>>('classes', { limit: 100 });
+    if (result.items.length >= 100) return { message: 'Limite de 100 turmas atingido; implemente paginação antes de alterar a agenda.', status: 409 };
+    const startMinutes = Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+    const weekdayDates = Array.from({ length: 7 }, (_, index) => new Date(2026, 0, 5 + index, 12));
+    for (const other of result.items) {
+      if (String(other.id) === String(currentId || '') || !isActive(other.status)) continue;
+      const otherTime = String(other.time ?? '').slice(0, 5);
+      if (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(otherTime)) continue;
+      const sharesDay = weekdayDates.some(date => classRunsOn(days, date) && classRunsOn(other.days, date));
+      if (!sharesDay) continue;
+      const otherStart = Number(otherTime.slice(0, 2)) * 60 + Number(otherTime.slice(3, 5));
+      const otherDuration = Math.max(1, Number(other.duration) || 60);
+      if (startMinutes < otherStart + otherDuration && otherStart < startMinutes + duration) {
+        return { message: 'Há conflito de horário com a turma ' + String(other.name || other.id) + '.', status: 409 };
+      }
+    }
+    record.name = name;
+    record.modality = modality;
+    record.days = days;
+    record.time = time;
+    record.capacity = String(capacity);
+    record.duration = String(duration);
+  }
+  if (resource === 'enrollments') {
+    const studentId = String(record.studentId ?? '');
+    const classId = String(record.classId ?? '');
+    if (!studentId || !classId) return { message: 'Selecione um aluno e uma turma.', status: 400 };
+    const [[student], [klass]] = await Promise.all([
+      db.get<Record<string, unknown>>('students', [studentId]),
+      db.get<Record<string, unknown>>('classes', [classId]),
+    ]);
+    if (!student) return { message: 'O aluno selecionado não existe.', status: 404 };
+    if (!klass || !isActive(klass.status)) return { message: 'A turma selecionada não existe ou está inativa.', status: 404 };
+    const startDate = String(record.startDate ?? '');
+    const endDate = String(record.endDate ?? '');
+    if (startDate && !/^\\d{4}-\\d{2}-\\d{2}$/.test(startDate)) return { message: 'Data inicial inválida.', status: 400 };
+    if (endDate && !/^\\d{4}-\\d{2}-\\d{2}$/.test(endDate)) return { message: 'Data final inválida.', status: 400 };
+    if (startDate && endDate && endDate < startDate) return { message: 'A data final não pode ser anterior à inicial.', status: 400 };
+    const result = await db.list<Record<string, unknown>>('enrollments', { limit: 100 });
+    if (result.items.length >= 100) return { message: 'Limite de 100 matrículas atingido; implemente paginação antes de validar vagas.', status: 409 };
+    const overlaps = (aStart: string, aEnd: string, bStart: string, bEnd: string) => (!aEnd || !bStart || bStart <= aEnd) && (!bEnd || !aStart || aStart <= bEnd);
+    const active = result.items.filter(item => String(item.id) !== String(currentId || '') && isActive(item.status) && String(item.classId) === classId && overlaps(startDate, endDate, String(item.startDate ?? ''), String(item.endDate ?? '')));
+    if (active.some(item => String(item.studentId) === studentId)) return { message: 'Este aluno já possui matrícula ativa nessa turma no período informado.', status: 409 };
+    if (active.length >= Number(klass.capacity)) return { message: 'A turma atingiu a capacidade máxima para esse período.', status: 409 };
+    record.student = String(student.name ?? record.student ?? '');
+    record.studentId = studentId;
+    record.classId = classId;
+    record.className = String(klass.name ?? '');
+  }
+  if (resource === 'attendance') {
+    const lessonId = String(record.lessonId ?? '');
+    const studentId = String(record.studentId ?? '');
+    if (!lessonId || !studentId) return { message: 'Selecione a aula e o aluno.', status: 400 };
+    const [[lesson], [student]] = await Promise.all([
+      db.get<Record<string, unknown>>('lessons', [lessonId]),
+      db.get<Record<string, unknown>>('students', [studentId]),
+    ]);
+    if (!lesson) return { message: 'A aula selecionada não existe.', status: 404 };
+    if (!student) return { message: 'O aluno selecionado não existe.', status: 404 };
+    const result = await db.list<Record<string, unknown>>('attendance', { limit: 100 });
+    if (result.items.length >= 100) return { message: 'Limite de 100 registros de chamada atingido; implemente paginação antes de continuar.', status: 409 };
+    if (result.items.some(item => String(item.id) !== String(currentId || '') && String(item.lessonId) === lessonId && String(item.studentId) === studentId)) {
+      return { message: 'Já existe uma chamada para esse aluno nesta aula.', status: 409 };
+    }
+    const status = String(record.status ?? 'Pendente');
+    if (!['Pendente', 'Presente', 'Falta', 'Falta justificada', 'Reposição'].includes(status)) return { message: 'Situação de presença inválida.', status: 400 };
+    Object.assign(record, {
+      lessonId,
+      studentId,
+      student: String(student.name ?? ''),
+      classId: String(lesson.classId ?? ''),
+      className: String(lesson.className ?? ''),
+      date: String(lesson.date ?? ''),
+      status,
+    });
+  }
+  return { record };
+}
+
 function cleanRecord(value: unknown): Record<string, unknown> | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
   const record = value as Record<string, unknown>;
@@ -279,9 +377,12 @@ export const handler = router({
       if (!table) return error('Recurso não encontrado', 404);
       const record = cleanRecord(ctx.body);
       if (!record) return error('Dados inválidos', 400);
-      const [id] = await db.add(table, [record]);
+      const validation = await validateDomainRecord(ctx.params.resource, record);
+      if (validation.message) return error(validation.message, validation.status || 400);
+      const safeRecord = validation.record || record;
+      const [id] = await db.add(table, [safeRecord]);
       if (!id) return error('Não foi possível salvar o registro', 500);
-      return json({ id, ...record }, 201);
+      return json({ id, ...safeRecord }, 201);
     },
   ],
   'PUT /api/:resource/:id': [
@@ -293,9 +394,13 @@ export const handler = router({
       if (!incoming) return error('Dados inválidos', 400);
       const [existing] = await db.get<Record<string, unknown>>(table, [ctx.params.id]);
       if (!existing) return error('Registro não encontrado', 404);
-      const [updated] = await db.update(table, [{ id: ctx.params.id, record: { ...existing, ...incoming } }]);
+      const merged = { ...existing, ...incoming };
+      const validation = await validateDomainRecord(ctx.params.resource, merged, ctx.params.id);
+      if (validation.message) return error(validation.message, validation.status || 400);
+      const safeRecord = validation.record || merged;
+      const [updated] = await db.update(table, [{ id: ctx.params.id, record: safeRecord }]);
       if (!updated) return error('Não foi possível atualizar o registro', 500);
-      return json({ id: ctx.params.id, ...existing, ...incoming });
+      return json({ id: ctx.params.id, ...safeRecord });
     },
   ],
   'DELETE /api/:resource/:id': [
