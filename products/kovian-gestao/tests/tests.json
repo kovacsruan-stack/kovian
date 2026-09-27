@@ -158,5 +158,57 @@
       "Select a student who has a modality assigned"
     ],
     "expected": "Payment fields are prefilled from the selected student, and the lesson modality is filled from that student's record; the administrator can review and change values before saving."
+  },
+  {
+    "name": "Start a new record after opening edit mode",
+    "viewport": "mobile",
+    "covers": [
+      "edit state reset",
+      "new record creation",
+      "prevent accidental overwrite"
+    ],
+    "description": "Verifies that choosing Novo cadastro after opening an existing record does not keep the previous record in edit mode.",
+    "steps": [
+      "Sign in as the authorized administrator",
+      "Open Alunos and edit an existing student",
+      "Choose Novo cadastro",
+      "Enter a different name and save"
+    ],
+    "expected": "A new student is created and the previously selected student remains unchanged."
+  },
+  {
+    "name": "Select a student by record identity when names repeat",
+    "viewport": "mobile",
+    "covers": [
+      "student selector",
+      "duplicate names",
+      "stable record identity"
+    ],
+    "description": "Verifies payment and lesson forms use the selected student's record ID while displaying the student's name.",
+    "steps": [
+      "Sign in as the authorized administrator",
+      "Create or identify two student records with the same display name",
+      "Open a payment or lesson form",
+      "Select each student record in turn and save a test record"
+    ],
+    "expected": "The selected student record ID is preserved and the associated student details are prefilled from the chosen record."
+  },
+  {
+    "name": "Use mobile forms without automatic focus zoom",
+    "viewport": "mobile",
+    "covers": [
+      "iOS Safari",
+      "input focus",
+      "user-controlled zoom",
+      "safe-area layout"
+    ],
+    "description": "Checks the mobile form controls remain readable and do not trigger Safari's automatic focus zoom.",
+    "steps": [
+      "Open KOVIAN Gestão in iPhone Safari",
+      "Open a student form",
+      "Focus text, numeric, date, time and select controls",
+      "Use the bottom actions and navigate between sections"
+    ],
+    "expected": "Form controls use readable text sizing, focus remains visible, the page does not jump into automatic focus zoom, and the user's manual zoom remains available."
   }
 ]
