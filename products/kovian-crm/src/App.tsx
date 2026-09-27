@@ -15,7 +15,8 @@ const money = (value: number) => value.toLocaleString('pt-BR', { style: 'currenc
 const readLeads = (): Lead[] => {
   try {
     const saved = localStorage.getItem('kovian-crm-leads')
-    return saved ? JSON.parse(saved) as Lead[] : initialLeads
+    const parsed: unknown = saved ? JSON.parse(saved) : null
+    return Array.isArray(parsed) ? parsed as Lead[] : initialLeads
   } catch { return initialLeads }
 }
 
