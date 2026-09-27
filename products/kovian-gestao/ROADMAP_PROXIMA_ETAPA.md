@@ -66,8 +66,19 @@ Evoluir o sistema sem perder os dados atuais, mantendo o trabalho versionado no 
 - [x] Adicionar registros de matrícula com referência ao aluno e à turma, vigência, frequência e status.
 - [x] Expandir o registro de aulas para comportar referência à turma, duração e presença.
 - [x] Construir visualização semanal/mensal de calendário com navegação por datas (as ocorrências de aulas ainda precisam ser geradas/registradas).
-- [ ] Trocar referências digitadas por seletores com IDs estáveis de turma e aluno em todos os formulários.
-- [ ] Validar capacidade, conflito de horários, recorrência e vigência de matrícula no backend.
-- [ ] Implementar presença por aluno/aula com histórico imutável e fluxo de reposição.
+- [x] Usar IDs estáveis nos vínculos de aluno/turma e seletor de aula para a chamada.
+- [x] Validar capacidade de turma, conflitos de horário, matrícula duplicada e vigência básica no backend (limites de 100 registros ainda exigem paginação).
+- [x] Gerar lista de chamada por aluno/aula com status pendente e opções de presença/falta/reposição.\n- [ ] Criar trilha imutável de alterações de presença e regras de crédito/reposição.
 - [ ] Adicionar paginação antes de depender de contagens ou validações de capacidade em bases com mais de 100 registros.
-- [ ] Criar integração autenticada com KOVIAN Fitness; não compartilhar banco diretamente.
+- [ ] Criar integração autenticada com KOVIAN Fitness; não compartilhar banco diretamente.\n- [ ] Integrar recebimentos do Gestão ao Finance com chave idempotente e reconciliação.\n- [ ] Implementar lembretes/renovações e mensagens com autorização explícita.\n- [ ] Implementar métricas de frequência, retenção e cancelamento.
+
+
+### Etapa 4 — Agenda operacional (implementação inicial)
+- [x] Endpoint protegido para gerar até 31 dias de aulas recorrentes de turmas ativas.
+- [x] Evitar duplicação por turma, data e horário; criar registros de chamada por matrícula ativa e período válido.
+- [x] Bloquear geração quando as listas consultadas atingirem 100 registros, para não fingir deduplicação completa.
+- [x] Validar conflitos de horário entre turmas, capacidade, matrícula duplicada e registros de chamada.
+- [x] Adicionar painel de ocupação com matrículas ativas e vagas configuradas.
+- [ ] Tornar as operações de capacidade e deduplicação transacionais; as verificações atuais não substituem restrições únicas no banco.
+- [ ] Implementar paginação/consultas filtradas antes de ultrapassar os limites atuais.
+- [ ] Executar build, typecheck e QA de integração em ambiente isolado.
