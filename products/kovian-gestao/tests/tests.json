@@ -248,5 +248,23 @@
       "Open a legacy lesson or payment that has a student name but no studentId"
     ],
     "expected": "The selected student's ID is preserved through create/edit for both lessons and payments, duplicate names remain distinguishable, and legacy records remain visible with their current name until an administrator selects a specific student."
+  },
+  {
+    "name": "Successful saves and imports remain clearly reported if reference refresh fails",
+    "viewport": "desktop and mobile",
+    "covers": [
+      "save feedback",
+      "import feedback",
+      "network failure handling",
+      "duplicate submission prevention"
+    ],
+    "description": "Checks that a secondary refresh failure is not reported as if the primary save/import failed.",
+    "steps": [
+      "Save a valid student while the save endpoint succeeds",
+      "Simulate a failure loading the reference student/modality lists after the save",
+      "Import a valid CSV while the import endpoint succeeds",
+      "Simulate a failure loading reference lists after import"
+    ],
+    "expected": "The UI confirms the student save or import succeeded and separately asks the administrator to refresh related lists; it does not invite a duplicate submission by claiming the primary operation failed."
   }
 ]
