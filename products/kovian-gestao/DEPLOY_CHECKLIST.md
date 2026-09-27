@@ -16,6 +16,7 @@ Esta lista é para a etapa de publicação no AppDeploy. O commit no GitHub, por
 - [x] Cabeçalho móvel compacto: nome ao lado da marca, sem e-mail e sem botão Sair duplicado.
 - [x] Corrigido o reconhecimento de datas/status no filtro de pagamentos atrasados.
 - [x] Cenário de regressão para preenchimento de pagamento/aula incluído em `tests/tests.json`.
+- [x] Inventário conferido: `tests/tests.json` contém 9 cenários nesta versão; atualizar esta contagem sempre que o inventário mudar.
 
 ## Validar no AppDeploy antes de publicar
 - [ ] Aplicar as alterações do GitHub ao snapshot de origem do AppDeploy.
