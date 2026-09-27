@@ -56,7 +56,7 @@ const sections = [
     fields: [
       ['name', 'Nome da turma'],
       ['modality', 'Modalidade'],
-      ['days', 'Dias da semana'],
+      ['days', 'Dias (ex.: Seg, Qua, Sex)'],
       ['time', 'Horário'],
       ['duration', 'Duração (min)'],
       ['capacity', 'Vagas totais'],
@@ -137,6 +137,7 @@ function App() {
   const [referenceModalities, setReferenceModalities] = useState<RecordItem[]>([]);
   const [referenceClasses, setReferenceClasses] = useState<RecordItem[]>([]);
   const [referenceLessons, setReferenceLessons] = useState<RecordItem[]>([]);
+  const [referenceEnrollments, setReferenceEnrollments] = useState<RecordItem[]>([]);
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -153,6 +154,11 @@ function App() {
   const [dashboard, setDashboard] = useState({ activeStudents: 0, inactiveStudents: 0, monthlyProjection: 0, overduePayments: 0, overdueAmount: 0, outstandingAmount: 0, paidAmountThisMonth: 0, paymentsThisMonth: 0 });
 
   const current = sections.find(s => s.id === section)!;
+  const activeClasses = referenceClasses.filter(item => !/^(inativo|inactive|false|0)$/i.test(String(item.status ?? 'Ativo').trim()));
+  const activeEnrollments = referenceEnrollments.filter(item => !/^(inativo|inactive|false|0)$/i.test(String(item.status ?? 'Ativo').trim()));
+  const totalSeats = activeClasses.reduce((sum, item) => sum + Math.max(0, Number(item.capacity) || 0), 0);
+  const occupiedSeats = activeEnrollments.filter(enrollment => activeClasses.some(klass => String(klass.id) === String(enrollment.classId))).length;
+  const occupancyPercent = totalSeats ? Math.round((occupiedSeats / totalSeats) * 100) : 0;
 
   const calendarDays = useMemo(() => {
     const today = new Date();
@@ -249,28 +255,31 @@ function App() {
   }, [section, user]);
 
   const refreshReferenceData = async () => {
-    const [studentsResult, modalitiesResult, classesResult, lessonsResult] = await Promise.all([
+    const [studentsResult, modalitiesResult, classesResult, lessonsResult, enrollmentsResult] = await Promise.all([
       api.get('/api/students'),
       api.get('/api/modalities'),
       api.get('/api/classes'),
       api.get('/api/lessons'),
+      api.get('/api/enrollments'),
     ]);
     setReferenceStudents((studentsResult.data.items || []) as RecordItem[]);
     setReferenceModalities((modalitiesResult.data.items || []) as RecordItem[]);
     setReferenceClasses((classesResult.data.items || []) as RecordItem[]);
     setReferenceLessons((lessonsResult.data.items || []) as RecordItem[]);
+    setReferenceEnrollments((enrollmentsResult.data.items || []) as RecordItem[]);
   };
 
   useEffect(() => {
     if (!user) return;
     let active = true;
-    Promise.all([api.get('/api/students'), api.get('/api/modalities'), api.get('/api/classes'), api.get('/api/lessons')])
-      .then(([studentsResult, modalitiesResult, classesResult, lessonsResult]) => {
+    Promise.all([api.get('/api/students'), api.get('/api/modalities'), api.get('/api/classes'), api.get('/api/lessons'), api.get('/api/enrollments')])
+      .then(([studentsResult, modalitiesResult, classesResult, lessonsResult, enrollmentsResult]) => {
         if (!active) return;
         setReferenceStudents((studentsResult.data.items || []) as RecordItem[]);
         setReferenceModalities((modalitiesResult.data.items || []) as RecordItem[]);
         setReferenceClasses((classesResult.data.items || []) as RecordItem[]);
         setReferenceLessons((lessonsResult.data.items || []) as RecordItem[]);
+        setReferenceEnrollments((enrollmentsResult.data.items || []) as RecordItem[]);
       })
       .catch(() => {
         if (active) setError('Não foi possível carregar a lista de alunos e modalidades. Atualize a tela e tente novamente.');
@@ -763,6 +772,17 @@ function App() {
                 <small>Registros com data de pagamento neste mês</small>
               </button>
             </div>
+            <section className="panel occupancy-panel">
+              <div className="occupancy-heading">
+                <div><h2>Ocupação das turmas</h2><p className="muted">Matrículas ativas em relação às vagas cadastradas</p></div>
+                <strong>{occupancyPercent}%</strong>
+              </div>
+              <div className="occupancy-bar" role="progressbar" aria-valuenow={Math.min(100, occupancyPercent)} aria-valuemin={0} aria-valuemax={100} aria-label="Ocupação das turmas">
+                <span style={{ width: Math.min(100, occupancyPercent) + '%' }} />
+              </div>
+              <div className="occupancy-meta"><span>{occupiedSeats} matrículas ativas</span><span>{totalSeats} vagas · {activeClasses.length} turmas ativas</span></div>
+              {occupancyPercent > 100 && <p className="occupancy-warning">Atenção: as matrículas atuais excedem a capacidade total cadastrada. Revise as turmas e matrículas.</p>}
+            </section>
             <section className="panel dashboard-shortcuts">
               <div>
                 <h2>Acesso rápido</h2>
