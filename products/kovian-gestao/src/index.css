@@ -383,12 +383,27 @@ td {
   font-weight: 700;
   color: #536174;
 }
-.form-grid input {
+.form-grid input,
+.form-grid select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
   border: 1px solid #dfe5ec;
   border-radius: 8px;
   padding: 11px 12px;
   outline-color: #7398c3;
+  background: #fff;
+  color: #25364b;
+  font: inherit;
   font-size: 13px;
+}
+.form-grid select {
+  cursor: pointer;
+}
+.form-grid input:focus,
+.form-grid select:focus {
+  border-color: #7398c3;
+  box-shadow: 0 0 0 3px #dce9f8;
 }
 .form-actions {
   display: flex;
