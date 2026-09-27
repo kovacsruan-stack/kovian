@@ -119,29 +119,32 @@ export const handler = router({
         db.list<Record<string, unknown>>('students', { limit: 100 }),
         db.list<Record<string, unknown>>('payments', { limit: 100 }),
       ]);
-      const normalize = (value: unknown) => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLocaleLowerCase('pt-BR');
-      const alreadyBilled = new Set(payments.filter(payment => String(payment.dueDate ?? '').slice(0, 7) === month).map(payment => normalize(payment.student)));
+      const normalize = (value: unknown) => String(value ?? '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').trim().toLocaleLowerCase('pt-BR');
+      const monthPayments = payments.filter(payment => String(payment.dueDate ?? '').slice(0, 7) === month);
+      const alreadyBilledIds = new Set(monthPayments.filter(payment => payment.studentId != null && String(payment.studentId) !== '').map(payment => String(payment.studentId)));
+      const legacyBilledNames = new Set(monthPayments.filter(payment => payment.studentId == null || String(payment.studentId) === '').map(payment => normalize(payment.student)));
       const eligible = students.filter(student => !/^(inativo|inactive|false|0)$/i.test(String(student.status ?? 'Ativo').trim()));
       const records: Record<string, unknown>[] = [];
       let skipped = 0;
       for (const student of eligible) {
         const name = String(student.name ?? '').trim();
+        const studentId = String(student.id ?? '');
         const amount = Number(String(student.monthlyFee ?? '0').replace(',', '.'));
-        if (!name || !Number.isFinite(amount) || amount <= 0 || alreadyBilled.has(normalize(name))) {
+        if (!name || !studentId || !Number.isFinite(amount) || amount <= 0 || alreadyBilledIds.has(studentId) || legacyBilledNames.has(normalize(name))) {
           skipped++;
           continue;
         }
         const day = Math.min(lastDay, Math.max(1, Math.floor(Number(student.dueDay) || 10)));
         records.push({
           student: name,
-          studentId: student.id,
+          studentId,
           amount: String(amount),
           dueDate: month + '-' + String(day).padStart(2, '0'),
           paidDate: '',
           status: 'Pendente',
           generatedMonth: month,
         });
-        alreadyBilled.add(normalize(name));
+        alreadyBilledIds.add(studentId);
       }
       if (!records.length) return json({ created: 0, skipped, month, message: 'Nenhuma mensalidade nova para gerar.' });
       const ids = await db.add('payments', records);
