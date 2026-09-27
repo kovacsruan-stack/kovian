@@ -65,7 +65,7 @@ Evoluir o sistema sem perder os dados atuais, mantendo o trabalho versionado no 
 - [x] Adicionar cadastro de turmas com modalidade, dias, horário, duração, capacidade e treinador.
 - [x] Adicionar registros de matrícula com referência ao aluno e à turma, vigência, frequência e status.
 - [x] Expandir o registro de aulas para comportar referência à turma, duração e presença.
-- [ ] Construir visualização semanal/mensal de calendário com navegação por datas.
+- [x] Construir visualização semanal/mensal de calendário com navegação por datas (as ocorrências de aulas ainda precisam ser geradas/registradas).
 - [ ] Trocar referências digitadas por seletores com IDs estáveis de turma e aluno em todos os formulários.
 - [ ] Validar capacidade, conflito de horários, recorrência e vigência de matrícula no backend.
 - [ ] Implementar presença por aluno/aula com histórico imutável e fluxo de reposição.
