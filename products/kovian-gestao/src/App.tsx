@@ -209,7 +209,7 @@ function App() {
         const isUnpaid = (payment: RecordItem) => /pendente|atrasad|aberto|unpaid|pending|vencid|parcial/i.test(String(payment.status || '').trim());
         const overdueRecords = payments.filter(payment => {
           const due = String(payment.dueDate || '');
-          return isUnpaid(payment) && /^\\d{4}-\\d{2}-\\d{2}/.test(due) && due.slice(0, 10) < todayKey;
+          return isUnpaid(payment) && /^\d{4}-\d{2}-\d{2}/.test(due) && due.slice(0, 10) < todayKey;
         });
         const outstandingRecords = payments.filter(payment => !isPaid(payment) && isUnpaid(payment));
         setDashboard({
