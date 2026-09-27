@@ -661,7 +661,7 @@ function App() {
     return (
       <main className="login-shell">
         <div className="login-card">
-          <div className="brand-mark">K</div>
+          <img className="brand-mark brand-mark-image" src="/kovian-icon.svg" alt="Logo oficial KOVIAN" />
           <p className="eyebrow">GESTÃO INTELIGENTE</p>
           <h1>
             KOVIAN <span>Gestão</span>
@@ -682,7 +682,7 @@ function App() {
     <div className="layout">
       <aside className="sidebar">
         <div className="brand">
-          <div className="brand-mark small">K</div>
+          <img className="brand-mark brand-mark-image small" src="/kovian-icon.svg" alt="Logo oficial KOVIAN" />
           <div className="brand-title">
             <b>KOVIAN</b>
             <small>GESTÃO</small>
