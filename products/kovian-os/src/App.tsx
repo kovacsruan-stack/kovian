@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import './styles.css';
 
 type AppLink = { id: string; name: string; category: string; description: string; status: 'Disponível' | 'Em desenvolvimento'; href: string };
@@ -40,7 +40,7 @@ export default function App() {
   const categories = useMemo(() => ['Todos', ...Array.from(new Set(apps.map(app => app.category)))], []);
   const filtered = apps.filter(app => (category === 'Todos' || app.category === category) && (app.name + ' ' + app.description + ' ' + app.category).toLowerCase().includes(query.toLowerCase()));
   const completed = tasks.filter(task => task.done).length;
-  function addTask(event: React.FormEvent<HTMLFormElement>) {
+  function addTask(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const title = taskTitle.trim();
     if (!title) return;
