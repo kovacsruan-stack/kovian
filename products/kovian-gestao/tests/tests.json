@@ -266,5 +266,282 @@
       "Simulate a failure loading reference lists after import"
     ],
     "expected": "The UI confirms the student save or import succeeded and separately asks the administrator to refresh related lists; it does not invite a duplicate submission by claiming the primary operation failed."
+  },
+  {
+    "name": "Dashboard financial indicators distinguish paid and open charges",
+    "viewport": "desktop and mobile",
+    "covers": [
+      "dashboard finance",
+      "paid amount",
+      "overdue charges",
+      "partial payment safety"
+    ],
+    "description": "Checks financial cards use payment status and paid date, and do not count the full nominal value of a partially paid charge as a net balance.",
+    "setup": [
+      "Use isolated test records only: one paid payment with a paid date in the current month, one fully pending overdue payment, and one partial payment."
+    ],
+    "steps": [
+      "Open Relatórios",
+      "Compare the received-this-month value against paid records dated this month",
+      "Compare overdue counts against overdue records",
+      "Check that nominal open/overdue totals exclude partial records until received amounts are modeled"
+    ],
+    "expected": "The paid amount includes only records marked paid with a payment date in the current month; overdue count includes overdue open/partial records; nominal open and overdue amounts exclude partial records to avoid overstating the balance."
+  },
+  {
+    "name": "Record partial payment receipts and calculate remaining balance",
+    "viewport": "desktop and mobile",
+    "covers": [
+      "partial payment",
+      "received amount",
+      "remaining balance",
+      "numeric validation",
+      "legacy compatibility"
+    ],
+    "description": "Checks a payment can record an amount received without exceeding the charge, and dashboard balance uses the recorded receipt while preserving legacy records.",
+    "setup": [
+      "Use isolated test records only: a R$ 200 charge with R$ 75 received and status Parcial, a R$ 100 charge with status Pendente, and a legacy Parcial record without receivedAmount."
+    ],
+    "steps": [
+      "Open Pagamentos and create or edit a test payment",
+      "Enter a charge amount and a smaller received amount",
+      "Attempt to enter a received amount larger than the charge",
+      "Open Relatórios and compare the open balance against the isolated test records"
+    ],
+    "expected": "A valid partial receipt is saved; a received amount above the charge is rejected; the dashboard counts R$ 125 remaining on the explicit partial record, R$ 100 on the pending record, and does not guess the remaining balance for the legacy partial record without a received amount."
+  },
+  {
+    "name": "Create a class with schedule and capacity",
+    "viewport": "desktop and mobile",
+    "covers": [
+      "class CRUD",
+      "weekly schedule metadata",
+      "capacity metadata"
+    ],
+    "description": "Verifies a class record can store modality, weekdays, time, duration, capacity and trainer.",
+    "steps": [
+      "Sign in as the authorized administrator",
+      "Open Turmas and create a test class",
+      "Save and reopen the class"
+    ],
+    "expected": "The class schedule and capacity fields persist. Use isolated test records."
+  },
+  {
+    "name": "Register an enrollment linked to student and class",
+    "viewport": "desktop and mobile",
+    "covers": [
+      "enrollment CRUD",
+      "student identity",
+      "class identity",
+      "enrollment dates"
+    ],
+    "description": "Verifies an enrollment can retain stable student and class IDs plus dates, frequency and status.",
+    "steps": [
+      "Create or identify a test student and class",
+      "Open Matrículas and register the enrollment using their IDs",
+      "Save and reopen it"
+    ],
+    "expected": "The enrollment retains studentId and classId and its active period and frequency. This test is pending execution."
+  },
+  {
+    "name": "Record lesson attendance without changing billing",
+    "viewport": "desktop and mobile",
+    "covers": [
+      "lesson attendance",
+      "class reference",
+      "billing isolation"
+    ],
+    "description": "Verifies lesson records can reference a class and attendance status without modifying payment records.",
+    "steps": [
+      "Create an isolated lesson linked to a class and student",
+      "Set attendance to present or absent",
+      "Save and inspect the payments list"
+    ],
+    "expected": "Attendance is stored on the lesson record and no payment is created or modified. This test is pending execution."
+  },
+  {
+    "name": "Generate recurring lessons and attendance for active classes",
+    "viewport": "desktop and mobile",
+    "covers": [
+      "recurring schedule",
+      "date range",
+      "class sessions",
+      "attendance roster"
+    ],
+    "description": "Creates dated lesson occurrences from active class weekdays and creates one pending attendance row for each active enrollment in its validity period.",
+    "steps": [
+      "Create an active class with weekdays, time and capacity",
+      "Create an active enrollment linked to a test student and the class",
+      "Generate a 31-day date range",
+      "Open Aulas and Chamada"
+    ],
+    "expected": "One lesson is created per matching class/date/time, and the roster contains the enrolled student with Pendente status. This test is pending execution."
+  },
+  {
+    "name": "Repeat recurring generation without duplicates",
+    "viewport": "desktop",
+    "covers": [
+      "idempotency",
+      "recurring schedule",
+      "duplicate prevention"
+    ],
+    "description": "Repeats generation for the same date range and checks class/date/time and lesson/student identity pairs.",
+    "steps": [
+      "Generate recurring lessons for a test period",
+      "Run generation again for the same period",
+      "Compare lesson and attendance records"
+    ],
+    "expected": "Existing lessons and attendance rows are skipped; no duplicate pair is created. This test is pending execution."
+  },
+  {
+    "name": "Reject class schedule conflicts",
+    "viewport": "desktop and mobile",
+    "covers": [
+      "class validation",
+      "time overlap",
+      "weekday overlap"
+    ],
+    "description": "Prevents active classes from overlapping on a shared weekday.",
+    "steps": [
+      "Create an active class on Monday from 18:00 to 19:00",
+      "Attempt to create another active class on Monday from 18:30 to 19:00"
+    ],
+    "expected": "The second class is rejected with a conflict message. This test is pending execution."
+  },
+  {
+    "name": "Enforce class capacity and prevent duplicate enrollment",
+    "viewport": "desktop and mobile",
+    "covers": [
+      "enrollment validation",
+      "capacity",
+      "duplicate enrollment"
+    ],
+    "description": "Prevents an active enrollment from exceeding the class capacity or duplicating the same student in an overlapping period.",
+    "steps": [
+      "Create a test class with capacity one",
+      "Enroll a test student",
+      "Attempt to enroll a second student in the same overlapping period",
+      "Attempt to enroll the first student again"
+    ],
+    "expected": "The over-capacity and duplicate enrollments are rejected. This test is pending execution."
+  },
+  {
+    "name": "Prevent duplicate attendance for a lesson",
+    "viewport": "desktop and mobile",
+    "covers": [
+      "attendance",
+      "lesson identity",
+      "student identity",
+      "duplicate prevention"
+    ],
+    "description": "Ensures one attendance record per student and lesson.",
+    "steps": [
+      "Generate a lesson with an active enrollment",
+      "Open Chamada and attempt to add the same student and lesson again"
+    ],
+    "expected": "The duplicate attendance record is rejected. This test is pending execution."
+  },
+  {
+    "name": "Show class occupancy on the dashboard",
+    "viewport": "desktop and mobile",
+    "covers": [
+      "occupancy dashboard",
+      "active classes",
+      "active enrollments",
+      "capacity"
+    ],
+    "description": "Compares active enrollments against the total configured seats across active classes.",
+    "steps": [
+      "Create an active class with three seats",
+      "Create two active enrollments linked to it",
+      "Open the dashboard"
+    ],
+    "expected": "The dashboard shows two occupied seats out of three and 67% occupancy. This test is pending execution."
+  },
+  {
+    "name": "Show payment and enrollment renewal reminders",
+    "viewport": "desktop and mobile",
+    "covers": [
+      "in-app reminders",
+      "upcoming payments",
+      "enrollment expiration"
+    ],
+    "description": "Shows unpaid charges due through the next seven days and active enrollments ending within the same period.",
+    "steps": [
+      "Create an unpaid test payment due within seven days",
+      "Create an active enrollment ending within seven days",
+      "Open the dashboard"
+    ],
+    "expected": "The dashboard counts the upcoming payment and expiring enrollment; no message is sent and no record is changed. This test is pending execution."
+  },
+  {
+    "name": "Official KOVIAN logo is used in login and sidebar",
+    "viewport": "desktop and mobile",
+    "covers": [
+      "brand identity",
+      "login",
+      "navigation"
+    ],
+    "description": "Checks the original official SVG is used without recreating or recoloring it.",
+    "steps": [
+      "Open the login screen",
+      "Inspect the logo",
+      "Sign in in a test environment",
+      "Inspect the sidebar logo"
+    ],
+    "expected": "The same official KOVIAN logo appears in both locations with its aspect ratio preserved. Pending execution."
+  },
+  {
+    "name": "Ecosystem links respect configured URLs and local-only fallbacks",
+    "viewport": "desktop and mobile",
+    "covers": [
+      "cross-product navigation",
+      "environment configuration",
+      "production safety"
+    ],
+    "description": "Checks product links use configured URLs in deployed environments and local Vite ports only during local development.",
+    "steps": [
+      "Run Gestão locally with the other apps on their documented ports",
+      "Confirm links open the matching products",
+      "Build/deploy without product URL variables in a staging environment",
+      "Inspect the navigation"
+    ],
+    "expected": "Local development links use the expected ports and /app/ base paths; deployed environments do not show links to localhost or development ports. Pending execution."
+  },
+  {
+    "name": "Shared design tokens and logo asset match the canonical files",
+    "viewport": "static review",
+    "covers": [
+      "design system",
+      "brand consistency"
+    ],
+    "description": "Compares product-local token and logo files against the canonical files in the KOVIAN control-plane repository.",
+    "steps": [
+      "Compare SHA/content of all product token copies",
+      "Compare SHA/content of all official logo copies"
+    ],
+    "expected": "Token copies and official logo SVGs are byte-for-byte identical. Source-level comparison has been performed; browser visual validation is pending."
+  },
+  {
+    "name": "Create, update and validate a CRM lead",
+    "viewport": "desktop and mobile",
+    "covers": [
+      "CRM leads",
+      "required name",
+      "email validation",
+      "phone validation",
+      "pipeline status",
+      "follow-up date",
+      "CSV export"
+    ],
+    "description": "Verifies that an administrator can manage lead records and invalid contact data is rejected.",
+    "steps": [
+      "Sign in as the authorized administrator",
+      "Open CRM · Leads and create a lead with a name, source, interest and next contact date",
+      "Attempt to save an invalid email and an invalid phone number",
+      "Change the lead stage from Novo to Contatado",
+      "Export the lead list as CSV"
+    ],
+    "expected": "Valid leads are saved and editable, invalid email/phone inputs are rejected, pipeline stages persist and CSV export contains the configured fields. Pending execution; verify the leads table is available in the target environment."
   }
 ]

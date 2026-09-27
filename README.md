@@ -6,6 +6,8 @@ Technology ecosystem control plane.
 
 KOVIAN is the central repository for the KOVIAN ecosystem. It does not replace product repositories or KOVI AI. It defines how the ecosystem is organized, versioned, integrated, governed and delivered.
 
+- Product portfolio and expansion roadmap: `docs/product-strategy/KOVIAN_PRODUCT_PORTFOLIO.md`
+
 ## Ecosystem
 
 - KOVI AI — intelligence, orchestration, agent runtime and development automation
@@ -14,6 +16,8 @@ KOVIAN is the central repository for the KOVIAN ecosystem. It does not replace p
 - KOVIAN Business — business operations and CRM
 - KOVIAN Analytics — cross-domain analytics and BI
 - KOVIAN Marketplace — ecosystem commerce and partner surface
+- KOVI Codex — safe AI-assisted software development across local and cloud workspaces
+- KOVIAN Social Media — organic social and paid-ad analytics
 
 ## Central role
 
@@ -29,6 +33,8 @@ KOVI AI remains the generative intelligence and orchestration layer. Domain prod
 | KOVI AI | kovacsruan-stack/kovi-ai | Intelligence/orchestration |
 | KOVIAN Fitness | kovacsruan-stack/kovian-fitness | Fitness domain |
 | KOVIAN Finance | kovacsruan-stack/kovian-finance | Finance domain |
+| KOVI Codex | products/kovi-codex/ | Development workspace; local companion required for PC edits |
+| KOVIAN Social Media | products/kovian-social-media/ | Social and paid-media analytics |
 
 ## KOVI Intelligence Architecture
 
@@ -50,3 +56,16 @@ Every product change follows the same delivery gate: inspect the affected domain
 Local QA is mandatory for UI changes. The browser should validate the actual running application rather than relying only on source inspection or build success. Backend-only changes still require the strongest applicable automated validation.
 
 See docs/LOCAL_QA_STANDARD.md for the reusable checklist.
+
+## Shared visual system
+
+All four products use the same official KOVIAN logo and synchronized design tokens. The canonical assets are:
+
+- Official logo: `products/design-system/kovian-logo.svg`
+- Design tokens: `products/design-system/tokens.css`
+- Implementation guide: `docs/design-system/KOVIAN_DESIGN_SYSTEM.md`
+
+The logo must remain byte-for-byte identical across products. Shared semantic colors, spacing, radii, focus states and accessible control sizing should stay aligned, while each product retains its own domain workflows and theme personality. Prefer local/system fonts and existing dependencies; do not add paid design or hosting services as a requirement.
+
+- Ecosystem architecture: `docs/architecture/KOVIAN_ECOSYSTEM.md`
+- Free local parity check (run from the KOVIAN workspace): `./scripts/verify-kovian-ecosystem.ps1`

@@ -15,12 +15,34 @@ import {
   Pencil,
   Check,
   UserCheck,
+  UserPlus,
   Wallet,
   Clock3,
   AlertCircle,
+  BrainCircuit,
+  Dumbbell,
 } from 'lucide-react';
 
 type RecordItem = { id: string; [key: string]: unknown };
+
+const asRecordItems = (value: unknown): RecordItem[] => Array.isArray(value)
+  ? value.filter((item): item is RecordItem => Boolean(item && typeof item === 'object' && typeof (item as { id?: unknown }).id === 'string' && (item as { id: string }).id.trim()))
+  : [];
+
+const ecosystemUrl = (configured: string | undefined, port: number, path = '/') => {
+  if (configured?.trim()) return configured.trim();
+  if (typeof window === 'undefined') return '';
+  const host = window.location.hostname;
+  if (['localhost', '127.0.0.1'].includes(host) || host.startsWith('192.168.')) {
+    return window.location.protocol + '//' + host + ':' + port + path;
+  }
+  return '';
+};
+const ecosystemApps = [
+  { label: 'KOVI AI', icon: BrainCircuit, href: ecosystemUrl(import.meta.env.VITE_KOVI_AI_URL, 5176, '/app/') },
+  { label: 'Fitness', icon: Dumbbell, href: ecosystemUrl(import.meta.env.VITE_KOVIAN_FITNESS_URL, 5175) },
+  { label: 'Finance', icon: Wallet, href: ecosystemUrl(import.meta.env.VITE_KOVIAN_FINANCE_URL, 5174, '/app/') },
+];
 const sections = [
   {
     id: 'students',
@@ -39,6 +61,21 @@ const sections = [
     ],
   },
   {
+    id: 'leads',
+    label: 'CRM · Leads',
+    icon: UserPlus,
+    fields: [
+      ['name', 'Nome'],
+      ['phone', 'Telefone'],
+      ['email', 'E-mail'],
+      ['source', 'Origem'],
+      ['interest', 'Interesse'],
+      ['status', 'Etapa'],
+      ['nextFollowUp', 'Próximo contato'],
+      ['notes', 'Observações'],
+    ],
+  },
+  {
     id: 'modalities',
     label: 'Modalidades',
     icon: Layers,
@@ -50,15 +87,60 @@ const sections = [
     ],
   },
   {
+    id: 'classes',
+    label: 'Turmas',
+    icon: Users,
+    fields: [
+      ['name', 'Nome da turma'],
+      ['modality', 'Modalidade'],
+      ['days', 'Dias (ex.: Seg, Qua, Sex)'],
+      ['time', 'Horário'],
+      ['duration', 'Duração (min)'],
+      ['capacity', 'Vagas totais'],
+      ['trainer', 'Treinador'],
+      ['status', 'Status'],
+    ],
+  },
+  {
+    id: 'enrollments',
+    label: 'Matrículas',
+    icon: UserCheck,
+    fields: [
+      ['student', 'Aluno'],
+      ['classId', 'ID da turma'],
+      ['className', 'Turma'],
+      ['startDate', 'Início'],
+      ['endDate', 'Fim'],
+      ['frequency', 'Frequência semanal'],
+      ['status', 'Status'],
+    ],
+  },
+  {
     id: 'lessons',
     label: 'Aulas',
     icon: CalendarDays,
     fields: [
       ['student', 'Aluno'],
+      ['classId', 'ID da turma'],
+      ['className', 'Turma'],
       ['modality', 'Modalidade'],
       ['date', 'Data'],
       ['time', 'Horário'],
-      ['status', 'Status'],
+      ['duration', 'Duração (min)'],
+      ['status', 'Situação da aula'],
+    ],
+  },
+  {
+    id: 'attendance',
+    label: 'Chamada',
+    icon: UserCheck,
+    fields: [
+      ['lessonId', 'Aula vinculada'],
+      ['student', 'Aluno'],
+      ['classId', 'ID da turma'],
+      ['className', 'Turma'],
+      ['date', 'Data'],
+      ['status', 'Presença'],
     ],
   },
   {
@@ -67,7 +149,8 @@ const sections = [
     icon: CreditCard,
     fields: [
       ['student', 'Aluno'],
-      ['amount', 'Valor (R$)'],
+      ['amount', 'Valor da cobrança (R$)'],
+      ['receivedAmount', 'Valor recebido (R$)'],
       ['dueDate', 'Vencimento'],
       ['paidDate', 'Data do pagamento'],
       ['status', 'Status'],
@@ -89,6 +172,10 @@ function App() {
   const [items, setItems] = useState<RecordItem[]>([]);
   const [referenceStudents, setReferenceStudents] = useState<RecordItem[]>([]);
   const [referenceModalities, setReferenceModalities] = useState<RecordItem[]>([]);
+  const [referenceClasses, setReferenceClasses] = useState<RecordItem[]>([]);
+  const [referenceLessons, setReferenceLessons] = useState<RecordItem[]>([]);
+  const [referenceEnrollments, setReferenceEnrollments] = useState<RecordItem[]>([]);
+  const [referencePayments, setReferencePayments] = useState<RecordItem[]>([]);
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -100,19 +187,84 @@ function App() {
   const [importing, setImporting] = useState(false);
   const [studentStatusFilter, setStudentStatusFilter] = useState('all');
   const [paymentStatusFilter, setPaymentStatusFilter] = useState('all');
-  const [dashboard, setDashboard] = useState({ activeStudents: 0, inactiveStudents: 0, monthlyProjection: 0, overduePayments: 0, paymentsThisMonth: 0 });
+  const [leadStatusFilter, setLeadStatusFilter] = useState('all');
+  const [calendarOffset, setCalendarOffset] = useState(0);
+  const [calendarView, setCalendarView] = useState<'week' | 'month'>('week');
+  const [dashboard, setDashboard] = useState({ activeStudents: 0, inactiveStudents: 0, monthlyProjection: 0, overduePayments: 0, overdueAmount: 0, outstandingAmount: 0, paidAmountThisMonth: 0, paymentsThisMonth: 0 });
 
   const current = sections.find(s => s.id === section)!;
+  const activeClasses = referenceClasses.filter(item => !/^(inativo|inactive|false|0)$/i.test(String(item.status ?? 'Ativo').trim()));
+  const occupancyToday = [new Date().getFullYear(), String(new Date().getMonth() + 1).padStart(2, '0'), String(new Date().getDate()).padStart(2, '0')].join('-');
+  const activeEnrollments = referenceEnrollments.filter(item =>
+    !/^(inativo|inactive|false|0)$/i.test(String(item.status ?? 'Ativo').trim()) &&
+    (!String(item.startDate || '') || String(item.startDate) <= occupancyToday) &&
+    (!String(item.endDate || '') || String(item.endDate) >= occupancyToday)
+  );
+  const totalSeats = activeClasses.reduce((sum, item) => sum + Math.max(0, Number(item.capacity) || 0), 0);
+  const occupiedSeats = activeEnrollments.filter(enrollment => activeClasses.some(klass => String(klass.id) === String(enrollment.classId))).length;
+  const occupancyPercent = totalSeats ? Math.round((occupiedSeats / totalSeats) * 100) : 0;
+  const dateKey = (date: Date) => [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+  const reminderToday = dateKey(new Date());
+  const reminderHorizon = dateKey(new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate() + 7));
+  const paymentReminders = referencePayments.filter(payment => {
+    const status = String(payment.status || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const due = String(payment.dueDate || '').slice(0, 10);
+    return /pendente|parcial|atrasad|aberto|unpaid|pending/.test(status) && /^\d{4}-\d{2}-\d{2}$/.test(due) && due <= reminderHorizon;
+  });
+  const enrollmentReminders = activeEnrollments.filter(enrollment => {
+    const endDate = String(enrollment.endDate || '').slice(0, 10);
+    return /^\d{4}-\d{2}-\d{2}$/.test(endDate) && endDate >= reminderToday && endDate <= reminderHorizon;
+  });
+
+  const calendarDays = useMemo(() => {
+    const today = new Date();
+    const anchor = new Date(today.getFullYear(), today.getMonth(), 1);
+    if (calendarView === 'month') {
+      anchor.setMonth(anchor.getMonth() + calendarOffset);
+      const firstWeekday = (anchor.getDay() + 6) % 7;
+      const first = new Date(anchor);
+      first.setDate(1 - firstWeekday);
+      const daysInMonth = new Date(anchor.getFullYear(), anchor.getMonth() + 1, 0).getDate();
+      const count = Math.ceil((firstWeekday + daysInMonth) / 7) * 7;
+      return Array.from({ length: count }, (_, index) => {
+        const date = new Date(first);
+        date.setDate(first.getDate() + index);
+        const key = [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+        return { date, key, label: date.toLocaleDateString('pt-BR', { weekday: 'short' }), shortDate: date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }), inMonth: date.getMonth() === anchor.getMonth() };
+      });
+    }
+    const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    const weekday = (monday.getDay() + 6) % 7;
+    monday.setDate(monday.getDate() - weekday + calendarOffset * 7);
+    return Array.from({ length: 7 }, (_, index) => {
+      const date = new Date(monday);
+      date.setDate(monday.getDate() + index);
+      const key = [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+      return { date, key, label: date.toLocaleDateString('pt-BR', { weekday: 'short' }), shortDate: date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }), inMonth: true };
+    });
+  }, [calendarOffset, calendarView]);
+  const calendarMonthLabel = calendarDays.length
+    ? calendarView === 'month'
+      ? calendarDays.find(day => day.inMonth)?.date.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }) || ''
+      : calendarDays[0].date.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })
+    : '';
+  const classOccursOn = (item: RecordItem, date: Date) => {
+    const raw = String(item.days || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/-feira/g, '').replace(/\./g, '');
+    const names = ['domingo', 'segunda', 'terca', 'quarta', 'quinta', 'sexta', 'sabado'];
+    const full = names[date.getDay()];
+    const short = full.slice(0, 3);
+    return raw.split(/[,;/|]+/).map(value => value.trim()).some(value => value === full || value === short || value === String(date.getDay()) || value === String((date.getDay() + 6) % 7 + 1));
+  };
   const load = async (target = section) => {
     setLoading(true);
     setError('');
     try {
       const result = await api.get('/api/' + target);
-      setItems(result.data.items || []);
+      setItems(asRecordItems(result.data.items));
       if (target !== 'reports')
         setCounts(prev => ({
           ...prev,
-          [target]: (result.data.items || []).length,
+          [target]: asRecordItems(result.data.items).length,
         }));
       if (target === 'reports') setCounts(result.data.counts || {});
     } catch (e) {
@@ -159,22 +311,34 @@ function App() {
   }, [section, user]);
 
   const refreshReferenceData = async () => {
-    const [studentsResult, modalitiesResult] = await Promise.all([
+    const [studentsResult, modalitiesResult, classesResult, lessonsResult, enrollmentsResult, paymentsResult] = await Promise.all([
       api.get('/api/students'),
       api.get('/api/modalities'),
+      api.get('/api/classes'),
+      api.get('/api/lessons'),
+      api.get('/api/enrollments'),
+      api.get('/api/payments'),
     ]);
-    setReferenceStudents((studentsResult.data.items || []) as RecordItem[]);
-    setReferenceModalities((modalitiesResult.data.items || []) as RecordItem[]);
+    setReferenceStudents(asRecordItems(studentsResult.data.items));
+    setReferenceModalities(asRecordItems(modalitiesResult.data.items));
+    setReferenceClasses(asRecordItems(classesResult.data.items));
+    setReferenceLessons(asRecordItems(lessonsResult.data.items));
+    setReferenceEnrollments(asRecordItems(enrollmentsResult.data.items));
+    setReferencePayments(asRecordItems(paymentsResult.data.items));
   };
 
   useEffect(() => {
     if (!user) return;
     let active = true;
-    Promise.all([api.get('/api/students'), api.get('/api/modalities')])
-      .then(([studentsResult, modalitiesResult]) => {
+    Promise.all([api.get('/api/students'), api.get('/api/modalities'), api.get('/api/classes'), api.get('/api/lessons'), api.get('/api/enrollments'), api.get('/api/payments')])
+      .then(([studentsResult, modalitiesResult, classesResult, lessonsResult, enrollmentsResult, paymentsResult]) => {
         if (!active) return;
-        setReferenceStudents((studentsResult.data.items || []) as RecordItem[]);
-        setReferenceModalities((modalitiesResult.data.items || []) as RecordItem[]);
+        setReferenceStudents(asRecordItems(studentsResult.data.items));
+        setReferenceModalities(asRecordItems(modalitiesResult.data.items));
+        setReferenceClasses(asRecordItems(classesResult.data.items));
+        setReferenceLessons(asRecordItems(lessonsResult.data.items));
+        setReferenceEnrollments(asRecordItems(enrollmentsResult.data.items));
+        setReferencePayments(asRecordItems(paymentsResult.data.items));
       })
       .catch(() => {
         if (active) setError('Não foi possível carregar a lista de alunos e modalidades. Atualize a tela e tente novamente.');
@@ -188,8 +352,8 @@ function App() {
     Promise.all([api.get('/api/students'), api.get('/api/payments')])
       .then(([studentsResult, paymentsResult]) => {
         if (!active) return;
-        const students = (studentsResult.data.items || []) as RecordItem[];
-        const payments = (paymentsResult.data.items || []) as RecordItem[];
+        const students = asRecordItems(studentsResult.data.items);
+        const payments = asRecordItems(paymentsResult.data.items);
         const isActive = (student: RecordItem) => !/^(inativo|inactive|false|0)$/i.test(String(student.status ?? 'Ativo').trim());
         const activeStudents = students.filter(isActive);
         const today = new Date();
@@ -201,17 +365,38 @@ function App() {
           return Boolean(raw) && !Number.isNaN(date.getTime()) && date.getMonth() === month && date.getFullYear() === year;
         });
         const todayKey = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, '0'), String(today.getDate()).padStart(2, '0')].join('-');
-        const overduePayments = payments.filter(payment => {
-          const status = String(payment.status || '').toLowerCase();
+        const amountOf = (payment: RecordItem) => {
+          const amount = Number(String(payment.amount ?? '0').replace(',', '.'));
+          return Number.isFinite(amount) && amount > 0 ? amount : 0;
+        };
+        const isPaid = (payment: RecordItem) => /^(pago|paga|paid|quitado|recebido)$/i.test(String(payment.status || '').trim());
+        const isPartial = (payment: RecordItem) => /parcial/i.test(String(payment.status || '').trim());
+        const isUnpaid = (payment: RecordItem) => /pendente|atrasad|aberto|unpaid|pending|vencid|parcial/i.test(String(payment.status || '').trim());
+        const receivedOf = (payment: RecordItem) => {
+          const raw = payment.receivedAmount;
+          if (raw != null && String(raw).trim() !== '') {
+            const received = Number(String(raw).replace(',', '.'));
+            return Number.isFinite(received) && received >= 0 ? Math.min(amountOf(payment), received) : 0;
+          }
+          return isPaid(payment) ? amountOf(payment) : 0;
+        };
+        const balanceOf = (payment: RecordItem) => {
+          if (isPartial(payment) && (payment.receivedAmount == null || String(payment.receivedAmount).trim() === '')) return 0;
+          return Math.max(0, amountOf(payment) - receivedOf(payment));
+        };
+        const overdueRecords = payments.filter(payment => {
           const due = String(payment.dueDate || '');
-          const isUnpaid = /pendente|atrasad|aberto|unpaid|pending|vencid|parcial/i.test(status);
-          return isUnpaid && /^\d{4}-\d{2}-\d{2}/.test(due) && due.slice(0, 10) < todayKey;
-        }).length;
+          return isUnpaid(payment) && /^\d{4}-\d{2}-\d{2}/.test(due) && due.slice(0, 10) < todayKey;
+        });
+        const outstandingRecords = payments.filter(payment => !isPaid(payment) && isUnpaid(payment));
         setDashboard({
           activeStudents: activeStudents.length,
           inactiveStudents: students.length - activeStudents.length,
           monthlyProjection: activeStudents.reduce((sum, student) => sum + (Number(String(student.monthlyFee ?? '0').replace(',', '.')) || 0), 0),
-          overduePayments,
+          overduePayments: overdueRecords.length,
+          overdueAmount: overdueRecords.reduce((sum, payment) => sum + balanceOf(payment), 0),
+          outstandingAmount: outstandingRecords.reduce((sum, payment) => sum + balanceOf(payment), 0),
+          paidAmountThisMonth: paymentsThisMonth.reduce((sum, payment) => sum + receivedOf(payment), 0),
           paymentsThisMonth: paymentsThisMonth.length,
         });
       })
@@ -231,9 +416,10 @@ function App() {
       const paymentStatus = status.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
       const overdue = /pendente|atrasad|aberto|unpaid|pending|parcial/.test(paymentStatus) && /^\d{4}-\d{2}-\d{2}$/.test(dueDate) && dueDate < todayKey;
       const matchesPaymentStatus = section !== 'payments' || paymentStatusFilter === 'all' || (paymentStatusFilter === 'overdue' ? overdue || /atrasad|vencid/.test(paymentStatus) : paymentStatus.includes(paymentStatusFilter));
-      return matchesSearch && matchesStudentStatus && matchesPaymentStatus;
+      const matchesLeadStatus = section !== 'leads' || leadStatusFilter === 'all' || status === leadStatusFilter.toLowerCase();
+      return matchesSearch && matchesStudentStatus && matchesPaymentStatus && matchesLeadStatus;
     }),
-    [items, search, section, studentStatusFilter, paymentStatusFilter]
+    [items, search, section, studentStatusFilter, paymentStatusFilter, leadStatusFilter]
   );
 
   const signIn = async () => {
@@ -258,10 +444,18 @@ function App() {
   const save = async () => {
     const requiredKeys: Record<string, string[]> = {
       students: ['name', 'modality'],
+      leads: ['name', 'status'],
       modalities: ['name'],
-      lessons: ['student', 'modality', 'date'],
-      payments: ['student', 'amount', 'dueDate', 'status'],
+      classes: ['name', 'modality', 'days', 'time', 'capacity'],
+      enrollments: ['student', 'studentId', 'classId', 'startDate'],
+      lessons: ['date', 'classId'],
+      attendance: ['lessonId', 'studentId', 'status'],
+      payments: ['student', 'amount', 'dueDate', 'status'], 
     };
+    if ((section === 'enrollments' || section === 'attendance') && !form.studentId) {
+      setError('Selecione um aluno cadastrado para vincular pelo ID.');
+      return;
+    }
     const requiredFields = current.fields.filter(([key]) => (requiredKeys[section] || []).includes(key));
     const missing = requiredFields.find(([key]) => !form[key]?.trim());
     if (missing) {
@@ -271,8 +465,11 @@ function App() {
     const numericRules: Record<string, { min: number; max?: number; label: string }> = {
       frequency: { min: 1, max: 7, label: 'Frequência semanal' },
       dueDay: { min: 1, max: 28, label: 'Dia de vencimento' },
+      duration: { min: 1, max: 600, label: 'Duração' },
+      capacity: { min: 1, max: 500, label: 'Vagas totais' },
       monthlyFee: { min: 0, label: 'Mensalidade' },
-      amount: { min: 0.01, label: 'Valor' },
+      amount: { min: 0.01, label: 'Valor da cobrança' },
+      receivedAmount: { min: 0, label: 'Valor recebido' },
       price: { min: 0, label: 'Mensalidade' },
     };
     for (const [key, rule] of Object.entries(numericRules)) {
@@ -282,6 +479,14 @@ function App() {
         setError(rule.max != null
           ? rule.label + ' deve ficar entre ' + rule.min + ' e ' + rule.max + '.'
           : rule.min > 0 ? rule.label + ' deve ser maior que zero.' : rule.label + ' não pode ser negativo.');
+        return;
+      }
+    }
+    if (section === 'payments' && form.receivedAmount?.trim() && form.amount?.trim()) {
+      const amount = Number(form.amount.replace(',', '.'));
+      const received = Number(form.receivedAmount.replace(',', '.'));
+      if (Number.isFinite(amount) && Number.isFinite(received) && received > amount) {
+        setError('O valor recebido não pode ser maior que o valor da cobrança.');
         return;
       }
     }
@@ -297,7 +502,7 @@ function App() {
       setAdding(false);
       setEditing(null);
       await load(section);
-      if (section === 'students' || section === 'modalities') {
+      if (section === 'students' || section === 'modalities' || section === 'classes' || section === 'lessons') {
         try {
           await refreshReferenceData();
         } catch {
@@ -355,6 +560,30 @@ function App() {
       setError('Mensalidades de ' + month + ': ' + Number(result.data.created || 0) + ' criada(s), ' + Number(result.data.skipped || 0) + ' ignorada(s).');
     } catch {
       setError('Não foi possível gerar as mensalidades. Confira a conexão e tente novamente.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const generateRecurringLessons = async () => {
+    const now = new Date();
+    const dateValue = (date: Date) => [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+    const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 30);
+    const startDate = dateValue(now);
+    const endDate = dateValue(end);
+    if (!window.confirm('Gerar aulas recorrentes de ' + startDate + ' até ' + endDate + ' para as turmas ativas? Aulas já existentes serão ignoradas.')) return;
+    setError('');
+    setLoading(true);
+    try {
+      const result = await api.post('/api/lessons/generate-recurring', { startDate, endDate });
+      await load('lessons');
+      try { await refreshReferenceData(); } catch { /* the generation result is already persisted */ }
+      setError('Agenda gerada: ' + Number(result.data.createdLessons || 0) + ' aula(s) e ' + Number(result.data.createdAttendance || 0) + ' chamada(s) criada(s).');
+    } catch (e) {
+      const status = (e as { status?: number })?.status;
+      setError(status === 409
+        ? 'Geração bloqueada por segurança: uma lista atingiu o limite atual. É necessário implementar paginação antes de gerar mais aulas.'
+        : 'Não foi possível gerar a agenda. Confira se as turmas e matrículas estão cadastradas e tente novamente.');
     } finally {
       setLoading(false);
     }
@@ -472,7 +701,7 @@ function App() {
     return (
       <main className="login-shell">
         <div className="login-card">
-          <div className="brand-mark">K</div>
+          <img className="brand-mark brand-mark-image" src={`${import.meta.env.BASE_URL}kovian-icon.svg`} alt="Logo oficial KOVIAN" />
           <p className="eyebrow">GESTÃO INTELIGENTE</p>
           <h1>
             KOVIAN <span>Gestão</span>
@@ -493,7 +722,7 @@ function App() {
     <div className="layout">
       <aside className="sidebar">
         <div className="brand">
-          <div className="brand-mark small">K</div>
+          <img className="brand-mark brand-mark-image small" src={`${import.meta.env.BASE_URL}kovian-icon.svg`} alt="Logo oficial KOVIAN" />
           <div className="brand-title">
             <b>KOVIAN</b>
             <small>GESTÃO</small>
@@ -527,6 +756,12 @@ function App() {
               <s.icon size={18} />
               {s.label}
             </button>
+          ))}
+          {ecosystemApps.filter(app => app.href).map(app => (
+            <a key={app.label} className="nav-item ecosystem-link" href={app.href} target="_blank" rel="noopener noreferrer">
+              <app.icon size={18} />
+              {app.label}
+            </a>
           ))}
         </nav>
         <div className="sidebar-bottom">
@@ -586,7 +821,17 @@ function App() {
               <button className="stat-card stat-action" onClick={() => setSection('payments')}>
                 <span><AlertCircle size={16} /> Pagamentos em atraso</span>
                 <strong>{dashboard.overduePayments}</strong>
-                <small>Com status pendente e vencimento passado</small>
+                <small>{dashboard.overdueAmount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })} vencidos · tocar para abrir</small>
+              </button>
+              <button className="stat-card stat-action" onClick={() => setSection('payments')}>
+                <span><Wallet size={16} /> Em aberto</span>
+                <strong>{dashboard.outstandingAmount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</strong>
+                <small>Saldo restante quando o valor recebido está informado; parciais antigas sem valor recebido são omitidas</small>
+              </button>
+              <button className="stat-card">
+                <span><CreditCard size={16} /> Recebido neste mês</span>
+                <strong>{dashboard.paidAmountThisMonth.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</strong>
+                <small>Valores marcados como pagos com data neste mês</small>
               </button>
               <button className="stat-card stat-action" onClick={() => setSection('payments')}>
                 <span><Clock3 size={16} /> Pagamentos neste mês</span>
@@ -594,6 +839,36 @@ function App() {
                 <small>Registros com data de pagamento neste mês</small>
               </button>
             </div>
+            <section className="panel occupancy-panel">
+              <div className="occupancy-heading">
+                <div><h2>Ocupação das turmas</h2><p className="muted">Matrículas ativas em relação às vagas cadastradas</p></div>
+                <strong>{occupancyPercent}%</strong>
+              </div>
+              <div className="occupancy-bar" role="progressbar" aria-valuenow={Math.min(100, occupancyPercent)} aria-valuemin={0} aria-valuemax={100} aria-label="Ocupação das turmas">
+                <span style={{ width: Math.min(100, occupancyPercent) + '%' }} />
+              </div>
+              <div className="occupancy-meta"><span>{occupiedSeats} matrículas ativas</span><span>{totalSeats} vagas · {activeClasses.length} turmas ativas</span></div>
+              {occupancyPercent > 100 && <p className="occupancy-warning">Atenção: as matrículas atuais excedem a capacidade total cadastrada. Revise as turmas e matrículas.</p>}
+            </section>
+            <section className="panel reminders-panel">
+              <div className="occupancy-heading">
+                <div><h2>Próximos vencimentos</h2><p className="muted">Pendências nos próximos 7 dias, incluindo atrasos</p></div>
+                <button className="secondary" onClick={() => setSection('payments')}>Ver pagamentos</button>
+              </div>
+              <div className="reminder-grid">
+                <button className="reminder-card" onClick={() => setSection('payments')}>
+                  <span>Mensalidades em aberto</span>
+                  <strong>{paymentReminders.length}</strong>
+                  <small>Com vencimento até {reminderHorizon}</small>
+                </button>
+                <button className="reminder-card" onClick={() => setSection('enrollments')}>
+                  <span>Matrículas a renovar</span>
+                  <strong>{enrollmentReminders.length}</strong>
+                  <small>Encerram até {reminderHorizon}</small>
+                </button>
+              </div>
+              <p className="calendar-note">Este painel apenas sinaliza pendências dentro do sistema. Não envia mensagens nem altera cobranças automaticamente.</p>
+            </section>
             <section className="panel dashboard-shortcuts">
               <div>
                 <h2>Acesso rápido</h2>
@@ -617,6 +892,37 @@ function App() {
           </>
         ) : (
           <>
+            {section === 'lessons' && (
+              <section className="panel calendar-panel">
+                <div className="calendar-heading">
+                  <div><h2>Calendário semanal</h2><p className="muted">{calendarMonthLabel}</p></div>
+                  <div className="calendar-nav">
+                    <button className={calendarView === 'week' ? 'primary' : 'secondary'} onClick={() => { setCalendarView('week'); setCalendarOffset(0); }}>Semana</button>
+                    <button className={calendarView === 'month' ? 'primary' : 'secondary'} onClick={() => { setCalendarView('month'); setCalendarOffset(0); }}>Mês</button>
+                    <button className="secondary" onClick={() => setCalendarOffset(value => value - 1)} aria-label={calendarView === 'week' ? 'Semana anterior' : 'Mês anterior'}>‹</button>
+                    <button className="secondary" onClick={() => setCalendarOffset(0)}>Hoje</button>
+                    <button className="secondary" onClick={() => setCalendarOffset(value => value + 1)} aria-label={calendarView === 'week' ? 'Próxima semana' : 'Próximo mês'}>›</button>
+                  </div>
+                </div>
+                <div className="calendar-grid">
+                  {calendarDays.map(day => {
+                    const dayLessons = items.filter(item => String(item.date || '').slice(0, 10) === day.key);
+                    const scheduledClasses = referenceClasses.filter(item =>
+                      classOccursOn(item, day.date) &&
+                      !/^(inativo|inactive|false|0)$/i.test(String(item.status ?? 'Ativo').trim()) &&
+                      !dayLessons.some(lesson => String(lesson.classId || '') === String(item.id))
+                    );
+                    return <div className={day.inMonth ? "calendar-day" : "calendar-day outside-month"} key={day.key}>
+                      <div className="calendar-day-heading"><b>{day.label}</b><span>{day.shortDate}</span></div>
+                      {scheduledClasses.map(item => <div className="calendar-event recurring" key={'class-' + item.id}><b>{String(item.time || '—').slice(0, 5)} · {String(item.name || 'Turma')}</b><span>{String(item.modality || 'Modalidade')} · {String(item.capacity || '—')} vagas</span><small>Turma recorrente</small></div>)}
+                      {dayLessons.map(item => <div className="calendar-event" key={'lesson-' + item.id}><b>{String(item.time || '—').slice(0, 5)} · {String(item.student || item.className || 'Aula')}</b><span>{String(item.modality || 'Modalidade')} · {String(item.status || 'Agendada')}</span><small>{String(item.attendance || 'Presença pendente')}</small></div>)}
+                      {!scheduledClasses.length && !dayLessons.length && <p className="calendar-empty">Sem aulas</p>}
+                    </div>;
+                  })}
+                </div>
+                <p className="calendar-note">As turmas ativas aparecem conforme os dias cadastrados. Use “Gerar próximos 30 dias” para criar as aulas e as chamadas das matrículas vigentes. Aulas já existentes são preservadas.</p>
+              </section>
+            )}
             <div className="toolbar">
               <div className="search">
                 <Search size={17} />
@@ -643,10 +949,25 @@ function App() {
                   <option value="overdue">Atrasados</option>
                 </select>
               )}
+              {section === 'leads' && (
+                <select className="status-filter" value={leadStatusFilter} onChange={e => setLeadStatusFilter(e.target.value)} aria-label="Filtrar leads por etapa">
+                  <option value="all">Todas as etapas</option>
+                  <option value="novo">Novos</option>
+                  <option value="contatado">Contatados</option>
+                  <option value="qualificado">Qualificados</option>
+                  <option value="convertido">Convertidos</option>
+                  <option value="perdido">Perdidos</option>
+                </select>
+              )}
               <div className="toolbar-actions">
                 <button className="secondary export-button" onClick={exportCsv} disabled={loading || filtered.length === 0}>
                   <Download size={16} /> Exportar CSV
                 </button>
+                {section === 'lessons' && (
+                  <button className="secondary monthly-generate-button" onClick={() => void generateRecurringLessons()} disabled={loading}>
+                    <RefreshCw size={16} /> Gerar próximos 30 dias
+                  </button>
+                )}
                 {section === 'payments' && (
                   <button className="secondary monthly-generate-button" onClick={() => void generateMonthlyPayments()} disabled={loading}>
                     <RefreshCw size={16} /> Gerar mensalidades do mês
@@ -675,15 +996,15 @@ function App() {
               <section className="panel form-panel">
                 <h2>{editing ? 'Editar cadastro' : 'Novo registro'}</h2>
                 <div className="form-grid">
-                  {current.fields.map(([key, label]) => (
+                  {current.fields.filter(([key]) => section !== 'attendance' || !['classId', 'className', 'date'].includes(key)).map(([key, label]) => (
                     <label key={key}>
                       {label}
                       {key === 'status' ? (
                         <select
-                          value={form[key] || (section === 'students' ? 'Ativo' : section === 'payments' ? 'Pendente' : '')}
+                          value={form[key] || (section === 'students' || section === 'classes' || section === 'enrollments' ? 'Ativo' : section === 'leads' ? 'Novo' : section === 'payments' ? 'Pendente' : '')}
                           onChange={e => setForm(p => ({ ...p, [key]: e.target.value }))}
                         >
-                          {(section === 'students' ? ['Ativo', 'Inativo'] : section === 'payments' ? ['Pendente', 'Pago', 'Parcial', 'Atrasado'] : ['Agendada', 'Realizada', 'Cancelada']).map(value => <option key={value} value={value}>{value}</option>)}
+                          {(section === 'students' || section === 'classes' || section === 'enrollments' ? ['Ativo', 'Inativo'] : section === 'leads' ? ['Novo', 'Contatado', 'Qualificado', 'Convertido', 'Perdido'] : section === 'payments' ? ['Pendente', 'Pago', 'Parcial', 'Atrasado'] : section === 'attendance' ? ['Pendente', 'Presente', 'Falta', 'Falta justificada', 'Reposição'] : ['Agendada', 'Realizada', 'Cancelada']).map(value => <option key={value} value={value}>{value}</option>)}
                         </select>
                       ) : key === 'modality' ? (
                         <select
@@ -710,9 +1031,30 @@ function App() {
                             </option>
                           ))}
                         </select>
+                      ) : key === 'lessonId' ? (
+                        <select required value={form.lessonId || ''} onChange={e => {
+                          const selected = referenceLessons.find(item => String(item.id) === e.target.value);
+                          setForm(p => ({ ...p, lessonId: selected ? String(selected.id) : '', classId: String(selected?.classId || ''), className: String(selected?.className || ''), date: String(selected?.date || ''), ...(selected?.modality ? { modality: String(selected.modality) } : {}) }));
+                        }}>
+                          <option value="">Selecione uma aula</option>
+                          {referenceLessons.filter(item => String(item.classId || '') !== '').map(item => <option key={item.id} value={String(item.id)}>{String(item.date || '')} · {String(item.time || '').slice(0, 5)} · {String(item.className || 'Turma')}</option>)}
+                        </select>
+                      ) : key === 'classId' ? (
+                        <select required value={form.classId || ''} onChange={e => {
+                          const selected = referenceClasses.find(item => String(item.id) === e.target.value);
+                          setForm(p => ({ ...p, classId: selected ? String(selected.id) : '', className: String(selected?.name || ''), ...(section === 'lessons' && selected ? { modality: String(selected.modality || p.modality || ''), time: String(selected.time || p.time || ''), duration: String(selected.duration || p.duration || '') } : {}) }));
+                        }}>
+                          <option value="">{referenceClasses.length ? 'Selecione uma turma' : 'Cadastre uma turma primeiro'}</option>
+                          {form.classId && !referenceClasses.some(item => String(item.id) === String(form.classId)) && <option value={form.classId}>{form.className || 'Turma vinculada'} (registro antigo)</option>}
+                          {referenceClasses.filter(item => !/^(inativo|inactive|false|0)$/i.test(String(item.status ?? 'Ativo').trim())).map(item => <option key={item.id} value={String(item.id)}>{String(item.name || 'Turma')} · {String(item.days || '')} · {String(item.time || '')}</option>)}
+                        </select>
+                      ) : key === 'attendance' ? (
+                        <select value={form[key] || 'Pendente'} onChange={e => setForm(p => ({ ...p, [key]: e.target.value }))}>
+                          {['Pendente', 'Presente', 'Falta', 'Reposição'].map(value => <option key={value} value={value}>{value}</option>)}
+                        </select>
                       ) : key === 'student' ? (
                         <select
-                          required={section === 'lessons' || section === 'payments'}
+                          required={section === 'lessons' || section === 'payments' || section === 'enrollments' || section === 'attendance'}
                           value={form.studentId && referenceStudents.some(item => String(item.id) === String(form.studentId)) ? String(form.studentId) : (form[key] ? 'legacy:' + form[key] : '')}
                           onChange={e => {
                             const value = e.target.value;
@@ -730,7 +1072,7 @@ function App() {
                                 })() } : {}),
                                 ...(!p.status ? { status: 'Pendente' } : {}),
                               } : {}),
-                              ...(selected && section === 'lessons' && selected.modality ? { modality: String(selected.modality) } : {}),
+                              ...(selected && (section === 'lessons' || section === 'enrollments' || section === 'attendance') && selected.modality ? { modality: String(selected.modality) } : {}),
                             }));
                           }}
                         >
@@ -750,7 +1092,7 @@ function App() {
                         </select>
                       ) : (
                         <input
-                          type={['startDate', 'date', 'dueDate', 'paidDate'].includes(key) ? 'date' : key === 'time' ? 'time' : ['monthlyFee', 'amount', 'price', 'frequency', 'dueDay'].includes(key) ? 'number' : 'text'}
+                          type={['startDate', 'date', 'dueDate', 'paidDate', 'nextFollowUp'].includes(key) ? 'date' : key === 'time' ? 'time' : ['monthlyFee', 'amount', 'price', 'frequency', 'dueDay'].includes(key) ? 'number' : key === 'email' ? 'email' : 'text'}
                           inputMode={['monthlyFee', 'amount', 'price', 'frequency', 'dueDay'].includes(key) ? 'decimal' : undefined}
                           min={key === 'frequency' || key === 'dueDay' ? '1' : key === 'amount' ? '0.01' : ['monthlyFee', 'price'].includes(key) ? '0' : undefined}
                           step={['monthlyFee', 'amount', 'price'].includes(key) ? '0.01' : ['frequency', 'dueDay'].includes(key) ? '1' : undefined}
@@ -802,7 +1144,7 @@ function App() {
                         <tr key={item.id}>
                           {current.fields.map(([key, label]) => (
                             <td key={key} data-label={label}>
-                              {String(item[key] ?? '—')}
+                              {String((key === 'classId' ? referenceClasses.find(klass => String(klass.id) === String(item[key]))?.name : key === 'lessonId' ? (() => { const lesson = referenceLessons.find(candidate => String(candidate.id) === String(item[key])); return lesson ? String(lesson.date || '') + ' · ' + String(lesson.time || '').slice(0, 5) + ' · ' + String(lesson.className || 'Aula') : item[key]; })() : item[key]) ?? '—')}
                             </td>
                           ))}
                           <td data-label="Ações" className="row-actions">
