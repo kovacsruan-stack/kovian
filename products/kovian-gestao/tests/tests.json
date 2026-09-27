@@ -358,5 +358,104 @@
       "Save and inspect the payments list"
     ],
     "expected": "Attendance is stored on the lesson record and no payment is created or modified. This test is pending execution."
+  },
+  {
+    "name": "Generate recurring lessons and attendance for active classes",
+    "viewport": "desktop and mobile",
+    "covers": [
+      "recurring schedule",
+      "date range",
+      "class sessions",
+      "attendance roster"
+    ],
+    "description": "Creates dated lesson occurrences from active class weekdays and creates one pending attendance row for each active enrollment in its validity period.",
+    "steps": [
+      "Create an active class with weekdays, time and capacity",
+      "Create an active enrollment linked to a test student and the class",
+      "Generate a 31-day date range",
+      "Open Aulas and Chamada"
+    ],
+    "expected": "One lesson is created per matching class/date/time, and the roster contains the enrolled student with Pendente status. This test is pending execution."
+  },
+  {
+    "name": "Repeat recurring generation without duplicates",
+    "viewport": "desktop",
+    "covers": [
+      "idempotency",
+      "recurring schedule",
+      "duplicate prevention"
+    ],
+    "description": "Repeats generation for the same date range and checks class/date/time and lesson/student identity pairs.",
+    "steps": [
+      "Generate recurring lessons for a test period",
+      "Run generation again for the same period",
+      "Compare lesson and attendance records"
+    ],
+    "expected": "Existing lessons and attendance rows are skipped; no duplicate pair is created. This test is pending execution."
+  },
+  {
+    "name": "Reject class schedule conflicts",
+    "viewport": "desktop and mobile",
+    "covers": [
+      "class validation",
+      "time overlap",
+      "weekday overlap"
+    ],
+    "description": "Prevents active classes from overlapping on a shared weekday.",
+    "steps": [
+      "Create an active class on Monday from 18:00 to 19:00",
+      "Attempt to create another active class on Monday from 18:30 to 19:00"
+    ],
+    "expected": "The second class is rejected with a conflict message. This test is pending execution."
+  },
+  {
+    "name": "Enforce class capacity and prevent duplicate enrollment",
+    "viewport": "desktop and mobile",
+    "covers": [
+      "enrollment validation",
+      "capacity",
+      "duplicate enrollment"
+    ],
+    "description": "Prevents an active enrollment from exceeding the class capacity or duplicating the same student in an overlapping period.",
+    "steps": [
+      "Create a test class with capacity one",
+      "Enroll a test student",
+      "Attempt to enroll a second student in the same overlapping period",
+      "Attempt to enroll the first student again"
+    ],
+    "expected": "The over-capacity and duplicate enrollments are rejected. This test is pending execution."
+  },
+  {
+    "name": "Prevent duplicate attendance for a lesson",
+    "viewport": "desktop and mobile",
+    "covers": [
+      "attendance",
+      "lesson identity",
+      "student identity",
+      "duplicate prevention"
+    ],
+    "description": "Ensures one attendance record per student and lesson.",
+    "steps": [
+      "Generate a lesson with an active enrollment",
+      "Open Chamada and attempt to add the same student and lesson again"
+    ],
+    "expected": "The duplicate attendance record is rejected. This test is pending execution."
+  },
+  {
+    "name": "Show class occupancy on the dashboard",
+    "viewport": "desktop and mobile",
+    "covers": [
+      "occupancy dashboard",
+      "active classes",
+      "active enrollments",
+      "capacity"
+    ],
+    "description": "Compares active enrollments against the total configured seats across active classes.",
+    "steps": [
+      "Create an active class with three seats",
+      "Create two active enrollments linked to it",
+      "Open the dashboard"
+    ],
+    "expected": "The dashboard shows two occupied seats out of three and 67% occupancy. This test is pending execution."
   }
 ]
