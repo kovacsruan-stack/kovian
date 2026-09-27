@@ -138,5 +138,25 @@
       "Save, reopen the student and verify the selected modality"
     ],
     "expected": "The modality is selected from available catalog entries and remains saved after reopening the record."
+  },
+  {
+    "name": "Selecting a student fills payment details and lesson modality",
+    "viewport": "mobile",
+    "covers": [
+      "registered student selector",
+      "payment amount prefill",
+      "due date default",
+      "lesson modality prefill"
+    ],
+    "description": "Verifies that selecting an existing student speeds up payment and lesson entry without removing the ability to review fields before saving.",
+    "steps": [
+      "Sign in as the authorized administrator",
+      "Open Pagamentos and choose Novo cadastro",
+      "Select an existing student",
+      "Verify the monthly fee is copied into Valor and a due date is suggested when empty",
+      "Open Aulas and choose Novo cadastro",
+      "Select a student who has a modality assigned"
+    ],
+    "expected": "Payment fields are prefilled from the selected student, and the lesson modality is filled from that student's record; the administrator can review and change values before saving."
   }
 ]
