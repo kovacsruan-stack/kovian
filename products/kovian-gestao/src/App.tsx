@@ -25,6 +25,10 @@ import {
 
 type RecordItem = { id: string; [key: string]: unknown };
 
+const asRecordItems = (value: unknown): RecordItem[] => Array.isArray(value)
+  ? value.filter((item): item is RecordItem => Boolean(item && typeof item === 'object' && typeof (item as { id?: unknown }).id === 'string' && (item as { id: string }).id.trim()))
+  : [];
+
 const ecosystemUrl = (configured: string | undefined, port: number, path = '/') => {
   if (configured?.trim()) return configured.trim();
   if (typeof window === 'undefined') return '';
@@ -256,7 +260,7 @@ function App() {
     setError('');
     try {
       const result = await api.get('/api/' + target);
-      setItems(result.data.items || []);
+      setItems(asRecordItems(result.data.items));
       if (target !== 'reports')
         setCounts(prev => ({
           ...prev,
@@ -315,12 +319,12 @@ function App() {
       api.get('/api/enrollments'),
       api.get('/api/payments'),
     ]);
-    setReferenceStudents((studentsResult.data.items || []) as RecordItem[]);
-    setReferenceModalities((modalitiesResult.data.items || []) as RecordItem[]);
-    setReferenceClasses((classesResult.data.items || []) as RecordItem[]);
-    setReferenceLessons((lessonsResult.data.items || []) as RecordItem[]);
-    setReferenceEnrollments((enrollmentsResult.data.items || []) as RecordItem[]);
-    setReferencePayments((paymentsResult.data.items || []) as RecordItem[]);
+    setReferenceStudents(asRecordItems(studentsResult.data.items));
+    setReferenceModalities(asRecordItems(modalitiesResult.data.items));
+    setReferenceClasses(asRecordItems(classesResult.data.items));
+    setReferenceLessons(asRecordItems(lessonsResult.data.items));
+    setReferenceEnrollments(asRecordItems(enrollmentsResult.data.items));
+    setReferencePayments(asRecordItems(paymentsResult.data.items));
   };
 
   useEffect(() => {
