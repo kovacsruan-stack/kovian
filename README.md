@@ -14,6 +14,8 @@ KOVIAN is the central repository for the KOVIAN ecosystem. It does not replace p
 - KOVIAN Business — business operations and CRM
 - KOVIAN Analytics — cross-domain analytics and BI
 - KOVIAN Marketplace — ecosystem commerce and partner surface
+- KOVI Codex — safe AI-assisted software development across local and cloud workspaces
+- KOVIAN Social Media — organic social and paid-ad analytics
 
 ## Central role
 
@@ -29,6 +31,8 @@ KOVI AI remains the generative intelligence and orchestration layer. Domain prod
 | KOVI AI | kovacsruan-stack/kovi-ai | Intelligence/orchestration |
 | KOVIAN Fitness | kovacsruan-stack/kovian-fitness | Fitness domain |
 | KOVIAN Finance | kovacsruan-stack/kovian-finance | Finance domain |
+| KOVI Codex | products/kovi-codex/ | Development workspace; local companion required for PC edits |
+| KOVIAN Social Media | products/kovian-social-media/ | Social and paid-media analytics |
 
 ## KOVI Intelligence Architecture
 
