@@ -287,5 +287,27 @@
       "Check that nominal open/overdue totals exclude partial records until received amounts are modeled"
     ],
     "expected": "The paid amount includes only records marked paid with a payment date in the current month; overdue count includes overdue open/partial records; nominal open and overdue amounts exclude partial records to avoid overstating the balance."
+  },
+  {
+    "name": "Record partial payment receipts and calculate remaining balance",
+    "viewport": "desktop and mobile",
+    "covers": [
+      "partial payment",
+      "received amount",
+      "remaining balance",
+      "numeric validation",
+      "legacy compatibility"
+    ],
+    "description": "Checks a payment can record an amount received without exceeding the charge, and dashboard balance uses the recorded receipt while preserving legacy records.",
+    "setup": [
+      "Use isolated test records only: a R$ 200 charge with R$ 75 received and status Parcial, a R$ 100 charge with status Pendente, and a legacy Parcial record without receivedAmount."
+    ],
+    "steps": [
+      "Open Pagamentos and create or edit a test payment",
+      "Enter a charge amount and a smaller received amount",
+      "Attempt to enter a received amount larger than the charge",
+      "Open Relatórios and compare the open balance against the isolated test records"
+    ],
+    "expected": "A valid partial receipt is saved; a received amount above the charge is rejected; the dashboard counts R$ 125 remaining on the explicit partial record, R$ 100 on the pending record, and does not guess the remaining balance for the legacy partial record without a received amount."
   }
 ]
