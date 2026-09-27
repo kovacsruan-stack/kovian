@@ -1,9 +1,9 @@
 import{useEffect,useState}from'react';import'./styles.css';type Row={id:number;name:string;detail:string;status:string};const isStoredRow = (value: unknown): value is Row => { if (!value || typeof value !== 'object') return false; const row = value as Partial<Row>; return typeof row.id === 'number' && Number.isFinite(row.id) && typeof row.name === 'string' && typeof row.detail === 'string' && typeof row.status === 'string'; }; const normalizeSearch = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').trim();const initial:Row[]=[{id:1,name:'Produto demonstrativo',detail:'Categoria geral',status:'Em estoque'},{id:2,name:'Novo catálogo',detail:'Organização inicial',status:'Planejado'}];
 const exportCsv = <T extends object,>(filename: string, rows: T[]) => {
   if (!rows.length) return;
-  const columns = Object.keys(rows[0] as Record<string, unknown>);
+  const columns = Object.keys(rows[0] as unknown as Record<string, unknown>);
   const quote = (value: unknown) => '"' + String(value ?? '').replace(/"/g, '""') + '"';
-  const csv = [columns.map(quote).join(','), ...rows.map(row => columns.map(key => quote((row as Record<string, unknown>)[key])).join(','))].join('\r\n');
+  const csv = [columns.map(quote).join(','), ...rows.map(row => columns.map(key => quote((row as unknown as Record<string, unknown>)[key])).join(','))].join('\r\n');
   const blob = new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
