@@ -1,0 +1,200 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  font-family:
+    Inter,
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
+  color: #182230;
+  background: #f5f7fa;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+}
+button,
+input {
+  font: inherit;
+}
+button {
+  cursor: pointer;
+}
+.login-shell {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background:
+    radial-gradient(ellipse at top, #e8efff 0, transparent 48%), #f6f8fb;
+}
+.login-card {
+  width: min(100%, 420px);
+  padding: 42px 38px;
+  background: white;
+  border: 1px solid #e7ebf1;
+  border-radius: 24px;
+  box-shadow: 0 24px 70px #14213d12;
+  text-align: center;
+}
+.brand-mark {
+  width: 58px;
+  height: 58px;
+  display: grid;
+  place-items: center;
+  margin: 0 auto 22px;
+  border-radius: 18px;
+  background: #142b4a;
+  color: #fff;
+  font-weight: 800;
+  font-size: 30px;
+}
+.eyebrow {
+  font-size: 10px;
+  letter-spacing: 2px;
+  font-weight: 800;
+  color: #738096;
+  margin: 0 0 9px;
+}
+.login-card h1 {
+  font-size: 27px;
+  letter-spacing: -1px;
+  margin: 0;
+}
+.login-card h1 span {
+  font-weight: 400;
+  color: #738096;
+}
+.muted {
+  color: #7b8798;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.login-card .muted {
+  margin: 12px 0 28px;
+}
+.primary,
+.secondary,
+.icon-button {
+  border: 0;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 12px 16px;
+  font-weight: 650;
+  font-size: 13px;
+  transition:
+    transform 0.15s,
+    background 0.15s;
+}
+.primary {
+  background: #203e63;
+  color: white;
+}
+.primary:hover {
+  background: #152f50;
+}
+.secondary,
+.icon-button {
+  background: #f0f3f7;
+  color: #34445a;
+}
+.google {
+  width: 100%;
+  background: #fff;
+  color: #273447;
+  border: 1px solid #dce2e9;
+  box-shadow: 0 2px 5px #18223008;
+}
+.google:hover {
+  background: #f8fafc;
+}
+.google-g {
+  font-size: 18px;
+  font-weight: 800;
+  color: #4285f4;
+}
+.fine {
+  font-size: 11px;
+  color: #8792a2;
+  margin: 20px 0 0;
+}
+.error {
+  color: #b42318;
+  font-size: 13px;
+}
+.layout {
+  min-height: 100vh;
+  display: flex;
+}
+.sidebar {
+  width: 250px;
+  background: #10243b;
+  color: #d6deea;
+  display: flex;
+  flex-direction: column;
+  padding: 26px 16px;
+  flex-shrink: 0;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 0 10px 34px;
+  color: white;
+  letter-spacing: 1px;
+}
+.brand-mark.small {
+  width: 38px;
+  height: 38px;
+  margin: 0;
+  border-radius: 12px;
+  font-size: 21px;
+  background: #31577e;
+}
+.brand small {
+  display: block;
+  font-size: 9px;
+  letter-spacing: 3px;
+  color: #8fa3ba;
+  margin-top: 3px;
+}
+.mobile-user-name {
+  display: none;
+}
+.sidebar nav {
+  display: grid;
+  gap: 6px;
+}
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #aab9cb;
+  text-align: left;
+  font-size: 13px;
+}
+.nav-item:hover,
+.nav-item.active {
+  background: #203b58;
+  color: white;
+}
+.nav-item.active {
