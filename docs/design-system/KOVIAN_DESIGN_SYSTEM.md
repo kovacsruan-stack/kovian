@@ -1,0 +1,42 @@
+# KOVIAN Design System
+
+## Official identity
+
+The official KOVIAN logo is the exact supplied artwork: a luminous teal/green and cyan/blue geometric K mark, inside a dark rounded-square inset and a white rounded outer frame, on a black background.
+
+**Do not redraw, trace, approximate, recolor, crop, stretch, simplify, or replace this logo with a text letter or generic icon.** Use the original supplied asset unchanged. Keep its aspect ratio and clear space. Do not invent product-specific logo variants. Until the original binary asset is committed to the shared assets directory, do not substitute a recreated logo.
+
+## Ecosystem products
+
+- KOVI AI — AI-specific violet may be used as a secondary product accent; shared shell and controls retain KOVIAN identity.
+- KOVIAN Fitness
+- KOVIAN Finance
+- KOVIAN Gestão
+
+Each product keeps its domain workflows, navigation, and permissions. Shared visual identity does not mean shared customer data or authorization.
+
+## Shared design tokens
+
+- Canonical tokens: `products/design-system/tokens.css`
+- Product-local copies: `frontend/src/styles/kovian-tokens.css`; Gestão uses `products/kovian-gestao/src/styles/kovian-tokens.css`.
+- Keep token copies synchronized with the canonical file.
+- Use the same semantic colors, typography stack, spacing scale, radii, borders, shadows, focus states, and minimum 44px controls.
+- Preserve each app's existing theme behavior while mapping shared semantic roles to the same values.
+- Prefer local/system fonts and existing icon packages. Do not add paid dependencies or mandatory remote font services.
+
+## Free-first workflow
+
+- GitHub branches and pull requests for version control and review.
+- CSS custom properties for shared tokens; no runtime package required.
+- Existing local npm/Vite scripts for builds and QA.
+- Optional open-source design collaboration tools may be evaluated later, but are not release dependencies.
+
+## Release checklist
+
+1. Confirm the official original logo asset is present and identical across products.
+2. Compare each product's token file with the canonical token file.
+3. Run existing lint/typecheck/build scripts for each app.
+4. Browser QA: login/auth states, navigation, buttons, forms, tables, alerts, loading/empty/error states.
+5. Check 320px, 390px, tablet, and desktop widths; keyboard focus and contrast.
+6. Verify theme and language switching where supported.
+7. Keep changes on feature branches; no deploy, database migration, or merge to `main` without explicit approval.
