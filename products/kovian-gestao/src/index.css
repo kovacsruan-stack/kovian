@@ -61,6 +61,13 @@ button {
   font-weight: 800;
   font-size: 30px;
 }
+.brand-mark-image {
+  display: block;
+  object-fit: contain;
+  background: #000;
+  padding: 0;
+  border: 0;
+}
 .eyebrow {
   font-size: 10px;
   letter-spacing: 2px;
@@ -102,11 +109,11 @@ button {
     background 0.15s;
 }
 .primary {
-  background: #203e63;
+  background: #047857;
   color: white;
 }
 .primary:hover {
-  background: #152f50;
+  background: #065f46;
 }
 .secondary,
 .icon-button {
@@ -165,6 +172,11 @@ button {
   border-radius: 12px;
   font-size: 21px;
   background: #31577e;
+}
+.brand-mark-image.small {
+  object-fit: contain;
+  background: #000;
+  padding: 0;
 }
 .brand small {
   display: block;
