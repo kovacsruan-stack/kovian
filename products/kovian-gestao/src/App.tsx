@@ -137,9 +137,33 @@ function App() {
   const [importing, setImporting] = useState(false);
   const [studentStatusFilter, setStudentStatusFilter] = useState('all');
   const [paymentStatusFilter, setPaymentStatusFilter] = useState('all');
+  const [calendarOffset, setCalendarOffset] = useState(0);
   const [dashboard, setDashboard] = useState({ activeStudents: 0, inactiveStudents: 0, monthlyProjection: 0, overduePayments: 0, overdueAmount: 0, outstandingAmount: 0, paidAmountThisMonth: 0, paymentsThisMonth: 0 });
 
   const current = sections.find(s => s.id === section)!;
+
+  const calendarDays = useMemo(() => {
+    const today = new Date();
+    const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    const weekday = (monday.getDay() + 6) % 7;
+    monday.setDate(monday.getDate() - weekday + calendarOffset * 7);
+    return Array.from({ length: 7 }, (_, index) => {
+      const date = new Date(monday);
+      date.setDate(monday.getDate() + index);
+      const key = [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+      return { date, key, label: date.toLocaleDateString('pt-BR', { weekday: 'short' }), shortDate: date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) };
+    });
+  }, [calendarOffset]);
+  const calendarMonthLabel = calendarDays.length
+    ? calendarDays[0].date.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })
+    : '';
+  const classOccursOn = (item: RecordItem, date: Date) => {
+    const raw = String(item.days || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase();
+    const names = ['domingo', 'segunda', 'terca', 'quarta', 'quinta', 'sexta', 'sabado'];
+    const full = names[date.getDay()];
+    const short = full.slice(0, 3);
+    return raw.split(/[,;/|]+/).map(value => value.trim()).some(value => value === full || value === short || value === String(date.getDay()) || value === String((date.getDay() + 6) % 7 + 1));
+  };
   const load = async (target = section) => {
     setLoading(true);
     setError('');
@@ -701,6 +725,31 @@ function App() {
           </>
         ) : (
           <>
+            {section === 'lessons' && (
+              <section className="panel calendar-panel">
+                <div className="calendar-heading">
+                  <div><h2>Calendário semanal</h2><p className="muted">{calendarMonthLabel}</p></div>
+                  <div className="calendar-nav">
+                    <button className="secondary" onClick={() => setCalendarOffset(value => value - 1)} aria-label="Semana anterior">‹</button>
+                    <button className="secondary" onClick={() => setCalendarOffset(0)}>Hoje</button>
+                    <button className="secondary" onClick={() => setCalendarOffset(value => value + 1)} aria-label="Próxima semana">›</button>
+                  </div>
+                </div>
+                <div className="calendar-grid">
+                  {calendarDays.map(day => {
+                    const scheduledClasses = referenceClasses.filter(item => classOccursOn(item, day.date) && !/^(inativo|inactive|false|0)$/i.test(String(item.status ?? 'Ativo').trim()));
+                    const dayLessons = items.filter(item => String(item.date || '').slice(0, 10) === day.key);
+                    return <div className="calendar-day" key={day.key}>
+                      <div className="calendar-day-heading"><b>{day.label}</b><span>{day.shortDate}</span></div>
+                      {scheduledClasses.map(item => <div className="calendar-event recurring" key={'class-' + item.id}><b>{String(item.time || '—').slice(0, 5)} · {String(item.name || 'Turma')}</b><span>{String(item.modality || 'Modalidade')} · {String(item.capacity || '—')} vagas</span><small>Turma recorrente</small></div>)}
+                      {dayLessons.map(item => <div className="calendar-event" key={'lesson-' + item.id}><b>{String(item.time || '—').slice(0, 5)} · {String(item.student || item.className || 'Aula')}</b><span>{String(item.modality || 'Modalidade')} · {String(item.status || 'Agendada')}</span><small>{String(item.attendance || 'Presença pendente')}</small></div>)}
+                      {!scheduledClasses.length && !dayLessons.length && <p className="calendar-empty">Sem aulas</p>}
+                    </div>;
+                  })}
+                </div>
+                <p className="calendar-note">Turmas recorrentes são exibidas conforme os dias cadastrados. Aulas individuais aparecem pela data registrada. A recorrência ainda não cria ocorrências automaticamente.</p>
+              </section>
+            )}
             <div className="toolbar">
               <div className="search">
                 <Search size={17} />
