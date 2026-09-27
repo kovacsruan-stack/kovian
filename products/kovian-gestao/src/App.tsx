@@ -422,6 +422,7 @@ function App() {
   const save = async () => {
     const requiredKeys: Record<string, string[]> = {
       students: ['name', 'modality'],
+      leads: ['name', 'status'],
       modalities: ['name'],
       classes: ['name', 'modality', 'days', 'time', 'capacity'],
       enrollments: ['student', 'studentId', 'classId', 'startDate'],
@@ -968,10 +969,10 @@ function App() {
                       {label}
                       {key === 'status' ? (
                         <select
-                          value={form[key] || (section === 'students' ? 'Ativo' : section === 'payments' ? 'Pendente' : '')}
+                          value={form[key] || (section === 'students' || section === 'classes' || section === 'enrollments' ? 'Ativo' : section === 'leads' ? 'Novo' : section === 'payments' ? 'Pendente' : '')}
                           onChange={e => setForm(p => ({ ...p, [key]: e.target.value }))}
                         >
-                          {(section === 'students' || section === 'classes' || section === 'enrollments' ? ['Ativo', 'Inativo'] : section === 'payments' ? ['Pendente', 'Pago', 'Parcial', 'Atrasado'] : section === 'attendance' ? ['Pendente', 'Presente', 'Falta', 'Falta justificada', 'Reposição'] : ['Agendada', 'Realizada', 'Cancelada']).map(value => <option key={value} value={value}>{value}</option>)}
+                          {(section === 'students' || section === 'classes' || section === 'enrollments' ? ['Ativo', 'Inativo'] : section === 'leads' ? ['Novo', 'Contatado', 'Qualificado', 'Convertido', 'Perdido'] : section === 'payments' ? ['Pendente', 'Pago', 'Parcial', 'Atrasado'] : section === 'attendance' ? ['Pendente', 'Presente', 'Falta', 'Falta justificada', 'Reposição'] : ['Agendada', 'Realizada', 'Cancelada']).map(value => <option key={value} value={value}>{value}</option>)}
                         </select>
                       ) : key === 'modality' ? (
                         <select
