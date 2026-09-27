@@ -66,6 +66,7 @@ Não importar nem versionar dados pessoais de alunos no repositório. A validaç
 ## Agenda, turmas e matrículas — estrutura inicial
 - [x] Adicionar recursos de turmas e matrículas no modelo do backend.
 - [x] Incluir campos de turma e presença no cadastro de aulas, sem migrar nem apagar registros antigos.
-- [ ] Implementar calendário visual, seletores relacionais e validações de capacidade/choque de horário.
+- [x] Implementar calendário visual semanal/mensal e seletor de turma por ID.
+- [ ] Completar seletores relacionais, validações de capacidade/choque de horário e geração de ocorrências recorrentes.
 - [ ] Testar CRUD com banco isolado e confirmar compatibilidade com aulas legadas.
 - [ ] Não publicar no AppDeploy nem alterar dados online sem autorização explícita.
