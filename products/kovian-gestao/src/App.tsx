@@ -91,6 +91,7 @@ function App() {
   const [referenceModalities, setReferenceModalities] = useState<RecordItem[]>([]);
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
   const [form, setForm] = useState<Record<string, string>>({});
@@ -267,6 +268,25 @@ function App() {
       setError('Preencha o campo ' + missing[1] + '.');
       return;
     }
+    const numericRules: Record<string, { min: number; max?: number; label: string }> = {
+      frequency: { min: 1, max: 7, label: 'Frequência semanal' },
+      dueDay: { min: 1, max: 28, label: 'Dia de vencimento' },
+      monthlyFee: { min: 0, label: 'Mensalidade' },
+      amount: { min: 0.01, label: 'Valor' },
+      price: { min: 0, label: 'Mensalidade' },
+    };
+    for (const [key, rule] of Object.entries(numericRules)) {
+      if (form[key] == null || form[key].trim() === '') continue;
+      const value = Number(form[key].replace(',', '.'));
+      if (!Number.isFinite(value) || value < rule.min || (rule.max != null && value > rule.max)) {
+        setError(rule.max != null
+          ? rule.label + ' deve ficar entre ' + rule.min + ' e ' + rule.max + '.'
+          : rule.min > 0 ? rule.label + ' deve ser maior que zero.' : rule.label + ' não pode ser negativo.');
+        return;
+      }
+    }
+    setSaving(true);
+    setError('');
     try {
       if (editing) {
         await api.put('/api/' + section + '/' + editing.id, form);
@@ -284,6 +304,8 @@ function App() {
       setError(
         'Não foi possível salvar. Verifique os dados e tente novamente.'
       );
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -311,7 +333,7 @@ function App() {
     document.body.appendChild(link);
     link.click();
     link.remove();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   const generateMonthlyPayments = async () => {
@@ -341,7 +363,7 @@ function App() {
     setEditing(null);
     setSearch('');
     setError('');
-    setForm({ student: String(student.name || ''), amount: String(student.monthlyFee || ''), dueDate: dateValue(due), paidDate: '', status: 'Pendente' });
+    setForm({ student: String(student.name || ''), studentId: String(student.id || ''), amount: String(student.monthlyFee || ''), dueDate: dateValue(due), paidDate: '', status: 'Pendente' });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -627,6 +649,7 @@ function App() {
                   className="primary"
                   onClick={() => {
                     setAdding(!adding);
+                    setEditing(null);
                     setForm({});
                     setError('');
                   }}
@@ -677,13 +700,14 @@ function App() {
                       ) : key === 'student' ? (
                         <select
                           required={section === 'lessons' || section === 'payments'}
-                          value={form[key] || ''}
+                          value={form.studentId || String(referenceStudents.find(item => String(item.name || '') === form[key])?.id || (form[key] ? 'legacy:' + form[key] : ''))}
                           onChange={e => {
                             const value = e.target.value;
-                            const selected = referenceStudents.find(item => String(item.name || '') === value);
+                            const selected = referenceStudents.find(item => String(item.id) === value);
                             setForm(p => ({
                               ...p,
-                              [key]: value,
+                              [key]: String(selected?.name || ''),
+                              studentId: selected ? String(selected.id) : '',
                               ...(selected && section === 'payments' ? {
                                 ...(selected.monthlyFee != null ? { amount: String(selected.monthlyFee) } : {}),
                                 ...(!p.dueDate ? { dueDate: (() => {
@@ -698,7 +722,7 @@ function App() {
                           }}
                         >
                           <option value="">{referenceStudents.length ? 'Selecione um aluno cadastrado' : 'Nenhum aluno cadastrado'}</option>
-                          {form[key] && !referenceStudents.some(item => String(item.name) === form[key]) && <option value={form[key]}>{form[key]} (atual)</option>}
+                          {form[key] && !referenceStudents.some(item => String(item.name) === form[key]) && <option value={'legacy:' + form[key]}>{form[key]} (atual)</option>}
                           {referenceStudents
                             .filter(item => section !== 'lessons' || !/^(inativo|inactive|false|0)$/i.test(String(item.status ?? 'Ativo').trim()))
                             .map(item => (
@@ -711,7 +735,7 @@ function App() {
                         <input
                           type={['startDate', 'date', 'dueDate', 'paidDate'].includes(key) ? 'date' : key === 'time' ? 'time' : ['monthlyFee', 'amount', 'price', 'frequency', 'dueDay'].includes(key) ? 'number' : 'text'}
                           inputMode={['monthlyFee', 'amount', 'price', 'frequency', 'dueDay'].includes(key) ? 'decimal' : undefined}
-                          min={['monthlyFee', 'amount', 'price', 'frequency', 'dueDay'].includes(key) ? '0' : undefined}
+                          min={key === 'frequency' || key === 'dueDay' ? '1' : key === 'amount' ? '0.01' : ['monthlyFee', 'price'].includes(key) ? '0' : undefined}
                           step={['monthlyFee', 'amount', 'price'].includes(key) ? '0.01' : ['frequency', 'dueDay'].includes(key) ? '1' : undefined}
                           value={key === 'time' ? String(form[key] || '').slice(0, 5) : form[key] || ''}
                           onChange={e => setForm(p => ({ ...p, [key]: e.target.value }))}
@@ -728,8 +752,8 @@ function App() {
                   >
                     Cancelar
                   </button>
-                  <button className="primary" onClick={() => void save()}>
-                    <Check size={16} /> {editing ? 'Salvar alterações' : 'Salvar cadastro'}
+                  <button className="primary" onClick={() => void save()} disabled={saving || loading}>
+                    <Check size={16} /> {saving ? 'Salvando…' : editing ? 'Salvar alterações' : 'Salvar cadastro'}
                   </button>
                 </div>
               </section>
