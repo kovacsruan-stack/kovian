@@ -107,3 +107,14 @@ Não importar nem versionar dados pessoais de alunos no repositório. A validaç
 - [ ] Validar links, login, tema, foco de teclado e layout em 320px, 390px, tablet e desktop.
 - [ ] Executar build e QA funcional em ambiente isolado.
 - [ ] Confirmar o logo exibido visualmente em todos os produtos.
+
+
+## CRM inicial — leads
+- [x] Adicionar seção CRM · Leads ao painel.
+- [x] Adicionar validação no backend e etapas do funil.
+- [x] Adicionar campo de e-mail e data de próximo contato com controles nativos.
+- [x] Adicionar cenário de QA ao arquivo de testes.
+- [ ] Confirmar que a tabela `leads` existe/está habilitada no ambiente AppDeploy.
+- [ ] Executar build, typecheck e QA funcional em ambiente isolado.
+- [ ] Definir retenção, consentimento, acesso e exclusão antes de inserir contatos reais.
+- [ ] Não enviar mensagens ou campanhas automaticamente nesta etapa.
