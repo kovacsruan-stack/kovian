@@ -4,6 +4,13 @@ import './styles.css';
 type AppLink = { id: string; name: string; category: string; description: string; status: 'Disponível' | 'MVP local' | 'Em desenvolvimento'; href: string };
 type Task = { id: string; title: string; done: boolean };
 
+const normalizeSearch = (value: string) => value.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLocaleLowerCase('pt-BR').trim();
+const isTask = (value: unknown): value is Task => {
+  if (!value || typeof value !== 'object') return false;
+  const task = value as Partial<Task>;
+  return typeof task.id === 'string' && task.id.length > 0 && typeof task.title === 'string' && task.title.trim().length > 0 && task.title.length <= 120 && typeof task.done === 'boolean';
+};
+
 const apps: AppLink[] = [
   { id: 'gestao', name: 'KOVIAN Gestão', category: 'Operação', description: 'Gestão de clientes, processos e rotina empresarial.', status: 'Disponível', href: 'https://github.com/kovacsruan-stack/kovian/tree/codex/kovian-gestao-dashboard-finance-2026-09-27/products/kovian-gestao' },
   { id: 'fitness', name: 'KOVIAN Fitness', category: 'Saúde', description: 'Treinos, acompanhamento e experiência fitness.', status: 'Em desenvolvimento', href: 'https://github.com/kovacsruan-stack/kovian-fitness' },
@@ -32,17 +39,17 @@ export default function App() {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('Todos');
   const [tasks, setTasks] = useState<Task[]>(() => {
-    try { const raw = localStorage.getItem('kovian-os-tasks'); const parsed: unknown = raw ? JSON.parse(raw) : null; return Array.isArray(parsed) ? parsed as Task[] : initialTasks; }
+    try { const raw = localStorage.getItem('kovian-os-tasks'); const parsed: unknown = raw ? JSON.parse(raw) : null; return Array.isArray(parsed) ? parsed.filter(isTask) : initialTasks; }
     catch { return initialTasks; }
   });
   const [taskTitle, setTaskTitle] = useState('');
   useEffect(() => { try { localStorage.setItem('kovian-os-tasks', JSON.stringify(tasks)); } catch { /* Storage may be disabled. */ } }, [tasks]);
   const categories = useMemo(() => ['Todos', ...Array.from(new Set(apps.map(app => app.category)))], []);
-  const filtered = apps.filter(app => (category === 'Todos' || app.category === category) && (app.name + ' ' + app.description + ' ' + app.category).toLowerCase().includes(query.toLowerCase()));
+  const filtered = apps.filter(app => (category === 'Todos' || app.category === category) && normalizeSearch(app.name + ' ' + app.description + ' ' + app.category).includes(normalizeSearch(query)));
   const completed = tasks.filter(task => task.done).length;
   function addTask(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const title = taskTitle.trim();
+    const title = taskTitle.trim().slice(0, 120);
     if (!title) return;
     setTasks(current => [{ id: crypto.randomUUID?.() ?? String(Date.now()), title, done: false }, ...current]);
     setTaskTitle('');
