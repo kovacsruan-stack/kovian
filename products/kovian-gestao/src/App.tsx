@@ -352,8 +352,8 @@ function App() {
     Promise.all([api.get('/api/students'), api.get('/api/payments')])
       .then(([studentsResult, paymentsResult]) => {
         if (!active) return;
-        const students = (studentsResult.data.items || []) as RecordItem[];
-        const payments = (paymentsResult.data.items || []) as RecordItem[];
+        const students = asRecordItems(studentsResult.data.items);
+        const payments = asRecordItems(paymentsResult.data.items);
         const isActive = (student: RecordItem) => !/^(inativo|inactive|false|0)$/i.test(String(student.status ?? 'Ativo').trim());
         const activeStudents = students.filter(isActive);
         const today = new Date();
