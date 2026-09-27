@@ -521,5 +521,27 @@
       "Compare SHA/content of all official logo copies"
     ],
     "expected": "Token copies and official logo SVGs are byte-for-byte identical. Source-level comparison has been performed; browser visual validation is pending."
+  },
+  {
+    "name": "Create, update and validate a CRM lead",
+    "viewport": "desktop and mobile",
+    "covers": [
+      "CRM leads",
+      "required name",
+      "email validation",
+      "phone validation",
+      "pipeline status",
+      "follow-up date",
+      "CSV export"
+    ],
+    "description": "Verifies that an administrator can manage lead records and invalid contact data is rejected.",
+    "steps": [
+      "Sign in as the authorized administrator",
+      "Open CRM · Leads and create a lead with a name, source, interest and next contact date",
+      "Attempt to save an invalid email and an invalid phone number",
+      "Change the lead stage from Novo to Contatado",
+      "Export the lead list as CSV"
+    ],
+    "expected": "Valid leads are saved and editable, invalid email/phone inputs are rejected, pipeline stages persist and CSV export contains the configured fields. Pending execution; verify the leads table is available in the target environment."
   }
 ]
