@@ -183,6 +183,7 @@ function App() {
   const [importing, setImporting] = useState(false);
   const [studentStatusFilter, setStudentStatusFilter] = useState('all');
   const [paymentStatusFilter, setPaymentStatusFilter] = useState('all');
+  const [leadStatusFilter, setLeadStatusFilter] = useState('all');
   const [calendarOffset, setCalendarOffset] = useState(0);
   const [calendarView, setCalendarView] = useState<'week' | 'month'>('week');
   const [dashboard, setDashboard] = useState({ activeStudents: 0, inactiveStudents: 0, monthlyProjection: 0, overduePayments: 0, overdueAmount: 0, outstandingAmount: 0, paidAmountThisMonth: 0, paymentsThisMonth: 0 });
@@ -411,9 +412,10 @@ function App() {
       const paymentStatus = status.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
       const overdue = /pendente|atrasad|aberto|unpaid|pending|parcial/.test(paymentStatus) && /^\d{4}-\d{2}-\d{2}$/.test(dueDate) && dueDate < todayKey;
       const matchesPaymentStatus = section !== 'payments' || paymentStatusFilter === 'all' || (paymentStatusFilter === 'overdue' ? overdue || /atrasad|vencid/.test(paymentStatus) : paymentStatus.includes(paymentStatusFilter));
-      return matchesSearch && matchesStudentStatus && matchesPaymentStatus;
+      const matchesLeadStatus = section !== 'leads' || leadStatusFilter === 'all' || status === leadStatusFilter.toLowerCase();
+      return matchesSearch && matchesStudentStatus && matchesPaymentStatus && matchesLeadStatus;
     }),
-    [items, search, section, studentStatusFilter, paymentStatusFilter]
+    [items, search, section, studentStatusFilter, paymentStatusFilter, leadStatusFilter]
   );
 
   const signIn = async () => {
@@ -438,7 +440,6 @@ function App() {
   const save = async () => {
     const requiredKeys: Record<string, string[]> = {
       students: ['name', 'modality'],
-      leads: ['name', 'status'],
       leads: ['name', 'status'],
       modalities: ['name'],
       classes: ['name', 'modality', 'days', 'time', 'capacity'],
@@ -942,6 +943,16 @@ function App() {
                   <option value="pago">Pagos</option>
                   <option value="parcial">Parciais</option>
                   <option value="overdue">Atrasados</option>
+                </select>
+              )}
+              {section === 'leads' && (
+                <select className="status-filter" value={leadStatusFilter} onChange={e => setLeadStatusFilter(e.target.value)} aria-label="Filtrar leads por etapa">
+                  <option value="all">Todas as etapas</option>
+                  <option value="novo">Novos</option>
+                  <option value="contatado">Contatados</option>
+                  <option value="qualificado">Qualificados</option>
+                  <option value="convertido">Convertidos</option>
+                  <option value="perdido">Perdidos</option>
                 </select>
               )}
               <div className="toolbar-actions">
