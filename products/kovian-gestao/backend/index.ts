@@ -57,10 +57,10 @@ async function validateDomainRecord(
     const status = String(record.status ?? 'Novo').trim();
     const nextFollowUp = String(record.nextFollowUp ?? '').trim();
     if (!name) return { message: 'Informe o nome do contato.', status: 400 };
-    if (email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return { message: 'Informe um e-mail válido.', status: 400 };
-    if (phone && phone.replace(/\\D/g, '').length < 8) return { message: 'Informe um telefone válido ou deixe o campo vazio.', status: 400 };
+    if (email && !/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(email)) return { message: 'Informe um e-mail válido.', status: 400 };
+    if (phone && phone.replace(/\D/g, '').length < 8) return { message: 'Informe um telefone válido ou deixe o campo vazio.', status: 400 };
     if (!['Novo', 'Contatado', 'Qualificado', 'Convertido', 'Perdido'].includes(status)) return { message: 'Etapa do lead inválida.', status: 400 };
-    if (nextFollowUp && !/^\\d{4}-\\d{2}-\\d{2}$/.test(nextFollowUp)) return { message: 'Data de retorno inválida.', status: 400 };
+    if (nextFollowUp && !/^\d{4}-\d{2}-\d{2}$/.test(nextFollowUp)) return { message: 'Data de retorno inválida.', status: 400 };
     record.name = name;
     record.email = email;
     record.phone = phone;
