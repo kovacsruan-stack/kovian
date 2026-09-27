@@ -38,6 +38,16 @@ Each product keeps its domain workflows, navigation, and permissions. Shared vis
 - Existing local npm/Vite scripts for builds and QA.
 - Optional open-source design collaboration tools may be evaluated later, but are not release dependencies.
 
+## Ecosystem parity check
+
+From the KOVIAN workspace root, run the free PowerShell check:
+
+```powershell
+./scripts/verify-kovian-ecosystem.ps1
+```
+
+The script compares SHA-256 hashes for the official logo and shared token files across the four product frontends. A passing result verifies byte parity only; it does not replace app builds, tests, accessibility review, or browser QA.
+
 ## Release checklist
 
 1. Confirm the official original logo asset is present and identical across products.
