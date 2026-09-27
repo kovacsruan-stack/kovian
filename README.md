@@ -64,3 +64,6 @@ All four products use the same official KOVIAN logo and synchronized design toke
 - Implementation guide: `docs/design-system/KOVIAN_DESIGN_SYSTEM.md`
 
 The logo must remain byte-for-byte identical across products. Shared semantic colors, spacing, radii, focus states and accessible control sizing should stay aligned, while each product retains its own domain workflows and theme personality. Prefer local/system fonts and existing dependencies; do not add paid design or hosting services as a requirement.
+
+- Ecosystem architecture: `docs/architecture/KOVIAN_ECOSYSTEM.md`
+- Free local parity check (run from the KOVIAN workspace): `./scripts/verify-kovian-ecosystem.ps1`
