@@ -695,7 +695,7 @@ function App() {
                           <option value="">{referenceModalities.length ? 'Selecione uma modalidade cadastrada' : 'Nenhuma modalidade cadastrada'}</option>
                           {form[key] && !referenceModalities.some(item => String(item.name) === form[key]) && <option value={form[key]}>{form[key]} (atual)</option>}
                           {referenceModalities.map(item => (
-                            <option key={item.id} value={String(item.id || '')}>
+                            <option key={item.id} value={String(item.name || '')}>
                               {String(item.name || 'Modalidade')}
                             </option>
                           ))}
@@ -729,8 +729,12 @@ function App() {
                           {referenceStudents
                             .filter(item => section !== 'lessons' || !/^(inativo|inactive|false|0)$/i.test(String(item.status ?? 'Ativo').trim()))
                             .map(item => (
-                              <option key={item.id} value={String(item.name || '')}>
-                                {String(item.name || 'Aluno')}{/^(inativo|inactive|false|0)$/i.test(String(item.status ?? 'Ativo').trim()) ? ' · Inativo' : ''}
+                              <option key={item.id} value={String(item.id || '')}>
+                                {String(item.name || 'Aluno')}
+                                {referenceStudents.filter(candidate => String(candidate.name || '').trim().toLocaleLowerCase('pt-BR') === String(item.name || '').trim().toLocaleLowerCase('pt-BR')).length > 1
+                                  ? ' · ' + (String(item.phone || '').trim() || ('ID ' + String(item.id || '').slice(-4)))
+                                  : ''}
+                                {/^(inativo|inactive|false|0)$/i.test(String(item.status ?? 'Ativo').trim()) ? ' · Inativo' : ''}
                               </option>
                             ))}
                         </select>
