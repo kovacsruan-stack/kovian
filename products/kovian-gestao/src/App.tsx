@@ -67,7 +67,8 @@ const sections = [
     icon: CreditCard,
     fields: [
       ['student', 'Aluno'],
-      ['amount', 'Valor (R$)'],
+      ['amount', 'Valor da cobrança (R$)'],
+      ['receivedAmount', 'Valor recebido (R$)'],
       ['dueDate', 'Vencimento'],
       ['paidDate', 'Data do pagamento'],
       ['status', 'Status'],
@@ -206,8 +207,20 @@ function App() {
           return Number.isFinite(amount) && amount > 0 ? amount : 0;
         };
         const isPaid = (payment: RecordItem) => /^(pago|paga|paid|quitado|recebido)$/i.test(String(payment.status || '').trim());
+        const isPartial = (payment: RecordItem) => /parcial/i.test(String(payment.status || '').trim());
         const isUnpaid = (payment: RecordItem) => /pendente|atrasad|aberto|unpaid|pending|vencid|parcial/i.test(String(payment.status || '').trim());
-        const isFullyOpen = (payment: RecordItem) => isUnpaid(payment) && !/parcial/i.test(String(payment.status || '').trim());
+        const receivedOf = (payment: RecordItem) => {
+          const raw = payment.receivedAmount;
+          if (raw != null && String(raw).trim() !== '') {
+            const received = Number(String(raw).replace(',', '.'));
+            return Number.isFinite(received) && received >= 0 ? Math.min(amountOf(payment), received) : 0;
+          }
+          return isPaid(payment) ? amountOf(payment) : 0;
+        };
+        const balanceOf = (payment: RecordItem) => {
+          if (isPartial(payment) && (payment.receivedAmount == null || String(payment.receivedAmount).trim() === '')) return 0;
+          return Math.max(0, amountOf(payment) - receivedOf(payment));
+        };
         const overdueRecords = payments.filter(payment => {
           const due = String(payment.dueDate || '');
           return isUnpaid(payment) && /^\d{4}-\d{2}-\d{2}/.test(due) && due.slice(0, 10) < todayKey;
@@ -218,9 +231,9 @@ function App() {
           inactiveStudents: students.length - activeStudents.length,
           monthlyProjection: activeStudents.reduce((sum, student) => sum + (Number(String(student.monthlyFee ?? '0').replace(',', '.')) || 0), 0),
           overduePayments: overdueRecords.length,
-          overdueAmount: overdueRecords.filter(isFullyOpen).reduce((sum, payment) => sum + amountOf(payment), 0),
-          outstandingAmount: outstandingRecords.filter(isFullyOpen).reduce((sum, payment) => sum + amountOf(payment), 0),
-          paidAmountThisMonth: paymentsThisMonth.filter(isPaid).reduce((sum, payment) => sum + amountOf(payment), 0),
+          overdueAmount: overdueRecords.reduce((sum, payment) => sum + balanceOf(payment), 0),
+          outstandingAmount: outstandingRecords.reduce((sum, payment) => sum + balanceOf(payment), 0),
+          paidAmountThisMonth: paymentsThisMonth.reduce((sum, payment) => sum + receivedOf(payment), 0),
           paymentsThisMonth: paymentsThisMonth.length,
         });
       })
@@ -281,7 +294,8 @@ function App() {
       frequency: { min: 1, max: 7, label: 'Frequência semanal' },
       dueDay: { min: 1, max: 28, label: 'Dia de vencimento' },
       monthlyFee: { min: 0, label: 'Mensalidade' },
-      amount: { min: 0.01, label: 'Valor' },
+      amount: { min: 0.01, label: 'Valor da cobrança' },
+      receivedAmount: { min: 0, label: 'Valor recebido' },
       price: { min: 0, label: 'Mensalidade' },
     };
     for (const [key, rule] of Object.entries(numericRules)) {
@@ -291,6 +305,14 @@ function App() {
         setError(rule.max != null
           ? rule.label + ' deve ficar entre ' + rule.min + ' e ' + rule.max + '.'
           : rule.min > 0 ? rule.label + ' deve ser maior que zero.' : rule.label + ' não pode ser negativo.');
+        return;
+      }
+    }
+    if (section === 'payments' && form.receivedAmount?.trim() && form.amount?.trim()) {
+      const amount = Number(form.amount.replace(',', '.'));
+      const received = Number(form.receivedAmount.replace(',', '.'));
+      if (Number.isFinite(amount) && Number.isFinite(received) && received > amount) {
+        setError('O valor recebido não pode ser maior que o valor da cobrança.');
         return;
       }
     }
@@ -600,7 +622,7 @@ function App() {
               <button className="stat-card stat-action" onClick={() => setSection('payments')}>
                 <span><Wallet size={16} /> Em aberto</span>
                 <strong>{dashboard.outstandingAmount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</strong>
-                <small>Cobranças integrais em aberto; parciais não abatidas</small>
+                <small>Saldo restante quando o valor recebido está informado; parciais antigas sem valor recebido são omitidas</small>
               </button>
               <button className="stat-card">
                 <span><CreditCard size={16} /> Recebido neste mês</span>
