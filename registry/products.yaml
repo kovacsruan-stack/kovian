@@ -1,6 +1,7 @@
 schemaVersion: 1
 products:
-  kovian: { name: KOVIAN, type: ecosystem-control-plane, repository: kovacsruan-stack/kovian, status: active }
+  kovian: { name: KOVIAN Control Plane, type: ecosystem-control-plane, repository: kovacsruan-stack/kovian, status: active }
+  kovian-gestao: { name: KOVIAN Gestão, type: business-management-product, repository: kovacsruan-stack/kovian, path: products/kovian-gestao, status: active }
   kovian-os: { name: KOVIAN OS, type: ecosystem-shell, repository: kovacsruan-stack/kovian-os, status: planned }
   kovi-ai: { name: KOVI AI, type: intelligence-platform, repository: kovacsruan-stack/kovi-ai, status: active }
   kovian-fitness: { name: KOVIAN Fitness, type: domain-product, repository: kovacsruan-stack/kovian-fitness, status: active, sourceOfTruth: fitness }
