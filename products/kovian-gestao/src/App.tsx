@@ -157,6 +157,15 @@ function App() {
     if (user) void load(section);
   }, [section, user]);
 
+  const refreshReferenceData = async () => {
+    const [studentsResult, modalitiesResult] = await Promise.all([
+      api.get('/api/students'),
+      api.get('/api/modalities'),
+    ]);
+    setReferenceStudents((studentsResult.data.items || []) as RecordItem[]);
+    setReferenceModalities((modalitiesResult.data.items || []) as RecordItem[]);
+  };
+
   useEffect(() => {
     if (!user) return;
     let active = true;
@@ -166,7 +175,9 @@ function App() {
         setReferenceStudents((studentsResult.data.items || []) as RecordItem[]);
         setReferenceModalities((modalitiesResult.data.items || []) as RecordItem[]);
       })
-      .catch(() => {});
+      .catch(() => {
+        if (active) setError('Não foi possível carregar a lista de alunos e modalidades. Atualize a tela e tente novamente.');
+      });
     return () => { active = false; };
   }, [user]);
 
@@ -266,6 +277,9 @@ function App() {
       setAdding(false);
       setEditing(null);
       await load(section);
+      if (section === 'students' || section === 'modalities') {
+        await refreshReferenceData();
+      }
     } catch {
       setError(
         'Não foi possível salvar. Verifique os dados e tente novamente.'
@@ -395,7 +409,7 @@ function App() {
       const result = await api.post('/api/students/import', { records });
       setSection('students');
       setSearch('');
-      await load('students');
+      await Promise.all([load('students'), refreshReferenceData()]);
       const imported = Number(result.data.imported || 0);
       const skipped = Number(result.data.skipped || 0);
       setError('Importação concluída: ' + imported + ' aluno(s) incluído(s)' + (skipped ? ', ' + skipped + ' duplicado(s) ignorado(s).' : '.'));
@@ -638,29 +652,41 @@ function App() {
                         </select>
                       ) : key === 'modality' ? (
                         <select
+                          required={section === 'students' || section === 'lessons'}
                           value={form[key] || ''}
                           onChange={e => setForm(p => ({ ...p, [key]: e.target.value }))}
                         >
-                          <option value="">Selecione uma modalidade</option>
+                          <option value="">{referenceModalities.length ? 'Selecione uma modalidade cadastrada' : 'Nenhuma modalidade cadastrada'}</option>
                           {form[key] && !referenceModalities.some(item => String(item.name) === form[key]) && <option value={form[key]}>{form[key]} (atual)</option>}
-                          {referenceModalities.map(item => <option key={item.id} value={String(item.name || '')}>{String(item.name || 'Modalidade')}</option>)}
+                          {referenceModalities.map(item => (
+                            <option key={item.id} value={String(item.name || '')}>
+                              {String(item.name || 'Modalidade')}
+                            </option>
+                          ))}
                         </select>
                       ) : key === 'student' ? (
                         <select
+                          required={section === 'lessons' || section === 'payments'}
                           value={form[key] || ''}
                           onChange={e => setForm(p => ({ ...p, [key]: e.target.value }))}
                         >
-                          <option value="">Selecione um aluno</option>
+                          <option value="">{referenceStudents.length ? 'Selecione um aluno cadastrado' : 'Nenhum aluno cadastrado'}</option>
                           {form[key] && !referenceStudents.some(item => String(item.name) === form[key]) && <option value={form[key]}>{form[key]} (atual)</option>}
-                          {referenceStudents.map(item => <option key={item.id} value={String(item.name || '')}>{String(item.name || 'Aluno')}</option>)}
+                          {referenceStudents
+                            .filter(item => section !== 'lessons' || !/^(inativo|inactive|false|0)$/i.test(String(item.status ?? 'Ativo').trim()))
+                            .map(item => (
+                              <option key={item.id} value={String(item.name || '')}>
+                                {String(item.name || 'Aluno')}{/^(inativo|inactive|false|0)$/i.test(String(item.status ?? 'Ativo').trim()) ? ' · Inativo' : ''}
+                              </option>
+                            ))}
                         </select>
                       ) : (
                         <input
-                          type={['startDate', 'date', 'dueDate', 'paidDate'].includes(key) ? 'date' : ['monthlyFee', 'amount', 'price', 'frequency', 'dueDay'].includes(key) ? 'number' : 'text'}
+                          type={['startDate', 'date', 'dueDate', 'paidDate'].includes(key) ? 'date' : key === 'time' ? 'time' : ['monthlyFee', 'amount', 'price', 'frequency', 'dueDay'].includes(key) ? 'number' : 'text'}
                           inputMode={['monthlyFee', 'amount', 'price', 'frequency', 'dueDay'].includes(key) ? 'decimal' : undefined}
                           min={['monthlyFee', 'amount', 'price', 'frequency', 'dueDay'].includes(key) ? '0' : undefined}
                           step={['monthlyFee', 'amount', 'price'].includes(key) ? '0.01' : ['frequency', 'dueDay'].includes(key) ? '1' : undefined}
-                          value={form[key] || ''}
+                          value={key === 'time' ? String(form[key] || '').slice(0, 5) : form[key] || ''}
                           onChange={e => setForm(p => ({ ...p, [key]: e.target.value }))}
                           placeholder={label}
                         />
