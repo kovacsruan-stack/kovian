@@ -35,7 +35,7 @@ function dateKey(date: Date): string {
   return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
 }
 function classRunsOn(days: unknown, date: Date): boolean {
-  const tokens = normalized(days).split(/[,;/|]+/).map(value => value.trim()).filter(Boolean);
+  const tokens = normalized(days).replace(/-feira/g, '').replace(/\./g, '').split(/[,;/|]+/).map(value => value.trim()).filter(Boolean);
   const names = ['domingo', 'segunda', 'terca', 'quarta', 'quinta', 'sexta', 'sabado'];
   const full = names[date.getDay()];
   const short = full.slice(0, 3);
