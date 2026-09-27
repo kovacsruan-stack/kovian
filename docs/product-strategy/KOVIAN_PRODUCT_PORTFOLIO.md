@@ -93,6 +93,56 @@ These are product candidates, not yet separate applications. Prefer adding a mod
 
 **Placement:** Start as a module in the central dashboard/KOVI AI experience. Avoid a separate data warehouse until volume and use cases justify it.
 
+### 8. KOVIAN Business — Business workspace
+**Problem:** A small business owner needs one entry point for daily operations without replacing the specialist products.
+
+**MVP**
+- Unified workspace, shortcuts, role-aware overview and tasks.
+- Deep links to Gestão, Finance and Fitness.
+- Read-only summaries through documented APIs.
+
+**Placement:** Treat this as an umbrella/workspace first, not a second CRM or duplicate Gestão. It should orchestrate access and summarize data, while domain records remain in their owning products.
+
+### 9. KOVIAN Analytics — Analytics and business intelligence
+**Problem:** Owners need consistent metrics across products and time periods.
+
+**MVP**
+- Shared metric dictionary, read-only dashboards, date filters and data freshness.
+- Drill-through to the owning product and transparent definitions.
+- Synthetic-data validation before connecting real customer data.
+
+**Placement:** This is the productized evolution of KOVIAN Insights. Keep one analytics capability and one set of metric definitions rather than building two overlapping products.
+
+### 10. KOVIAN Marketplace — Commerce and partner ecosystem
+**Problem:** Businesses may want to discover services, integrations, templates or partner offers.
+
+**MVP**
+- Start with a curated directory and clear partner/service descriptions.
+- Track referrals with transparent attribution and consent.
+- Add transactions only after seller verification, dispute handling, fees, taxes and payment-provider requirements are understood.
+
+**Placement:** Later-stage initiative. Do not build a payment marketplace as an early MVP.
+
+### 11. KOVI Codex — Developer workflow assistant
+**Problem:** The ecosystem needs repeatable, safe engineering workflows across repositories.
+
+**MVP**
+- Repository/project inventory, task plans, change summaries and release checklists.
+- Branch-first changes, diff review, tests and explicit approval before merge/deploy.
+- Secrets redaction and permission boundaries.
+
+**Placement:** Treat as an internal developer tool and workflow capability first, not a customer-facing business app. Never bypass repository permissions or safety checks.
+
+### 12. KOVIAN Social Media — Social and campaign analytics
+**Problem:** Businesses need to plan content and understand which campaigns generate qualified leads.
+
+**MVP**
+- Content calendar and campaign metadata.
+- Link/UTM tracking and manual or authorized connector-based metrics.
+- Attribution to CRM leads where consent and data minimization allow.
+
+**Placement:** This is a focused module within KOVIAN Marketing. Split it out only when it has a distinct customer, permissions model and release cadence.
+
 ## Shared platform capabilities
 
 Build these once as documented conventions or small reusable packages, not as premature microservices:
