@@ -50,3 +50,13 @@ Every product change follows the same delivery gate: inspect the affected domain
 Local QA is mandatory for UI changes. The browser should validate the actual running application rather than relying only on source inspection or build success. Backend-only changes still require the strongest applicable automated validation.
 
 See docs/LOCAL_QA_STANDARD.md for the reusable checklist.
+
+## Shared visual system
+
+All four products use the same official KOVIAN logo and synchronized design tokens. The canonical assets are:
+
+- Official logo: `products/design-system/kovian-logo.svg`
+- Design tokens: `products/design-system/tokens.css`
+- Implementation guide: `docs/design-system/KOVIAN_DESIGN_SYSTEM.md`
+
+The logo must remain byte-for-byte identical across products. Shared semantic colors, spacing, radii, focus states and accessible control sizing should stay aligned, while each product retains its own domain workflows and theme personality. Prefer local/system fonts and existing dependencies; do not add paid design or hosting services as a requirement.
