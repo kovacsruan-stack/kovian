@@ -26,3 +26,16 @@ Instale as dependências com `npm install` e inicie com `npm run dev`. O build d
 
 ## Publicação
 Este repositório mantém o código versionado. Commits no GitHub não significam publicação automática no AppDeploy; publicar é uma etapa separada.
+
+
+## Navegação entre produtos
+
+Configure estas variáveis no ambiente de build/deploy para exibir os atalhos do ecossistema:
+
+- `VITE_KOVI_AI_URL`: URL pública do KOVI AI.
+- `VITE_KOVIAN_FITNESS_URL`: URL pública do KOVIAN Fitness.
+- `VITE_KOVIAN_FINANCE_URL`: URL pública do KOVIAN Finance.
+
+Em desenvolvimento local, os atalhos usam as portas Vite do ecossistema. Em produção, se uma URL não estiver configurada, o atalho fica oculto; a aplicação não aponta para portas locais. Os links apenas navegam entre produtos: cada produto continua responsável por autenticação e autorização.
+
+A marca usa o SVG oficial em `public/kovian-icon.svg`, idêntico ao arquivo canônico `products/design-system/kovian-icon.svg`. Não redesenhar nem alterar a arte.
