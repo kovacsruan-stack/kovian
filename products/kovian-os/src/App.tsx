@@ -4,7 +4,7 @@ import './styles.css';
 type AppLink = { id: string; name: string; category: string; description: string; status: 'Disponível' | 'MVP local' | 'Em desenvolvimento'; href: string };
 type Task = { id: string; title: string; done: boolean };
 
-const normalizeSearch = (value: string) => value.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLocaleLowerCase('pt-BR').trim();
+const normalizeSearch = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').trim();
 const isTask = (value: unknown): value is Task => {
   if (!value || typeof value !== 'object') return false;
   const task = value as Partial<Task>;
