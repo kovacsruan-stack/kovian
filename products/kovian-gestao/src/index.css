@@ -3,15 +3,24 @@
 @tailwind components;
 @tailwind utilities;
 
- :root {
-  font-family:
-    Inter,
-    ui-sans-serif,
-    system-ui,
-    -apple-system,
-    BlinkMacSystemFont,
-    'Segoe UI',
-    sans-serif;
+:root {
+  --background: var(--kovian-background-hsl);
+  --foreground: var(--kovian-text-hsl);
+  --card: var(--kovian-surface-hsl);
+  --card-foreground: var(--kovian-text-hsl);
+  --muted: var(--kovian-surface-muted-hsl, 210 40% 96%);
+  --muted-foreground: var(--kovian-muted-hsl);
+  --border: var(--kovian-border-hsl);
+  --ring: var(--kovian-primary-hsl);
+  --primary: var(--kovian-primary-hsl);
+  --primary-foreground: 0 0% 100%;
+  --accent: var(--kovian-primary-hsl);
+  --accent-foreground: 0 0% 100%;
+  --success: var(--kovian-primary-hsl);
+  --success-foreground: 0 0% 100%;
+  --destructive: 0 72% 51%;
+  --destructive-foreground: 0 0% 100%;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   color: var(--kovian-text);
   background: var(--kovian-background);
   font-synthesis: none;
