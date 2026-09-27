@@ -24,6 +24,17 @@ Each product keeps its domain workflows, navigation, and permissions. Shared vis
 - Preserve each app's existing theme behavior while mapping shared semantic roles to the same values.
 - Prefer local/system fonts and existing icon packages. Do not add paid dependencies or mandatory remote font services.
 
+## Local development routes
+
+| Product | Vite port | Local base path |
+|---|---:|---|
+| KOVI AI | 5176 | `/app/` |
+| KOVIAN Fitness | 5175 | `/` |
+| KOVIAN Finance | 5174 | `/app/` |
+| KOVIAN Gestão | 5173 (default) | `./` |
+
+These are development defaults, not production URLs. If a port or base path changes, update the relevant `.env.example` and local navigation fallback together.
+
 ## Ecosystem navigation
 
 - KOVIAN Fitness, Finance and KOVI AI links use explicit `VITE_KOVIAN_FITNESS_URL`, `VITE_KOVIAN_FINANCE_URL` and `VITE_KOVI_AI_URL` configuration in deployed environments.
