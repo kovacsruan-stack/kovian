@@ -54,3 +54,12 @@ Every product change follows the same delivery gate: inspect the affected domain
 Local QA is mandatory for UI changes. The browser should validate the actual running application rather than relying only on source inspection or build success. Backend-only changes still require the strongest applicable automated validation.
 
 See docs/LOCAL_QA_STANDARD.md for the reusable checklist.
+
+## Portfolio execution
+
+- [16-product MVP acceptance catalog](docs/PRODUCT_MVP_CATALOG.md)
+- [Portfolio status and execution board](docs/PORTFOLIO_STATUS.md)
+- [Ecosystem roadmap](docs/ECOSYSTEM_ROADMAP.md)
+- [Release gates](docs/RELEASE_GATES.md)
+
+The catalog defines acceptance criteria, not implementation claims. Progress percentages must be calculated from verified criteria and checks. KOVIAN Gestão production remains protected; no production edits or deployment occur without explicit authorization.
