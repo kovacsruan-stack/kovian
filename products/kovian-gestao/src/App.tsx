@@ -207,6 +207,7 @@ function App() {
         };
         const isPaid = (payment: RecordItem) => /^(pago|paga|paid|quitado|recebido)$/i.test(String(payment.status || '').trim());
         const isUnpaid = (payment: RecordItem) => /pendente|atrasad|aberto|unpaid|pending|vencid|parcial/i.test(String(payment.status || '').trim());
+        const isFullyOpen = (payment: RecordItem) => isUnpaid(payment) && !/parcial/i.test(String(payment.status || '').trim());
         const overdueRecords = payments.filter(payment => {
           const due = String(payment.dueDate || '');
           return isUnpaid(payment) && /^\d{4}-\d{2}-\d{2}/.test(due) && due.slice(0, 10) < todayKey;
@@ -217,8 +218,8 @@ function App() {
           inactiveStudents: students.length - activeStudents.length,
           monthlyProjection: activeStudents.reduce((sum, student) => sum + (Number(String(student.monthlyFee ?? '0').replace(',', '.')) || 0), 0),
           overduePayments: overdueRecords.length,
-          overdueAmount: overdueRecords.reduce((sum, payment) => sum + amountOf(payment), 0),
-          outstandingAmount: outstandingRecords.reduce((sum, payment) => sum + amountOf(payment), 0),
+          overdueAmount: overdueRecords.filter(isFullyOpen).reduce((sum, payment) => sum + amountOf(payment), 0),
+          outstandingAmount: outstandingRecords.filter(isFullyOpen).reduce((sum, payment) => sum + amountOf(payment), 0),
           paidAmountThisMonth: paymentsThisMonth.filter(isPaid).reduce((sum, payment) => sum + amountOf(payment), 0),
           paymentsThisMonth: paymentsThisMonth.length,
         });
@@ -599,7 +600,7 @@ function App() {
               <button className="stat-card stat-action" onClick={() => setSection('payments')}>
                 <span><Wallet size={16} /> Em aberto</span>
                 <strong>{dashboard.outstandingAmount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</strong>
-                <small>Saldo de cobranças pendentes, parciais ou em atraso</small>
+                <small>Cobranças integrais em aberto; parciais não abatidas</small>
               </button>
               <button className="stat-card">
                 <span><CreditCard size={16} /> Recebido neste mês</span>
