@@ -11,12 +11,22 @@ const initialLeads: Lead[] = [
   { id: 'L-1038', name: 'Beatriz Alves', company: 'Bia Wellness', email: 'bia@wellness.com', value: 1800, stage: 'Em contato', updatedAt: '24 set.' },
 ]
 const stages: Stage[] = ['Novo', 'Em contato', 'Qualificado', 'Convertido']
+const isLead = (value: unknown): value is Lead => {
+  if (!value || typeof value !== 'object') return false
+  const lead = value as Partial<Lead>
+  return typeof lead.id === 'string' && lead.id.trim().length > 0 &&
+    typeof lead.name === 'string' && lead.name.trim().length > 0 &&
+    typeof lead.company === 'string' && typeof lead.email === 'string' &&
+    typeof lead.value === 'number' && Number.isFinite(lead.value) && lead.value >= 0 &&
+    stages.includes(lead.stage as Stage) && typeof lead.updatedAt === 'string'
+}
+const normalizeSearch = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').trim()
 const money = (value: number) => value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })
 const readLeads = (): Lead[] => {
   try {
     const saved = localStorage.getItem('kovian-crm-leads')
     const parsed: unknown = saved ? JSON.parse(saved) : null
-    return Array.isArray(parsed) ? parsed as Lead[] : initialLeads
+    return Array.isArray(parsed) ? parsed.filter(isLead) : initialLeads
   } catch { return initialLeads }
 }
 
@@ -33,8 +43,8 @@ export default function App() {
     try { localStorage.setItem('kovian-crm-leads', JSON.stringify(next)) } catch { setNotice('Não foi possível salvar neste navegador.') }
   }
   const filtered = useMemo(() => leads.filter(lead => {
-    const text = [lead.name, lead.company, lead.email, lead.id].join(' ').toLowerCase()
-    return text.includes(query.toLowerCase()) && (stageFilter === 'Todos' || lead.stage === stageFilter)
+    const text = normalizeSearch([lead.name, lead.company, lead.email, lead.id].join(' '))
+    return text.includes(normalizeSearch(query)) && (stageFilter === 'Todos' || lead.stage === stageFilter)
   }), [leads, query, stageFilter])
   const pipeline = leads.filter(lead => lead.stage !== 'Convertido').reduce((sum, lead) => sum + lead.value, 0)
   const converted = leads.filter(lead => lead.stage === 'Convertido').length
