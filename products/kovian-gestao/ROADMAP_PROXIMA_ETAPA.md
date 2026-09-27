@@ -89,3 +89,11 @@ Evoluir o sistema sem perder os dados atuais, mantendo o trabalho versionado no 
 - [x] Exibir matrículas ativas com encerramento nos próximos 7 dias.
 - [x] Manter alertas apenas informativos; não enviar mensagens nem alterar cobranças automaticamente.
 - [ ] Integrar envio de notificações/WhatsApp somente após definir provedor, consentimento, templates e autorização.
+
+
+### Contratos de integração
+- [x] Documentar propriedade dos dados, IDs canônicos, idempotência e eventos conceituais Gestão → Finance.
+- [x] Documentar fronteira de dados Gestão ↔ Fitness e KOVI AI.
+- [ ] Confirmar endpoints e autenticação reais em cada produto.
+- [ ] Implementar cliente de integração e outbox/retry no backend.
+- [ ] Validar recebimentos parciais, estornos, reconciliação e autorização ponta a ponta.
