@@ -6,6 +6,7 @@ Esta lista é para a etapa de publicação no AppDeploy. O commit no GitHub, por
 - [x] Snapshot completo do frontend e arquivos de configuração.
 - [x] Removidos do backend versionado os cadastros reais usados anteriormente como dados iniciais.
 - [x] Campo Modalidade alterado para seletor ligado ao catálogo.
+- [x] Validação de salvamento exige modalidade para alunos e aulas.
 - [x] Campos Aluno em Aulas/Pagamentos alterados para seletores de registros.
 - [x] Controles de formulário móveis com fonte mínima de 16px para evitar zoom automático do Safari ao focar.
 - [x] Cenário de QA para seleção de modalidade incluído.
