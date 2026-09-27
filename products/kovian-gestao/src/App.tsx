@@ -169,13 +169,13 @@ function App() {
   const reminderToday = dateKey(new Date());
   const reminderHorizon = dateKey(new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate() + 7));
   const paymentReminders = referencePayments.filter(payment => {
-    const status = String(payment.status || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase();
+    const status = String(payment.status || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     const due = String(payment.dueDate || '').slice(0, 10);
-    return /pendente|parcial|atrasad|aberto|unpaid|pending/.test(status) && /^\\d{4}-\\d{2}-\\d{2}$/.test(due) && due <= reminderHorizon;
+    return /pendente|parcial|atrasad|aberto|unpaid|pending/.test(status) && /^\d{4}-\d{2}-\d{2}$/.test(due) && due <= reminderHorizon;
   });
   const enrollmentReminders = activeEnrollments.filter(enrollment => {
     const endDate = String(enrollment.endDate || '').slice(0, 10);
-    return /^\\d{4}-\\d{2}-\\d{2}$/.test(endDate) && endDate >= reminderToday && endDate <= reminderHorizon;
+    return /^\d{4}-\d{2}-\d{2}$/.test(endDate) && endDate >= reminderToday && endDate <= reminderHorizon;
   });
 
   const calendarDays = useMemo(() => {
