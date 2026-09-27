@@ -438,10 +438,16 @@ function App() {
       const result = await api.post('/api/students/import', { records });
       setSection('students');
       setSearch('');
-      await Promise.all([load('students'), refreshReferenceData()]);
+      await load('students');
+      let referenceRefreshFailed = false;
+      try {
+        await refreshReferenceData();
+      } catch {
+        referenceRefreshFailed = true;
+      }
       const imported = Number(result.data.imported || 0);
       const skipped = Number(result.data.skipped || 0);
-      setError('Importação concluída: ' + imported + ' aluno(s) incluído(s)' + (skipped ? ', ' + skipped + ' duplicado(s) ignorado(s).' : '.'));
+      setError('Importação concluída: ' + imported + ' aluno(s) incluído(s)' + (skipped ? ', ' + skipped + ' duplicado(s) ignorado(s).' : '.') + (referenceRefreshFailed ? ' Atualize a tela para recarregar as listas relacionadas.' : ''));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Não foi possível importar o arquivo CSV.');
     } finally {
