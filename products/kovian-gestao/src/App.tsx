@@ -18,9 +18,26 @@ import {
   Wallet,
   Clock3,
   AlertCircle,
+  BrainCircuit,
+  Dumbbell,
 } from 'lucide-react';
 
 type RecordItem = { id: string; [key: string]: unknown };
+
+const ecosystemUrl = (configured: string | undefined, port: number, path = '/') => {
+  if (configured?.trim()) return configured.trim();
+  if (typeof window === 'undefined') return '';
+  const host = window.location.hostname;
+  if (['localhost', '127.0.0.1'].includes(host) || host.startsWith('192.168.')) {
+    return window.location.protocol + '//' + host + ':' + port + path;
+  }
+  return '';
+};
+const ecosystemApps = [
+  { label: 'KOVI AI', icon: BrainCircuit, href: ecosystemUrl(import.meta.env.VITE_KOVI_AI_URL, 5176, '/app/') },
+  { label: 'Fitness', icon: Dumbbell, href: ecosystemUrl(import.meta.env.VITE_KOVIAN_FITNESS_URL, 5175) },
+  { label: 'Finance', icon: Wallet, href: ecosystemUrl(import.meta.env.VITE_KOVIAN_FINANCE_URL, 5174, '/app/') },
+];
 const sections = [
   {
     id: 'students',
@@ -716,6 +733,12 @@ function App() {
               <s.icon size={18} />
               {s.label}
             </button>
+          ))}
+          {ecosystemApps.filter(app => app.href).map(app => (
+            <a key={app.label} className="nav-item ecosystem-link" href={app.href} target="_blank" rel="noopener noreferrer">
+              <app.icon size={18} />
+              {app.label}
+            </a>
           ))}
         </nav>
         <div className="sidebar-bottom">
