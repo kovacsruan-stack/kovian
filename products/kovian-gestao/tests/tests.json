@@ -457,5 +457,21 @@
       "Open the dashboard"
     ],
     "expected": "The dashboard shows two occupied seats out of three and 67% occupancy. This test is pending execution."
+  },
+  {
+    "name": "Show payment and enrollment renewal reminders",
+    "viewport": "desktop and mobile",
+    "covers": [
+      "in-app reminders",
+      "upcoming payments",
+      "enrollment expiration"
+    ],
+    "description": "Shows unpaid charges due through the next seven days and active enrollments ending within the same period.",
+    "steps": [
+      "Create an unpaid test payment due within seven days",
+      "Create an active enrollment ending within seven days",
+      "Open the dashboard"
+    ],
+    "expected": "The dashboard counts the upcoming payment and expiring enrollment; no message is sent and no record is changed. This test is pending execution."
   }
 ]
