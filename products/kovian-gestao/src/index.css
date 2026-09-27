@@ -172,6 +172,9 @@ button {
   color: #8fa3ba;
   margin-top: 3px;
 }
+.mobile-account {
+  display: none;
+}
 .mobile-user-name {
   display: none;
 }
@@ -1565,5 +1568,101 @@ footer span {
   .form-grid label select,
   .form-grid label textarea {
     font-size: 16px !important;
+  }
+}
+
+
+/* Mobile account header: keep the brand and account controls on one compact row. */
+@media (max-width: 600px) {
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+  }
+
+  .brand-title {
+    flex: 0 0 auto;
+  }
+
+  .mobile-account {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-left: auto;
+    min-width: 0;
+    max-width: 54%;
+    letter-spacing: 0;
+  }
+
+  .mobile-user-name {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+    line-height: 1.25;
+    font-weight: 650;
+    color: #d6deea;
+  }
+
+  .mobile-logout {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-height: 36px;
+    padding: 7px 8px;
+    border: 1px solid #ffffff20;
+    border-radius: 9px;
+    background: #203b58;
+    color: #d6deea;
+    font-size: 11px;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .sidebar-bottom,
+  .sidebar-bottom .logout,
+  .sidebar-bottom .user-chip {
+    display: none !important;
+  }
+
+  .form-actions > button {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 360px) {
+  .brand-mark.small {
+    width: 34px;
+    height: 34px;
+    flex: 0 0 34px;
+  }
+
+  .brand-title b {
+    font-size: 14px;
+  }
+
+  .brand small {
+    font-size: 8px;
+    letter-spacing: 2px;
+  }
+
+  .mobile-account {
+    max-width: 58%;
+    gap: 5px;
+  }
+
+  .mobile-user-name {
+    font-size: 11px;
+  }
+
+  .mobile-logout {
+    padding: 7px 6px;
   }
 }
