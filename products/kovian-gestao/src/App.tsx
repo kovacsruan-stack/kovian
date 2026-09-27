@@ -1077,7 +1077,7 @@ function App() {
                         </select>
                       ) : (
                         <input
-                          type={['startDate', 'date', 'dueDate', 'paidDate'].includes(key) ? 'date' : key === 'time' ? 'time' : ['monthlyFee', 'amount', 'price', 'frequency', 'dueDay'].includes(key) ? 'number' : 'text'}
+                          type={['startDate', 'date', 'dueDate', 'paidDate', 'nextFollowUp'].includes(key) ? 'date' : key === 'time' ? 'time' : ['monthlyFee', 'amount', 'price', 'frequency', 'dueDay'].includes(key) ? 'number' : key === 'email' ? 'email' : 'text'}
                           inputMode={['monthlyFee', 'amount', 'price', 'frequency', 'dueDay'].includes(key) ? 'decimal' : undefined}
                           min={key === 'frequency' || key === 'dueDay' ? '1' : key === 'amount' ? '0.01' : ['monthlyFee', 'price'].includes(key) ? '0' : undefined}
                           step={['monthlyFee', 'amount', 'price'].includes(key) ? '0.01' : ['frequency', 'dueDay'].includes(key) ? '1' : undefined}
