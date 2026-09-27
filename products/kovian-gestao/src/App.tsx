@@ -70,7 +70,6 @@ const sections = [
     icon: UserCheck,
     fields: [
       ['student', 'Aluno'],
-      ['studentId', 'ID do aluno'],
       ['classId', 'ID da turma'],
       ['className', 'Turma'],
       ['startDate', 'Início'],
@@ -138,12 +137,28 @@ function App() {
   const [studentStatusFilter, setStudentStatusFilter] = useState('all');
   const [paymentStatusFilter, setPaymentStatusFilter] = useState('all');
   const [calendarOffset, setCalendarOffset] = useState(0);
+  const [calendarView, setCalendarView] = useState<'week' | 'month'>('week');
   const [dashboard, setDashboard] = useState({ activeStudents: 0, inactiveStudents: 0, monthlyProjection: 0, overduePayments: 0, overdueAmount: 0, outstandingAmount: 0, paidAmountThisMonth: 0, paymentsThisMonth: 0 });
 
   const current = sections.find(s => s.id === section)!;
 
   const calendarDays = useMemo(() => {
     const today = new Date();
+    const anchor = new Date(today.getFullYear(), today.getMonth(), 1);
+    if (calendarView === 'month') {
+      anchor.setMonth(anchor.getMonth() + calendarOffset);
+      const firstWeekday = (anchor.getDay() + 6) % 7;
+      const first = new Date(anchor);
+      first.setDate(1 - firstWeekday);
+      const daysInMonth = new Date(anchor.getFullYear(), anchor.getMonth() + 1, 0).getDate();
+      const count = Math.ceil((firstWeekday + daysInMonth) / 7) * 7;
+      return Array.from({ length: count }, (_, index) => {
+        const date = new Date(first);
+        date.setDate(first.getDate() + index);
+        const key = [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+        return { date, key, label: date.toLocaleDateString('pt-BR', { weekday: 'short' }), shortDate: date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }), inMonth: date.getMonth() === anchor.getMonth() };
+      });
+    }
     const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
     const weekday = (monday.getDay() + 6) % 7;
     monday.setDate(monday.getDate() - weekday + calendarOffset * 7);
@@ -151,11 +166,13 @@ function App() {
       const date = new Date(monday);
       date.setDate(monday.getDate() + index);
       const key = [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
-      return { date, key, label: date.toLocaleDateString('pt-BR', { weekday: 'short' }), shortDate: date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) };
+      return { date, key, label: date.toLocaleDateString('pt-BR', { weekday: 'short' }), shortDate: date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }), inMonth: true };
     });
-  }, [calendarOffset]);
+  }, [calendarOffset, calendarView]);
   const calendarMonthLabel = calendarDays.length
-    ? calendarDays[0].date.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })
+    ? calendarView === 'month'
+      ? calendarDays.find(day => day.inMonth)?.date.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }) || ''
+      : calendarDays[0].date.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })
     : '';
   const classOccursOn = (item: RecordItem, date: Date) => {
     const raw = String(item.days || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase();
@@ -730,16 +747,18 @@ function App() {
                 <div className="calendar-heading">
                   <div><h2>Calendário semanal</h2><p className="muted">{calendarMonthLabel}</p></div>
                   <div className="calendar-nav">
-                    <button className="secondary" onClick={() => setCalendarOffset(value => value - 1)} aria-label="Semana anterior">‹</button>
+                    <button className={calendarView === 'week' ? 'primary' : 'secondary'} onClick={() => { setCalendarView('week'); setCalendarOffset(0); }}>Semana</button>
+                    <button className={calendarView === 'month' ? 'primary' : 'secondary'} onClick={() => { setCalendarView('month'); setCalendarOffset(0); }}>Mês</button>
+                    <button className="secondary" onClick={() => setCalendarOffset(value => value - 1)} aria-label={calendarView === 'week' ? 'Semana anterior' : 'Mês anterior'}>‹</button>
                     <button className="secondary" onClick={() => setCalendarOffset(0)}>Hoje</button>
-                    <button className="secondary" onClick={() => setCalendarOffset(value => value + 1)} aria-label="Próxima semana">›</button>
+                    <button className="secondary" onClick={() => setCalendarOffset(value => value + 1)} aria-label={calendarView === 'week' ? 'Próxima semana' : 'Próximo mês'}>›</button>
                   </div>
                 </div>
                 <div className="calendar-grid">
                   {calendarDays.map(day => {
                     const scheduledClasses = referenceClasses.filter(item => classOccursOn(item, day.date) && !/^(inativo|inactive|false|0)$/i.test(String(item.status ?? 'Ativo').trim()));
                     const dayLessons = items.filter(item => String(item.date || '').slice(0, 10) === day.key);
-                    return <div className="calendar-day" key={day.key}>
+                    return <div className={day.inMonth ? "calendar-day" : "calendar-day outside-month"} key={day.key}>
                       <div className="calendar-day-heading"><b>{day.label}</b><span>{day.shortDate}</span></div>
                       {scheduledClasses.map(item => <div className="calendar-event recurring" key={'class-' + item.id}><b>{String(item.time || '—').slice(0, 5)} · {String(item.name || 'Turma')}</b><span>{String(item.modality || 'Modalidade')} · {String(item.capacity || '—')} vagas</span><small>Turma recorrente</small></div>)}
                       {dayLessons.map(item => <div className="calendar-event" key={'lesson-' + item.id}><b>{String(item.time || '—').slice(0, 5)} · {String(item.student || item.className || 'Aula')}</b><span>{String(item.modality || 'Modalidade')} · {String(item.status || 'Agendada')}</span><small>{String(item.attendance || 'Presença pendente')}</small></div>)}
