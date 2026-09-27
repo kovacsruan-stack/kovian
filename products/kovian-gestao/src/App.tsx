@@ -125,6 +125,7 @@ function App() {
   const [items, setItems] = useState<RecordItem[]>([]);
   const [referenceStudents, setReferenceStudents] = useState<RecordItem[]>([]);
   const [referenceModalities, setReferenceModalities] = useState<RecordItem[]>([]);
+  const [referenceClasses, setReferenceClasses] = useState<RecordItem[]>([]);
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -195,22 +196,25 @@ function App() {
   }, [section, user]);
 
   const refreshReferenceData = async () => {
-    const [studentsResult, modalitiesResult] = await Promise.all([
+    const [studentsResult, modalitiesResult, classesResult] = await Promise.all([
       api.get('/api/students'),
       api.get('/api/modalities'),
+      api.get('/api/classes'),
     ]);
     setReferenceStudents((studentsResult.data.items || []) as RecordItem[]);
     setReferenceModalities((modalitiesResult.data.items || []) as RecordItem[]);
+    setReferenceClasses((classesResult.data.items || []) as RecordItem[]);
   };
 
   useEffect(() => {
     if (!user) return;
     let active = true;
-    Promise.all([api.get('/api/students'), api.get('/api/modalities')])
-      .then(([studentsResult, modalitiesResult]) => {
+    Promise.all([api.get('/api/students'), api.get('/api/modalities'), api.get('/api/classes')])
+      .then(([studentsResult, modalitiesResult, classesResult]) => {
         if (!active) return;
         setReferenceStudents((studentsResult.data.items || []) as RecordItem[]);
         setReferenceModalities((modalitiesResult.data.items || []) as RecordItem[]);
+        setReferenceClasses((classesResult.data.items || []) as RecordItem[]);
       })
       .catch(() => {
         if (active) setError('Não foi possível carregar a lista de alunos e modalidades. Atualize a tela e tente novamente.');
@@ -316,8 +320,10 @@ function App() {
     const requiredKeys: Record<string, string[]> = {
       students: ['name', 'modality'],
       modalities: ['name'],
+      classes: ['name', 'modality', 'days', 'time', 'capacity'],
+      enrollments: ['student', 'classId'],
       lessons: ['student', 'modality', 'date'],
-      payments: ['student', 'amount', 'dueDate', 'status'],
+      payments: ['student', 'amount', 'dueDate', 'status'], 
     };
     const requiredFields = current.fields.filter(([key]) => (requiredKeys[section] || []).includes(key));
     const missing = requiredFields.find(([key]) => !form[key]?.trim());
@@ -328,6 +334,8 @@ function App() {
     const numericRules: Record<string, { min: number; max?: number; label: string }> = {
       frequency: { min: 1, max: 7, label: 'Frequência semanal' },
       dueDay: { min: 1, max: 28, label: 'Dia de vencimento' },
+      duration: { min: 1, max: 600, label: 'Duração' },
+      capacity: { min: 1, max: 500, label: 'Vagas totais' },
       monthlyFee: { min: 0, label: 'Mensalidade' },
       amount: { min: 0.01, label: 'Valor da cobrança' },
       receivedAmount: { min: 0, label: 'Valor recebido' },
@@ -363,7 +371,7 @@ function App() {
       setAdding(false);
       setEditing(null);
       await load(section);
-      if (section === 'students' || section === 'modalities') {
+      if (section === 'students' || section === 'modalities' || section === 'classes') {
         try {
           await refreshReferenceData();
         } catch {
@@ -759,7 +767,7 @@ function App() {
                           value={form[key] || (section === 'students' ? 'Ativo' : section === 'payments' ? 'Pendente' : '')}
                           onChange={e => setForm(p => ({ ...p, [key]: e.target.value }))}
                         >
-                          {(section === 'students' ? ['Ativo', 'Inativo'] : section === 'payments' ? ['Pendente', 'Pago', 'Parcial', 'Atrasado'] : ['Agendada', 'Realizada', 'Cancelada']).map(value => <option key={value} value={value}>{value}</option>)}
+                          {(section === 'students' || section === 'classes' || section === 'enrollments' ? ['Ativo', 'Inativo'] : section === 'payments' ? ['Pendente', 'Pago', 'Parcial', 'Atrasado'] : ['Agendada', 'Realizada', 'Cancelada']).map(value => <option key={value} value={value}>{value}</option>)}
                         </select>
                       ) : key === 'modality' ? (
                         <select
@@ -785,6 +793,19 @@ function App() {
                               {String(item.name || 'Modalidade')}
                             </option>
                           ))}
+                        </select>
+                      ) : key === 'classId' ? (
+                        <select required value={form.classId || ''} onChange={e => {
+                          const selected = referenceClasses.find(item => String(item.id) === e.target.value);
+                          setForm(p => ({ ...p, classId: selected ? String(selected.id) : '', className: String(selected?.name || ''), ...(section === 'lessons' && selected ? { modality: String(selected.modality || p.modality || ''), time: String(selected.time || p.time || ''), duration: String(selected.duration || p.duration || '') } : {}) }));
+                        }}>
+                          <option value="">{referenceClasses.length ? 'Selecione uma turma' : 'Cadastre uma turma primeiro'}</option>
+                          {form.classId && !referenceClasses.some(item => String(item.id) === String(form.classId)) && <option value={form.classId}>{form.className || 'Turma vinculada'} (registro antigo)</option>}
+                          {referenceClasses.filter(item => !/^(inativo|inactive|false|0)$/i.test(String(item.status ?? 'Ativo').trim())).map(item => <option key={item.id} value={String(item.id)}>{String(item.name || 'Turma')} · {String(item.days || '')} · {String(item.time || '')}</option>)}
+                        </select>
+                      ) : key === 'attendance' ? (
+                        <select value={form[key] || 'Pendente'} onChange={e => setForm(p => ({ ...p, [key]: e.target.value }))}>
+                          {['Pendente', 'Presente', 'Falta', 'Reposição'].map(value => <option key={value} value={value}>{value}</option>)}
                         </select>
                       ) : key === 'student' ? (
                         <select
