@@ -12,6 +12,19 @@ Scope: 16 product experiences. The central `kovian` repository is the control pl
 - **Verified:** only use this label when the relevant check was actually run and its evidence is recorded.
 - **Unknown:** no current evidence. Do not infer completion from documentation or a successful GitHub write.
 
+## Repository inventory snapshot (2026-09-27)
+
+The connected GitHub repository listing returned these six repositories for `kovacsruan-stack`:
+
+- `kovian` — control plane and `products/kovian-gestao`
+- `kovian-fitness`
+- `kovian-finance`
+- `kovi-ai`
+- `tiktok-shop-app`
+- `portifolio`
+
+This snapshot confirms the three reconstruction repositories and the central repository are present. It does **not** establish that the two additional repositories belong to the KOVIAN product portfolio. No dedicated repositories for the other planned product IDs appeared in this listing; their registry URLs remain planned references, not verified repositories. Recheck repository visibility and ownership before scaffolding or creating repositories.
+
 ## Portfolio register
 
 | Product | Registry | Repository / location | Current delivery status | Immediate next action |
