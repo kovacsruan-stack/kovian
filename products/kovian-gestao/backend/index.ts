@@ -289,6 +289,7 @@ export const handler = router({
       }
       const lessonById = new Map(lessons.filter(lesson => lesson.id).map(lesson => [String(lesson.id), lesson]));
       const attendanceToCreate: Record<string, unknown>[] = [];
+      const attendanceKeys = new Set(attendance.map(item => String(item.lessonId ?? '') + ':' + String(item.studentId ?? '')));
       for (const lesson of lessonById.values()) {
         const dateValue = String(lesson.date ?? '').slice(0, 10);
         if (dateValue < startDate || dateValue > endDate || !lesson.classId) continue;
@@ -299,8 +300,9 @@ export const handler = router({
           if (enrollmentStart && dateValue < enrollmentStart) continue;
           if (enrollmentEnd && dateValue > enrollmentEnd) continue;
           const studentId = String(enrollment.studentId);
-          const alreadyExists = attendance.some(item => String(item.lessonId ?? '') === String(lesson.id) && String(item.studentId ?? '') === studentId);
-          if (alreadyExists) continue;
+          const attendanceKey = String(lesson.id) + ':' + studentId;
+          if (attendanceKeys.has(attendanceKey)) continue;
+          attendanceKeys.add(attendanceKey);
           attendanceToCreate.push({
             lessonId: String(lesson.id),
             studentId,
