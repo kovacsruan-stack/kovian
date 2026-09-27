@@ -59,3 +59,15 @@ Evoluir o sistema sem perder os dados atuais, mantendo o trabalho versionado no 
 - Implementação inicial: indicadores financeiros adicionais no Dashboard.
 - Ainda não há publicação online, migração de banco ou alteração dos dados existentes.
 - Validação de build, TypeScript, fluxos e reconciliação com a base existente continua pendente.
+
+
+### Etapa 3 — Agenda, turmas e presença (estrutura inicial no código)
+- [x] Adicionar cadastro de turmas com modalidade, dias, horário, duração, capacidade e treinador.
+- [x] Adicionar registros de matrícula com referência ao aluno e à turma, vigência, frequência e status.
+- [x] Expandir o registro de aulas para comportar referência à turma, duração e presença.
+- [ ] Construir visualização semanal/mensal de calendário com navegação por datas.
+- [ ] Trocar referências digitadas por seletores com IDs estáveis de turma e aluno em todos os formulários.
+- [ ] Validar capacidade, conflito de horários, recorrência e vigência de matrícula no backend.
+- [ ] Implementar presença por aluno/aula com histórico imutável e fluxo de reposição.
+- [ ] Adicionar paginação antes de depender de contagens ou validações de capacidade em bases com mais de 100 registros.
+- [ ] Criar integração autenticada com KOVIAN Fitness; não compartilhar banco diretamente.
