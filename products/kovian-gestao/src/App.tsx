@@ -87,6 +87,8 @@ function App() {
   );
   const [section, setSection] = useState('students');
   const [items, setItems] = useState<RecordItem[]>([]);
+  const [referenceStudents, setReferenceStudents] = useState<RecordItem[]>([]);
+  const [referenceModalities, setReferenceModalities] = useState<RecordItem[]>([]);
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -154,6 +156,19 @@ function App() {
   useEffect(() => {
     if (user) void load(section);
   }, [section, user]);
+
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    Promise.all([api.get('/api/students'), api.get('/api/modalities')])
+      .then(([studentsResult, modalitiesResult]) => {
+        if (!active) return;
+        setReferenceStudents((studentsResult.data.items || []) as RecordItem[]);
+        setReferenceModalities((modalitiesResult.data.items || []) as RecordItem[]);
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [user]);
 
   useEffect(() => {
     if (!user || section !== 'reports') return;
@@ -620,6 +635,24 @@ function App() {
                           onChange={e => setForm(p => ({ ...p, [key]: e.target.value }))}
                         >
                           {(section === 'students' ? ['Ativo', 'Inativo'] : section === 'payments' ? ['Pendente', 'Pago', 'Parcial', 'Atrasado'] : ['Agendada', 'Realizada', 'Cancelada']).map(value => <option key={value} value={value}>{value}</option>)}
+                        </select>
+                      ) : key === 'modality' ? (
+                        <select
+                          value={form[key] || ''}
+                          onChange={e => setForm(p => ({ ...p, [key]: e.target.value }))}
+                        >
+                          <option value="">Selecione uma modalidade</option>
+                          {form[key] && !referenceModalities.some(item => String(item.name) === form[key]) && <option value={form[key]}>{form[key]} (atual)</option>}
+                          {referenceModalities.map(item => <option key={item.id} value={String(item.name || '')}>{String(item.name || 'Modalidade')}</option>)}
+                        </select>
+                      ) : key === 'student' ? (
+                        <select
+                          value={form[key] || ''}
+                          onChange={e => setForm(p => ({ ...p, [key]: e.target.value }))}
+                        >
+                          <option value="">Selecione um aluno</option>
+                          {form[key] && !referenceStudents.some(item => String(item.name) === form[key]) && <option value={form[key]}>{form[key]} (atual)</option>}
+                          {referenceStudents.map(item => <option key={item.id} value={String(item.name || '')}>{String(item.name || 'Aluno')}</option>)}
                         </select>
                       ) : (
                         <input
