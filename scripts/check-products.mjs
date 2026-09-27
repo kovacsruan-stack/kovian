@@ -25,7 +25,7 @@ for (const product of products) {
     failed++;
     continue;
   }
-  console.log('\\n▶ Checking', product);
+  console.log('\n▶ Checking', product);
   const result = spawnSync('npm', ['run', 'check'], { cwd: dir, stdio: 'inherit', shell: process.platform === 'win32' });
   if (result.status !== 0) {
     failed++;
@@ -34,5 +34,5 @@ for (const product of products) {
     console.log('✓ Passed:', product);
   }
 }
-console.log(`\\nProduct checks: ${products.length - failed}/${products.length} passed`);
+console.log(`\nProduct checks: ${products.length - failed}/${products.length} passed`);
 process.exitCode = failed ? 1 : 0;
