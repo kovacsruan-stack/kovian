@@ -1,0 +1,157 @@
+# KOVIAN Product Portfolio
+
+Status: strategy and delivery plan. This document does not mean that the proposed products have been implemented or deployed.
+
+## Goal
+
+Expand KOVIAN from its four current products into a coherent, modular business platform. Keep the product family visually consistent, free-first to build, secure by default, and useful as standalone software where practical.
+
+## Existing products
+
+| Product | Primary responsibility | Keep as source of truth for |
+|---|---|---|
+| KOVIAN Gestão | Operations for studios, gyms, and service businesses | Students/clients, enrollments, classes, appointments, attendance, charges and receipts |
+| KOVIAN Fitness | Training delivery and performance | Training plans, exercise prescriptions, training history and progress |
+| KOVIAN Finance | Financial operations | Accounts, transactions, cash flow, reconciliation and financial reports |
+| KOVI AI | Assistant, analysis and automation | AI experiences and user-authorized workflows; not a separate source of business records |
+
+## Proposed products and modules
+
+These are product candidates, not yet separate applications. Prefer adding a module to an existing product until real users, distinct permissions, and independent release needs justify a separate app.
+
+### 1. KOVIAN CRM — Leads and relationships
+**Problem:** Prospects and customer conversations are scattered across messages and spreadsheets.
+
+**MVP**
+- Lead/contact register with source, owner, status and consent/preferences.
+- Pipeline stages, next action, due date and interaction history.
+- Follow-up queue and simple conversion reports.
+- Import/export with validation and duplicate detection.
+
+**Boundaries:** CRM owns prospecting activity. Once a person becomes a customer/student, link to Gestão using a stable ID rather than duplicating the operational record.
+
+**Later:** approved messaging integrations, segmentation and attribution. No bulk messaging or external notifications without explicit consent and configuration.
+
+### 2. KOVIAN Agenda — Booking and resource scheduling
+**Problem:** Businesses need a unified view of appointments, classes, staff and spaces.
+
+**MVP**
+- Availability, appointment types, staff/resources and booking states.
+- Recurrence, exceptions, holidays, cancellation windows and waitlist.
+- Capacity rules, attendance and rescheduling audit trail.
+- Conflict prevention and idempotent occurrence generation.
+
+**Placement:** Start inside Gestão. Split into a product only if multiple unrelated verticals need a common scheduling service.
+
+### 3. KOVIAN Marketing — Content and campaign planning
+**Problem:** Small businesses need to plan content and measure leads without expensive marketing suites.
+
+**MVP**
+- Content calendar, draft/copy library, campaign goals and channel.
+- Approval status, UTM conventions and campaign-to-CRM source tracking.
+- Manual performance entry or supported analytics connectors.
+
+**Boundaries:** Do not promise automatic publishing until official APIs, permissions, and costs are verified. AI-generated content remains a draft until a human approves it.
+
+### 4. KOVIAN Academy — Learning and onboarding
+**Problem:** Studios and small companies need repeatable onboarding, internal training and customer education.
+
+**MVP**
+- Courses, modules, lessons, enrollment and completion progress.
+- Basic quizzes and certificates only after completion rules are defined.
+- Role-based access and progress reporting.
+
+**Boundaries:** Start with lightweight learning content. Avoid building video hosting or a full LMS infrastructure before validating demand; use links to existing media where appropriate.
+
+### 5. KOVIAN Store — Products and service packages
+**Problem:** Businesses may want to sell plans, packages, merchandise or digital products.
+
+**MVP**
+- Catalog, variants, price, stock tracking and order status.
+- Service packages linked to Gestão, where appropriate.
+- Payment-provider abstraction; record payment status from verified provider events.
+
+**Boundaries:** Do not store card data. Do not build payment processing or assume a provider is free. Verify fees, regional availability, webhook security and reconciliation before integration.
+
+### 6. KOVIAN People — Team and internal operations
+**Problem:** Small teams need clear ownership of tasks, shifts, responsibilities and onboarding.
+
+**MVP**
+- Team directory, roles, tasks, due dates and shift availability.
+- Simple checklists and operational handover notes.
+- Audit trail and least-privilege access.
+
+**Boundaries:** Do not expand into payroll, sensitive employee profiling, or legal HR compliance without specialist requirements and jurisdiction-specific review.
+
+### 7. KOVIAN Insights — Cross-product indicators
+**Problem:** Owners need a consistent view of operations, retention, sales and cash flow.
+
+**MVP**
+- Read-only dashboard from explicitly authorized, documented APIs.
+- Shared metric definitions, reporting period and data freshness indicators.
+- Drill-down links to the owning product, not copied editable records.
+
+**Placement:** Start as a module in the central dashboard/KOVI AI experience. Avoid a separate data warehouse until volume and use cases justify it.
+
+## Shared platform capabilities
+
+Build these once as documented conventions or small reusable packages, not as premature microservices:
+
+- Design system: official logo, shared tokens, accessible controls and responsive patterns.
+- Identity and access: clear authentication boundaries, roles, scopes and session behavior.
+- API conventions: versioning, pagination, validation, consistent errors and request IDs.
+- Auditability: actor, action, timestamp, target and outcome for consequential changes.
+- Integration safety: stable IDs, idempotency, timeouts, retries and graceful degradation.
+- Notifications: user preferences, consent, quiet hours, delivery status and opt-out.
+- Data lifecycle: export, retention, deletion, backups and least-privilege access.
+- Observability: privacy-conscious logs and actionable error reporting.
+
+## Recommended implementation sequence
+
+### Phase 0 — Stabilize the foundation
+- [ ] Finish the shared visual system in all four current frontends.
+- [ ] Run the logo/token parity script from the local workspace.
+- [ ] Build, typecheck, lint and test each app using its existing scripts.
+- [ ] Document each app's authentication, authorization, API and data ownership.
+- [ ] Review mobile, tablet, desktop, keyboard navigation and error/empty/loading states.
+
+### Phase 1 — Complete the core operating loop
+- [ ] Gestão: recurring schedule generation, exceptions, capacity, attendance and make-up rules.
+- [ ] Gestão: reliable enrollment-to-charge-to-receipt references.
+- [ ] Finance: reconciliation, idempotency, pagination and audit-safe financial operations.
+- [ ] Fitness: student linkage and training-plan handoff with stable identifiers.
+- [ ] Add synthetic-data integration tests; do not use production personal or financial data.
+
+### Phase 2 — Validate adjacent demand
+- [ ] CRM module inside Gestão.
+- [ ] Insights module using read-only APIs and documented metric definitions.
+- [ ] Measure activation, weekly use, follow-up completion and conversion using privacy-minimized analytics.
+
+### Phase 3 — Expand only after validation
+- [ ] Agenda expansion if demand exists beyond Gestão.
+- [ ] Marketing planning.
+- [ ] Academy.
+- [ ] Store.
+- [ ] People.
+
+Each candidate requires a user/problem statement, target customer, pricing hypothesis, MVP boundary, data owner, security review, and a measurable validation criterion before implementation.
+
+## Product acceptance checklist
+
+A product or module is not “done” until:
+- [ ] Its user and problem are defined.
+- [ ] Its source-of-truth data and API contract are documented.
+- [ ] Authentication, authorization and sensitive-data handling are reviewed.
+- [ ] The shared KOVIAN visual system is used.
+- [ ] Loading, empty, error, offline and permission-denied states are covered.
+- [ ] Mobile and desktop layouts are reviewed.
+- [ ] Typecheck, lint, tests and production build pass where supported.
+- [ ] Deployment, rollback, backup and migration steps are documented.
+- [ ] Costs, third-party terms and free-tier limits are understood.
+
+## Free-first delivery rules
+
+- Prefer the existing GitHub repositories, branches, pull requests, local npm scripts, system fonts and already-installed dependencies.
+- Do not add GitHub Actions or require paid services as a prerequisite.
+- Treat a free tier as a constraint to verify, not a guarantee of permanent zero cost.
+- Keep new work on feature branches. Do not merge to `main`, deploy, migrate production data, or send external notifications without explicit approval.
