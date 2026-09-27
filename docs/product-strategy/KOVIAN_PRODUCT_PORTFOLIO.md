@@ -180,7 +180,7 @@ Build these once as documented conventions or small reusable packages, not as pr
 - [ ] Add synthetic-data integration tests; do not use production personal or financial data.
 
 ### Phase 2 — Validate adjacent demand
-- [ ] CRM module inside Gestão.
+- [x] CRM module added inside Gestão; runtime/database validation pending.
 - [ ] Insights module using read-only APIs and documented metric definitions.
 - [ ] Measure activation, weekly use, follow-up completion and conversion using privacy-minimized analytics.
 
