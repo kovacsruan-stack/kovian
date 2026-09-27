@@ -198,3 +198,525 @@ function App() {
       const status = String(item.status ?? 'Ativo').toLowerCase();
       const isActive = !/^(inativo|inactive|false|0)$/.test(status);
       const matchesStudentStatus = section !== 'students' || studentStatusFilter === 'all' || (studentStatusFilter === 'active' ? isActive : !isActive);
+      const dueDate = String(item.dueDate || '').slice(0, 10);
+      const today = new Date();
+      const todayKey = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, '0'), String(today.getDate()).padStart(2, '0')].join('-');
+      const paymentStatus = status.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');
+      const overdue = /pendente|atrasad|aberto|unpaid|pending|parcial/.test(paymentStatus) && /^\\d{4}-\\d{2}-\\d{2}$/.test(dueDate) && dueDate < todayKey;
+      const matchesPaymentStatus = section !== 'payments' || paymentStatusFilter === 'all' || (paymentStatusFilter === 'overdue' ? overdue || /atrasad|vencid/.test(paymentStatus) : paymentStatus.includes(paymentStatusFilter));
+      return matchesSearch && matchesStudentStatus && matchesPaymentStatus;
+    }),
+    [items, search, section, studentStatusFilter, paymentStatusFilter]
+  );
+
+  const signIn = async () => {
+    setError('');
+    try {
+      const result = await auth.signIn({
+        scope: 'openid email profile offline_access',
+      });
+      const check = await api.get('/api/me');
+      setUser(check.data.user || result.user);
+      await load('students');
+    } catch (e) {
+      const code = (e as { code?: string })?.code;
+      setError(
+        code === 'popup_blocked'
+          ? 'Permita a abertura de pop-ups para entrar com Google.'
+          : 'Login cancelado ou não autorizado. Use a conta Google administradora.'
+      );
+    }
+  };
+
+  const save = async () => {
+    const requiredKeys: Record<string, string[]> = {
+      students: ['name'],
+      modalities: ['name'],
+      lessons: ['student', 'date'],
+      payments: ['student', 'amount', 'dueDate', 'status'],
+    };
+    const requiredFields = current.fields.filter(([key]) => (requiredKeys[section] || []).includes(key));
+    const missing = requiredFields.find(([key]) => !form[key]?.trim());
+    if (missing) {
+      setError('Preencha o campo ' + missing[1] + '.');
+      return;
+    }
+    try {
+      if (editing) {
+        await api.put('/api/' + section + '/' + editing.id, form);
+      } else {
+        await api.post('/api/' + section, form);
+      }
+      setForm({});
+      setAdding(false);
+      setEditing(null);
+      await load(section);
+    } catch {
+      setError(
+        'Não foi possível salvar. Verifique os dados e tente novamente.'
+      );
+    }
+  };
+
+  const startEditing = (item: RecordItem) => {
+    setEditing(item);
+    setAdding(true);
+    setError('');
+    setForm(Object.fromEntries(current.fields.map(([key]) => [key, String(item[key] ?? '')])));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const exportCsv = () => {
+    const fields = current.fields as readonly (readonly [string, string])[];
+    if (!filtered.length || !fields.length) {
+      setError('Não há registros para exportar.');
+      return;
+    }
+    const escapeCell = (value: unknown) => '"' + String(value ?? '').replace(/"/g, '""') + '"';
+    const rows = [fields.map(([, label]) => escapeCell(label)).join(';'), ...filtered.map(item => fields.map(([key]) => escapeCell(item[key])).join(';'))];
+    const blob = new Blob(['\uFEFF' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'kovian-' + section + '-' + new Date().toISOString().slice(0, 10) + '.csv';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  const generateMonthlyPayments = async () => {
+    const now = new Date();
+    const month = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0')].join('-');
+    if (!window.confirm('Gerar mensalidades pendentes para os alunos ativos de ' + month + '? Registros já existentes para o mês serão ignorados.')) return;
+    setError('');
+    setLoading(true);
+    try {
+      const result = await api.post('/api/payments/generate-monthly', { month });
+      await load('payments');
+      setError('Mensalidades de ' + month + ': ' + Number(result.data.created || 0) + ' criada(s), ' + Number(result.data.skipped || 0) + ' ignorada(s).');
+    } catch {
+      setError('Não foi possível gerar as mensalidades. Confira a conexão e tente novamente.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const startStudentPayment = (student: RecordItem) => {
+    const now = new Date();
+    const dueDay = Math.min(28, Math.max(1, Number(student.dueDay) || 10));
+    const due = new Date(now.getFullYear(), now.getMonth(), dueDay);
+    const dateValue = (date: Date) => [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+    setSection('payments');
+    setAdding(true);
+    setEditing(null);
+    setSearch('');
+    setError('');
+    setForm({ student: String(student.name || ''), amount: String(student.monthlyFee || ''), dueDate: dateValue(due), paidDate: '', status: 'Pendente' });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const importStudents = async (file?: File) => {
+    if (!file) return;
+    setError('');
+    setImporting(true);
+    try {
+      const text = await file.text();
+      const firstLine = text.split(/\r?\n/, 1)[0] || '';
+      const delimiter = (firstLine.match(/;/g) || []).length >= (firstLine.match(/,/g) || []).length ? ';' : ',';
+      const parseLine = (line: string) => {
+        const cells: string[] = [];
+        let value = '';
+        let quoted = false;
+        for (let i = 0; i < line.length; i++) {
+          const char = line[i];
+          if (char === '"' && quoted && line[i + 1] === '"') { value += '"'; i++; }
+          else if (char === '"') quoted = !quoted;
+          else if (char === delimiter && !quoted) { cells.push(value.trim()); value = ''; }
+          else value += char;
+        }
+        cells.push(value.trim());
+        return cells;
+      };
+      const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/);
+      const firstNonEmpty = lines.findIndex(line => line.trim());
+      if (firstNonEmpty < 0) throw new Error('O CSV não contém alunos.');
+      const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+      const firstCells = parseLine(lines[firstNonEmpty]).map(normalize);
+      const isAppExport = firstCells[0] === 'table' && firstCells[1] === 'students';
+      const headerIndex = isAppExport ? firstNonEmpty + 1 : firstNonEmpty;
+      if (!lines[headerIndex]?.trim()) throw new Error('Não encontrei o cabeçalho dos alunos no CSV.');
+      const headers = parseLine(lines[headerIndex]).map(normalize);
+      const find = (row: string[], names: string[]) => {
+        const index = headers.findIndex(header => names.includes(header));
+        return index >= 0 ? (row[index] || '').trim() : '';
+      };
+      let dataLines = lines.slice(headerIndex + 1);
+      if (isAppExport) {
+        const nextSection = dataLines.findIndex(line => !line.trim());
+        if (nextSection >= 0) dataLines = dataLines.slice(0, nextSection);
+      } else {
+        dataLines = dataLines.filter(line => line.trim());
+      }
+      const records = dataLines.map(line => {
+        const row = parseLine(line);
+        const cents = find(row, ['feecents', 'mensalidadecentavos', 'valorcentavos']);
+        const fee = find(row, ['monthlyfee', 'mensalidade', 'valor', 'fee']);
+        const rawFee = cents ? String(Number(cents.replace(/[^0-9-]/g, '')) / 100) : fee.replace(/R\$\s?/gi, '').replace(/\./g, '').replace(',', '.');
+        const active = find(row, ['active', 'ativo', 'status']);
+        return {
+          name: find(row, ['name', 'nome', 'aluno']),
+          phone: find(row, ['phone', 'telefone', 'celular', 'whatsapp']),
+          modality: find(row, ['modality', 'modalidade']),
+          frequency: find(row, ['frequency', 'frequencia', 'frequenciasemanal']),
+          monthlyFee: rawFee && Number.isFinite(Number(rawFee)) ? String(Number(rawFee)) : '',
+          dueDay: find(row, ['dueday', 'diavencimento', 'diadevencimento']),
+          startDate: find(row, ['startdate', 'datainicio', 'inicio']),
+          status: /^(0|false|inativo|inact|inactive)$/i.test(active) ? 'Inativo' : (/^(1|true|ativo|active)$/i.test(active) || !active ? 'Ativo' : active),
+          notes: find(row, ['notes', 'observacoes', 'obs']),
+        };
+      }).filter(record => record.name);
+      if (!records.length) throw new Error('Nenhum aluno com nome válido foi encontrado.');
+      const result = await api.post('/api/students/import', { records });
+      setSection('students');
+      setSearch('');
+      await load('students');
+      const imported = Number(result.data.imported || 0);
+      const skipped = Number(result.data.skipped || 0);
+      setError('Importação concluída: ' + imported + ' aluno(s) incluído(s)' + (skipped ? ', ' + skipped + ' duplicado(s) ignorado(s).' : '.'));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Não foi possível importar o arquivo CSV.');
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  const remove = async (id: string) => {
+    if (
+      !window.confirm('Excluir este registro? Esta ação não pode ser desfeita.')
+    )
+      return;
+    try {
+      await api.delete('/api/' + section + '/' + id);
+      await load(section);
+    } catch {
+      setError('Não foi possível excluir o registro.');
+    }
+  };
+
+  if (!user)
+    return (
+      <main className="login-shell">
+        <div className="login-card">
+          <div className="brand-mark">K</div>
+          <p className="eyebrow">GESTÃO INTELIGENTE</p>
+          <h1>
+            KOVIAN <span>Gestão</span>
+          </h1>
+          <p className="muted">Seu estúdio organizado em um só lugar.</p>
+          <button className="primary google" onClick={signIn}>
+            <span className="google-g">G</span> Entrar com Google
+          </button>
+          <p className="fine">
+            Acesso exclusivo à conta administradora autorizada.
+          </p>
+          {error && <p className="error">{error}</p>}
+        </div>
+      </main>
+    );
+
+  return (
+    <div className="layout">
+      <aside className="sidebar">
+        <div className="brand">
+          <div className="brand-mark small">K</div>
+          <div className="brand-title">
+            <b>KOVIAN</b>
+            <small>GESTÃO</small>
+          </div>
+          <div className="mobile-account" aria-label="Usuário conectado">
+            <span className="mobile-user-name">{user.name || 'Administrador'}</span>
+            <button
+              className="mobile-logout"
+              onClick={async () => {
+                await auth.signOut();
+                setUser(null);
+                setItems([]);
+              }}
+            >
+              <LogOut size={14} /> Sair
+            </button>
+          </div>
+        </div>
+        <nav aria-label="Menu principal">
+          {sections.map(s => (
+            <button
+              key={s.id}
+              className={section === s.id ? 'nav-item active' : 'nav-item'}
+              onClick={() => {
+                setSection(s.id);
+                setSearch('');
+                setAdding(false);
+                setEditing(null);
+              }}
+            >
+              <s.icon size={18} />
+              {s.label}
+            </button>
+          ))}
+        </nav>
+        <div className="sidebar-bottom">
+          <div className="user-chip">
+            <div className="avatar">
+              {(user.name || user.email || 'R').slice(0, 1).toUpperCase()}
+            </div>
+            <div className="user-text">
+              <b>{user.name || 'Administrador'}</b>
+              <small>{user.email}</small>
+            </div>
+          </div>
+          <button
+            className="logout"
+            onClick={async () => {
+              await auth.signOut();
+              setUser(null);
+              setItems([]);
+            }}
+          >
+            <LogOut size={17} /> Sair
+          </button>
+        </div>
+      </aside>
+      <main className="main">
+        <header className="topbar">
+          <div>
+            <p className="eyebrow">PAINEL ADMINISTRATIVO</p>
+            <h1>{current.label}</h1>
+          </div>
+          <button
+            className="icon-button"
+            onClick={() => void load()}
+            aria-label="Atualizar"
+          >
+            <RefreshCw size={18} />
+          </button>
+        </header>
+        {error && (
+          <div className="notice">
+            {error}
+            <button onClick={() => setError('')}>×</button>
+          </div>
+        )}
+        {section === 'reports' ? (
+          <>
+            <div className="stats-grid dashboard-stats">
+              <button className="stat-card stat-action" onClick={() => setSection('students')}>
+                <span><UserCheck size={16} /> Alunos ativos</span>
+                <strong>{dashboard.activeStudents}</strong>
+                <small>{dashboard.inactiveStudents} inativos · tocar para abrir alunos</small>
+              </button>
+              <div className="stat-card">
+                <span><Wallet size={16} /> Receita mensal prevista</span>
+                <strong>{dashboard.monthlyProjection.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</strong>
+                <small>Somatório das mensalidades dos alunos ativos</small>
+              </div>
+              <button className="stat-card stat-action" onClick={() => setSection('payments')}>
+                <span><AlertCircle size={16} /> Pagamentos em atraso</span>
+                <strong>{dashboard.overduePayments}</strong>
+                <small>Com status pendente e vencimento passado</small>
+              </button>
+              <button className="stat-card stat-action" onClick={() => setSection('payments')}>
+                <span><Clock3 size={16} /> Pagamentos neste mês</span>
+                <strong>{dashboard.paymentsThisMonth}</strong>
+                <small>Registros com data de pagamento neste mês</small>
+              </button>
+            </div>
+            <section className="panel dashboard-shortcuts">
+              <div>
+                <h2>Acesso rápido</h2>
+                <p className="muted">Vá direto às tarefas mais frequentes.</p>
+              </div>
+              <div className="shortcut-grid">
+                <button className="secondary" onClick={() => { setSection('students'); setAdding(true); setEditing(null); setForm({}); }}><Plus size={17} /> Novo aluno</button>
+                <button className="secondary" onClick={() => { setSection('payments'); setAdding(true); setEditing(null); setForm({}); }}><CreditCard size={17} /> Registrar pagamento</button>
+                <button className="secondary" onClick={() => { setSection('lessons'); setAdding(true); setEditing(null); setForm({}); }}><CalendarDays size={17} /> Registrar aula</button>
+                <button className="secondary" onClick={() => setSection('modalities')}><Layers size={17} /> Ver modalidades</button>
+              </div>
+            </section>
+            <section className="panel dashboard-summary">
+              <h2>Resumo dos cadastros</h2>
+              <div className="summary-list">
+                {sections.filter(s => s.id !== 'reports').map(s => (
+                  <button key={s.id} onClick={() => setSection(s.id)}><span><s.icon size={17} /> {s.label}</span><strong>{counts[s.id] ?? '—'}</strong></button>
+                ))}
+              </div>
+            </section>
+          </>
+        ) : (
+          <>
+            <div className="toolbar">
+              <div className="search">
+                <Search size={17} />
+                <input
+                  value={search}
+                  onChange={e => setSearch(e.target.value)}
+                  placeholder={'Buscar ' + current.label.toLowerCase()}
+                  aria-label={'Buscar ' + current.label.toLowerCase()}
+                />
+              </div>
+              {section === 'students' && (
+                <select className="status-filter" value={studentStatusFilter} onChange={e => setStudentStatusFilter(e.target.value)} aria-label="Filtrar situação dos alunos">
+                  <option value="all">Todos os alunos</option>
+                  <option value="active">Ativos</option>
+                  <option value="inactive">Inativos</option>
+                </select>
+              )}
+              {section === 'payments' && (
+                <select className="status-filter" value={paymentStatusFilter} onChange={e => setPaymentStatusFilter(e.target.value)} aria-label="Filtrar pagamentos por situação">
+                  <option value="all">Todos os pagamentos</option>
+                  <option value="pendente">Pendentes</option>
+                  <option value="pago">Pagos</option>
+                  <option value="parcial">Parciais</option>
+                  <option value="overdue">Atrasados</option>
+                </select>
+              )}
+              <div className="toolbar-actions">
+                <button className="secondary export-button" onClick={exportCsv} disabled={loading || filtered.length === 0}>
+                  <Download size={16} /> Exportar CSV
+                </button>
+                {section === 'payments' && (
+                  <button className="secondary monthly-generate-button" onClick={() => void generateMonthlyPayments()} disabled={loading}>
+                    <RefreshCw size={16} /> Gerar mensalidades do mês
+                  </button>
+                )}
+                {section === 'students' && (
+                  <>
+                    <input className="file-input" id="student-csv" type="file" accept=".csv,text/csv" onChange={e => { void importStudents(e.target.files?.[0]); e.currentTarget.value = ''; }} />
+                    <label className="secondary import-button" htmlFor="student-csv"><Upload size={17} /> {importing ? 'Importando…' : 'Importar CSV'}</label>
+                  </>
+                )}
+                <button
+                  className="primary"
+                  onClick={() => {
+                    setAdding(!adding);
+                    setForm({});
+                    setError('');
+                  }}
+                >
+                  <Plus size={17} /> Novo cadastro
+                </button>
+              </div>
+            </div>
+            {adding && (
+              <section className="panel form-panel">
+                <h2>{editing ? 'Editar cadastro' : 'Novo registro'}</h2>
+                <div className="form-grid">
+                  {current.fields.map(([key, label]) => (
+                    <label key={key}>
+                      {label}
+                      {key === 'status' ? (
+                        <select
+                          value={form[key] || (section === 'students' ? 'Ativo' : section === 'payments' ? 'Pendente' : '')}
+                          onChange={e => setForm(p => ({ ...p, [key]: e.target.value }))}
+                        >
+                          {(section === 'students' ? ['Ativo', 'Inativo'] : section === 'payments' ? ['Pendente', 'Pago', 'Parcial', 'Atrasado'] : ['Agendada', 'Realizada', 'Cancelada']).map(value => <option key={value} value={value}>{value}</option>)}
+                        </select>
+                      ) : (
+                        <input
+                          type={['startDate', 'date', 'dueDate', 'paidDate'].includes(key) ? 'date' : ['monthlyFee', 'amount', 'price', 'frequency', 'dueDay'].includes(key) ? 'number' : 'text'}
+                          inputMode={['monthlyFee', 'amount', 'price', 'frequency', 'dueDay'].includes(key) ? 'decimal' : undefined}
+                          min={['monthlyFee', 'amount', 'price', 'frequency', 'dueDay'].includes(key) ? '0' : undefined}
+                          step={['monthlyFee', 'amount', 'price'].includes(key) ? '0.01' : ['frequency', 'dueDay'].includes(key) ? '1' : undefined}
+                          value={form[key] || ''}
+                          onChange={e => setForm(p => ({ ...p, [key]: e.target.value }))}
+                          placeholder={label}
+                        />
+                      )}
+                    </label>
+                  ))}
+                </div>
+                <div className="form-actions">
+                  <button
+                    className="secondary"
+                    onClick={() => { setAdding(false); setEditing(null); setForm({}); }}
+                  >
+                    Cancelar
+                  </button>
+                  <button className="primary" onClick={() => void save()}>
+                    <Check size={16} /> {editing ? 'Salvar alterações' : 'Salvar cadastro'}
+                  </button>
+                </div>
+              </section>
+            )}
+            <section className="panel table-panel">
+              {loading ? (
+                <div className="empty">Carregando registros…</div>
+              ) : filtered.length === 0 ? (
+                <div className="empty">
+                  <div className="empty-icon">
+                    <current.icon size={22} />
+                  </div>
+                  <b>Nenhum registro encontrado</b>
+                  <span>Adicione um cadastro para começar.</span>
+                </div>
+              ) : (
+                <div className={section + '-table table-wrap'}>
+                  <table>
+                    <thead>
+                      <tr>
+                        {current.fields.map(([key, label]) => (
+                          <th key={key}>{label}</th>
+                        ))}
+                        <th></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filtered.map(item => (
+                        <tr key={item.id}>
+                          {current.fields.map(([key, label]) => (
+                            <td key={key} data-label={label}>
+                              {String(item[key] ?? '—')}
+                            </td>
+                          ))}
+                          <td data-label="Ações" className="row-actions">
+                            <button
+                              className="edit-button"
+                              onClick={() => startEditing(item)}
+                              aria-label={'Editar ' + String(item.name ?? item.id)}
+                            >
+                              <Pencil size={15} /> <span>Editar</span>
+                            </button>
+                            {section === 'students' && (
+                              <button
+                                className="quick-payment-button"
+                                onClick={() => startStudentPayment(item)}
+                                aria-label={'Registrar pagamento de ' + String(item.name ?? item.id)}
+                                title="Registrar pagamento"
+                              >
+                                <CreditCard size={15} /> <span>Pagamento</span>
+                              </button>
+                            )}
+                            <button
+                              className="delete"
+                              onClick={() => void remove(item.id)}
+                            >
+                              Excluir
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          </>
+        )}
+        <footer>
+          KOVIAN Gestão <span>•</span> Dados privados da sua operação
+        </footer>
+      </main>
+    </div>
+  );
+}
+export default App;

@@ -60,11 +60,6 @@ export const handler = router({
   'GET /api/students': [
     ...protectedRoute,
     async () => {
-      const existing = await db.list<Record<string, unknown>>('students', { limit: 100 });
-      if (existing.items.length === 0) {
-        // Dados reais de alunos não ficam versionados no repositório.
-        // Cadastros devem ser inseridos/importados pela interface administrativa.
-      }
       const result = await db.list('students', { limit: 100 });
       return json({ items: result.items });
     },
@@ -167,3 +162,28 @@ export const handler = router({
     },
   ],
   'PUT /api/:resource/:id': [
+    ...protectedRoute,
+    async ctx => {
+      const table = TABLES[ctx.params.resource];
+      if (!table) return error('Recurso não encontrado', 404);
+      const incoming = cleanRecord(ctx.body);
+      if (!incoming) return error('Dados inválidos', 400);
+      const [existing] = await db.get<Record<string, unknown>>(table, [ctx.params.id]);
+      if (!existing) return error('Registro não encontrado', 404);
+      const [updated] = await db.update(table, [{ id: ctx.params.id, record: { ...existing, ...incoming } }]);
+      if (!updated) return error('Não foi possível atualizar o registro', 500);
+      return json({ id: ctx.params.id, ...existing, ...incoming });
+    },
+  ],
+  'DELETE /api/:resource/:id': [
+    ...protectedRoute,
+    async ctx => {
+      const table = TABLES[ctx.params.resource];
+      if (!table) return error('Recurso não encontrado', 404);
+      const [deleted] = await db.delete(table, [ctx.params.id]);
+      if (!deleted) return error('Registro não encontrado', 404);
+      return json({ deleted: true });
+    },
+  ],
+  'GET /api/_healthcheck': [async () => json({ message: 'Success' })],
+});
