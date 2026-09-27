@@ -309,5 +309,54 @@
       "Open Relatórios and compare the open balance against the isolated test records"
     ],
     "expected": "A valid partial receipt is saved; a received amount above the charge is rejected; the dashboard counts R$ 125 remaining on the explicit partial record, R$ 100 on the pending record, and does not guess the remaining balance for the legacy partial record without a received amount."
+  },
+  {
+    "name": "Create a class with schedule and capacity",
+    "viewport": "desktop and mobile",
+    "covers": [
+      "class CRUD",
+      "weekly schedule metadata",
+      "capacity metadata"
+    ],
+    "description": "Verifies a class record can store modality, weekdays, time, duration, capacity and trainer.",
+    "steps": [
+      "Sign in as the authorized administrator",
+      "Open Turmas and create a test class",
+      "Save and reopen the class"
+    ],
+    "expected": "The class schedule and capacity fields persist. Use isolated test records."
+  },
+  {
+    "name": "Register an enrollment linked to student and class",
+    "viewport": "desktop and mobile",
+    "covers": [
+      "enrollment CRUD",
+      "student identity",
+      "class identity",
+      "enrollment dates"
+    ],
+    "description": "Verifies an enrollment can retain stable student and class IDs plus dates, frequency and status.",
+    "steps": [
+      "Create or identify a test student and class",
+      "Open Matrículas and register the enrollment using their IDs",
+      "Save and reopen it"
+    ],
+    "expected": "The enrollment retains studentId and classId and its active period and frequency. This test is pending execution."
+  },
+  {
+    "name": "Record lesson attendance without changing billing",
+    "viewport": "desktop and mobile",
+    "covers": [
+      "lesson attendance",
+      "class reference",
+      "billing isolation"
+    ],
+    "description": "Verifies lesson records can reference a class and attendance status without modifying payment records.",
+    "steps": [
+      "Create an isolated lesson linked to a class and student",
+      "Set attendance to present or absent",
+      "Save and inspect the payments list"
+    ],
+    "expected": "Attendance is stored on the lesson record and no payment is created or modified. This test is pending execution."
   }
 ]
