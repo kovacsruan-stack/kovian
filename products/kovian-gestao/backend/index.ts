@@ -13,6 +13,8 @@ const TABLES: Record<string, string> = {
   students: 'students',
   modalities: 'modalities',
   lessons: 'lessons',
+  classes: 'classes',
+  enrollments: 'enrollments',
   payments: 'payments',
 };
 const protectedRoute = [
