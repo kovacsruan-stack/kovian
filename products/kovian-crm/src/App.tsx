@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
 import { Activity, ArrowDownRight, ArrowUpRight, Building2, Check, ChevronDown, CirclePlus, Filter, LayoutDashboard, Menu, MoreHorizontal, Search, Settings2, Users, X } from 'lucide-react'
 
 type Stage = 'Novo' | 'Em contato' | 'Qualificado' | 'Convertido'
@@ -38,7 +38,7 @@ export default function App() {
   }), [leads, query, stageFilter])
   const pipeline = leads.filter(lead => lead.stage !== 'Convertido').reduce((sum, lead) => sum + lead.value, 0)
   const converted = leads.filter(lead => lead.stage === 'Convertido').length
-  const addLead = (event: React.FormEvent) => {
+  const addLead = (event: FormEvent) => {
     event.preventDefault()
     if (!form.name.trim() || !form.company.trim() || !form.email.trim()) return
     const next: Lead = { id: `L-${Math.max(1042, ...leads.map(item => Number(item.id.slice(2)) || 0)) + 1}`, name: form.name.trim(), company: form.company.trim(), email: form.email.trim(), value: Math.max(0, Number(form.value) || 0), stage: 'Novo', updatedAt: 'Agora' }
