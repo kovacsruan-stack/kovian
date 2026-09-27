@@ -84,7 +84,6 @@ const sections = [
     icon: CalendarDays,
     fields: [
       ['student', 'Aluno'],
-      ['studentId', 'ID do aluno'],
       ['classId', 'ID da turma'],
       ['className', 'Turma'],
       ['modality', 'Modalidade'],
@@ -92,7 +91,20 @@ const sections = [
       ['time', 'Horário'],
       ['duration', 'Duração (min)'],
       ['status', 'Situação da aula'],
-      ['attendance', 'Presença'],
+    ],
+  },
+  {
+    id: 'attendance',
+    label: 'Chamada',
+    icon: UserCheck,
+    fields: [
+      ['lessonId', 'Aula vinculada'],
+      ['student', 'Aluno'],
+      ['studentId', 'ID do aluno'],
+      ['classId', 'ID da turma'],
+      ['className', 'Turma'],
+      ['date', 'Data'],
+      ['status', 'Presença'],
     ],
   },
   {
@@ -125,6 +137,7 @@ function App() {
   const [referenceStudents, setReferenceStudents] = useState<RecordItem[]>([]);
   const [referenceModalities, setReferenceModalities] = useState<RecordItem[]>([]);
   const [referenceClasses, setReferenceClasses] = useState<RecordItem[]>([]);
+  const [referenceLessons, setReferenceLessons] = useState<RecordItem[]>([]);
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -237,25 +250,28 @@ function App() {
   }, [section, user]);
 
   const refreshReferenceData = async () => {
-    const [studentsResult, modalitiesResult, classesResult] = await Promise.all([
+    const [studentsResult, modalitiesResult, classesResult, lessonsResult] = await Promise.all([
       api.get('/api/students'),
       api.get('/api/modalities'),
       api.get('/api/classes'),
+      api.get('/api/lessons'),
     ]);
     setReferenceStudents((studentsResult.data.items || []) as RecordItem[]);
     setReferenceModalities((modalitiesResult.data.items || []) as RecordItem[]);
     setReferenceClasses((classesResult.data.items || []) as RecordItem[]);
+    setReferenceLessons((arguments as any));
   };
 
   useEffect(() => {
     if (!user) return;
     let active = true;
-    Promise.all([api.get('/api/students'), api.get('/api/modalities'), api.get('/api/classes')])
-      .then(([studentsResult, modalitiesResult, classesResult]) => {
+    Promise.all([api.get('/api/students'), api.get('/api/modalities'), api.get('/api/classes'), api.get('/api/lessons')])
+      .then(([studentsResult, modalitiesResult, classesResult, lessonsResult]) => {
         if (!active) return;
         setReferenceStudents((studentsResult.data.items || []) as RecordItem[]);
         setReferenceModalities((modalitiesResult.data.items || []) as RecordItem[]);
         setReferenceClasses((classesResult.data.items || []) as RecordItem[]);
+        setReferenceLessons((lessonsResult.data.items || []) as RecordItem[]);
       })
       .catch(() => {
         if (active) setError('Não foi possível carregar a lista de alunos e modalidades. Atualize a tela e tente novamente.');
@@ -362,8 +378,9 @@ function App() {
       students: ['name', 'modality'],
       modalities: ['name'],
       classes: ['name', 'modality', 'days', 'time', 'capacity'],
-      enrollments: ['student', 'classId'],
-      lessons: ['student', 'modality', 'date'],
+      enrollments: ['student', 'studentId', 'classId', 'startDate'],
+      lessons: ['date', 'classId'],
+      attendance: ['lessonId', 'studentId', 'status'],
       payments: ['student', 'amount', 'dueDate', 'status'], 
     };
     const requiredFields = current.fields.filter(([key]) => (requiredKeys[section] || []).includes(key));
@@ -412,7 +429,7 @@ function App() {
       setAdding(false);
       setEditing(null);
       await load(section);
-      if (section === 'students' || section === 'modalities' || section === 'classes') {
+      if (section === 'students' || section === 'modalities' || section === 'classes' || section === 'lessons') {
         try {
           await refreshReferenceData();
         } catch {
@@ -470,6 +487,30 @@ function App() {
       setError('Mensalidades de ' + month + ': ' + Number(result.data.created || 0) + ' criada(s), ' + Number(result.data.skipped || 0) + ' ignorada(s).');
     } catch {
       setError('Não foi possível gerar as mensalidades. Confira a conexão e tente novamente.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const generateRecurringLessons = async () => {
+    const now = new Date();
+    const dateValue = (date: Date) => [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+    const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 30);
+    const startDate = dateValue(now);
+    const endDate = dateValue(end);
+    if (!window.confirm('Gerar aulas recorrentes de ' + startDate + ' até ' + endDate + ' para as turmas ativas? Aulas já existentes serão ignoradas.')) return;
+    setError('');
+    setLoading(true);
+    try {
+      const result = await api.post('/api/lessons/generate-recurring', { startDate, endDate });
+      await load('lessons');
+      try { await refreshReferenceData(); } catch { /* the generation result is already persisted */ }
+      setError('Agenda gerada: ' + Number(result.data.createdLessons || 0) + ' aula(s) e ' + Number(result.data.createdAttendance || 0) + ' chamada(s) criada(s).');
+    } catch (e) {
+      const status = (e as { status?: number })?.status;
+      setError(status === 409
+        ? 'Geração bloqueada por segurança: uma lista atingiu o limite atual. É necessário implementar paginação antes de gerar mais aulas.'
+        : 'Não foi possível gerar a agenda. Confira se as turmas e matrículas estão cadastradas e tente novamente.');
     } finally {
       setLoading(false);
     }
@@ -799,6 +840,11 @@ function App() {
                 <button className="secondary export-button" onClick={exportCsv} disabled={loading || filtered.length === 0}>
                   <Download size={16} /> Exportar CSV
                 </button>
+                {section === 'lessons' && (
+                  <button className="secondary monthly-generate-button" onClick={() => void generateRecurringLessons()} disabled={loading}>
+                    <RefreshCw size={16} /> Gerar próximos 30 dias
+                  </button>
+                )}
                 {section === 'payments' && (
                   <button className="secondary monthly-generate-button" onClick={() => void generateMonthlyPayments()} disabled={loading}>
                     <RefreshCw size={16} /> Gerar mensalidades do mês
@@ -862,6 +908,14 @@ function App() {
                             </option>
                           ))}
                         </select>
+                      ) : key === 'lessonId' ? (
+                        <select required value={form.lessonId || ''} onChange={e => {
+                          const selected = referenceLessons.find(item => String(item.id) === e.target.value);
+                          setForm(p => ({ ...p, lessonId: selected ? String(selected.id) : '', classId: String(selected?.classId || ''), className: String(selected?.className || ''), date: String(selected?.date || ''), ...(selected?.modality ? { modality: String(selected.modality) } : {}) }));
+                        }}>
+                          <option value="">Selecione uma aula</option>
+                          {referenceLessons.filter(item => String(item.classId || '') !== '').map(item => <option key={item.id} value={String(item.id)}>{String(item.date || '')} · {String(item.time || '').slice(0, 5)} · {String(item.className || 'Turma')}</option>)}
+                        </select>
                       ) : key === 'classId' ? (
                         <select required value={form.classId || ''} onChange={e => {
                           const selected = referenceClasses.find(item => String(item.id) === e.target.value);
@@ -877,7 +931,7 @@ function App() {
                         </select>
                       ) : key === 'student' ? (
                         <select
-                          required={section === 'lessons' || section === 'payments'}
+                          required={section === 'lessons' || section === 'payments' || section === 'enrollments' || section === 'attendance'}
                           value={form.studentId && referenceStudents.some(item => String(item.id) === String(form.studentId)) ? String(form.studentId) : (form[key] ? 'legacy:' + form[key] : '')}
                           onChange={e => {
                             const value = e.target.value;
@@ -895,7 +949,7 @@ function App() {
                                 })() } : {}),
                                 ...(!p.status ? { status: 'Pendente' } : {}),
                               } : {}),
-                              ...(selected && section === 'lessons' && selected.modality ? { modality: String(selected.modality) } : {}),
+                              ...(selected && (section === 'lessons' || section === 'enrollments' || section === 'attendance') && selected.modality ? { modality: String(selected.modality) } : {}),
                             }));
                           }}
                         >
