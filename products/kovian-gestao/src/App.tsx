@@ -193,7 +193,7 @@ function App() {
       : calendarDays[0].date.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })
     : '';
   const classOccursOn = (item: RecordItem, date: Date) => {
-    const raw = String(item.days || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase();
+    const raw = String(item.days || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/-feira/g, '').replace(/\./g, '');
     const names = ['domingo', 'segunda', 'terca', 'quarta', 'quinta', 'sexta', 'sabado'];
     const full = names[date.getDay()];
     const short = full.slice(0, 3);
