@@ -70,3 +70,15 @@ Não importar nem versionar dados pessoais de alunos no repositório. A validaç
 - [ ] Completar seletores relacionais, validações de capacidade/choque de horário e geração de ocorrências recorrentes.
 - [ ] Testar CRUD com banco isolado e confirmar compatibilidade com aulas legadas.
 - [ ] Não publicar no AppDeploy nem alterar dados online sem autorização explícita.
+
+
+## Agenda recorrente, capacidade e chamada
+- [x] Adicionar endpoint autenticado de geração de aulas recorrentes em janela de até 31 dias.
+- [x] Gerar chamada inicial para matrículas ativas no período da matrícula.
+- [x] Adicionar validação de conflito de horários e capacidade de turma.
+- [x] Adicionar proteção contra matrícula e chamada duplicadas.
+- [x] Adicionar indicador de ocupação no dashboard.
+- [ ] Executar build e typecheck.
+- [ ] QA em ambiente isolado: geração repetida, limite de capacidade, conflito de horários, datas de matrícula, chamadas e responsividade.
+- [ ] Revisar atomicidade e paginação antes de usar com volume superior aos limites atuais.
+- [ ] Integrações Finance/Fitness, lembretes e automações continuam fora desta entrega.
