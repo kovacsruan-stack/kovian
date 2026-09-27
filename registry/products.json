@@ -1,7 +1,8 @@
 {
   "schemaVersion": 1,
   "products": [
-    {"id":"kovian","name":"KOVIAN","repository":"kovacsruan-stack/kovian","kind":"ecosystem-control-plane","status":"active"},
+    {"id":"kovian","name":"KOVIAN Control Plane","repository":"kovacsruan-stack/kovian","kind":"ecosystem-control-plane","status":"active"},
+    {"id":"kovian-gestao","name":"KOVIAN Gestão","repository":"kovacsruan-stack/kovian","path":"products/kovian-gestao","kind":"business-management-product","status":"active"},
     {"id":"kovian-os","name":"KOVIAN OS","repository":"kovacsruan-stack/kovian-os","kind":"ecosystem-shell","status":"planned"},
     {"id":"kovi-ai","name":"KOVI AI","repository":"kovacsruan-stack/kovi-ai","kind":"intelligence-platform","status":"active"},
     {"id":"kovian-fitness","name":"KOVIAN Fitness","repository":"kovacsruan-stack/kovian-fitness","kind":"domain-product","status":"active","sourceOfTruth":"fitness"},
