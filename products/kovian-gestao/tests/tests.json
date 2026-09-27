@@ -473,5 +473,53 @@
       "Open the dashboard"
     ],
     "expected": "The dashboard counts the upcoming payment and expiring enrollment; no message is sent and no record is changed. This test is pending execution."
+  },
+  {
+    "name": "Official KOVIAN logo is used in login and sidebar",
+    "viewport": "desktop and mobile",
+    "covers": [
+      "brand identity",
+      "login",
+      "navigation"
+    ],
+    "description": "Checks the original official SVG is used without recreating or recoloring it.",
+    "steps": [
+      "Open the login screen",
+      "Inspect the logo",
+      "Sign in in a test environment",
+      "Inspect the sidebar logo"
+    ],
+    "expected": "The same official KOVIAN logo appears in both locations with its aspect ratio preserved. Pending execution."
+  },
+  {
+    "name": "Ecosystem links respect configured URLs and local-only fallbacks",
+    "viewport": "desktop and mobile",
+    "covers": [
+      "cross-product navigation",
+      "environment configuration",
+      "production safety"
+    ],
+    "description": "Checks product links use configured URLs in deployed environments and local Vite ports only during local development.",
+    "steps": [
+      "Run Gestão locally with the other apps on their documented ports",
+      "Confirm links open the matching products",
+      "Build/deploy without product URL variables in a staging environment",
+      "Inspect the navigation"
+    ],
+    "expected": "Local development links use the expected ports and /app/ base paths; deployed environments do not show links to localhost or development ports. Pending execution."
+  },
+  {
+    "name": "Shared design tokens and logo asset match the canonical files",
+    "viewport": "static review",
+    "covers": [
+      "design system",
+      "brand consistency"
+    ],
+    "description": "Compares product-local token and logo files against the canonical files in the KOVIAN control-plane repository.",
+    "steps": [
+      "Compare SHA/content of all product token copies",
+      "Compare SHA/content of all official logo copies"
+    ],
+    "expected": "Token copies and official logo SVGs are byte-for-byte identical. Source-level comparison has been performed; browser visual validation is pending."
   }
 ]
