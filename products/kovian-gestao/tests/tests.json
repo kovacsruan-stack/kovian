@@ -228,5 +228,25 @@
       "Run the monthly generation again for the same month"
     ],
     "expected": "Each eligible student record receives at most one charge for the month; repeated generation creates no duplicates, and legacy payments without student IDs are not duplicated by matching name."
+  },
+  {
+    "name": "Student selectors use stable record IDs",
+    "viewport": "mobile and desktop",
+    "covers": [
+      "lesson student selector",
+      "payment student selector",
+      "duplicate student names",
+      "editing legacy records"
+    ],
+    "description": "Checks that selecting a student stores the selected record ID rather than using the display name as the option value.",
+    "steps": [
+      "Create or identify two student records with the same display name and distinct IDs",
+      "Open the new lesson form and select the second record",
+      "Save and edit the lesson",
+      "Open the new payment form and select the second record",
+      "Save and edit the payment",
+      "Open a legacy lesson or payment that has a student name but no studentId"
+    ],
+    "expected": "The selected student's ID is preserved through create/edit for both lessons and payments, duplicate names remain distinguishable, and legacy records remain visible with their current name until an administrator selects a specific student."
   }
 ]
