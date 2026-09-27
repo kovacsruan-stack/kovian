@@ -51,3 +51,13 @@ Não importar nem versionar dados pessoais de alunos no repositório. A validaç
 - [ ] Executar build/typecheck e testes de fluxo no ambiente de desenvolvimento.
 - [ ] Conferir os indicadores contra registros de teste isolados e, depois, reconciliar somente leitura com a base existente.
 - [ ] Não publicar, migrar ou alterar a base online sem autorização explícita.
+
+
+## Financeiro — recebimentos parciais (2026-09-27)
+- [x] Adicionar campo opcional de valor recebido aos pagamentos, preservando registros antigos.
+- [x] Bloquear valor recebido superior ao valor original da cobrança.
+- [x] Calcular saldo restante quando o recebimento estiver explicitamente informado.
+- [x] Não inferir valores recebidos de pagamentos parciais legados sem esse campo.
+- [x] Adicionar cenário de regressão para recebimentos parciais e saldo restante (17 cenários documentados no total).
+- [ ] Executar build/typecheck e validar os cálculos com registros de teste isolados.
+- [ ] Confirmar que relatórios financeiros reconciliam com os lançamentos existentes.
