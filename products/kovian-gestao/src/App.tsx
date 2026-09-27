@@ -15,6 +15,7 @@ import {
   Pencil,
   Check,
   UserCheck,
+  UserPlus,
   Wallet,
   Clock3,
   AlertCircle,
@@ -52,6 +53,21 @@ const sections = [
       ['dueDay', 'Dia de vencimento'],
       ['startDate', 'Data de início'],
       ['status', 'Status'],
+      ['notes', 'Observações'],
+    ],
+  },
+  {
+    id: 'leads',
+    label: 'CRM · Leads',
+    icon: UserPlus,
+    fields: [
+      ['name', 'Nome'],
+      ['phone', 'Telefone'],
+      ['email', 'E-mail'],
+      ['source', 'Origem'],
+      ['interest', 'Interesse'],
+      ['status', 'Etapa'],
+      ['nextFollowUp', 'Próximo contato'],
       ['notes', 'Observações'],
     ],
   },
@@ -422,6 +438,7 @@ function App() {
   const save = async () => {
     const requiredKeys: Record<string, string[]> = {
       students: ['name', 'modality'],
+      leads: ['name', 'status'],
       leads: ['name', 'status'],
       modalities: ['name'],
       classes: ['name', 'modality', 'days', 'time', 'capacity'],
