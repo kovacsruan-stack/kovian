@@ -1,5 +1,4 @@
-import { requiredString } from "./shared.js";
-import { DomainError } from "./shared.js";
+import { DomainError, requiredString } from "./shared.js";
 
 /** Defense-in-depth helper. The trusted server must derive actorTenantId from verified auth, never request input. */
 export function assertTenantAccess(actorTenantId, resourceTenantId) {
@@ -9,11 +8,38 @@ export function assertTenantAccess(actorTenantId, resourceTenantId) {
   return true;
 }
 
-/** Adds a trusted tenant filter to a query object without allowing callers to override it. */
+/** Copies plain query filters without executing getters; trusted tenant scope always wins. */
 export function tenantFilter(actorTenantId, filters = {}) {
   const tenantId = requiredString(actorTenantId, "actorTenantId", 200);
-  if (!filters || typeof filters !== "object" || Array.isArray(filters)) throw new DomainError("filters must be an object.", "INVALID_FILTER");
-  return Object.freeze({ ...filters, tenantId });
+  if (!filters || typeof filters !== "object" || Array.isArray(filters) ||
+      (Object.getPrototypeOf(filters) !== Object.prototype && Object.getPrototypeOf(filters) !== null)) {
+    throw new DomainError("filters must be a plain object.", "INVALID_FILTER");
+  }
+  const keys = Reflect.ownKeys(filters);
+  if (keys.some(key => typeof key === "symbol")) {
+    throw new DomainError("filters must not contain symbol keys.", "INVALID_FILTER");
+  }
+  const result = {};
+  for (const key of keys) {
+    if (key === "tenantId") continue;
+    const descriptor = Object.getOwnPropertyDescriptor(filters, key);
+    if (!descriptor || !descriptor.enumerable || !Object.hasOwn(descriptor, "value")) {
+      throw new DomainError("filters must contain only enumerable data properties.", "INVALID_FILTER", { field: key });
+    }
+    Object.defineProperty(result, key, {
+      value: descriptor.value,
+      enumerable: true,
+      configurable: false,
+      writable: false,
+    });
+  }
+  Object.defineProperty(result, "tenantId", {
+    value: tenantId,
+    enumerable: true,
+    configurable: false,
+    writable: false,
+  });
+  return Object.freeze(result);
 }
 
 /** Role checks are an additional application policy; authentication must happen before calling this function. */
