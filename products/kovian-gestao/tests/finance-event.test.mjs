@@ -39,5 +39,6 @@ test('rejects invalid amounts and fractions smaller than one cent', () => {
 
 test('rejects invalid timestamps and overlong descriptions', () => {
   assert.throws(() => buildManagementPaymentPaidEvent({ ...valid, paidAt: 'not-a-date' }), /paidAt/);
+  assert.throws(() => buildManagementPaymentPaidEvent({ ...valid, paidAt: '2026-09-28T12:00:00' }), /explicit timezone/);
   assert.throws(() => buildManagementPaymentPaidEvent({ ...valid, description: 'x'.repeat(161) }), /description/);
 });
