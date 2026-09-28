@@ -2,9 +2,10 @@
   "schemaVersion": 1,
   "products": [
     {
-      "id": "kovian",
+      "id": "kovian-gestao",
       "repository": "kovacsruan-stack/kovian",
-      "kind": "control-plane",
+      "productPath": "products/kovian-gestao",
+      "kind": "business-management",
       "status": "active"
     },
     {
