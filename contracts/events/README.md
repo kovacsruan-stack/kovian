@@ -10,6 +10,7 @@ Domain products own their domain data. Cross-product communication uses versione
 - AI receives application-level data, never unrestricted database access.
 
 ## Initial events
+- MANAGEMENT_PAYMENT_PAID.v1 — pagamento confirmado no KOVIAN Gestão, com referência idempotente para lançamento financeiro. Schema: `management-payment-paid-v1.schema.json`.
 - FITNESS_REVENUE_RECORDED.v1
 - FITNESS_EXPENSE_RECORDED.v1
 - FITNESS_REFUND_RECORDED.v1
