@@ -32,3 +32,16 @@ test("canonicalization rejects values that JSON would silently alter", () => {
 test("canonicalization preserves array order and normalizes nested object key order", () => {
   assert.equal(canonicalize({ z:[{b:2,a:1}, true], a:null }), '{"a":null,"z":[{"a":1,"b":2},true]}');
 });
+
+test("state transitions reject inherited states and malformed transition maps", () => {
+  assert.throws(() => transitionState("toString", "x", {}), { code:"UNKNOWN_STATE" });
+  assert.throws(() => transitionState("pending", "paid", null), { code:"INVALID_TRANSITIONS" });
+  assert.throws(() => transitionState("pending", "paid", { pending: "paid" }), { code:"INVALID_TRANSITIONS" });
+});
+
+test("payment paidDate must be a real ISO calendar date", () => {
+  assert.throws(() => transitionPayment({status:"pending"}, "paid", {paidDate:"2026-02-30"}), { code:"PAID_DATE_REQUIRED" });
+  assert.throws(() => transitionPayment({status:"pending"}, "paid", {paidDate:"2026-09-27T12:00:00Z"}), { code:"PAID_DATE_REQUIRED" });
+  assert.equal(transitionPayment({status:"pending"}, "paid", {paidDate:"2026-09-27"}).paidDate, "2026-09-27");
+  assert.throws(() => transitionPayment(null, "paid", {paidDate:"2026-09-27"}), { code:"INVALID_PAYMENT" });
+});
