@@ -1,0 +1,46 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { DomainError, toMinorUnits, summarizeLedger, createLedgerEntry, createContact, createAppointment, findAppointmentConflicts, reserveStock, completionRate, createAuditEvent, canExecuteTask, createTask, percentageChange, createWorkspace, enableProduct } from "../src/index.js";
+
+test("required fields and contact email normalization", () => {
+  assert.throws(() => createContact({ name: " " }), DomainError);
+  assert.equal(createContact({ name: " Ana ", email: "ANA@EXAMPLE.COM" }).email, "ana@example.com");
+});
+test("integer minor units and ledger totals", () => {
+  assert.equal(toMinorUnits(12.34), 1234);
+  const rows = [
+    createLedgerEntry({ description:"Venda", amountMinor:10000, direction:"income", date:"2026-09-01", category:"sales", accountId:"a" }),
+    createLedgerEntry({ description:"Taxa", amountMinor:250, direction:"expense", date:"2026-09-02", category:"fees", accountId:"a" })
+  ];
+  assert.deepEqual(summarizeLedger(rows), { incomeMinor:10000, expenseMinor:250, balanceMinor:9750, entries:2 });
+});
+test("appointment overlap is detected for same owner and date", () => {
+  const a = createAppointment({ title:"A", date:"2026-09-27", startTime:"10:00", endTime:"11:00", ownerId:"u1" });
+  const b = createAppointment({ title:"B", date:"2026-09-27", startTime:"10:30", endTime:"11:30", ownerId:"u1" });
+  assert.equal(findAppointmentConflicts(b,[a]).length,1);
+  assert.equal(findAppointmentConflicts({...b,ownerId:"u2"},[a]).length,0);
+});
+test("stock reservation prevents negative inventory", () => {
+  const product = { id:"p1", status:"active", stock:2 };
+  assert.equal(reserveStock(product,2).stock,0);
+  assert.throws(() => reserveStock(product,3), /Insufficient stock/);
+});
+test("course completion and zero-baseline percentage", () => {
+  assert.equal(completionRate(3,4),75);
+  assert.equal(percentageChange(0,0),0);
+  assert.equal(percentageChange(5,0),null);
+});
+test("task execution requires approval when configured", () => {
+  const task = createTask({ title:"Review PR", repository:"owner/repo", objective:"Review changes" });
+  assert.equal(canExecuteTask(task),false);
+  assert.equal(canExecuteTask({...task,approvedBy:"admin"}),true);
+});
+test("audit events require tenant, actor and resource identity", () => {
+  const event = createAuditEvent({ type:"contact.created", actorId:"u1", tenantId:"t1", resourceType:"contact", resourceId:"c1", payload:{safe:true} });
+  assert.equal(event.tenantId,"t1");
+  assert.throws(() => createAuditEvent({ type:"x", actorId:"u1", resourceType:"contact", resourceId:"c1" }));
+});
+test("workspace product membership is unique", () => {
+  const workspace = createWorkspace({ name:"Workspace", ownerId:"u1", productIds:["crm","crm"] });
+  assert.deepEqual(enableProduct(workspace,"agenda").productIds,["crm","agenda"]);
+});
