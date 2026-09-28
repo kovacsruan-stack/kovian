@@ -5,7 +5,11 @@
   "type": "module",
   "description": "Shared, dependency-free domain rules for KOVIAN products.",
   "exports": {
-    ".": "./src/index.js",
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./src/index.js",
+      "default": "./src/index.js"
+    },
     "./*": "./src/products/*.js"
   },
   "scripts": {
@@ -13,5 +17,6 @@
   },
   "engines": {
     "node": ">=20"
-  }
+  },
+  "types": "./index.d.ts"
 }
