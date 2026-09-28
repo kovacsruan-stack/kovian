@@ -50,3 +50,15 @@ Every product change follows the same delivery gate: inspect the affected domain
 Local QA is mandatory for UI changes. The browser should validate the actual running application rather than relying only on source inspection or build success. Backend-only changes still require the strongest applicable automated validation.
 
 See docs/LOCAL_QA_STANDARD.md for the reusable checklist.
+
+
+## Local validation without GitHub Actions
+
+The control plane includes a local validation gate that does not consume GitHub Actions minutes or credits. From the repository root, run:
+
+```bash
+bash scripts/validate_local.sh
+```
+
+It checks Ruby and Python syntax, JSON/YAML parsing, product/integration registry consistency, platform foundations, release-readiness metadata, and the Python unit-test suite. It does not deploy, start Docker, or call external services. Product-specific builds and browser QA must still be run in their respective repositories.
+
