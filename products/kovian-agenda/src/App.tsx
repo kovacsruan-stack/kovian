@@ -1,3 +1,4 @@
+import WorkspaceRecords from "./WorkspaceRecords"
 const modules = [
   { title: "Agenda", description: "Visualize compromissos e disponibilidade." },
   { title: "Reservas", description: "Organize solicitações e confirmações." },
@@ -31,7 +32,7 @@ export default function App() {
       <article className="module-card" key="Recorrências"><span className="module-index">03</span><h2>Recorrências</h2><p>Planeje eventos repetidos.</p><span className="module-status">Fundação MVP</span></article>
       <article className="module-card" key="Lista de espera"><span className="module-index">04</span><h2>Lista de espera</h2><p>Acompanhe pessoas aguardando um horário.</p><span className="module-status">Fundação MVP</span></article>
           </div>
-          <footer><span>© KOVIAN</span><span>Fundação de interface · Não usar com dados reais</span></footer>
+          <WorkspaceRecords productId="kovian-agenda" title="Workspace" /><footer><span>© KOVIAN</span><span>Fundação de interface · Não usar com dados reais</span></footer>
         </div>
       </section>
     </main>
