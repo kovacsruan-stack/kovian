@@ -19,3 +19,16 @@ test("idempotency keys are bounded and object canonicalization ignores key order
   assert.throws(() => validateIdempotencyKey("x"));
   assert.equal(canonicalize({b:2,a:1}),canonicalize({a:1,b:2}));
 });
+
+test("canonicalization rejects values that JSON would silently alter", () => {
+  assert.throws(() => canonicalize({ value: undefined }), { code:"INVALID_CANONICAL_DATA" });
+  assert.throws(() => canonicalize({ value: Number.NaN }), { code:"INVALID_CANONICAL_DATA" });
+  assert.throws(() => canonicalize([, 1]), { code:"INVALID_CANONICAL_DATA" });
+  const cyclic = {};
+  cyclic.self = cyclic;
+  assert.throws(() => canonicalize(cyclic), { code:"CIRCULAR_CANONICAL_DATA" });
+});
+
+test("canonicalization preserves array order and normalizes nested object key order", () => {
+  assert.equal(canonicalize({ z:[{b:2,a:1}, true], a:null }), '{"a":null,"z":[{"a":1,"b":2},true]}');
+});
