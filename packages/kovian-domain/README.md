@@ -13,3 +13,11 @@ The functions validate input and return normalized values; persistence, authoriz
 ## Local validation
 
 From this directory, run `npm test` with Node.js 20 or newer.
+
+## Audit events
+
+Audit events are immutable snapshots. Their payload must be a plain JSON object containing only finite numbers, strings, booleans, nulls, arrays, and plain objects. Circular references, dates, maps, sets, functions, undefined, and non-finite numbers are rejected. Keep payloads minimized and exclude credentials, payment details, and unnecessary personal data.
+
+## Before production
+
+Follow [the release checklist](./RELEASE_CHECKLIST.md). Unit-level domain validation does not replace server-side authentication, authorization, database constraints, tenant isolation, transactions, or product-specific integration tests.
