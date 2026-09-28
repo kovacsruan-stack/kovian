@@ -27,8 +27,8 @@ export function aggregateBy(items, keyOf, valueOf = () => 1) {
 }
 
 export function percentageChange(current, previous) {
-  finiteNumber(current, "current", { min: 0 });
-  finiteNumber(previous, "previous", { min: 0 });
-  if (previous === 0) return current === 0 ? 0 : null;
-  return ((current - previous) / previous) * 100;
+  const currentValue = finiteNumber(current, "current", { min: 0 });
+  const previousValue = finiteNumber(previous, "previous", { min: 0 });
+  if (previousValue === 0) return currentValue === 0 ? 0 : null;
+  return ((currentValue - previousValue) / previousValue) * 100;
 }
