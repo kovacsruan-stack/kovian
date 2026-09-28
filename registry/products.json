@@ -9,99 +9,115 @@
     },
     {
       "id": "kovian-gestao",
-      "repository": null,
+      "repository": "kovacsruan-stack/kovian",
       "kind": "operations",
-      "status": "active"
+      "status": "active",
+      "path": "products/kovian-gestao"
     },
     {
       "id": "kovian-fitness",
       "repository": "kovacsruan-stack/kovian-fitness",
       "kind": "domain",
-      "status": "active"
+      "status": "active",
+      "path": "products/kovian-fitness"
     },
     {
       "id": "kovian-finance",
       "repository": "kovacsruan-stack/kovian-finance",
       "kind": "domain",
-      "status": "active"
+      "status": "active",
+      "path": "products/kovian-finance"
     },
     {
       "id": "kovi-ai",
       "repository": "kovacsruan-stack/kovi-ai",
       "kind": "intelligence",
-      "status": "active"
+      "status": "active",
+      "path": "products/kovi-ai"
     },
     {
       "id": "kovian-crm",
-      "repository": null,
+      "repository": "kovacsruan-stack/kovian",
       "kind": "domain",
-      "status": "planned"
+      "status": "planned",
+      "path": "products/kovian-crm"
     },
     {
       "id": "kovian-agenda",
-      "repository": null,
+      "repository": "kovacsruan-stack/kovian",
       "kind": "scheduling",
-      "status": "planned"
+      "status": "planned",
+      "path": "products/kovian-agenda"
     },
     {
       "id": "kovian-marketing",
-      "repository": null,
+      "repository": "kovacsruan-stack/kovian",
       "kind": "marketing",
-      "status": "planned"
+      "status": "planned",
+      "path": "products/kovian-marketing"
     },
     {
       "id": "kovian-academy",
-      "repository": null,
+      "repository": "kovacsruan-stack/kovian",
       "kind": "education",
-      "status": "planned"
+      "status": "planned",
+      "path": "products/kovian-academy"
     },
     {
       "id": "kovian-store",
-      "repository": null,
+      "repository": "kovacsruan-stack/kovian",
       "kind": "commerce",
-      "status": "planned"
+      "status": "planned",
+      "path": "products/kovian-store"
     },
     {
       "id": "kovian-people",
-      "repository": null,
+      "repository": "kovacsruan-stack/kovian",
       "kind": "people-operations",
-      "status": "planned"
+      "status": "planned",
+      "path": "products/kovian-people"
     },
     {
       "id": "kovian-business",
-      "repository": null,
+      "repository": "kovacsruan-stack/kovian",
       "kind": "domain",
-      "status": "planned"
+      "status": "planned",
+      "path": "products/kovian-business"
     },
     {
       "id": "kovian-analytics",
-      "repository": null,
+      "repository": "kovacsruan-stack/kovian",
       "kind": "analytics",
-      "status": "planned"
+      "status": "planned",
+      "path": "products/kovian-analytics"
     },
     {
       "id": "kovian-marketplace",
-      "repository": null,
+      "repository": "kovacsruan-stack/kovian",
       "kind": "commerce",
-      "status": "planned"
+      "status": "planned",
+      "path": "products/kovian-marketplace"
     },
     {
       "id": "kovi-codex",
-      "repository": null,
+      "repository": "kovacsruan-stack/kovian",
       "kind": "development-platform",
-      "status": "planned"
+      "status": "planned",
+      "path": "products/kovi-codex"
     },
     {
       "id": "kovian-social-media",
-      "repository": null,
+      "repository": "kovacsruan-stack/kovian",
       "kind": "social",
-      "status": "planned"
+      "status": "planned",
+      "path": "products/kovian-social-media"
     },
     {
       "id": "kovian-os",
-      "repository": null,
+      "repository": "kovacsruan-stack/kovian",
       "kind": "platform",
-      "status": "planned"
+      "status": "planned",
+      "path": "products/kovian-os"
     }
   ]
 }

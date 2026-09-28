@@ -1,5 +1,7 @@
 # KOVIAN Ecosystem Roadmap
 
+> Portfolio inventory and status semantics: [16 Product Tracks](./PRODUCT_PORTFOLIO_16.md). The registry is the source of product IDs and status; a scaffold is not production readiness.
+
 ## Products
 - KOVIAN: ecosystem control plane
 - KOVI AI: intelligence, orchestration, agents and developer automation
@@ -8,6 +10,13 @@
 - KOVIAN Business: CRM and operations
 - KOVIAN Analytics: cross-domain analytics
 - KOVIAN Marketplace: ecosystem commerce
+
+## Portfolio-wide delivery guardrails
+- Preserve existing production records and immutable IDs; prefer additive, backward-compatible migrations.
+- Verify a recoverable backup before a production migration and record restore evidence afterward.
+- Keep domain facts in their owning services; use authorized contracts/projections for cross-product access.
+- Treat missing, stale or failed CI as a blocked gate, never as a pass.
+- Promote a product only with test, security, data, backup/restore, observability and rollback evidence.
 
 ## Shared platform
 1. KOVIAN Core: identity, organizations, permissions, notifications, audit, configuration and feature flags.

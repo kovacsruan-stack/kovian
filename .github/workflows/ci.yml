@@ -59,3 +59,19 @@ jobs:
           grep -q 'Chromium' docs/LOCAL_QA_STANDARD.md
           grep -q 'actual running application' docs/LOCAL_QA_STANDARD.md
           grep -q 'critical console errors' docs/LOCAL_QA_STANDARD.md
+
+      - name: Validate product and integration registries
+        shell: bash
+        run: |
+          set -euo pipefail
+          ruby scripts/validate_registry.rb
+      - name: Validate platform foundations
+        shell: bash
+        run: |
+          set -euo pipefail
+          ruby scripts/validate_platform_foundations.rb
+      - name: Run repository safety tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tests -p "test_*.py"
