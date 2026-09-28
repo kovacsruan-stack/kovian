@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   createDeal, pipelineSummary, createCampaign, campaignMetrics, createCourse,
   createProduct, createEmployee, createOrganization, createListing, createPost,
-  validateSchedule, createWorkspace, createKpi, createAutomation, mayRunAutomation,
+  validateSchedule, createWorkspace, createAutomation, mayRunAutomation,
   createNotification, aggregateBy, page, createWorkout, createMember, createModality,
   createPayment, summarizePayments, createAppointment, createLedgerEntry, summarizeLedger, percentageChange, reserveStock
 } from "../src/index.js";
