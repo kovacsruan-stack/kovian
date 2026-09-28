@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { DomainError, toMinorUnits, summarizeLedger, createLedgerEntry, createContact, createAppointment, findAppointmentConflicts, reserveStock, completionRate, createAuditEvent, canExecuteTask, createTask, percentageChange, createWorkspace, enableProduct } from "../src/index.js";
+import { DomainError, finiteNumber, toMinorUnits, summarizeLedger, createLedgerEntry, createContact, createAppointment, findAppointmentConflicts, reserveStock, completionRate, createAuditEvent, canExecuteTask, createTask, percentageChange, createWorkspace, enableProduct } from "../src/index.js";
 
 test("required fields and contact email normalization", () => {
   assert.throws(() => createContact({ name: " " }), DomainError);
@@ -70,4 +70,12 @@ test("audit payloads reject non-JSON values and circular references", () => {
   const cyclic = {};
   cyclic.self = cyclic;
   assert.throws(() => createAuditEvent({ ...base, payload:cyclic }), { code:"INVALID_AUDIT_PAYLOAD" });
+});
+
+test("numeric validation rejects null, booleans, and blank strings", () => {
+  for (const value of [null, undefined, true, false, "", "   "]) {
+    assert.throws(() => finiteNumber(value, "amount"), { code:"INVALID_NUMBER" });
+    assert.throws(() => toMinorUnits(value), { code:"INVALID_NUMBER" });
+  }
+  assert.equal(finiteNumber("12.5", "amount"), 12.5);
 });
