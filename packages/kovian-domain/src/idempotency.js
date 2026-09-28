@@ -24,15 +24,33 @@ function canonicalizeValue(value, path, ancestors) {
   ancestors.add(value);
   let result;
   if (Array.isArray(value)) {
+    const ownKeys = Reflect.ownKeys(value);
+    if (ownKeys.some(key => key !== "length" && (!/^(0|[1-9]\\d*)$/.test(key) || Number(key) >= value.length))) {
+      throw new DomainError("Canonical arrays must not contain extra properties.", "INVALID_CANONICAL_DATA", { path });
+    }
     const parts = [];
     for (let index = 0; index < value.length; index += 1) {
       if (!Object.hasOwn(value, index)) throw new DomainError("Canonical arrays must not contain holes.", "INVALID_CANONICAL_DATA", { path, index });
-      parts.push(canonicalizeValue(value[index], `${path}[${index}]`, ancestors));
+      const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
+      if (!descriptor || !Object.hasOwn(descriptor, "value") || !descriptor.enumerable) {
+        throw new DomainError("Canonical arrays must contain enumerable data properties.", "INVALID_CANONICAL_DATA", { path, index });
+      }
+      parts.push(canonicalizeValue(descriptor.value, `${path}[${index}]`, ancestors));
     }
     result = `[${parts.join(",")}]`;
   } else {
+    const ownKeys = Reflect.ownKeys(value);
+    if (ownKeys.some(key => typeof key === "string" && !Object.prototype.propertyIsEnumerable.call(value, key))) {
+      throw new DomainError("Canonical objects must not contain non-enumerable properties.", "INVALID_CANONICAL_DATA", { path });
+    }
     const keys = Object.keys(value).sort();
-    result = `{${keys.map(key => `${JSON.stringify(key)}:${canonicalizeValue(value[key], `${path}.${key}`, ancestors)}`).join(",")}}`;
+    result = `{${keys.map(key => {
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      if (!descriptor || !Object.hasOwn(descriptor, "value")) {
+        throw new DomainError("Canonical objects must not contain accessors.", "INVALID_CANONICAL_DATA", { path: `${path}.${key}` });
+      }
+      return `${JSON.stringify(key)}:${canonicalizeValue(descriptor.value, `${path}.${key}`, ancestors)}`;
+    }).join(",")}}`;
   }
   ancestors.delete(value);
   return result;
