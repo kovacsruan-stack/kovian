@@ -304,7 +304,7 @@ function App() {
     const escapeCell = (value: unknown) => {
       const raw = String(value ?? '');
       // Prefix spreadsheet formula-like values to prevent CSV formula injection.
-      const safe = /^[\\u0000-\\u0020]*[=+\\-@]/.test(raw) ? "'" + raw : raw;
+      const safe = /^\s*[=+@-]/.test(raw) ? "'" + raw : raw;
       return '"' + safe.replace(/"/g, '""') + '"';
     };
     const now = new Date();
