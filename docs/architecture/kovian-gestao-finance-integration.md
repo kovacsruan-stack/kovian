@@ -11,6 +11,12 @@ Entregar um único produto chamado **KOVIAN Gestão**, com os módulos Operaçã
 - O Finance independente usa React Router e uma API própria com bearer token em `localStorage`.
 - Portanto, não é seguro apenas copiar telas ou compartilhar o token do Gestão com a API Finance. Os mecanismos de autenticação e os backends são diferentes.
 
+## Estado da integração financeira
+
+O Finance possui uma implementação inicial de ingestão de pagamentos na PR #34 do repositório `kovian-finance`. Ela inclui validação do evento, autenticação Finance e modo de serviço configurável, mapeamento de proprietário no servidor, verificação da conta, conversão de centavos e idempotência no banco.
+
+Ainda não existe integração de produção ponta a ponta: faltam provisionar os segredos e o mapa de proprietários no ambiente correto, definir como a conta financeira é escolhida, conectar o produtor de eventos do Gestão, executar migração e testes contra banco real e validar o fluxo completo. A PR permanece draft e não foi mesclada.
+
 ## Arquitetura alvo
 
 1. **Um shell de produto**: marca, navegação, cabeçalho, responsividade e preferências compartilhadas.
