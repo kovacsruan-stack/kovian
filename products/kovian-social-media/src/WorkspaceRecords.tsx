@@ -50,10 +50,34 @@ export default function WorkspaceRecords({ productId, title }: { productId: stri
 
   function removeRecord(id: string) { setRecords(current => current.filter(record => record.id !== id)) }
 
+  function exportCsv() {
+    if (!records.length) return
+    const cell = (value: unknown) => {
+      const raw = String(value ?? "")
+      const safe = /^\s*[=+@-]/.test(raw) ? "'" + raw : raw
+      return '"' + safe.replace(/"/g, '""') + '"'
+    }
+    const rows = [
+      ["Nome", "Detalhes", "Criado em"].map(cell).join(";"),
+      ...records.map(record => [record.title, record.detail, record.createdAt].map(cell).join(";")),
+    ]
+    const now = new Date()
+    const date = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-")
+    const blob = new Blob(["\uFEFF" + rows.join("\r\n")], { type: "text/csv;charset=utf-8;" })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement("a")
+    link.href = url
+    link.download = productId + "-registros-" + date + ".csv"
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    URL.revokeObjectURL(url)
+  }
+
   return <section aria-labelledby={`${productId}-records-title`} style={{ marginTop: 28, padding: 20, border: "1px solid var(--border, #dfe5e2)", borderRadius: 16, background: "var(--surface, #fff)" }}>
     <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "baseline", flexWrap: "wrap" }}>
       <div><h2 id={`${productId}-records-title`} style={{ margin: 0 }}>{title}</h2><p style={{ margin: "6px 0 0", opacity: .72 }}>Registros locais deste navegador. Ainda não sincronizados entre dispositivos.</p></div>
-      <span aria-live="polite">{records.length} {records.length === 1 ? "registro" : "registros"}</span>
+      <div style={{ display: "flex", gap: 10, alignItems: "center" }}><button type="button" onClick={exportCsv} disabled={!records.length}>Exportar CSV</button><span aria-live="polite">{records.length} {records.length === 1 ? "registro" : "registros"}</span></div>
     </div>
     <form onSubmit={addRecord} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10, marginTop: 16 }}>
       <label style={{ display: "grid", gap: 5 }}>Nome<input value={name} onChange={event => setName(event.target.value)} maxLength={120} required placeholder="Ex.: próximo acompanhamento" /></label>
