@@ -25,7 +25,11 @@ export default function WorkspaceRecords({ productId, title }: { productId: stri
         savedRaw = saved
         const parsed: unknown = JSON.parse(saved)
         if (!Array.isArray(parsed)) throw new Error("Formato de armazenamento inválido.")
-        const valid = parsed.filter((item): item is WorkspaceRecord => item && typeof item.id === "string" && typeof item.title === "string" && typeof item.detail === "string" && typeof item.createdAt === "string")
+        const valid = parsed.filter((item): item is WorkspaceRecord =>
+          Boolean(item && typeof item.id === "string" && item.id.length > 0 &&
+            typeof item.title === "string" && item.title.trim().length > 0 && item.title.length <= 120 &&
+            typeof item.detail === "string" && item.detail.length <= 500 &&
+            typeof item.createdAt === "string" && Number.isFinite(Date.parse(item.createdAt))))
         if (valid.length !== parsed.length) throw new Error("Existem registros locais inválidos.")
         setRecords(valid)
       }
