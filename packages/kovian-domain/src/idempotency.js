@@ -25,7 +25,7 @@ function canonicalizeValue(value, path, ancestors) {
   let result;
   if (Array.isArray(value)) {
     const ownKeys = Reflect.ownKeys(value);
-    if (ownKeys.some(key => key !== "length" && (!/^(0|[1-9]\\d*)$/.test(key) || Number(key) >= value.length))) {
+    if (ownKeys.some(key => key !== "length" && (!/^(0|[1-9]\d*)$/.test(key) || Number(key) >= value.length))) {
       throw new DomainError("Canonical arrays must not contain extra properties.", "INVALID_CANONICAL_DATA", { path });
     }
     const parts = [];
