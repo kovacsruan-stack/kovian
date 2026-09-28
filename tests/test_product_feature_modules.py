@@ -1,0 +1,44 @@
+import pathlib
+import re
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+FEATURES = {
+    "kovian-agenda": ("AgendaBookings", "AgendaBookings.tsx"),
+    "kovian-crm": ("CRMWorkspace", "CRMWorkspace.tsx"),
+    "kovian-store": ("StoreCatalog", "StoreCatalog.tsx"),
+    "kovian-academy": ("AcademyCourses", "AcademyCourses.tsx"),
+    "kovian-marketing": ("MarketingCampaigns", "MarketingCampaigns.tsx"),
+    "kovian-people": ("PeopleDirectory", "PeopleDirectory.tsx"),
+    "kovian-business": ("BusinessGoals", "BusinessGoals.tsx"),
+    "kovian-analytics": ("MetricsBoard", "MetricsBoard.tsx"),
+    "kovian-social-media": ("SocialCalendar", "SocialCalendar.tsx"),
+    "kovian-marketplace": ("PartnerDirectory", "PartnerDirectory.tsx"),
+    "kovi-codex": ("EngineeringBoard", "EngineeringBoard.tsx"),
+    "kovian-os": ("Organizations", "Organizations.tsx"),
+}
+
+
+class ProductFeatureModuleTests(unittest.TestCase):
+    def test_feature_components_are_wired_into_product_apps(self):
+        for product, (component, filename) in FEATURES.items():
+            with self.subTest(product=product):
+                app = (ROOT / "products" / product / "src" / "App.tsx").read_text(encoding="utf-8")
+                self.assertIn(f'import {component} from "./{component}"', app)
+                self.assertRegex(app, rf"<{component}\s*/>")
+                self.assertNotIn("WorkspaceRecords", app)
+
+    def test_feature_modules_have_local_persistence_and_export(self):
+        for product, (_, filename) in FEATURES.items():
+            with self.subTest(product=product):
+                source = (ROOT / "products" / product / "src" / filename).read_text(encoding="utf-8")
+                self.assertIn("localStorage.getItem", source)
+                self.assertIn("localStorage.setItem", source)
+                self.assertIn("URL.createObjectURL", source)
+                self.assertIn("JSON.stringify", source)
+                self.assertIn("useMemo", source)
+                self.assertIn("confirm(", source)
+
+
+if __name__ == "__main__":
+    unittest.main()
