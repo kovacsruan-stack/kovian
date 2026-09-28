@@ -22,18 +22,25 @@ Entregar um único produto chamado **KOVIAN Gestão**, com os módulos Operaçã
 
 ## Contrato inicial: mensalidade → financeiro
 
-Evento lógico `management.payment.paid`:
+O contrato versionado está em [management-payment-paid-v1.schema.json](../../contracts/events/management-payment-paid-v1.schema.json) e segue o envelope comum de eventos KOVIAN.
 
-- `eventId`: identificador idempotente do evento
-- `organizationId`: organização/estúdio
-- `studentRef`: identificador interno do aluno, não o nome como chave
-- `paymentRef`: identificador do pagamento no Gestão
-- `amountMinor`: valor inteiro em centavos
-- `currency`: código ISO 4217 (inicialmente BRL)
-- `paidAt`: data/hora ISO 8601
-- `description`: descrição curta para o extrato
+Evento `MANAGEMENT_PAYMENT_PAID.v1`:
 
-O adaptador financeiro deve aceitar o evento uma única vez, registrar a transação e devolver o identificador financeiro. Repetições com o mesmo `eventId` não podem criar lançamentos duplicados. Cancelamentos/estornos devem ser eventos explícitos e auditáveis.
+- `id`: UUID único do evento; chave de idempotência no consumidor.
+- `type` / `version`: tipo e versão fixos do contrato.
+- `ownerId`: UUID do proprietário/tenant, usado para escopo de autorização.
+- `occurredAt`: instante em que o evento foi emitido.
+- `correlationId`: identificador opcional para rastrear o fluxo ponta a ponta.
+- `payload.paymentRef`: identificador estável do pagamento no Gestão.
+- `payload.studentRef`: identificador estável do aluno; nunca usar o nome como chave.
+- `payload.amountMinor`: valor inteiro em centavos, maior que zero.
+- `payload.currency`: inicialmente `BRL`.
+- `payload.paidAt`: instante em que o pagamento foi confirmado.
+- `payload.description`: descrição opcional, limitada a 160 caracteres.
+
+O consumidor financeiro deve validar o schema e a autorização do `ownerId`, persistir o `id` processado com restrição única e criar no máximo um lançamento por evento. Repetições do mesmo evento devem retornar o resultado já criado, não gerar outra transação. Uma mesma referência de pagamento não deve ser contabilizada duas vezes, mesmo se um produtor emitir eventos com IDs diferentes; essa proteção precisa ser garantida no adaptador por uma chave de origem composta por produto e `paymentRef`.
+
+O evento não deve carregar nome, telefone, e-mail ou observações do aluno. Cancelamentos e estornos exigem eventos próprios, com referências ao lançamento original e trilha de auditoria; não se deve editar silenciosamente um pagamento já contabilizado.
 
 ## Critérios de aceite antes de substituir os apps
 
