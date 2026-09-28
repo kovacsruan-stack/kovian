@@ -62,3 +62,12 @@ test("audit events reject invalid clock values and malformed event inputs", () =
   assert.throws(() => createAuditEvent({ type:"x", actorId:"u1", tenantId:"t1", resourceType:"r", resourceId:"1", occurredAt:"not-a-date" }), { code:"INVALID_TIMESTAMP" });
   assert.throws(() => createAuditEvent({ type:"x", actorId:"u1", tenantId:"t1", resourceType:"r", resourceId:"1" }, new Date("invalid")), { code:"INVALID_TIMESTAMP" });
 });
+
+test("audit payloads reject non-JSON values and circular references", () => {
+  const base = { type:"record.created", actorId:"u1", tenantId:"t1", resourceType:"record", resourceId:"r1" };
+  assert.throws(() => createAuditEvent({ ...base, payload:{ value: Number.NaN } }), { code:"INVALID_AUDIT_PAYLOAD" });
+  assert.throws(() => createAuditEvent({ ...base, payload:{ value: new Date() } }), { code:"INVALID_AUDIT_PAYLOAD" });
+  const cyclic = {};
+  cyclic.self = cyclic;
+  assert.throws(() => createAuditEvent({ ...base, payload:cyclic }), { code:"INVALID_AUDIT_PAYLOAD" });
+});
