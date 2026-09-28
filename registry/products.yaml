@@ -1,9 +1,19 @@
 schemaVersion: 1
 products:
   kovian: { name: KOVIAN, type: ecosystem-control-plane, repository: kovacsruan-stack/kovian, status: active }
-  kovi-ai: { name: KOVI AI, type: intelligence-platform, repository: kovacsruan-stack/kovi-ai, status: active }
+  kovian-gestao: { name: KOVIAN Gestão, type: operations-platform, repository: null, status: planned }
   kovian-fitness: { name: KOVIAN Fitness, type: domain-product, repository: kovacsruan-stack/kovian-fitness, status: active, sourceOfTruth: fitness }
   kovian-finance: { name: KOVIAN Finance, type: domain-product, repository: kovacsruan-stack/kovian-finance, status: active, sourceOfTruth: finance }
-  kovian-business: { name: KOVIAN Business, type: future-product, repository: kovacsruan-stack/kovian-business, status: planned }
-  kovian-analytics: { name: KOVIAN Analytics, type: future-product, repository: kovacsruan-stack/kovian-analytics, status: planned }
-  kovian-marketplace: { name: KOVIAN Marketplace, type: future-product, repository: kovacsruan-stack/kovian-marketplace, status: planned }
+  kovi-ai: { name: KOVI AI, type: intelligence-platform, repository: kovacsruan-stack/kovi-ai, status: active }
+  kovian-crm: { name: KOVIAN CRM, type: domain-product, repository: null, status: planned }
+  kovian-agenda: { name: KOVIAN Agenda, type: scheduling-product, repository: null, status: planned }
+  kovian-marketing: { name: KOVIAN Marketing, type: marketing-product, repository: null, status: planned }
+  kovian-academy: { name: KOVIAN Academy, type: education-product, repository: null, status: planned }
+  kovian-store: { name: KOVIAN Store, type: commerce-product, repository: null, status: planned }
+  kovian-people: { name: KOVIAN People, type: people-operations, repository: null, status: planned }
+  kovian-business: { name: KOVIAN Business, type: business-platform, repository: null, status: planned }
+  kovian-analytics: { name: KOVIAN Analytics, type: analytics-platform, repository: null, status: planned }
+  kovian-marketplace: { name: KOVIAN Marketplace, type: commerce-platform, repository: null, status: planned }
+  kovi-codex: { name: KOVI Codex, type: development-platform, repository: null, status: planned }
+  kovian-social-media: { name: KOVIAN Social Media, type: social-platform, repository: null, status: planned }
+  kovian-os: { name: KOVIAN OS, type: ecosystem-platform, repository: null, status: planned }
