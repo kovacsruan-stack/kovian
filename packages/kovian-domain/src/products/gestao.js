@@ -1,4 +1,5 @@
-import { DomainError, requiredString, optionalString, enumValue, finiteNumber, createId, isoDate } from "../shared.js";\nimport { sumMinorUnits } from "../money.js";
+import { DomainError, requiredString, optionalString, enumValue, finiteNumber, createId, isoDate } from "../shared.js";
+import { sumMinorUnits } from "../money.js";
 
 export function createStudent(input) {
   const phone = optionalString(input.phone, "phone", 40);
