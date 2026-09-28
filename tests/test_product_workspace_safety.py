@@ -44,6 +44,9 @@ class ProductWorkspaceSafetyTests(unittest.TestCase):
                 self.assertIn("if (incoming.length !== parsed.records.length)", source)
                 self.assertIn("if (!byId.has(record.id)) byId.set(record.id, record)", source)
                 self.assertIn("O arquivo excede o limite de 10.000 registros.", source)
+                self.assertIn("backup contém IDs duplicados", source)
+                self.assertIn("mergedIds.size > 10_000", source)
+                self.assertIn("records.length >= 10_000", source)
                 self.assertNotIn("return Array.from(byId.values()).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 1_000)", source)
 
     def test_csv_export_guards_against_spreadsheet_formulas(self):
