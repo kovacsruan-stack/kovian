@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useState } from "react"
 
+function localDateKey(date = new Date()) {
+  return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-")
+}
+
 type WorkspaceRecord = { id: string; title: string; detail: string; createdAt: string }
 
 /** Small local-first workspace utility. It stores only in this browser, never in a server. */
@@ -62,7 +66,7 @@ export default function WorkspaceRecords({ productId, title }: { productId: stri
       ...records.map(record => [record.title, record.detail, record.createdAt].map(cell).join(";")),
     ]
     const now = new Date()
-    const date = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-")
+    const date = localDateKey(now)
     const blob = new Blob(["\uFEFF" + rows.join("\r\n")], { type: "text/csv;charset=utf-8;" })
     const url = URL.createObjectURL(blob)
     const link = document.createElement("a")
