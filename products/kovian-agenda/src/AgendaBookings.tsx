@@ -4,7 +4,7 @@ type Appointment = { id: string; client: string; service: string; startsAt: stri
 const KEY = "kovian:kovian-agenda:appointments:v1"
 const statuses: Appointment["status"][] = ["Agendado", "Confirmado", "Concluído", "Cancelado"]
 const field: CSSProperties = { display: "grid", gap: 5 }
-const input: React.CSSProperties = { width: "100%", minHeight: 40, padding: "8px 10px", border: "1px solid #cbd5d1", borderRadius: 8, font: "inherit", boxSizing: "border-box" }
+const input: CSSProperties = { width: "100%", minHeight: 40, padding: "8px 10px", border: "1px solid #cbd5d1", borderRadius: 8, font: "inherit", boxSizing: "border-box" }
 
 export default function AgendaBookings() {
   const [items, setItems] = useState<Appointment[]>([])
