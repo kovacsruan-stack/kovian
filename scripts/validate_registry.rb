@@ -6,9 +6,16 @@ require "set"
 root=File.expand_path("..",__dir__)
 load_yaml=->(p){YAML.load_file(File.join(root,p),aliases:true)}
 repositories=(load_yaml.call("registry/repositories.yaml")["repositories"]||[])
-products_raw=(load_yaml.call("registry/products.yaml")["products"]||{})
+products_document=load_yaml.call("registry/products.yaml")
+abort "registry/products.yaml schemaVersion must be 1" unless products_document["schemaVersion"]==1
+products_raw=(products_document["products"]||{})
 products=products_raw.is_a?(Hash) ? products_raw.map{|id,v| v.merge("id"=>id)} : products_raw
-integrations=(load_yaml.call("registry/integrations.yaml")["integrations"]||[])
+integrations_document=load_yaml.call("registry/integrations.yaml")
+abort "registry/integrations.yaml schemaVersion must be a positive integer" unless integrations_document["schemaVersion"].is_a?(Integer) && integrations_document["schemaVersion"]>0
+integrations=(integrations_document["integrations"]||[])
+contracts_document=load_yaml.call("registry/contracts.yaml")
+abort "registry/contracts.yaml schemaVersion must be 1" unless contracts_document["schemaVersion"]==1
+contracts=(contracts_document["contracts"]||[])
 
 repo_ids=repositories.map{|r|r["id"].to_s}.to_set
 repo_names=repositories.map{|r|r["github"].to_s}.reject(&:empty?).to_set
@@ -17,7 +24,11 @@ product_ids=products.map{|p|p["id"].to_s}.to_set
 abort "duplicate repository ids" unless repo_ids.size==repositories.size
 abort "duplicate product ids" unless product_ids.size==products.size
 integration_ids=integrations.map{|i|i["id"].to_s}
+abort "integration id cannot be empty" if integration_ids.any?(&:empty?)
 abort "duplicate integration ids" unless integration_ids.uniq.size==integration_ids.size
+contract_ids=contracts.map{|contract|contract["id"].to_s}
+abort "contract id cannot be empty" if contract_ids.any?(&:empty?)
+abort "duplicate contract ids" unless contract_ids.uniq.size==contract_ids.size
 
 repositories.each do |r|
   id=r["id"].to_s
@@ -51,7 +62,9 @@ end
 # The JSON catalog is consumed by tooling; keep it aligned with the YAML source
 # of truth so the ecosystem does not silently expose conflicting product lists.
 json_catalog=JSON.parse(File.read(File.join(root,"registry/products.json")))
+abort "registry/products.json schemaVersion must be 1" unless json_catalog["schemaVersion"]==1
 json_products=json_catalog.fetch("products")
+abort "registry/products.json products must be an array" unless json_products.is_a?(Array)
 json_ids=json_products.map{|p|p.fetch("id").to_s}
 abort "duplicate product ids in registry/products.json" unless json_ids.uniq.size==json_ids.size
 abort "registry/products.json and registry/products.yaml product IDs differ" unless json_ids.to_set==product_ids
@@ -74,6 +87,8 @@ end
 
 integrations.each do |i|
   id=i["id"].to_s
+  contract=i["contract"].to_s
+  abort "integration #{id} references unknown contract #{contract}" unless contract.empty? || contract_ids.include?(contract)
   %w[producer consumer].each do |k|
     values=i[k].is_a?(Array) ? i[k] : [i[k]]
     values=values.map(&:to_s).reject(&:empty?)
