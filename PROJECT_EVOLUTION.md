@@ -62,3 +62,13 @@ New evolution entries should record the date, affected repository, intent, valid
 - Connected each workflow component to its product's main screen and added source-level regression tests for wiring, local persistence, export and destructive-action confirmation.
 - All new workflows remain browser-local prototypes. No backend synchronization, authentication, tenant isolation, external publishing, payments, or GitHub execution is implied.
 - Source files were reviewed for component wiring and key handlers; builds, typechecks, unit tests, and browser QA have not been run in this session.
+
+
+## 2026-09-28 — Parallel implementation kickoff
+
+- Coordinate implementation across the 16 registered product tracks and the three dedicated repositories: KOVI AI, KOVIAN Finance and KOVIAN Fitness.
+- Keep work isolated on existing feature/build branches; do not merge or deploy as part of parallel implementation.
+- Prioritize end-to-end vertical slices per product: real domain workflow, validation, persistence boundary, error/loading/empty states, tests, and accessible responsive UI.
+- Preserve domain ownership: Finance owns ledger facts, Fitness owns training/client facts, and KOVI AI uses explicit, scoped contracts rather than direct unrestricted domain access.
+- Treat the current local-first product panels as prototypes until backend persistence, authentication/authorization, tenant isolation, migrations, and operational checks are implemented and verified.
+- Validation status for this kickoff: coordination checkpoint recorded; no build, tests, or browser QA are claimed by this entry.
