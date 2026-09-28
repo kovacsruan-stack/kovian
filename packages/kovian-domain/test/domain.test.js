@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { DomainError, finiteNumber, toMinorUnits, summarizeLedger, createLedgerEntry, createContact, createAppointment, findAppointmentConflicts, reserveStock, completionRate, createAuditEvent, canExecuteTask, createTask, percentageChange, createWorkspace, enableProduct } from "../src/index.js";
+import { DomainError, createId, finiteNumber, toMinorUnits, summarizeLedger, createLedgerEntry, createContact, createAppointment, findAppointmentConflicts, reserveStock, completionRate, createAuditEvent, canExecuteTask, createTask, percentageChange, createWorkspace, enableProduct } from "../src/index.js";
 
 test("required fields and contact email normalization", () => {
   assert.throws(() => createContact({ name: " " }), DomainError);
@@ -78,4 +78,10 @@ test("numeric validation rejects null, booleans, and blank strings", () => {
     assert.throws(() => toMinorUnits(value), { code:"INVALID_NUMBER" });
   }
   assert.equal(finiteNumber("12.5", "amount"), 12.5);
+});
+
+test("generated IDs require a safe namespace prefix", () => {
+  assert.match(createId("student"), /^student_/);
+  assert.throws(() => createId("../admin"), { code:"INVALID_ID_PREFIX" });
+  assert.throws(() => createId(""), { code:"REQUIRED_FIELD" });
 });
