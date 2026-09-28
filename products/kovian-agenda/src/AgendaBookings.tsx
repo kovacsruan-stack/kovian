@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react"
+import { useEffect, useMemo, useState, type FormEvent, type CSSProperties } from "react"
 
 type Appointment = { id: string; client: string; service: string; startsAt: string; status: "Agendado" | "Confirmado" | "Concluído" | "Cancelado"; notes: string }
 const KEY = "kovian:kovian-agenda:appointments:v1"
 const statuses: Appointment["status"][] = ["Agendado", "Confirmado", "Concluído", "Cancelado"]
-const field: React.CSSProperties = { display: "grid", gap: 5 }
+const field: CSSProperties = { display: "grid", gap: 5 }
 const input: React.CSSProperties = { width: "100%", minHeight: 40, padding: "8px 10px", border: "1px solid #cbd5d1", borderRadius: 8, font: "inherit", boxSizing: "border-box" }
 
 export default function AgendaBookings() {
