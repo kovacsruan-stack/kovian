@@ -1,0 +1,150 @@
+{
+  "schemaVersion": 1,
+  "principles": {
+    "delivery": "incremental-mvp",
+    "sourceOfTruth": "each product's own repository",
+    "sharedPlatform": "kovian",
+    "defaultCostPolicy": "free-first",
+    "security": ["tenant-isolation", "least-privilege", "audit-trail", "explicit-consent-for-sensitive-actions"],
+    "releasePolicy": "branch-and-pull-request; never deploy automatically from this manifest"
+  },
+  "sharedCapabilities": {
+    "identity": ["authentication", "organizations", "memberships", "roles", "permissions", "session-management"],
+    "platform": ["app-registry", "navigation", "notifications", "feature-flags", "subscription-entitlements", "integration-settings"],
+    "data": ["tenant-scoped-ids", "event-envelope-v1", "idempotency", "pagination", "export", "retention-policy"],
+    "operations": ["health-checks", "structured-logs", "audit-events", "usage-metrics", "backup-and-restore-guidance"],
+    "ai": ["provider-abstraction", "free-first-routing", "cost-controls", "human-confirmation-for-write-actions"]
+  },
+  "products": [
+    {
+      "id": "kovian-gestao",
+      "mvp": ["overview-dashboard", "tasks-and-projects", "team-and-roles", "customer-records", "documents", "operational-reports"],
+      "later": ["workflow-automation", "advanced-approvals", "cross-product-insights"],
+      "integrations": ["kovian-os", "kovian-agenda", "kovian-crm", "kovian-finance", "kovian-analytics"],
+      "acceptance": ["users-see-only-authorized-organization-data", "task-and-document-changes-are-audited", "dashboard-shows-loading-empty-and-error-states"]
+    },
+    {
+      "id": "kovian-fitness",
+      "mvp": ["students-and-trainers", "student-profile", "workout-plans", "assessments-and-progress", "sessions-and-attendance", "plans-and-payments", "retention-follow-ups"],
+      "later": ["wearable-imports", "advanced-periodization", "multi-location-analytics"],
+      "integrations": ["kovian-agenda", "kovian-finance", "kovian-crm", "kovi-ai", "kovian-analytics"],
+      "acceptance": ["student-data-is-tenant-scoped", "workout-history-is-preserved", "failed-data-loads-are-visible-not-misrepresented-as-zero"]
+    },
+    {
+      "id": "kovian-finance",
+      "mvp": ["accounts-and-categories", "income-and-expenses", "payables-and-receivables", "recurring-transactions", "budgets", "cash-flow-forecast", "reports-and-csv-export"],
+      "later": ["bank-imports", "reconciliation", "scenario-planning", "accounting-integrations"],
+      "integrations": ["kovian-gestao", "kovian-fitness", "kovian-store", "kovian-business", "kovian-analytics"],
+      "acceptance": ["money-is-stored-as-decimal-safe-values", "forecast-identifies-invalid-data", "exports-use-consistent-columns-and-locale-safe-formatting"]
+    },
+    {
+      "id": "kovi-ai",
+      "mvp": ["multi-provider-chat", "conversation-history", "provider-routing", "usage-and-cost-visibility", "tool-permissions", "confirmation-before-write-actions", "audit-log"],
+      "later": ["document-rag", "long-term-memory-controls", "workflow-builder", "local-model-management"],
+      "integrations": ["all-products-through-scoped-connectors"],
+      "acceptance": ["provider-secrets-stay-server-side", "tool-actions-enforce-user-and-tenant-permissions", "write-actions-are-idempotent-and-audited", "implementation-tools-require-a-working-branch"]
+    },
+    {
+      "id": "kovian-crm",
+      "mvp": ["leads-and-contacts", "sales-pipeline", "opportunities", "follow-up-reminders", "customer-timeline", "conversion-report"],
+      "later": ["lead-scoring", "email-sequences", "enrichment-connectors"],
+      "integrations": ["kovian-agenda", "kovian-marketing", "kovian-gestao", "kovian-finance", "kovian-analytics"],
+      "acceptance": ["pipeline-transitions-are-audited", "duplicate-detection-is-explainable", "follow-ups-can-be-filtered-by-owner-and-date"]
+    },
+    {
+      "id": "kovian-agenda",
+      "mvp": ["availability", "appointments", "recurrence", "reschedule-and-cancel", "reminders", "waitlist"],
+      "later": ["resource-booking", "calendar-provider-sync", "capacity-optimization"],
+      "integrations": ["kovian-fitness", "kovian-crm", "kovian-people", "kovian-gestao"],
+      "acceptance": ["overlapping-bookings-are-rejected-atomically", "timezone-is-explicit", "reminders-are-idempotent"]
+    },
+    {
+      "id": "kovian-marketing",
+      "mvp": ["campaigns", "audiences", "content-and-landing-pages", "tracking-links", "conversion-reporting"],
+      "later": ["experimentation", "automated-segmentation", "channel-connectors"],
+      "integrations": ["kovian-crm", "kovian-social-media", "kovian-store", "kovian-analytics", "kovi-ai"],
+      "acceptance": ["consent-and-unsubscribe-are-respected", "campaign-cost-and-attribution-are-traceable", "publishing-requires-valid-channel-authorization"]
+    },
+    {
+      "id": "kovian-academy",
+      "mvp": ["courses-and-lessons", "learning-paths", "enrollments", "progress", "quizzes", "completion-certificates"],
+      "later": ["cohorts", "live-sessions", "instructor-marketplace"],
+      "integrations": ["kovian-people", "kovian-marketplace", "kovian-finance", "kovi-ai"],
+      "acceptance": ["progress-persists-across-sessions", "course-access-checks-enrollment", "certificates-are-verifiable"]
+    },
+    {
+      "id": "kovian-store",
+      "mvp": ["catalog", "inventory", "cart", "checkout", "orders", "coupons", "sales-reports"],
+      "later": ["subscriptions", "shipping-integrations", "multi-warehouse"],
+      "integrations": ["kovian-finance", "kovian-marketplace", "kovian-marketing", "kovian-analytics"],
+      "acceptance": ["inventory-reservation-prevents-overselling", "order-state-transitions-are-audited", "payment-secrets-never-reach-client"]
+    },
+    {
+      "id": "kovian-people",
+      "mvp": ["employee-directory", "organization-structure", "onboarding-checklists", "documents", "leave-requests", "training-records"],
+      "later": ["performance-cycles", "workforce-planning", "payroll-connectors"],
+      "integrations": ["kovian-agenda", "kovian-academy", "kovian-gestao", "kovian-business"],
+      "acceptance": ["sensitive-fields-have-restricted-access", "document-access-is-audited", "offboarding-revokes-access"]
+    },
+    {
+      "id": "kovian-business",
+      "mvp": ["executive-dashboard", "goals-and-okrs", "strategic-initiatives", "periodic-reports", "scenario-planning"],
+      "later": ["portfolio-management", "forecast-sensitivity", "AI-assisted-insights"],
+      "integrations": ["kovian-finance", "kovian-people", "kovian-gestao", "kovian-analytics"],
+      "acceptance": ["metrics-show-source-and-period", "scenario-assumptions-are-visible", "users-can-drill-down-with-permission"]
+    },
+    {
+      "id": "kovian-analytics",
+      "mvp": ["metric-catalog", "cross-product-dashboards", "date-and-segment-filters", "funnels-and-trends", "csv-export"],
+      "later": ["cohorts", "scheduled-reports", "natural-language-queries", "anomaly-alerts"],
+      "integrations": ["all-products-through-versioned-events-and-approved-views"],
+      "acceptance": ["every-metric-defines-grain-and-timezone", "tenant-boundaries-are-enforced", "stale-data-is-labeled"]
+    },
+    {
+      "id": "kovian-marketplace",
+      "mvp": ["seller-profiles", "listings", "search-and-filters", "ratings", "orders", "commission-ledger", "seller-dashboard"],
+      "later": ["disputes", "promoted-listings", "seller-payout-automation"],
+      "integrations": ["kovian-store", "kovian-finance", "kovian-crm", "kovian-analytics"],
+      "acceptance": ["seller-data-is-isolated", "commission-calculation-is-reproducible", "reviews-require-eligible-purchases"]
+    },
+    {
+      "id": "kovi-codex",
+      "mvp": ["repository-connection", "codebase-search", "task-planning", "diff-preview", "branch-based-edits", "review-and-debug-assistance"],
+      "later": ["test-generation", "multi-repository-change-plans", "sandboxed-execution"],
+      "integrations": ["github", "kovi-ai", "kovian-os"],
+      "acceptance": ["main-and-master-are-protected-targets", "changes-are-reviewed-as-diffs", "secrets-and-untrusted-repository-content-are-handled-safely"]
+    },
+    {
+      "id": "kovian-social-media",
+      "mvp": ["content-calendar", "asset-library", "caption-and-script-drafts", "approval-workflow", "manual-publishing-checklist", "performance-tracking"],
+      "later": ["authorized-channel-publishing", "content-repurposing", "campaign-attribution"],
+      "integrations": ["kovian-marketing", "kovi-ai", "kovian-agenda", "kovian-analytics"],
+      "acceptance": ["scheduled-content-has-timezone-and-status", "publishing-needs-valid-platform-permissions", "drafts-and-approvals-are-versioned"]
+    },
+    {
+      "id": "kovian-os",
+      "mvp": ["single-sign-on-foundation", "organization-and-membership", "role-and-permission-model", "app-launcher", "notifications", "subscription-entitlements", "audit-log"],
+      "later": ["central-integration-marketplace", "cross-app-workflows", "organization-wide-search"],
+      "integrations": ["all-products"],
+      "acceptance": ["one-identity-can-have-multiple-organizations", "entitlements-are-checked-server-side", "revoked-membership-invalidates-access"]
+    }
+  ],
+  "deliveryOrder": [
+    ["kovian-os", "shared identity and tenant boundaries"],
+    ["kovi-ai", "scoped AI services and safe tool execution"],
+    ["kovian-analytics", "versioned events and metric contracts"],
+    ["kovian-fitness", "continue existing product"],
+    ["kovian-finance", "continue existing product"],
+    ["kovian-gestao", "protect and evolve live product"],
+    ["kovian-crm", "shared customer and sales foundation"],
+    ["kovian-agenda", "reusable scheduling foundation"],
+    ["kovian-marketing", "campaigns and attribution"],
+    ["kovian-social-media", "content workflow"],
+    ["kovian-store", "commerce foundation"],
+    ["kovian-marketplace", "build on commerce primitives"],
+    ["kovian-people", "organization operations"],
+    ["kovian-academy", "learning workflows"],
+    ["kovian-business", "executive planning and reporting"],
+    ["kovi-codex", "developer tooling"]
+  ]
+}
