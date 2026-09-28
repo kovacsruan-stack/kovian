@@ -53,3 +53,12 @@ New evolution entries should record the date, affected repository, intent, valid
 - Corrected the `kovi-events` integration to reference the registered `kovi-event-runtime-v1` contract.
 - Added portfolio regression coverage for duplicate integration/contract IDs and unresolved contract references.
 - Validation script and unit tests were not executed in this session; no production readiness is implied.
+
+
+## 2026-09-28 — Product workflow implementation wave
+
+- Replaced generic workspace panels with focused local-first workflows in Agenda, CRM, Store, Academy and Marketing.
+- Added dedicated workflows for People directory, Business goals, Analytics metrics, Social Media editorial calendar, Marketplace partner pipeline, KOVI Codex engineering tasks, and KOVIAN OS organization workspaces.
+- Connected each workflow component to its product's main screen and added source-level regression tests for wiring, local persistence, export and destructive-action confirmation.
+- All new workflows remain browser-local prototypes. No backend synchronization, authentication, tenant isolation, external publishing, payments, or GitHub execution is implied.
+- Source files were reviewed for component wiring and key handlers; builds, typechecks, unit tests, and browser QA have not been run in this session.
