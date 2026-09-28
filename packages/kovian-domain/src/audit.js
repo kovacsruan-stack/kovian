@@ -12,12 +12,36 @@ function assertJsonValue(value, path = "payload", ancestors = new WeakSet()) {
   if (!Array.isArray(value) && Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null) {
     throw new DomainError(`${path} must contain only plain objects and arrays.`, "INVALID_AUDIT_PAYLOAD", { path });
   }
+  if (Reflect.ownKeys(value).some(key => typeof key === "symbol")) {
+    throw new DomainError(`${path} must not contain symbol keys.`, "INVALID_AUDIT_PAYLOAD", { path });
+  }
+
   ancestors.add(value);
   if (Array.isArray(value)) {
-    value.forEach((item, index) => assertJsonValue(item, `${path}[${index}]`, ancestors));
+    const ownKeys = Reflect.ownKeys(value);
+    if (ownKeys.some(key => key !== "length" && (!/^(0|[1-9]\\d*)$/.test(key) || Number(key) >= value.length))) {
+      throw new DomainError(`${path} arrays must not contain extra properties.`, "INVALID_AUDIT_PAYLOAD", { path });
+    }
+    for (let index = 0; index < value.length; index += 1) {
+      if (!Object.hasOwn(value, index)) {
+        throw new DomainError(`${path} arrays must not contain holes.`, "INVALID_AUDIT_PAYLOAD", { path, index });
+      }
+      const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
+      if (!descriptor || !Object.hasOwn(descriptor, "value")) {
+        throw new DomainError(`${path} must not contain accessor properties.`, "INVALID_AUDIT_PAYLOAD", { path, index });
+      }
+      assertJsonValue(descriptor.value, `${path}[${index}]`, ancestors);
+    }
   } else {
-    for (const [key, item] of Object.entries(value)) {
-      assertJsonValue(item, `${path}.${key}`, ancestors);
+    for (const key of Object.keys(value)) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      if (!descriptor || !Object.hasOwn(descriptor, "value")) {
+        throw new DomainError(`${path} must not contain accessor properties.`, "INVALID_AUDIT_PAYLOAD", { path: `${path}.${key}` });
+      }
+      assertJsonValue(descriptor.value, `${path}.${key}`, ancestors);
+    }
+    if (Reflect.ownKeys(value).some(key => typeof key === "string" && !Object.prototype.propertyIsEnumerable.call(value, key))) {
+      throw new DomainError(`${path} must not contain non-enumerable properties.`, "INVALID_AUDIT_PAYLOAD", { path });
     }
   }
   ancestors.delete(value);
@@ -48,6 +72,12 @@ export function createAuditEvent(input, now = new Date()) {
     throw new DomainError("payload must be a plain object.", "INVALID_AUDIT_PAYLOAD");
   }
   assertJsonValue(payload);
+  let clonedPayload;
+  try {
+    clonedPayload = structuredClone(payload);
+  } catch {
+    throw new DomainError("payload could not be safely cloned.", "INVALID_AUDIT_PAYLOAD");
+  }
   const event = {
     id: input.id ? requiredString(input.id, "id", 128) : createId("evt"),
     type: requiredString(input.type, "type", 120),
@@ -57,7 +87,7 @@ export function createAuditEvent(input, now = new Date()) {
     resourceId: requiredString(input.resourceId, "resourceId", 200),
     occurredAt: new Date(occurredAt).toISOString(),
     correlationId: optionalString(input.correlationId, "correlationId", 200),
-    payload: structuredClone(payload),
+    payload: clonedPayload,
   };
   return deepFreeze(event);
 }
