@@ -1,1 +1,30 @@
-{}
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kovian.app/contracts/events/management-payment-paid-v1.schema.json",
+  "title": "KOVIAN Gestão payment paid event v1",
+  "description": "Canonical event emitted when a Gestão payment is confirmed as paid. The payload contains references, not student personal data.",
+  "type": "object",
+  "required": ["id", "type", "version", "ownerId", "occurredAt", "payload"],
+  "properties": {
+    "id": { "type": "string", "format": "uuid" },
+    "type": { "const": "MANAGEMENT_PAYMENT_PAID.v1" },
+    "version": { "const": 1 },
+    "ownerId": { "type": "string", "format": "uuid" },
+    "occurredAt": { "type": "string", "format": "date-time" },
+    "correlationId": { "type": ["string", "null"], "maxLength": 100 },
+    "payload": {
+      "type": "object",
+      "required": ["paymentRef", "studentRef", "amountMinor", "currency", "paidAt"],
+      "properties": {
+        "paymentRef": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "studentRef": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "amountMinor": { "type": "integer", "minimum": 1 },
+        "currency": { "const": "BRL" },
+        "paidAt": { "type": "string", "format": "date-time" },
+        "description": { "type": "string", "maxLength": 160 }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}
