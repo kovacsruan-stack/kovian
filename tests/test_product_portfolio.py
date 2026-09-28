@@ -45,6 +45,18 @@ class ProductPortfolioTests(unittest.TestCase):
         self.assertEqual(ids - {"kovian"}, EXPECTED_PRODUCT_IDS)
         self.assertIn("  kovian:", source)
 
+
+    def test_integration_contract_references_resolve_and_ids_are_unique(self):
+        integrations_source = (ROOT / "registry/integrations.yaml").read_text(encoding="utf-8")
+        contracts_source = (ROOT / "registry/contracts.yaml").read_text(encoding="utf-8")
+        integration_ids = re.findall(r"^\\s*- \\{ id: ([^,}\\s]+)", integrations_source, re.MULTILINE)
+        contract_ids = re.findall(r"^\\s*- \\{ id: ([^,}\\s]+)", contracts_source, re.MULTILINE)
+        references = re.findall(r"\\bcontract: ([^,}\\s]+)", integrations_source)
+        self.assertEqual(len(integration_ids), len(set(integration_ids)))
+        self.assertEqual(len(contract_ids), len(set(contract_ids)))
+        self.assertTrue(references)
+        self.assertLessEqual(set(references), set(contract_ids))
+
     def test_product_inventory_document_explains_production_gate(self):
         doc = (ROOT / "docs/PRODUCT_PORTFOLIO_16.md").read_text(encoding="utf-8")
         for required in (
