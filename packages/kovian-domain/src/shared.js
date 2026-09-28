@@ -36,8 +36,8 @@ export function finiteNumber(value, field, { min = 0, max = Number.MAX_SAFE_INTE
 }
 
 export function isoDate(value, field = "date") {
-  if (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    throw new DomainError(`${field} must use YYYY-MM-DD.`, "INVALID_DATE", { field });
   }
   const date = new Date(`${value}T00:00:00.000Z`);
   if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value) {
