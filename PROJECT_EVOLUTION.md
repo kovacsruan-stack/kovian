@@ -43,3 +43,13 @@ New evolution entries should record the date, affected repository, intent, valid
 - Preserved domain ownership and KOVI orchestration boundaries.
 - Standardized the next validation order across products: static/type/compile → tests → security/dependencies → runtime → Chromium QA → cross-repository contract review.
 - No cross-product production promotion is implied by these checkpoint commits.
+
+
+## 2026-09-28 — Local validation and registry hardening
+
+- Added a local control-plane validation script that does not require GitHub Actions, Docker, deployment, or external services.
+- Documented the local validation entry point in the repository README and QA standard.
+- Extended registry checks to validate schema versions, integration-to-contract references, and owner-scoped governance integrations.
+- Corrected the `kovi-events` integration to reference the registered `kovi-event-runtime-v1` contract.
+- Added portfolio regression coverage for duplicate integration/contract IDs and unresolved contract references.
+- Validation script and unit tests were not executed in this session; no production readiness is implied.
