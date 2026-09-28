@@ -24,3 +24,9 @@ test("payment summary excludes void entries", () => {
     { status:"paid", amountMinor:1000 }, { status:"overdue", amountMinor:500 }, { status:"void", amountMinor:9999 }
   ]), { count:2, paidMinor:1000, outstandingMinor:500, overdueCount:1 });
 });
+
+test("payment summaries reject invalid records and overflowing totals", () => {
+  assert.throws(() => summarizePayments({}), { code:"INVALID_PAYMENTS" });
+  assert.throws(() => summarizePayments([{status:"paid",amountMinor:-1}]), { code:"INVALID_MONEY" });
+  assert.throws(() => summarizePayments([{status:"paid",amountMinor:Number.MAX_SAFE_INTEGER},{status:"paid",amountMinor:1}]), { code:"INVALID_MONEY" });
+});
