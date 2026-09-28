@@ -88,3 +88,12 @@ New evolution entries should record the date, affected repository, intent, valid
 - KOVIAN Fitness evolution notes now document local-calendar query keys and the regression cases for midnight, padding, year boundaries and leap day.
 - KOVIAN Finance exposes its local-date formatter for targeted regression tests; those tests remain unexecuted in this session.
 - No CI, local build, typecheck, browser QA, merge, or deployment was run/performed in this pass.
+
+
+## 2026-09-28 — Workspace editing and calendar navigation
+
+- Added edit/save/cancel flows to the shared local workspace-record panel used by all 12 focused product modules, preserving record IDs and creation timestamps while updating the title and details.
+- Kept the 10,000-record cap for new entries while allowing existing records to be edited at capacity.
+- Added a regression test covering the edit flow and capacity guard across all 12 product workspaces.
+- KOVIAN Fitness calendar tab switching now clones and updates URL search parameters instead of mutating the existing object, preserving unrelated query parameters.
+- Changes were committed to the existing monorepo and Fitness feature branches. Tests, typechecks, builds, and browser QA were not executed; no merge or deployment was performed.
