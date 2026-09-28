@@ -1,12 +1,124 @@
 {
   "schemaVersion": 1,
   "products": [
-    {"id":"kovian","repository":"kovacsruan-stack/kovian","kind":"control-plane","status":"active"},
-    {"id":"kovi-ai","repository":"kovacsruan-stack/kovi-ai","kind":"intelligence","status":"active"},
-    {"id":"kovian-finance","repository":"kovacsruan-stack/kovian-finance","kind":"domain","status":"active"},
-    {"id":"kovian-fitness","repository":"kovacsruan-stack/kovian-fitness","kind":"domain","status":"active"},
-    {"id":"kovian-business","repository":null,"kind":"domain","status":"planned"},
-    {"id":"kovian-analytics","repository":null,"kind":"analytics","status":"planned"},
-    {"id":"kovian-marketplace","repository":null,"kind":"commerce","status":"planned"}
+    {
+      "id": "kovian",
+      "name": "KOVIAN",
+      "repository": "kovacsruan-stack/kovian",
+      "kind": "ecosystem-control-plane",
+      "status": "active"
+    },
+    {
+      "id": "kovi-ai",
+      "name": "KOVI AI",
+      "repository": "kovacsruan-stack/kovi-ai",
+      "kind": "intelligence-platform",
+      "status": "active"
+    },
+    {
+      "id": "kovian-fitness",
+      "name": "KOVIAN Fitness",
+      "repository": "kovacsruan-stack/kovian-fitness",
+      "kind": "domain-product",
+      "status": "active"
+    },
+    {
+      "id": "kovian-finance",
+      "name": "KOVIAN Finance",
+      "repository": "kovacsruan-stack/kovian-finance",
+      "kind": "domain-product",
+      "status": "active"
+    },
+    {
+      "id": "kovian-gestao",
+      "name": "KOVIAN Gestão",
+      "repository": "kovacsruan-stack/kovian",
+      "kind": "operations-product",
+      "status": "active"
+    },
+    {
+      "id": "kovian-crm",
+      "name": "KOVIAN CRM",
+      "repository": null,
+      "kind": "future-product",
+      "status": "planned"
+    },
+    {
+      "id": "kovian-agenda",
+      "name": "KOVIAN Agenda",
+      "repository": null,
+      "kind": "future-product",
+      "status": "planned"
+    },
+    {
+      "id": "kovian-marketing",
+      "name": "KOVIAN Marketing",
+      "repository": null,
+      "kind": "future-product",
+      "status": "planned"
+    },
+    {
+      "id": "kovian-academy",
+      "name": "KOVIAN Academy",
+      "repository": null,
+      "kind": "future-product",
+      "status": "planned"
+    },
+    {
+      "id": "kovian-store",
+      "name": "KOVIAN Store",
+      "repository": null,
+      "kind": "future-product",
+      "status": "planned"
+    },
+    {
+      "id": "kovian-people",
+      "name": "KOVIAN People",
+      "repository": null,
+      "kind": "future-product",
+      "status": "planned"
+    },
+    {
+      "id": "kovian-business",
+      "name": "KOVIAN Business",
+      "repository": null,
+      "kind": "future-product",
+      "status": "planned"
+    },
+    {
+      "id": "kovian-analytics",
+      "name": "KOVIAN Analytics / Insights",
+      "repository": null,
+      "kind": "future-product",
+      "status": "planned"
+    },
+    {
+      "id": "kovian-marketplace",
+      "name": "KOVIAN Marketplace",
+      "repository": null,
+      "kind": "future-product",
+      "status": "planned"
+    },
+    {
+      "id": "kovi-codex",
+      "name": "KOVI Codex",
+      "repository": null,
+      "kind": "future-product",
+      "status": "planned"
+    },
+    {
+      "id": "kovian-social-media",
+      "name": "KOVIAN Social Media",
+      "repository": null,
+      "kind": "future-product",
+      "status": "planned"
+    },
+    {
+      "id": "kovian-os",
+      "name": "KOVIAN OS",
+      "repository": null,
+      "kind": "future-product",
+      "status": "planned"
+    }
   ]
 }
