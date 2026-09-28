@@ -33,6 +33,9 @@ end
 
 products.each do |p|
   id=p["id"].to_s
+  abort "product id cannot be empty" if id.empty?
+  abort "product #{id} missing name" if p["name"].to_s.strip.empty?
+  abort "product #{id} has invalid status" unless %w[active planned beta deprecated].include?(p["status"].to_s)
   repository=p["repository"].to_s
   next if p["status"]=="planned" && repository.empty?
   abort "product #{id} missing repository" if repository.empty?
@@ -56,7 +59,7 @@ yaml_by_id=products.to_h{|p|[p["id"].to_s,p]}
 json_products.each do |p|
   id=p.fetch("id").to_s
   yaml_product=yaml_by_id.fetch(id)
-  %w[repository status].each do |key|
+  %w[repository status path].each do |key|
     left=p[key].to_s
     right=yaml_product[key].to_s
     abort "product #{id} has mismatched #{key} between JSON and YAML" unless left==right
