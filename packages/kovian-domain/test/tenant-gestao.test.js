@@ -37,3 +37,15 @@ test("payment creation returns typed validation errors for dates and billing mon
   assert.throws(() => createPayment({ ...base, referenceMonth:"2026-13" }), { code:"INVALID_REFERENCE_MONTH" });
   assert.throws(() => createPayment({ ...base, status:"pending", paidDate:"2026-09-10" }), { code:"UNEXPECTED_PAID_DATE" });
 });
+test("tenant filters reject getters, symbols and unusual prototypes without invoking accessors", () => {
+  const getter = {};
+  Object.defineProperty(getter, "secret", { enumerable: true, get() { throw new Error("must not execute"); } });
+  assert.throws(() => tenantFilter("trusted", getter), { code: "INVALID_FILTER" });
+  const symbol = { status: "active" };
+  symbol[Symbol("hidden")] = "x";
+  assert.throws(() => tenantFilter("trusted", symbol), { code: "INVALID_FILTER" });
+  assert.throws(() => tenantFilter("trusted", Object.create({ inherited: true })), { code: "INVALID_FILTER" });
+  const filters = tenantFilter("trusted", { status: "active" });
+  assert.equal(Object.isFrozen(filters), true);
+  assert.equal(Object.getOwnPropertyDescriptor(filters, "status").writable, false);
+});
