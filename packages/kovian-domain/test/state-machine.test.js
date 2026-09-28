@@ -45,3 +45,15 @@ test("payment paidDate must be a real ISO calendar date", () => {
   assert.equal(transitionPayment({status:"pending"}, "paid", {paidDate:"2026-09-27"}).paidDate, "2026-09-27");
   assert.throws(() => transitionPayment(null, "paid", {paidDate:"2026-09-27"}), { code:"INVALID_PAYMENT" });
 });
+
+test("canonicalization rejects accessors, hidden fields, and array extras", () => {
+  const getter = {};
+  Object.defineProperty(getter, "value", { enumerable:true, get() { throw new Error("must not execute"); } });
+  assert.throws(() => canonicalize(getter), { code:"INVALID_CANONICAL_DATA" });
+  const hidden = {};
+  Object.defineProperty(hidden, "secret", { enumerable:false, value:"x" });
+  assert.throws(() => canonicalize(hidden), { code:"INVALID_CANONICAL_DATA" });
+  const extra = [1];
+  extra.label = "x";
+  assert.throws(() => canonicalize(extra), { code:"INVALID_CANONICAL_DATA" });
+});
