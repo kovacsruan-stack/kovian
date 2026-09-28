@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { escapeCsvCell } from './csv-export.js';
 import { auth, api } from '@appdeploy/client';
 import {
   Users,
@@ -301,12 +302,7 @@ function App() {
       setError('Não há registros para exportar.');
       return;
     }
-    const escapeCell = (value: unknown) => {
-      const raw = String(value ?? '');
-      // Prefix spreadsheet formula-like values to prevent CSV formula injection.
-      const safe = /^\s*[=+@-]/.test(raw) ? "'" + raw : raw;
-      return '"' + safe.replace(/"/g, '""') + '"';
-    };
+    const escapeCell = escapeCsvCell;
     const now = new Date();
     const localDate = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
     const rows = [fields.map(([, label]) => escapeCell(label)).join(';'), ...filtered.map(item => fields.map(([key]) => escapeCell(item[key])).join(';'))];
