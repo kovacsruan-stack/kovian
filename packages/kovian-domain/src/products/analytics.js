@@ -16,10 +16,9 @@ export function aggregateBy(items, keyOf, valueOf = () => 1) {
     const previous = groups.get(key) ?? { key, count: 0, total: 0 };
     if (previous.count >= Number.MAX_SAFE_INTEGER) throw new DomainError("Aggregate count exceeds safe integer range.", "AGGREGATE_OVERFLOW");
     const total = previous.total + value;
-    if (!Number.isSafeInteger(total) && !Number.isFinite(total)) {
+    if (!Number.isFinite(total) || Math.abs(total) > Number.MAX_SAFE_INTEGER) {
       throw new DomainError("Aggregate total exceeds supported range.", "AGGREGATE_OVERFLOW");
     }
-    if (!Number.isSafeInteger(total)) throw new DomainError("Aggregate total exceeds safe integer range.", "AGGREGATE_OVERFLOW");
     previous.count += 1;
     previous.total = total;
     groups.set(key, previous);
