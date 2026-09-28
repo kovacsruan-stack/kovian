@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from "react"
 
+function localDateKey(date = new Date()) {
+  return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-")
+}
+
 type WorkspaceRecord = { id: string; title: string; detail: string; createdAt: string }
 
 /** Local-first utility: records stay in this browser and are not sent to a server. */
@@ -48,7 +52,7 @@ export default function WorkspaceRecords({ productId, title }: { productId: stri
       ...records.map(record => [record.title, record.detail, record.createdAt].map(cell).join(";")),
     ]
     const now = new Date()
-    const date = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-")
+    const date = localDateKey(now)
     const blob = new Blob(["\uFEFF" + rows.join("\r\n")], { type: "text/csv;charset=utf-8;" })
     const url = URL.createObjectURL(blob)
     const link = document.createElement("a")
@@ -57,7 +61,7 @@ export default function WorkspaceRecords({ productId, title }: { productId: stri
     document.body.appendChild(link)
     link.click()
     link.remove()
-    URL.revokeObjectURL(url)
+    window.setTimeout(() => URL.revokeObjectURL(url), 1_000)
   }
 
   async function importRecords(event: ChangeEvent<HTMLInputElement>) {
@@ -89,7 +93,7 @@ export default function WorkspaceRecords({ productId, title }: { productId: stri
     const url = URL.createObjectURL(new Blob([payload], { type: "application/json;charset=utf-8" }))
     const anchor = document.createElement("a")
     anchor.href = url
-    anchor.download = `kovian-${productId}-records-${new Date().toISOString().slice(0, 10)}.json`
+    anchor.download = `kovian-${productId}-records-${localDateKey()}.json`
     document.body.appendChild(anchor)
     anchor.click()
     anchor.remove()
