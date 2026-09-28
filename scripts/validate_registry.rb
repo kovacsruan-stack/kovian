@@ -16,6 +16,8 @@ repo_references=repo_ids | repo_names
 product_ids=products.map{|p|p["id"].to_s}.to_set
 abort "duplicate repository ids" unless repo_ids.size==repositories.size
 abort "duplicate product ids" unless product_ids.size==products.size
+integration_ids=integrations.map{|i|i["id"].to_s}
+abort "duplicate integration ids" unless integration_ids.uniq.size==integration_ids.size
 
 repositories.each do |r|
   id=r["id"].to_s
