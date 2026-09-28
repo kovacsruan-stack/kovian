@@ -93,7 +93,10 @@ New evolution entries should record the date, affected repository, intent, valid
 ## 2026-09-28 — Workspace editing and calendar navigation
 
 - Added edit/save/cancel flows to the shared local workspace-record panel used by all 12 focused product modules, preserving record IDs and creation timestamps while updating the title and details.
+- Added first-class edit flows for Agenda appointments and CRM leads; Agenda edits exclude the current appointment from its own time-conflict check.
 - Kept the 10,000-record cap for new entries while allowing existing records to be edited at capacity.
 - Added a regression test covering the edit flow and capacity guard across all 12 product workspaces.
-- KOVIAN Fitness calendar tab switching now clones and updates URL search parameters instead of mutating the existing object, preserving unrelated query parameters.
+- KOVIAN Fitness calendar tab switching now clones and updates URL search parameters instead of mutating the existing object, preserving unrelated query parameters; added focused regression tests.
+- KOVIAN Finance forecast now allows users to select the projection start date, defaults to the local current date, and keeps the date valid if the input is cleared.
+- KOVI AI protected-branch validation now normalizes `refs/remotes/` aliases and tests remote-tracking references to protected default branches.
 - Changes were committed to the existing monorepo and Fitness feature branches. Tests, typechecks, builds, and browser QA were not executed; no merge or deployment was performed.
