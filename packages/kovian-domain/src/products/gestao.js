@@ -1,4 +1,4 @@
-import { requiredString, optionalString, enumValue, finiteNumber, createId, isoDate } from "../shared.js";
+import { DomainError, requiredString, optionalString, enumValue, finiteNumber, createId, isoDate } from "../shared.js";\nimport { sumMinorUnits } from "../money.js";
 
 export function createStudent(input) {
   const phone = optionalString(input.phone, "phone", 40);
@@ -42,11 +42,21 @@ export function createPayment(input) {
 }
 
 export function summarizePayments(payments) {
-  const relevant = payments.filter(p => p.status !== "void");
+  if (!Array.isArray(payments)) throw new DomainError("payments must be an array.", "INVALID_PAYMENTS");
+  for (const payment of payments) {
+    if (!payment || typeof payment !== "object" ||
+        !["pending", "paid", "overdue", "void"].includes(payment.status)) {
+      throw new DomainError("Payment summary contains an invalid payment.", "INVALID_PAYMENT");
+    }
+    if (!Number.isSafeInteger(payment.amountMinor) || payment.amountMinor < 0) {
+      throw new DomainError("Payment amounts must be non-negative integer minor units.", "INVALID_MONEY");
+    }
+  }
+  const relevant = payments.filter(payment => payment.status !== "void");
   return {
     count: relevant.length,
-    paidMinor: relevant.filter(p => p.status === "paid").reduce((sum,p) => sum + p.amountMinor, 0),
-    outstandingMinor: relevant.filter(p => p.status === "pending" || p.status === "overdue").reduce((sum,p) => sum + p.amountMinor, 0),
-    overdueCount: relevant.filter(p => p.status === "overdue").length,
+    paidMinor: sumMinorUnits(relevant.filter(payment => payment.status === "paid").map(payment => payment.amountMinor)),
+    outstandingMinor: sumMinorUnits(relevant.filter(payment => payment.status === "pending" || payment.status === "overdue").map(payment => payment.amountMinor)),
+    overdueCount: relevant.filter(payment => payment.status === "overdue").length,
   };
 }
