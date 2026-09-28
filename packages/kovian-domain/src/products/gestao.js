@@ -44,7 +44,7 @@ export function createPayment(input) {
     throw new DomainError("Only paid payments may have paidDate.", "UNEXPECTED_PAID_DATE");
   }
   const referenceMonth = input.referenceMonth;
-  if (typeof referenceMonth !== "string" || !/^\\d{4}-(0[1-9]|1[0-2])$/.test(referenceMonth)) {
+  if (typeof referenceMonth !== "string" || !/^\d{4}-(0[1-9]|1[0-2])$/.test(referenceMonth)) {
     throw new DomainError("referenceMonth must use YYYY-MM.", "INVALID_REFERENCE_MONTH");
   }
   return {
