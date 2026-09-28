@@ -33,6 +33,7 @@ class ProductWorkspaceSafetyTests(unittest.TestCase):
                 self.assertIn("if (!ready || !storageWritable) return", source)
                 self.assertIn("O armazenamento original foi preservado e não será sobrescrito", source)
                 self.assertIn("setRecoveryText(savedRaw)", source)
+                self.assertIn("Number.isFinite(Date.parse(item.createdAt))", source)
 
     def test_recovery_import_is_all_or_nothing_and_keeps_existing_ids(self):
         for path, source in self.sources:
