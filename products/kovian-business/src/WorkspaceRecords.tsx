@@ -14,21 +14,37 @@ export default function WorkspaceRecords({ productId, title }: { productId: stri
   const [detail, setDetail] = useState("")
   const [query, setQuery] = useState("")
   const [ready, setReady] = useState(false)
+  const [storageWritable, setStorageWritable] = useState(false)
+  const [recoveryText, setRecoveryText] = useState("")
   const [message, setMessage] = useState("")
   useEffect(() => {
+    let savedRaw = ""
     try {
       const saved = window.localStorage.getItem(storageKey)
       if (saved) {
+        savedRaw = saved
         const parsed: unknown = JSON.parse(saved)
-        if (Array.isArray(parsed)) setRecords(parsed.filter((item): item is WorkspaceRecord => item && typeof item.id === "string" && typeof item.title === "string" && typeof item.detail === "string" && typeof item.createdAt === "string"))
+        if (!Array.isArray(parsed)) throw new Error("Formato de armazenamento inválido.")
+        const valid = parsed.filter((item): item is WorkspaceRecord => item && typeof item.id === "string" && typeof item.title === "string" && typeof item.detail === "string" && typeof item.createdAt === "string")
+        if (valid.length !== parsed.length) throw new Error("Existem registros locais inválidos.")
+        setRecords(valid)
       }
-    } catch { /* Keep the feature usable when browser storage is unavailable or malformed. */ }
-    finally { setReady(true) }
+      setStorageWritable(true)
+    } catch {
+      if (savedRaw) setRecoveryText(savedRaw)
+      setMessage("Não foi possível validar os dados locais. O armazenamento original foi preservado e não será sobrescrito. Importe um backup válido para recuperar a gravação.")
+    } finally {
+      setReady(true)
+    }
   }, [storageKey])
   useEffect(() => {
-    if (!ready) return
-    try { window.localStorage.setItem(storageKey, JSON.stringify(records)) } catch { /* Storage quota/private mode must not crash the UI. */ }
-  }, [records, ready, storageKey])
+    if (!ready || !storageWritable) return
+    try {
+      window.localStorage.setItem(storageKey, JSON.stringify(records))
+    } catch {
+      setMessage("Os dados estão na tela, mas o navegador não confirmou a gravação local. Exporte um backup e verifique o espaço disponível.")
+    }
+  }, [records, ready, storageKey, storageWritable])
   const filtered = useMemo(() => {
     const normalized = query.trim().toLocaleLowerCase()
     return records.filter(record => !normalized || `${record.title} ${record.detail}`.toLocaleLowerCase().includes(normalized))
@@ -84,12 +100,25 @@ export default function WorkspaceRecords({ productId, title }: { productId: stri
         incoming.forEach(record => byId.set(record.id, record))
         return Array.from(byId.values()).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 1_000)
       })
-      setMessage(`${incoming.length} registro(s) importado(s).`)
+      setStorageWritable(true)
+      setRecoveryText("")
+      setMessage(`${incoming.length} registro(s) importado(s). O armazenamento local poderá ser atualizado com os dados recuperados.`)
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Não foi possível importar o arquivo.")
     } finally {
       input.value = ""
     }
+  }
+  function exportRecoveryCopy() {
+    if (!recoveryText) return
+    const url = URL.createObjectURL(new Blob([recoveryText], { type: "text/plain;charset=utf-8" }))
+    const anchor = document.createElement("a")
+    anchor.href = url
+    anchor.download = `kovian-${productId}-recovery-${localDateKey()}.txt`
+    document.body.appendChild(anchor)
+    anchor.click()
+    anchor.remove()
+    window.setTimeout(() => URL.revokeObjectURL(url), 1_000)
   }
   function exportRecords() {
     const payload = JSON.stringify({ schemaVersion: 1, productId, exportedAt: new Date().toISOString(), records }, null, 2)
@@ -103,7 +132,7 @@ export default function WorkspaceRecords({ productId, title }: { productId: stri
     window.setTimeout(() => URL.revokeObjectURL(url), 1_000)
   }
   return <section aria-labelledby={`${productId}-records-title`} style={{ marginTop: 28, padding: 20, border: "1px solid var(--border, #dfe5e2)", borderRadius: 16, background: "var(--surface, #fff)" }}>
-    <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "baseline", flexWrap: "wrap" }}><div><h2 id={`${productId}-records-title`} style={{ margin: 0 }}>{title}</h2><p style={{ margin: "6px 0 0", opacity: .72 }}>Registros locais deste navegador. Ainda não sincronizados entre dispositivos.</p></div><div style={{ display: "flex", gap: 10, alignItems: "center" }}><button type="button" onClick={exportCsv} disabled={!records.length}>Exportar CSV</button><div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}><span aria-live="polite">{records.length} {records.length === 1 ? "registro" : "registros"}</span><button type="button" onClick={exportRecords} disabled={!records.length}>Exportar JSON</button><label>Importar JSON<input type="file" accept="application/json,.json" onChange={event => void importRecords(event)} /></label></div></div></div>
+    <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "baseline", flexWrap: "wrap" }}><div><h2 id={`${productId}-records-title`} style={{ margin: 0 }}>{title}</h2><p style={{ margin: "6px 0 0", opacity: .72 }}>Registros locais deste navegador. Ainda não sincronizados entre dispositivos.</p></div><div style={{ display: "flex", gap: 10, alignItems: "center" }}><button type="button" onClick={exportCsv} disabled={!records.length}>Exportar CSV</button><div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}><span aria-live="polite">{records.length} {records.length === 1 ? "registro" : "registros"}</span><button type="button" onClick={exportRecords} disabled={!records.length}>Exportar JSON</button>{recoveryText && <button type="button" onClick={exportRecoveryCopy}>Salvar cópia de recuperação</button>}<label>Importar JSON<input type="file" accept="application/json,.json" onChange={event => void importRecords(event)} /></label></div></div></div>
     <form onSubmit={addRecord} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10, marginTop: 16 }}><label style={{ display: "grid", gap: 5 }}>Nome<input value={name} onChange={event => setName(event.target.value)} maxLength={120} required placeholder="Ex.: próximo acompanhamento" /></label><label style={{ display: "grid", gap: 5 }}>Detalhes<input value={detail} onChange={event => setDetail(event.target.value)} maxLength={500} placeholder="Informações opcionais" /></label><button type="submit" disabled={!name.trim()} style={{ alignSelf: "end", minHeight: 40 }}>Adicionar registro</button></form>
     {message && <p role="status" aria-live="polite" style={{ marginTop: 10 }}>{message}</p>}
     <label style={{ display: "block", marginTop: 12 }}>Buscar registros<input value={query} onChange={event => setQuery(event.target.value)} placeholder="Filtrar por nome ou detalhes" /></label>
