@@ -73,7 +73,7 @@ export default function WorkspaceRecords({ productId, title }: { productId: stri
       const incoming = parsed.records.filter((item): item is WorkspaceRecord => item && typeof item.id === "string" && typeof item.title === "string" && item.title.trim().length > 0 && item.title.length <= 120 && typeof item.detail === "string" && item.detail.length <= 500 && typeof item.createdAt === "string" && Number.isFinite(Date.parse(item.createdAt))).slice(0, 1_000)
       if (!incoming.length) throw new Error("O arquivo não contém registros válidos.")
       setRecords(current => {
-        const byId = new Map(current.map(record => [record.id, record]))
+        const byId = new Map<string, WorkspaceRecord>(current.map(record => [record.id, record] as const))
         incoming.forEach(record => byId.set(record.id, record))
         return Array.from(byId.values()).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 1_000)
       })
