@@ -12,6 +12,14 @@ Use this checklist for every KOVIAN user-facing change. It complements automated
 - Verify no secrets or local-only configuration were committed.
 - Review the changed files and confirm unrelated work was preserved.
 
+## Control-plane validation without hosted CI
+
+From the KOVIAN control-plane repository root, run:
+
+    bash scripts/validate_local.sh
+
+This local gate checks Ruby/Python syntax, JSON/YAML parsing, registry consistency, platform foundations, release-readiness metadata and Python unit tests. It does not invoke GitHub Actions, Docker, deployments or external services. It is a control-plane gate only; it does not replace product builds, integration tests or browser QA in the affected product repositories.
+
 ## Browser smoke flow
 
 For a web application, validate the real running build in a browser:
