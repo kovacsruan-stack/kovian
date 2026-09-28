@@ -8,8 +8,12 @@ function requiredText(value, field, maxLength = 128) {
 }
 
 function toIsoDateTime(value, field) {
+  // Require an explicit timezone so machine settings cannot change the instant.
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.test(value)) {
+    throw new TypeError(field + ' must be an ISO date-time with an explicit timezone');
+  }
   const date = new Date(value);
-  if (!value || Number.isNaN(date.getTime())) {
+  if (Number.isNaN(date.getTime())) {
     throw new TypeError(field + ' must be a valid date-time');
   }
   return date.toISOString();
