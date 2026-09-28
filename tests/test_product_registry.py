@@ -74,7 +74,7 @@ class ProductRegistryTests(unittest.TestCase):
                 relative = Path(product_path)
                 self.assertFalse(relative.is_absolute())
                 resolved = (ROOT / relative).resolve()
-                self.assertTrue(resolved.is_relative_to(ROOT.resolve()))
+                self.assertTrue(resolved == ROOT.resolve() or ROOT.resolve() in resolved.parents)
                 self.assertTrue(resolved.exists(), f"Missing product path: {product_path}")
 
 
