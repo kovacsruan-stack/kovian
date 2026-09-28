@@ -19,7 +19,7 @@ function assertJsonValue(value, path = "payload", ancestors = new WeakSet()) {
   ancestors.add(value);
   if (Array.isArray(value)) {
     const ownKeys = Reflect.ownKeys(value);
-    if (ownKeys.some(key => key !== "length" && (!/^(0|[1-9]\\d*)$/.test(key) || Number(key) >= value.length))) {
+    if (ownKeys.some(key => key !== "length" && (!/^(0|[1-9]\d*)$/.test(key) || Number(key) >= value.length))) {
       throw new DomainError(`${path} arrays must not contain extra properties.`, "INVALID_AUDIT_PAYLOAD", { path });
     }
     for (let index = 0; index < value.length; index += 1) {
