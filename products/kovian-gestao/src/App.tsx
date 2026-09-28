@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { escapeCsvCell } from './csv-export.js';
 import { auth, api } from '@appdeploy/client';
 import {
   Users,
@@ -301,13 +302,15 @@ function App() {
       setError('Não há registros para exportar.');
       return;
     }
-    const escapeCell = (value: unknown) => '"' + String(value ?? '').replace(/"/g, '""') + '"';
+    const escapeCell = escapeCsvCell;
+    const now = new Date();
+    const localDate = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
     const rows = [fields.map(([, label]) => escapeCell(label)).join(';'), ...filtered.map(item => fields.map(([key]) => escapeCell(item[key])).join(';'))];
     const blob = new Blob(['\uFEFF' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'kovian-' + section + '-' + new Date().toISOString().slice(0, 10) + '.csv';
+    link.download = 'kovian-' + section + '-' + localDate + '.csv';
     document.body.appendChild(link);
     link.click();
     link.remove();
