@@ -12,7 +12,7 @@ O objetivo é oferecer um único produto, **KOVIAN Gestão**, com módulos opera
 - Não compartilhar tokens entre APIs sem validar emissor, audiência e permissões.
 - Não remover a autenticação atual nem migrar dados reais sem testes, backup e plano de rollback.
 
-O desenho técnico e os critérios de aceite estão em [docs/architecture/kovian-gestao-finance-integration.md](../../docs/architecture/kovian-gestao-finance-integration.md).
+A Finance possui uma base de endpoint de ingestão de mensalidades em PR separada, ainda draft. O Gestão ainda não envia eventos automaticamente para ela. Antes de ativar, faltam configuração segura do serviço, vínculo de contas, conexão do produtor e testes ponta a ponta.\n\nO desenho técnico e os critérios de aceite estão em [docs/architecture/kovian-gestao-finance-integration.md](../../docs/architecture/kovian-gestao-finance-integration.md).
 
 ## Stack
 - React + TypeScript + Vite
