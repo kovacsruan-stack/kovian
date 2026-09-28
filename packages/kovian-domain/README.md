@@ -21,3 +21,9 @@ Audit events are immutable snapshots. Their payload must be a plain JSON object 
 ## Before production
 
 Follow [the release checklist](./RELEASE_CHECKLIST.md). Unit-level domain validation does not replace server-side authentication, authorization, database constraints, tenant isolation, transactions, or product-specific integration tests.
+
+## Numeric and idempotency input contracts
+
+Numeric helpers accept finite numbers or non-empty numeric strings and reject null, booleans, and blank strings. `canonicalize` accepts JSON-safe values, sorts object keys, preserves array order, and rejects values that JSON serialization could silently drop or alter, as well as circular references. Its output is for stable comparison only; it is not a cryptographic digest, and it does not provide idempotency storage or concurrency guarantees.
+
+Package subpaths are explicitly exported (for example, `@kovian/domain/money`, `@kovian/domain/tenant`, and `@kovian/domain/fitness`).
