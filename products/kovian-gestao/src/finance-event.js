@@ -9,11 +9,22 @@ function requiredText(value, field, maxLength = 128) {
 
 function toIsoDateTime(value, field) {
   // Require an explicit timezone so machine settings cannot change the instant.
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.test(value)) {
+  const match = typeof value === 'string'
+    ? value.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,3})?(?:Z|([+-])(\d{2}):(\d{2}))$/)
+    : null;
+  if (!match) {
     throw new TypeError(field + ' must be an ISO date-time with an explicit timezone');
   }
+  const [, year, month, day, hour, minute, second, , offsetHour, offsetMinute] = match;
+  const calendarDate = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+  const validDate = calendarDate.getUTCFullYear() === Number(year)
+    && calendarDate.getUTCMonth() === Number(month) - 1
+    && calendarDate.getUTCDate() === Number(day);
+  const validTime = Number(hour) <= 23 && Number(minute) <= 59 && Number(second) <= 59;
+  const validOffset = offsetHour === undefined
+    || (Number(offsetHour) <= 23 && Number(offsetMinute) <= 59);
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
+  if (!validDate || !validTime || !validOffset || Number.isNaN(date.getTime())) {
     throw new TypeError(field + ' must be a valid date-time');
   }
   return date.toISOString();
