@@ -44,5 +44,39 @@ class ProductRegistryTests(unittest.TestCase):
                 self.assertEqual(by_id[product_id]["repository"], repository)
 
 
+    def test_registry_contains_the_canonical_sixteen_product_ids(self):
+        expected = {
+            "kovian-gestao",
+            "kovian-fitness",
+            "kovian-finance",
+            "kovi-ai",
+            "kovian-crm",
+            "kovian-agenda",
+            "kovian-marketing",
+            "kovian-academy",
+            "kovian-store",
+            "kovian-people",
+            "kovian-business",
+            "kovian-analytics",
+            "kovian-marketplace",
+            "kovi-codex",
+            "kovian-social-media",
+            "kovian-os",
+        }
+        self.assertEqual({product["id"] for product in self.products}, expected)
+
+    def test_declared_product_paths_are_relative_and_exist(self):
+        for product in self.products:
+            product_path = product.get("productPath")
+            if not product_path:
+                continue
+            with self.subTest(product=product["id"]):
+                relative = Path(product_path)
+                self.assertFalse(relative.is_absolute())
+                resolved = (ROOT / relative).resolve()
+                self.assertTrue(resolved.is_relative_to(ROOT.resolve()))
+                self.assertTrue(resolved.exists(), f"Missing product path: {product_path}")
+
+
 if __name__ == "__main__":
     unittest.main()
