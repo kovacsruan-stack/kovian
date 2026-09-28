@@ -51,5 +51,13 @@ class ProductFeatureModuleTests(unittest.TestCase):
                 self.assertIn("(!editingId && records.length >= 10_000)", source)
 
 
+    def test_agenda_supports_editing_without_self_conflict(self):
+        source = (ROOT / "products" / "kovian-agenda" / "src" / "AgendaBookings.tsx").read_text(encoding="utf-8")
+        self.assertIn("const [editingId, setEditingId]", source)
+        self.assertIn("x.id !== editingId && x.startsAt === startsAt", source)
+        self.assertIn("Agendamento atualizado.", source)
+        self.assertIn("Cancelar edição", source)
+
+
 if __name__ == "__main__":
     unittest.main()
