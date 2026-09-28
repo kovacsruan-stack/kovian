@@ -27,8 +27,8 @@ function assertJsonValue(value, path = "payload", ancestors = new WeakSet()) {
         throw new DomainError(`${path} arrays must not contain holes.`, "INVALID_AUDIT_PAYLOAD", { path, index });
       }
       const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
-      if (!descriptor || !Object.hasOwn(descriptor, "value")) {
-        throw new DomainError(`${path} must not contain accessor properties.`, "INVALID_AUDIT_PAYLOAD", { path, index });
+      if (!descriptor || !Object.hasOwn(descriptor, "value") || !descriptor.enumerable) {
+        throw new DomainError(`${path} must contain enumerable data properties.`, "INVALID_AUDIT_PAYLOAD", { path, index });
       }
       assertJsonValue(descriptor.value, `${path}[${index}]`, ancestors);
     }
