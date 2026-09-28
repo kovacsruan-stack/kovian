@@ -26,7 +26,9 @@ export function optionalString(value, field, max = 1000) {
 }
 
 export function finiteNumber(value, field, { min = 0, max = Number.MAX_SAFE_INTEGER, integer = false } = {}) {
-  const number = typeof value === "number" ? value : Number(value);
+  const validType = typeof value === "number" ||
+    (typeof value === "string" && value.trim().length > 0);
+  const number = validType ? Number(value) : Number.NaN;
   if (!Number.isFinite(number) || number < min || number > max || (integer && !Number.isInteger(number))) {
     throw new DomainError(`${field} is outside the allowed range.`, "INVALID_NUMBER", { field, min, max, integer });
   }
@@ -34,7 +36,7 @@ export function finiteNumber(value, field, { min = 0, max = Number.MAX_SAFE_INTE
 }
 
 export function isoDate(value, field = "date") {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+  if (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) {
     throw new DomainError(`${field} must use YYYY-MM-DD.`, "INVALID_DATE", { field });
   }
   const date = new Date(`${value}T00:00:00.000Z`);
@@ -45,15 +47,18 @@ export function isoDate(value, field = "date") {
 }
 
 export function enumValue(value, allowed, field = "status") {
-  if (!allowed.includes(value)) throw new DomainError(`${field} must be one of: ${allowed.join(", ")}.`, "INVALID_ENUM", { field, allowed });
+  if (!Array.isArray(allowed) || !allowed.includes(value)) throw new DomainError(`${field} must be one of: ${allowed.join(", ")}.`, "INVALID_ENUM", { field, allowed });
   return value;
 }
 
 export function createId(prefix = "rec") {
-  return `${prefix}_${globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}_${Math.random().toString(36).slice(2)}`}`;
+  const safePrefix = requiredString(prefix, "prefix", 40);
+  if (!/^[A-Za-z][A-Za-z0-9_-]*$/.test(safePrefix)) throw new DomainError("prefix contains unsupported characters.", "INVALID_ID_PREFIX");
+  return `${safePrefix}_${globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}_${Math.random().toString(36).slice(2)}`}`;
 }
 
 export function page(items, { limit = 25, cursor = 0 } = {}) {
+  if (!Array.isArray(items)) throw new DomainError("items must be an array.", "INVALID_PAGE_ITEMS");
   const size = finiteNumber(limit, "limit", { min: 1, max: 100, integer: true });
   const offset = finiteNumber(cursor, "cursor", { min: 0, max: Number.MAX_SAFE_INTEGER, integer: true });
   return { items: items.slice(offset, offset + size), nextCursor: offset + size < items.length ? offset + size : null, total: items.length };
