@@ -1,4 +1,4 @@
-import WorkspaceRecords from "./WorkspaceRecords"
+import CRMWorkspace from "./CRMWorkspace"
 const modules = [
   { title: "Leads e contatos", description: "Organize empresas, pessoas, origem e responsável." },
   { title: "Pipeline comercial", description: "Acompanhe oportunidades por etapa e valor." },
@@ -32,7 +32,7 @@ export default function App() {
       <article className="module-card" key="Follow-ups"><span className="module-index">03</span><h2>Follow-ups</h2><p>Priorize retornos e atividades por vencimento.</p><span className="module-status">Fundação MVP</span></article>
       <article className="module-card" key="Conversão"><span className="module-index">04</span><h2>Conversão</h2><p>Visualize evolução do funil e resultados.</p><span className="module-status">Fundação MVP</span></article>
           </div>
-          <WorkspaceRecords productId="kovian-crm" title="Workspace" /><footer><span>© KOVIAN</span><span>Fundação de interface · Não usar com dados reais</span></footer>
+          <CRMWorkspace /><footer><span>© KOVIAN</span><span>Fundação de interface · Não usar com dados reais</span></footer>
         </div>
       </section>
     </main>
