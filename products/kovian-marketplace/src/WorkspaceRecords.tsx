@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react"
+import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from "react"
 
 type WorkspaceRecord = { id: string; title: string; detail: string; createdAt: string }
 
@@ -10,6 +10,7 @@ export default function WorkspaceRecords({ productId, title }: { productId: stri
   const [detail, setDetail] = useState("")
   const [query, setQuery] = useState("")
   const [ready, setReady] = useState(false)
+  const [message, setMessage] = useState("")
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem(storageKey)
@@ -59,9 +60,45 @@ export default function WorkspaceRecords({ productId, title }: { productId: stri
     URL.revokeObjectURL(url)
   }
 
+  async function importRecords(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget
+    const file = input.files?.[0]
+    if (!file) return
+    try {
+      if (file.size > 1_000_000) throw new Error("O arquivo excede o limite de 1 MB.")
+      const parsed: unknown = JSON.parse(await file.text())
+      if (!parsed || typeof parsed !== "object" || !("schemaVersion" in parsed) || parsed.schemaVersion !== 1 || !("productId" in parsed) || parsed.productId !== productId || !("records" in parsed) || !Array.isArray(parsed.records)) {
+        throw new Error("Arquivo inválido ou de outro produto KOVIAN.")
+      }
+      const incoming = parsed.records.filter((item): item is WorkspaceRecord => item && typeof item.id === "string" && typeof item.title === "string" && item.title.trim().length > 0 && item.title.length <= 120 && typeof item.detail === "string" && item.detail.length <= 500 && typeof item.createdAt === "string" && Number.isFinite(Date.parse(item.createdAt))).slice(0, 1_000)
+      if (!incoming.length) throw new Error("O arquivo não contém registros válidos.")
+      setRecords(current => {
+        const byId = new Map<string, WorkspaceRecord>(current.map(record => [record.id, record] as const))
+        incoming.forEach(record => byId.set(record.id, record))
+        return Array.from(byId.values()).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 1_000)
+      })
+      setMessage(`${incoming.length} registro(s) importado(s).`)
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Não foi possível importar o arquivo.")
+    } finally {
+      input.value = ""
+    }
+  }
+  function exportRecords() {
+    const payload = JSON.stringify({ schemaVersion: 1, productId, exportedAt: new Date().toISOString(), records }, null, 2)
+    const url = URL.createObjectURL(new Blob([payload], { type: "application/json;charset=utf-8" }))
+    const anchor = document.createElement("a")
+    anchor.href = url
+    anchor.download = `kovian-${productId}-records-${new Date().toISOString().slice(0, 10)}.json`
+    document.body.appendChild(anchor)
+    anchor.click()
+    anchor.remove()
+    window.setTimeout(() => URL.revokeObjectURL(url), 1_000)
+  }
   return <section aria-labelledby={`${productId}-records-title`} style={{ marginTop: 28, padding: 20, border: "1px solid var(--border, #dfe5e2)", borderRadius: 16, background: "var(--surface, #fff)" }}>
-    <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "baseline", flexWrap: "wrap" }}><div><h2 id={`${productId}-records-title`} style={{ margin: 0 }}>{title}</h2><p style={{ margin: "6px 0 0", opacity: .72 }}>Registros locais deste navegador. Ainda não sincronizados entre dispositivos.</p></div><div style={{ display: "flex", gap: 10, alignItems: "center" }}><button type="button" onClick={exportCsv} disabled={!records.length}>Exportar CSV</button><span aria-live="polite">{records.length} {records.length === 1 ? "registro" : "registros"}</span></div></div>
+    <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "baseline", flexWrap: "wrap" }}><div><h2 id={`${productId}-records-title`} style={{ margin: 0 }}>{title}</h2><p style={{ margin: "6px 0 0", opacity: .72 }}>Registros locais deste navegador. Ainda não sincronizados entre dispositivos.</p></div><div style={{ display: "flex", gap: 10, alignItems: "center" }}><button type="button" onClick={exportCsv} disabled={!records.length}>Exportar CSV</button><div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}><span aria-live="polite">{records.length} {records.length === 1 ? "registro" : "registros"}</span><button type="button" onClick={exportRecords} disabled={!records.length}>Exportar JSON</button><label>Importar JSON<input type="file" accept="application/json,.json" onChange={event => void importRecords(event)} /></label></div></div></div>
     <form onSubmit={addRecord} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10, marginTop: 16 }}><label style={{ display: "grid", gap: 5 }}>Nome<input value={name} onChange={event => setName(event.target.value)} maxLength={120} required placeholder="Ex.: próximo acompanhamento" /></label><label style={{ display: "grid", gap: 5 }}>Detalhes<input value={detail} onChange={event => setDetail(event.target.value)} maxLength={500} placeholder="Informações opcionais" /></label><button type="submit" disabled={!name.trim()} style={{ alignSelf: "end", minHeight: 40 }}>Adicionar registro</button></form>
+    {message && <p role="status" aria-live="polite" style={{ marginTop: 10 }}>{message}</p>}
     <label style={{ display: "block", marginTop: 12 }}>Buscar registros<input value={query} onChange={event => setQuery(event.target.value)} placeholder="Filtrar por nome ou detalhes" /></label>
     {filtered.length ? <ul style={{ display: "grid", gap: 8, padding: 0, listStyle: "none", marginTop: 14 }}>{filtered.map(record => <li key={record.id} style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center", padding: 12, border: "1px solid var(--border, #e5e7eb)", borderRadius: 10 }}><div><strong>{record.title}</strong>{record.detail && <p style={{ margin: "4px 0 0", opacity: .75 }}>{record.detail}</p>}<small>{new Date(record.createdAt).toLocaleString()}</small></div><button type="button" onClick={() => setRecords(current => current.filter(item => item.id !== record.id))} aria-label={`Excluir ${record.title}`}>Excluir</button></li>)}</ul> : <p style={{ marginTop: 14, opacity: .7 }}>{records.length ? "Nenhum registro corresponde à busca." : "Ainda não há registros. Adicione o primeiro acima."}</p>}
   </section>
