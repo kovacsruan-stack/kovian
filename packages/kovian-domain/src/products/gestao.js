@@ -37,9 +37,26 @@ export function createPayment(input) {
   const dueDate = isoDate(input.dueDate, "dueDate");
   const paidDate = input.paidDate ? isoDate(input.paidDate, "paidDate") : null;
   const status = enumValue(input.status ?? (paidDate ? "paid" : "pending"), ["pending", "paid", "overdue", "void"]);
-  if (status === "paid" && !paidDate) throw new Error("Paid payments require paidDate.");
-  if (status !== "paid" && paidDate) throw new Error("Only paid payments may have paidDate.");
-  return { id: input.id ?? createId("payment"), tenantId: requiredString(input.tenantId, "tenantId", 200), studentId: requiredString(input.studentId, "studentId", 200), amountMinor, dueDate, paidDate, status, referenceMonth: /^\d{4}-(0[1-9]|1[0-2])$/.test(input.referenceMonth ?? "") ? input.referenceMonth : (()=>{throw new Error("referenceMonth must use YYYY-MM.");})() };
+  if (status === "paid" && !paidDate) {
+    throw new DomainError("Paid payments require paidDate.", "PAID_DATE_REQUIRED");
+  }
+  if (status !== "paid" && paidDate) {
+    throw new DomainError("Only paid payments may have paidDate.", "UNEXPECTED_PAID_DATE");
+  }
+  const referenceMonth = input.referenceMonth;
+  if (typeof referenceMonth !== "string" || !/^\\d{4}-(0[1-9]|1[0-2])$/.test(referenceMonth)) {
+    throw new DomainError("referenceMonth must use YYYY-MM.", "INVALID_REFERENCE_MONTH");
+  }
+  return {
+    id: input.id ?? createId("payment"),
+    tenantId: requiredString(input.tenantId, "tenantId", 200),
+    studentId: requiredString(input.studentId, "studentId", 200),
+    amountMinor,
+    dueDate,
+    paidDate,
+    status,
+    referenceMonth,
+  };
 }
 
 export function summarizePayments(payments) {
