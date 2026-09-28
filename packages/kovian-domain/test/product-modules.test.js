@@ -5,7 +5,7 @@ import {
   createProduct, createEmployee, createOrganization, createListing, createPost,
   validateSchedule, createWorkspace, createKpi, createAutomation, mayRunAutomation,
   createNotification, aggregateBy, page, createWorkout, createMember, createModality,
-  createPayment, summarizePayments, createAppointment, createLedgerEntry, summarizeLedger
+  createPayment, summarizePayments, createAppointment, createLedgerEntry, summarizeLedger, percentageChange, reserveStock
 } from "../src/index.js";
 
 test("CRM pipeline summarizes stage count and integer-cent value", () => {
@@ -89,4 +89,17 @@ test("finance ledger rejects malformed input and invalid summaries", () => {
     { status:"posted", direction:"expense", amountMinor:250 },
     { status:"void", direction:"income", amountMinor:900 }
   ]), { incomeMinor:1000, expenseMinor:250, balanceMinor:750, entries:2 });
+});
+
+test("percentage change normalizes numeric strings before zero checks", () => {
+  assert.equal(percentageChange("0", "0"), 0);
+  assert.equal(percentageChange("10", "0"), null);
+  assert.equal(percentageChange("15", "10"), 50);
+});
+
+test("stock reservation validates product state and inventory", () => {
+  assert.throws(() => reserveStock(null, 1), { code: "INVALID_PRODUCT" });
+  assert.throws(() => reserveStock({ status: "active", stock: -1 }, 1), { code: "INVALID_NUMBER" });
+  assert.throws(() => reserveStock({ status: "draft", stock: 3 }, 1), { code: "PRODUCT_UNAVAILABLE" });
+  assert.throws(() => reserveStock({ status: "active", stock: 1 }, 2), { code: "INSUFFICIENT_STOCK" });
 });
