@@ -5,7 +5,7 @@ import {
   createProduct, createEmployee, createOrganization, createListing, createPost,
   validateSchedule, createWorkspace, createKpi, createAutomation, mayRunAutomation,
   createNotification, aggregateBy, page, createWorkout, createMember, createModality,
-  createPayment, summarizePayments, createAppointment
+  createPayment, summarizePayments, createAppointment, createLedgerEntry, summarizeLedger
 } from "../src/index.js";
 
 test("CRM pipeline summarizes stage count and integer-cent value", () => {
@@ -76,4 +76,17 @@ test("CRM pipeline rejects malformed stages and unsafe totals", () => {
   assert.throws(() => pipelineSummary({}), { code:"INVALID_DEALS" });
   assert.throws(() => pipelineSummary([{stage:"unknown",valueMinor:1}]), { code:"INVALID_DEAL_STAGE" });
   assert.throws(() => pipelineSummary([{stage:"won",valueMinor:Number.MAX_SAFE_INTEGER},{stage:"won",valueMinor:1}]), { code:"AGGREGATE_OVERFLOW" });
+});
+
+test("finance ledger rejects malformed input and invalid summaries", () => {
+  assert.throws(() => createLedgerEntry(null), { code:"INVALID_LEDGER_ENTRY" });
+  assert.throws(() => createLedgerEntry({ amountMinor: 1.5 }), { code:"INVALID_MONEY" });
+  assert.throws(() => summarizeLedger({}), { code:"INVALID_LEDGER_ENTRIES" });
+  assert.throws(() => summarizeLedger([{ status:"posted", direction:"unknown", amountMinor:100 }]), { code:"INVALID_LEDGER_ENTRY" });
+  assert.throws(() => summarizeLedger([{ status:"posted", direction:"income", amountMinor:Number.MAX_SAFE_INTEGER + 1 }]), { code:"INVALID_MONEY" });
+  assert.deepEqual(summarizeLedger([
+    { status:"posted", direction:"income", amountMinor:1000 },
+    { status:"posted", direction:"expense", amountMinor:250 },
+    { status:"void", direction:"income", amountMinor:900 }
+  ]), { incomeMinor:1000, expenseMinor:250, balanceMinor:750, entries:2 });
 });
