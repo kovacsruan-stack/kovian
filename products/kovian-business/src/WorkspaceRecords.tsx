@@ -44,7 +44,10 @@ export default function WorkspaceRecords({ productId, title }: { productId: stri
     if (!records.length) return
     const cell = (value: unknown) => {
       const raw = String(value ?? "")
-      const safe = /^\s*[=+@-]/.test(raw) ? "'" + raw : raw
+      const trimmed = raw.trimStart()
+      const numericNegative = /^-\d+(?:[.,]\d+)?\s*$/.test(trimmed)
+      const formulaLike = /^[=+@\t\r]/.test(trimmed) || (trimmed.startsWith('-') && !numericNegative)
+      const safe = formulaLike ? "'" + raw : raw
       return '"' + safe.replace(/"/g, '""') + '"'
     }
     const rows = [
