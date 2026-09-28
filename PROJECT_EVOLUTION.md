@@ -72,3 +72,11 @@ New evolution entries should record the date, affected repository, intent, valid
 - Preserve domain ownership: Finance owns ledger facts, Fitness owns training/client facts, and KOVI AI uses explicit, scoped contracts rather than direct unrestricted domain access.
 - Treat the current local-first product panels as prototypes until backend persistence, authentication/authorization, tenant isolation, migrations, and operational checks are implemented and verified.
 - Validation status for this kickoff: coordination checkpoint recorded; no build, tests, or browser QA are claimed by this entry.
+
+
+## 2026-09-28 — Cross-repository regression hardening
+
+- KOVI AI: extracted protected development-branch validation into a pure helper and added regression cases for main/master aliases, accepted working branches, malformed paths, and length limits.
+- KOVIAN Finance: exported the local calendar-date formatter used by the cash-flow forecast and added regression coverage for zero-padding, local-date behavior, year boundaries, and leap day.
+- Changes were committed to the existing `build/functional-progress-2026-09-28` branches in the respective repositories. No merge or deployment was performed.
+- Tests were added but were not executed in this session; runtime, typecheck, and browser validation remain outstanding.
