@@ -1,4 +1,4 @@
-<sub>#!/usr/bin/env ruby
+#!/usr/bin/env ruby
 require "yaml"
 require "json"
 require "set"
@@ -10,8 +10,10 @@ products_raw=(load_yaml.call("registry/products.yaml")["products"]||{})
 products=products_raw.is_a?(Hash) ? products_raw.map{|id,v| v.merge("id"=>id)} : products_raw
 integrations=(load_yaml.call("registry/integrations.yaml")["integrations"]||[])
 
-repo_ids=repositories.map{|r|r["id"]}.to_set
-product_ids=products.map{|p|p["id"]}.to_set
+repo_ids=repositories.map{|r|r["id"].to_s}.to_set
+repo_names=repositories.map{|r|r["github"].to_s}.reject(&:empty?).to_set
+repo_references=repo_ids | repo_names
+product_ids=products.map{|p|p["id"].to_s}.to_set
 abort "duplicate repository ids" unless repo_ids.size==repositories.size
 abort "duplicate product ids" unless product_ids.size==products.size
 
@@ -32,8 +34,37 @@ products.each do |p|
   repository=p["repository"].to_s
   next if p["status"]=="planned" && repository.empty?
   abort "product #{id} missing repository" if repository.empty?
-  next if p["status"]=="planned" && !repo_ids.include?(repository)
-  abort "product #{id} references unknown repository #{repository}" unless repo_ids.include?(repository)
+  abort "product #{id} references unknown repository #{repository}" unless repo_references.include?(repository)
+  path=p["path"].to_s
+  next if path.empty?
+  abort "product #{id} has unsafe path #{path}" if path.start_with?("/") || path.split("/").include?("..")
+  full_path=File.join(root,path)
+  abort "product #{id} path does not exist: #{path}" unless File.directory?(full_path)
+  abort "product #{id} missing README: #{path}/README.md" unless File.file?(File.join(full_path,"README.md"))
+end
+
+# The JSON catalog is consumed by tooling; keep it aligned with the YAML source
+# of truth so the ecosystem does not silently expose conflicting product lists.
+json_catalog=JSON.parse(File.read(File.join(root,"registry/products.json")))
+json_products=json_catalog.fetch("products")
+json_ids=json_products.map{|p|p.fetch("id").to_s}
+abort "duplicate product ids in registry/products.json" unless json_ids.uniq.size==json_ids.size
+abort "registry/products.json and registry/products.yaml product IDs differ" unless json_ids.to_set==product_ids
+yaml_by_id=products.to_h{|p|[p["id"].to_s,p]}
+json_products.each do |p|
+  id=p.fetch("id").to_s
+  yaml_product=yaml_by_id.fetch(id)
+  %w[repository status].each do |key|
+    left=p[key].to_s
+    right=yaml_product[key].to_s
+    abort "product #{id} has mismatched #{key} between JSON and YAML" unless left==right
+  end
+  path=p["path"].to_s
+  next if path.empty?
+  abort "product #{id} has unsafe JSON path #{path}" if path.start_with?("/") || path.split("/").include?("..")
+  full_path=File.join(root,path)
+  abort "product #{id} JSON path does not exist: #{path}" unless File.directory?(full_path)
+  abort "product #{id} JSON path missing README: #{path}/README.md" unless File.file?(File.join(full_path,"README.md"))
 end
 
 integrations.each do |i|
@@ -50,4 +81,3 @@ integrations.each do |i|
 end
 
 puts({repositories:repositories.size,products:products.size,integrations:integrations.size,status:"ok"}.to_json)
-</sub>
