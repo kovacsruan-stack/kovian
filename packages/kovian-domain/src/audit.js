@@ -1,4 +1,4 @@
-import { requiredString, optionalString, isoDate, createId } from "./shared.js";
+import { requiredString, optionalString, createId } from "./shared.js";
 
 export function createAuditEvent(input, now = new Date()) {
   const occurredAt = input.occurredAt ?? now.toISOString();
