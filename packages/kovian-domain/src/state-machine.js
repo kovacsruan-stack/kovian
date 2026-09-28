@@ -1,4 +1,4 @@
-import { DomainError, enumValue, requiredString } from "./shared.js";
+import { DomainError, requiredString } from "./shared.js";
 
 /** Applies an explicit state transition. Call from a trusted service after authorization. */
 export function transitionState(current, next, transitions, field = "status") {
