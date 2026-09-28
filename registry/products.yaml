@@ -16,3 +16,4 @@ products:
   kovian-social-media: { name: KOVIAN Social Media, type: future-product, repository: null, status: planned }
   kovi-codex: { name: KOVI Codex, type: future-product, repository: null, status: planned }
   kovian-os: { name: KOVIAN OS, type: future-product, repository: null, status: planned }
+  kovian-gestao: { name: KOVIAN Gestão, type: operations-product, repository: kovian, status: active, sourceOfTruth: gestao }
