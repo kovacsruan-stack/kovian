@@ -30,3 +30,10 @@ test("payment summaries reject invalid records and overflowing totals", () => {
   assert.throws(() => summarizePayments([{status:"paid",amountMinor:-1}]), { code:"INVALID_MONEY" });
   assert.throws(() => summarizePayments([{status:"paid",amountMinor:Number.MAX_SAFE_INTEGER},{status:"paid",amountMinor:1}]), { code:"INVALID_MONEY" });
 });
+
+test("payment creation returns typed validation errors for dates and billing month", () => {
+  const base = { tenantId:"t1", studentId:"s1", amountMinor:1000, dueDate:"2026-09-10", referenceMonth:"2026-09" };
+  assert.throws(() => createPayment({ ...base, status:"paid" }), { code:"PAID_DATE_REQUIRED" });
+  assert.throws(() => createPayment({ ...base, referenceMonth:"2026-13" }), { code:"INVALID_REFERENCE_MONTH" });
+  assert.throws(() => createPayment({ ...base, status:"pending", paidDate:"2026-09-10" }), { code:"UNEXPECTED_PAID_DATE" });
+});
