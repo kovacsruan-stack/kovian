@@ -64,3 +64,10 @@ test("course completion rejects impossible totals", () => {
   assert.equal(createCourse({ title:"Basics", instructorId:"u1" }).status,"draft");
   assert.throws(() => createCourse({ title:"Basics", instructorId:"u1", lessons:-1 }));
 });
+
+test("analytics aggregation rejects object keys and overflowing totals", () => {
+  assert.throws(() => aggregateBy([{key:{}}], item=>item.key), { code:"INVALID_AGGREGATE_KEY" });
+  assert.throws(() => aggregateBy([{n:Number.MAX_SAFE_INTEGER},{n:Number.MAX_SAFE_INTEGER}], ()=>"all", item=>item.n), { code:"AGGREGATE_OVERFLOW" });
+  assert.deepEqual(aggregateBy([{n:0.25},{n:0.5}], ()=>"fraction", item=>item.n), [{key:"fraction",count:2,total:0.75}]);
+  assert.throws(() => aggregateBy({}, item=>item), { code:"INVALID_AGGREGATE_ITEMS" });
+});
