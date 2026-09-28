@@ -11,7 +11,7 @@ export function formatMinorUnits(value:number, currency?:string, locale?:string)
 export function sumMinorUnits(values:number[]): number;
 export function createAuditEvent(input: {id?:string;type:string;actorId:string;tenantId:string;resourceType:string;resourceId:string;occurredAt?:string;correlationId?:string;payload?:Record<string,unknown>}, now?:Date): Readonly<Record<string,unknown>>;
 export function assertTenantAccess(actorTenantId:string, resourceTenantId:string): true;
-export function tenantFilter<T extends Record<string,unknown>>(actorTenantId:string, filters?:T): Readonly<T & {tenantId:string}>;
+export function tenantFilter<T extends Record<string,unknown>>(actorTenantId:string, filters?:T): Readonly<Omit<T, "tenantId"> & {tenantId:string}>;
 export function requireRole(actor:{userId:string;tenantId:string;role:string}, allowedRoles:string[]): Readonly<{userId:string;tenantId:string;role:string}>;
 export function transitionState(current:string,next:string,transitions:Record<string,readonly string[]>,field?:string):string;
 export const PAYMENT_TRANSITIONS: Readonly<Record<string,readonly string[]>>;
@@ -37,7 +37,7 @@ export function summarizeLedger(entries:LedgerEntry[]):{incomeMinor:number;expen
 export function createMember(input:Record<string,unknown>):Record<string,unknown>;
 export function createWorkout(input:Record<string,unknown>):Record<string,unknown>;
 export function aggregateBy<T>(items:T[],keyOf:(item:T)=>unknown,valueOf?:(item:T)=>number):{key:string;count:number;total:number}[];
-export function percentageChange(current:number,previous:number):number|null;
+export function percentageChange(current:number|string,previous:number|string):number|null;
 export function createCampaign(input:Record<string,unknown>):Record<string,unknown>;
 export function campaignMetrics(input:{spendMinor:number;attributedRevenueMinor:number;conversions:number}):{spendMinor:number;attributedRevenueMinor:number;conversions:number;roi:number|null;costPerConversionMinor:number|null};
 export function createCourse(input:Record<string,unknown>):Record<string,unknown>;
