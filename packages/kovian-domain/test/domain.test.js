@@ -44,3 +44,21 @@ test("workspace product membership is unique", () => {
   const workspace = createWorkspace({ name:"Workspace", ownerId:"u1", productIds:["crm","crm"] });
   assert.deepEqual(enableProduct(workspace,"agenda").productIds,["crm","agenda"]);
 });
+
+test("audit events deeply freeze cloned payloads without freezing caller data", () => {
+  const source = { nested: { tags: ["safe"] } };
+  const event = createAuditEvent({ type:"record.created", actorId:"u1", tenantId:"t1", resourceType:"record", resourceId:"r1", payload:source });
+  assert.notEqual(event.payload, source);
+  assert.equal(Object.isFrozen(event), true);
+  assert.equal(Object.isFrozen(event.payload), true);
+  assert.equal(Object.isFrozen(event.payload.nested), true);
+  assert.equal(Object.isFrozen(event.payload.nested.tags), true);
+  assert.equal(Object.isFrozen(source), false);
+  assert.throws(() => { event.payload.nested.tags.push("changed"); }, TypeError);
+});
+
+test("audit events reject invalid clock values and malformed event inputs", () => {
+  assert.throws(() => createAuditEvent(null), { code:"INVALID_AUDIT_EVENT" });
+  assert.throws(() => createAuditEvent({ type:"x", actorId:"u1", tenantId:"t1", resourceType:"r", resourceId:"1", occurredAt:"not-a-date" }), { code:"INVALID_TIMESTAMP" });
+  assert.throws(() => createAuditEvent({ type:"x", actorId:"u1", tenantId:"t1", resourceType:"r", resourceId:"1" }, new Date("invalid")), { code:"INVALID_TIMESTAMP" });
+});
