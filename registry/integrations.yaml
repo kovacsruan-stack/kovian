@@ -29,7 +29,7 @@ integrations:
   - { id: n8n-kovi-integrations, producer: kovi-ai, consumer: n8n, mode: adapter, trust: scoped-api-key, contract: kovi-n8n-integration-v1, status: active, access: governed-write, mutation_boundary: kovi-approval, replay_protection: idempotency-key }
   - { id: kovi-agents, producer: kovi-ai, consumer: kovian, mode: internal, contract: kovi-agent-runtime-v1, status: active, access: governed }
   - { id: kovi-jobs, producer: kovi-ai, consumer: kovian, mode: internal, contract: kovi-job-runtime-v1, status: active, access: governed }
-  - { id: kovi-events, producer: kovi-ai, consumer: kovian, mode: internal, contract: kovi-event-bus-v1, status: active, access: governed }
+  - { id: kovi-events, producer: kovi-ai, consumer: kovian, mode: internal, contract: kovi-event-runtime-v1, status: active, access: governed }
   - { id: workflow-engine, owner: kovian, status: active, contract: workflow-engine-v1 }
   - { id: incident-management, owner: kovian, status: active, contract: incident-management-v1 }
   - { id: recovery-engine, owner: kovian, status: governed, contract: recovery-engine-v1 }
