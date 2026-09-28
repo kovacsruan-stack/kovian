@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react"
+import { useEffect, useMemo, useState, type FormEvent, type CSSProperties } from "react"
 
 type Stage = "Novo" | "Contato feito" | "Qualificado" | "Proposta" | "Ganho" | "Perdido"
 type Lead = { id: string; name: string; company: string; email: string; phone: string; source: string; stage: Stage; value: number; nextAction: string; notes: string; createdAt: string }
 const KEY = "kovian:kovian-crm:leads:v1"
 const stages: Stage[] = ["Novo","Contato feito","Qualificado","Proposta","Ganho","Perdido"]
-const field: React.CSSProperties = { display:"grid",gap:5 }
+const field: CSSProperties = { display:"grid",gap:5 }
 const input: React.CSSProperties = { width:"100%",minHeight:40,padding:"8px 10px",border:"1px solid #cbd5d1",borderRadius:8,font:"inherit",boxSizing:"border-box" }
 const money = (value:number) => value.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})
 export default function CRMWorkspace() {
