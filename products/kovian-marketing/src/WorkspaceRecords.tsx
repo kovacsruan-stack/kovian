@@ -93,16 +93,26 @@ export default function WorkspaceRecords({ productId, title }: { productId: stri
       if (!parsed || typeof parsed !== "object" || !("schemaVersion" in parsed) || parsed.schemaVersion !== 1 || !("productId" in parsed) || parsed.productId !== productId || !("records" in parsed) || !Array.isArray(parsed.records)) {
         throw new Error("Arquivo inválido ou de outro produto KOVIAN.")
       }
-      const incoming = parsed.records.filter((item): item is WorkspaceRecord => item && typeof item.id === "string" && typeof item.title === "string" && item.title.trim().length > 0 && item.title.length <= 120 && typeof item.detail === "string" && item.detail.length <= 500 && typeof item.createdAt === "string" && Number.isFinite(Date.parse(item.createdAt))).slice(0, 1_000)
+      const isValidRecord = (item: unknown): item is WorkspaceRecord =>
+        Boolean(item && typeof item === "object" &&
+          "id" in item && typeof item.id === "string" && item.id.length > 0 &&
+          "title" in item && typeof item.title === "string" && item.title.trim().length > 0 && item.title.length <= 120 &&
+          "detail" in item && typeof item.detail === "string" && item.detail.length <= 500 &&
+          "createdAt" in item && typeof item.createdAt === "string" && Number.isFinite(Date.parse(item.createdAt)))
+      const incoming = parsed.records.filter(isValidRecord)
+      if (incoming.length !== parsed.records.length) throw new Error("O arquivo contém registros inválidos. Nada foi importado.")
       if (!incoming.length) throw new Error("O arquivo não contém registros válidos.")
+      if (incoming.length > 10_000) throw new Error("O arquivo excede o limite de 10.000 registros.")
       setRecords(current => {
         const byId = new Map<string, WorkspaceRecord>(current.map(record => [record.id, record] as const))
-        incoming.forEach(record => byId.set(record.id, record))
-        return Array.from(byId.values()).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 1_000)
+        incoming.forEach(record => {
+          if (!byId.has(record.id)) byId.set(record.id, record)
+        })
+        return Array.from(byId.values()).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
       })
       setStorageWritable(true)
       setRecoveryText("")
-      setMessage(`${incoming.length} registro(s) importado(s). O armazenamento local poderá ser atualizado com os dados recuperados.`)
+      setMessage(`Backup validado: ${incoming.length} registro(s) analisado(s). IDs já existentes foram preservados, sem sobrescrita.`)
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Não foi possível importar o arquivo.")
     } finally {
