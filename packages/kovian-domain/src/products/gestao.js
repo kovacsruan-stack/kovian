@@ -1,0 +1,52 @@
+import { requiredString, optionalString, enumValue, finiteNumber, createId, isoDate } from "../shared.js";
+
+export function createStudent(input) {
+  const phone = optionalString(input.phone, "phone", 40);
+  const monthlyFeeMinor = finiteNumber(input.monthlyFeeMinor, "monthlyFeeMinor", { min: 0, max: Number.MAX_SAFE_INTEGER, integer: true });
+  const dueDay = finiteNumber(input.dueDay ?? 10, "dueDay", { min: 1, max: 31, integer: true });
+  return {
+    id: input.id ?? createId("student"),
+    tenantId: requiredString(input.tenantId, "tenantId", 200),
+    name: requiredString(input.name, "name", 160),
+    phone,
+    modalityId: requiredString(input.modalityId, "modalityId", 120),
+    frequencyPerWeek: finiteNumber(input.frequencyPerWeek, "frequencyPerWeek", { min: 1, max: 14, integer: true }),
+    monthlyFeeMinor,
+    dueDay,
+    startedOn: isoDate(input.startedOn, "startedOn"),
+    status: enumValue(input.status ?? "active", ["active", "paused", "cancelled"]),
+    notes: optionalString(input.notes, "notes", 2000),
+  };
+}
+
+export function createModality(input) {
+  return {
+    id: input.id ?? createId("modality"),
+    tenantId: requiredString(input.tenantId, "tenantId", 200),
+    name: requiredString(input.name, "name", 120),
+    description: optionalString(input.description, "description", 1000),
+    priceMinor: finiteNumber(input.priceMinor, "priceMinor", { min: 0, max: Number.MAX_SAFE_INTEGER, integer: true }),
+    frequencyPerWeek: finiteNumber(input.frequencyPerWeek, "frequencyPerWeek", { min: 1, max: 14, integer: true }),
+    active: input.active !== false,
+  };
+}
+
+export function createPayment(input) {
+  const amountMinor = finiteNumber(input.amountMinor, "amountMinor", { min: 1, max: Number.MAX_SAFE_INTEGER, integer: true });
+  const dueDate = isoDate(input.dueDate, "dueDate");
+  const paidDate = input.paidDate ? isoDate(input.paidDate, "paidDate") : null;
+  const status = enumValue(input.status ?? (paidDate ? "paid" : "pending"), ["pending", "paid", "overdue", "void"]);
+  if (status === "paid" && !paidDate) throw new Error("Paid payments require paidDate.");
+  if (status !== "paid" && paidDate) throw new Error("Only paid payments may have paidDate.");
+  return { id: input.id ?? createId("payment"), tenantId: requiredString(input.tenantId, "tenantId", 200), studentId: requiredString(input.studentId, "studentId", 200), amountMinor, dueDate, paidDate, status, referenceMonth: /^\d{4}-(0[1-9]|1[0-2])$/.test(input.referenceMonth ?? "") ? input.referenceMonth : (()=>{throw new Error("referenceMonth must use YYYY-MM.");})() };
+}
+
+export function summarizePayments(payments) {
+  const relevant = payments.filter(p => p.status !== "void");
+  return {
+    count: relevant.length,
+    paidMinor: relevant.filter(p => p.status === "paid").reduce((sum,p) => sum + p.amountMinor, 0),
+    outstandingMinor: relevant.filter(p => p.status === "pending" || p.status === "overdue").reduce((sum,p) => sum + p.amountMinor, 0),
+    overdueCount: relevant.filter(p => p.status === "overdue").length,
+  };
+}
