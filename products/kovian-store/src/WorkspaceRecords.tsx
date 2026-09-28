@@ -35,8 +35,32 @@ export default function WorkspaceRecords({ productId, title }: { productId: stri
     setRecords(current => [{ id: globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`, title: recordTitle, detail: detail.trim(), createdAt: new Date().toISOString() }, ...current])
     setName(""); setDetail("")
   }
+  function exportCsv() {
+    if (!records.length) return
+    const cell = (value: unknown) => {
+      const raw = String(value ?? "")
+      const safe = /^\s*[=+@-]/.test(raw) ? "'" + raw : raw
+      return '"' + safe.replace(/"/g, '""') + '"'
+    }
+    const rows = [
+      ["Nome", "Detalhes", "Criado em"].map(cell).join(";"),
+      ...records.map(record => [record.title, record.detail, record.createdAt].map(cell).join(";")),
+    ]
+    const now = new Date()
+    const date = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-")
+    const blob = new Blob(["\uFEFF" + rows.join("\r\n")], { type: "text/csv;charset=utf-8;" })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement("a")
+    link.href = url
+    link.download = productId + "-registros-" + date + ".csv"
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    URL.revokeObjectURL(url)
+  }
+
   return <section aria-labelledby={`${productId}-records-title`} style={{ marginTop: 28, padding: 20, border: "1px solid var(--border, #dfe5e2)", borderRadius: 16, background: "var(--surface, #fff)" }}>
-    <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "baseline", flexWrap: "wrap" }}><div><h2 id={`${productId}-records-title`} style={{ margin: 0 }}>{title}</h2><p style={{ margin: "6px 0 0", opacity: .72 }}>Registros locais deste navegador. Ainda não sincronizados entre dispositivos.</p></div><span aria-live="polite">{records.length} {records.length === 1 ? "registro" : "registros"}</span></div>
+    <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "baseline", flexWrap: "wrap" }}><div><h2 id={`${productId}-records-title`} style={{ margin: 0 }}>{title}</h2><p style={{ margin: "6px 0 0", opacity: .72 }}>Registros locais deste navegador. Ainda não sincronizados entre dispositivos.</p></div><div style={{ display: "flex", gap: 10, alignItems: "center" }}><button type="button" onClick={exportCsv} disabled={!records.length}>Exportar CSV</button><span aria-live="polite">{records.length} {records.length === 1 ? "registro" : "registros"}</span></div></div>
     <form onSubmit={addRecord} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10, marginTop: 16 }}><label style={{ display: "grid", gap: 5 }}>Nome<input value={name} onChange={event => setName(event.target.value)} maxLength={120} required placeholder="Ex.: próximo acompanhamento" /></label><label style={{ display: "grid", gap: 5 }}>Detalhes<input value={detail} onChange={event => setDetail(event.target.value)} maxLength={500} placeholder="Informações opcionais" /></label><button type="submit" disabled={!name.trim()} style={{ alignSelf: "end", minHeight: 40 }}>Adicionar registro</button></form>
     <label style={{ display: "block", marginTop: 12 }}>Buscar registros<input value={query} onChange={event => setQuery(event.target.value)} placeholder="Filtrar por nome ou detalhes" /></label>
     {filtered.length ? <ul style={{ display: "grid", gap: 8, padding: 0, listStyle: "none", marginTop: 14 }}>{filtered.map(record => <li key={record.id} style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center", padding: 12, border: "1px solid var(--border, #e5e7eb)", borderRadius: 10 }}><div><strong>{record.title}</strong>{record.detail && <p style={{ margin: "4px 0 0", opacity: .75 }}>{record.detail}</p>}<small>{new Date(record.createdAt).toLocaleString()}</small></div><button type="button" onClick={() => setRecords(current => current.filter(item => item.id !== record.id))} aria-label={`Excluir ${record.title}`}>Excluir</button></li>)}</ul> : <p style={{ marginTop: 14, opacity: .7 }}>{records.length ? "Nenhum registro corresponde à busca." : "Ainda não há registros. Adicione o primeiro acima."}</p>}
