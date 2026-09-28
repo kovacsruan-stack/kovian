@@ -80,3 +80,11 @@ New evolution entries should record the date, affected repository, intent, valid
 - KOVIAN Finance: exported the local calendar-date formatter used by the cash-flow forecast and added regression coverage for zero-padding, local-date behavior, year boundaries, and leap day.
 - Changes were committed to the existing `build/functional-progress-2026-09-28` branches in the respective repositories. No merge or deployment was performed.
 - Tests were added but were not executed in this session; runtime, typecheck, and browser validation remain outstanding.
+
+
+## 2026-09-28 — Follow-up hardening pass
+
+- KOVI AI branch protection now repeatedly normalizes nested `origin/` and `refs/heads/` aliases before rejecting protected default branches; regression cases include nested aliases.
+- KOVIAN Fitness evolution notes now document local-calendar query keys and the regression cases for midnight, padding, year boundaries and leap day.
+- KOVIAN Finance exposes its local-date formatter for targeted regression tests; those tests remain unexecuted in this session.
+- No CI, local build, typecheck, browser QA, merge, or deployment was run/performed in this pass.
