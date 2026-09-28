@@ -71,3 +71,9 @@ test("analytics aggregation rejects object keys and overflowing totals", () => {
   assert.deepEqual(aggregateBy([{n:0.25},{n:0.5}], ()=>"fraction", item=>item.n), [{key:"fraction",count:2,total:0.75}]);
   assert.throws(() => aggregateBy({}, item=>item), { code:"INVALID_AGGREGATE_ITEMS" });
 });
+
+test("CRM pipeline rejects malformed stages and unsafe totals", () => {
+  assert.throws(() => pipelineSummary({}), { code:"INVALID_DEALS" });
+  assert.throws(() => pipelineSummary([{stage:"unknown",valueMinor:1}]), { code:"INVALID_DEAL_STAGE" });
+  assert.throws(() => pipelineSummary([{stage:"won",valueMinor:Number.MAX_SAFE_INTEGER},{stage:"won",valueMinor:1}]), { code:"AGGREGATE_OVERFLOW" });
+});
