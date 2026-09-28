@@ -87,8 +87,19 @@ end
 
 integrations.each do |i|
   id=i["id"].to_s
+  abort "integration id cannot be empty" if id.empty?
   contract=i["contract"].to_s
   abort "integration #{id} references unknown contract #{contract}" unless contract.empty? || contract_ids.include?(contract)
+
+  # Governance-only capabilities may be owned by the control plane without
+  # declaring producer/consumer endpoints. Validate the owner explicitly.
+  if i.key?("owner")
+    owner=i["owner"].to_s
+    abort "integration #{id} missing owner" if owner.empty?
+    abort "integration #{id}: unknown owner #{owner}" unless repo_ids.include?(owner) || product_ids.include?(owner)
+    next
+  end
+
   %w[producer consumer].each do |k|
     values=i[k].is_a?(Array) ? i[k] : [i[k]]
     values=values.map(&:to_s).reject(&:empty?)
