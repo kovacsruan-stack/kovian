@@ -59,5 +59,13 @@ class ProductFeatureModuleTests(unittest.TestCase):
         self.assertIn("Cancelar edição", source)
 
 
+    def test_crm_supports_editing_existing_leads(self):
+        source = (ROOT / "products" / "kovian-crm" / "src" / "CRMWorkspace.tsx").read_text(encoding="utf-8")
+        self.assertIn("const [editingId,setEditingId]", source)
+        self.assertIn("Lead atualizado.", source)
+        self.assertIn("setEditingId(x.id)", source)
+        self.assertIn("Cancelar edição", source)
+
+
 if __name__ == "__main__":
     unittest.main()
