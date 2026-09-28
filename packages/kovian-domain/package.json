@@ -1,0 +1,17 @@
+{
+  "name": "@kovian/domain",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared, dependency-free domain rules for KOVIAN products.",
+  "exports": {
+    ".": "./src/index.js",
+    "./*": "./src/products/*.js"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
