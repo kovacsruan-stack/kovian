@@ -85,3 +85,14 @@ test("generated IDs require a safe namespace prefix", () => {
   assert.throws(() => createId("../admin"), { code:"INVALID_ID_PREFIX" });
   assert.throws(() => createId(""), { code:"REQUIRED_FIELD" });
 });
+
+test("audit payloads reject sparse arrays, accessors, and symbol keys", () => {
+  const base = { type:"record.created", actorId:"u1", tenantId:"t1", resourceType:"record", resourceId:"r1" };
+  assert.throws(() => createAuditEvent({ ...base, payload:{ values:[, "x"] } }), { code:"INVALID_AUDIT_PAYLOAD" });
+  const getterPayload = {};
+  Object.defineProperty(getterPayload, "secret", { enumerable:true, get() { throw new Error("must not execute"); } });
+  assert.throws(() => createAuditEvent({ ...base, payload:getterPayload }), { code:"INVALID_AUDIT_PAYLOAD" });
+  const symbolPayload = { safe:true };
+  symbolPayload[Symbol("hidden")] = "value";
+  assert.throws(() => createAuditEvent({ ...base, payload:symbolPayload }), { code:"INVALID_AUDIT_PAYLOAD" });
+});
