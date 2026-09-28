@@ -40,5 +40,16 @@ class ProductFeatureModuleTests(unittest.TestCase):
                 self.assertIn("confirm(", source)
 
 
+    def test_workspace_records_support_safe_editing_across_products(self):
+        for product in FEATURES:
+            with self.subTest(product=product):
+                source = (ROOT / "products" / product / "src" / "WorkspaceRecords.tsx").read_text(encoding="utf-8")
+                self.assertIn("const [editingId, setEditingId]", source)
+                self.assertIn("setRecords(current => current.map(record => record.id === editingId", source)
+                self.assertIn("Salvar alterações", source)
+                self.assertIn("Cancelar edição", source)
+                self.assertIn("(!editingId && records.length >= 10_000)", source)
+
+
 if __name__ == "__main__":
     unittest.main()
