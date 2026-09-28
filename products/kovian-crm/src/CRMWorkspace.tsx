@@ -5,7 +5,7 @@ type Lead = { id: string; name: string; company: string; email: string; phone: s
 const KEY = "kovian:kovian-crm:leads:v1"
 const stages: Stage[] = ["Novo","Contato feito","Qualificado","Proposta","Ganho","Perdido"]
 const field: CSSProperties = { display:"grid",gap:5 }
-const input: React.CSSProperties = { width:"100%",minHeight:40,padding:"8px 10px",border:"1px solid #cbd5d1",borderRadius:8,font:"inherit",boxSizing:"border-box" }
+const input: CSSProperties = { width:"100%",minHeight:40,padding:"8px 10px",border:"1px solid #cbd5d1",borderRadius:8,font:"inherit",boxSizing:"border-box" }
 const money = (value:number) => value.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})
 export default function CRMWorkspace() {
  const [leads,setLeads]=useState<Lead[]>([]); const [ready,setReady]=useState(false); const [name,setName]=useState(""); const [company,setCompany]=useState(""); const [email,setEmail]=useState(""); const [phone,setPhone]=useState(""); const [source,setSource]=useState("Indicação"); const [value,setValue]=useState("0"); const [nextAction,setNextAction]=useState(""); const [notes,setNotes]=useState(""); const [search,setSearch]=useState(""); const [stageFilter,setStageFilter]=useState("Todos"); const [notice,setNotice]=useState("")
