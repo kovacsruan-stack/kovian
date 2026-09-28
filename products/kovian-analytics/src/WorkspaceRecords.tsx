@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useState, type FormEvent } from "react"
 
 type WorkspaceRecord = { id: string; title: string; detail: string; createdAt: string }
 
-/** Small local-first workspace utility. It stores only in this browser, never in a server. */
+/** Local-first utility: records stay in this browser and are not sent to a server. */
 export default function WorkspaceRecords({ productId, title }: { productId: string; title: string }) {
   const storageKey = `kovian:${productId}:workspace-records:v1`
   const [records, setRecords] = useState<WorkspaceRecord[]>([])
@@ -10,57 +10,35 @@ export default function WorkspaceRecords({ productId, title }: { productId: stri
   const [detail, setDetail] = useState("")
   const [query, setQuery] = useState("")
   const [ready, setReady] = useState(false)
-
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem(storageKey)
       if (saved) {
         const parsed: unknown = JSON.parse(saved)
-        if (Array.isArray(parsed)) setRecords(parsed.filter((item): item is WorkspaceRecord =>
-          item && typeof item.id === "string" && typeof item.title === "string" &&
-          typeof item.detail === "string" && typeof item.createdAt === "string"))
+        if (Array.isArray(parsed)) setRecords(parsed.filter((item): item is WorkspaceRecord => item && typeof item.id === "string" && typeof item.title === "string" && typeof item.detail === "string" && typeof item.createdAt === "string"))
       }
-    } catch {
-      // Storage may be disabled or contain invalid data; keep the workspace usable.
-    } finally {
-      setReady(true)
-    }
+    } catch { /* Keep the feature usable when browser storage is unavailable or malformed. */ }
+    finally { setReady(true) }
   }, [storageKey])
-
   useEffect(() => {
     if (!ready) return
-    try { window.localStorage.setItem(storageKey, JSON.stringify(records)) } catch {
-      // Private browsing/quota restrictions must not break the form.
-    }
+    try { window.localStorage.setItem(storageKey, JSON.stringify(records)) } catch { /* Storage quota/private mode must not crash the UI. */ }
   }, [records, ready, storageKey])
-
   const filtered = useMemo(() => {
     const normalized = query.trim().toLocaleLowerCase()
     return records.filter(record => !normalized || `${record.title} ${record.detail}`.toLocaleLowerCase().includes(normalized))
   }, [records, query])
-
-  function addRecord(event: React.FormEvent<HTMLFormElement>) {
+  function addRecord(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const title = name.trim()
-    if (!title) return
-    setRecords(current => [{ id: globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`, title, detail: detail.trim(), createdAt: new Date().toISOString() }, ...current])
-    setName("")
-    setDetail("")
+    const recordTitle = name.trim()
+    if (!recordTitle) return
+    setRecords(current => [{ id: globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`, title: recordTitle, detail: detail.trim(), createdAt: new Date().toISOString() }, ...current])
+    setName(""); setDetail("")
   }
-
-  function removeRecord(id: string) { setRecords(current => current.filter(record => record.id !== id)) }
-
   return <section aria-labelledby={`${productId}-records-title`} style={{ marginTop: 28, padding: 20, border: "1px solid var(--border, #dfe5e2)", borderRadius: 16, background: "var(--surface, #fff)" }}>
-    <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "baseline", flexWrap: "wrap" }}>
-      <div><h2 id={`${productId}-records-title`} style={{ margin: 0 }}>{title}</h2><p style={{ margin: "6px 0 0", opacity: .72 }}>Registros locais deste navegador. Ainda não sincronizados entre dispositivos.</p></div>
-      <span aria-live="polite">{records.length} {records.length === 1 ? "registro" : "registros"}</span>
-    </div>
-    <form onSubmit={addRecord} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10, marginTop: 16 }}>
-      <label style={{ display: "grid", gap: 5 }}>Nome<input value={name} onChange={event => setName(event.target.value)} maxLength={120} required placeholder="Ex.: próximo acompanhamento" /></label>
-      <label style={{ display: "grid", gap: 5 }}>Detalhes<input value={detail} onChange={event => setDetail(event.target.value)} maxLength={500} placeholder="Informações opcionais" /></label>
-      <button type="submit" disabled={!name.trim()} style={{ alignSelf: "end", minHeight: 40 }}>Adicionar registro</button>
-    </form>
+    <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "baseline", flexWrap: "wrap" }}><div><h2 id={`${productId}-records-title`} style={{ margin: 0 }}>{title}</h2><p style={{ margin: "6px 0 0", opacity: .72 }}>Registros locais deste navegador. Ainda não sincronizados entre dispositivos.</p></div><span aria-live="polite">{records.length} {records.length === 1 ? "registro" : "registros"}</span></div>
+    <form onSubmit={addRecord} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10, marginTop: 16 }}><label style={{ display: "grid", gap: 5 }}>Nome<input value={name} onChange={event => setName(event.target.value)} maxLength={120} required placeholder="Ex.: próximo acompanhamento" /></label><label style={{ display: "grid", gap: 5 }}>Detalhes<input value={detail} onChange={event => setDetail(event.target.value)} maxLength={500} placeholder="Informações opcionais" /></label><button type="submit" disabled={!name.trim()} style={{ alignSelf: "end", minHeight: 40 }}>Adicionar registro</button></form>
     <label style={{ display: "block", marginTop: 12 }}>Buscar registros<input value={query} onChange={event => setQuery(event.target.value)} placeholder="Filtrar por nome ou detalhes" /></label>
-    {filtered.length ? <ul style={{ display: "grid", gap: 8, padding: 0, listStyle: "none", marginTop: 14 }}>{filtered.map(record => <li key={record.id} style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center", padding: 12, border: "1px solid var(--border, #e5e7eb)", borderRadius: 10 }}><div><strong>{record.title}</strong>{record.detail && <p style={{ margin: "4px 0 0", opacity: .75 }}>{record.detail}</p>}<small>{new Date(record.createdAt).toLocaleString()}</small></div><button type="button" onClick={() => removeRecord(record.id)} aria-label={`Excluir ${record.title}`}>Excluir</button></li>)}</ul> : <p style={{ marginTop: 14, opacity: .7 }}>{records.length ? "Nenhum registro corresponde à busca." : "Ainda não há registros. Adicione o primeiro acima."}</p>}
+    {filtered.length ? <ul style={{ display: "grid", gap: 8, padding: 0, listStyle: "none", marginTop: 14 }}>{filtered.map(record => <li key={record.id} style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center", padding: 12, border: "1px solid var(--border, #e5e7eb)", borderRadius: 10 }}><div><strong>{record.title}</strong>{record.detail && <p style={{ margin: "4px 0 0", opacity: .75 }}>{record.detail}</p>}<small>{new Date(record.createdAt).toLocaleString()}</small></div><button type="button" onClick={() => setRecords(current => current.filter(item => item.id !== record.id))} aria-label={`Excluir ${record.title}`}>Excluir</button></li>)}</ul> : <p style={{ marginTop: 14, opacity: .7 }}>{records.length ? "Nenhum registro corresponde à busca." : "Ainda não há registros. Adicione o primeiro acima."}</p>}
   </section>
 }
