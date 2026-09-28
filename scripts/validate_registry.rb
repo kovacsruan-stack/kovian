@@ -9,6 +9,11 @@ repositories=(load_yaml.call("registry/repositories.yaml")["repositories"]||[])
 products_raw=(load_yaml.call("registry/products.yaml")["products"]||{})
 products=products_raw.is_a?(Hash) ? products_raw.map{|id,v| v.merge("id"=>id)} : products_raw
 integrations=(load_yaml.call("registry/integrations.yaml")["integrations"]||[])
+json_products=JSON.parse(File.read(File.join(root,"registry/products.json")))["products"] || []
+json_ids=json_products.map{|p|p["id"]}.to_set
+yaml_ids=products.map{|p|p["id"]}.to_set
+abort "JSON/YAML product registry mismatch" unless json_ids==yaml_ids
+abort "expected 16 products plus control plane" unless (product_ids-["kovian"]).size==16 && product_ids.include?("kovian")
 
 repo_ids=repositories.map{|r|r["id"]}.to_set
 product_ids=products.map{|p|p["id"]}.to_set
