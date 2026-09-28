@@ -96,6 +96,12 @@
       "repository": null,
       "kind": "platform",
       "status": "planned"
+    },
+    {
+      "id": "kovian-gestao",
+      "repository": "kovacsruan-stack/kovian",
+      "kind": "operations",
+      "status": "active"
     }
   ]
 }
