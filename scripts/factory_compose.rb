@@ -11,12 +11,12 @@ components = factory.fetch("components").to_h { |item| [item.fetch("id"), item] 
 template_id = ARGV.fetch(0) { abort "template id is required" }
 template = templates[template_id] || abort("unknown template: #{template_id}")
 abort("template is not active") unless template["status"] == "active"
-abort("invalid template version") unless template["version"].match?(/Ad+.d+.d+z/)
+abort("invalid template version") unless template["version"].match?(/\A\d+\.\d+\.\d+\z/)
 
 resolved = template.fetch("components").map do |component_id|
   component = components[component_id] || abort("unknown component: #{component_id}")
   abort("component is not active: #{component_id}") unless component["status"] == "active"
-  abort("invalid component version: #{component_id}") unless component["version"].match?(/Ad+.d+.d+z/)
+  abort("invalid component version: #{component_id}") unless component["version"].match?(/\A\d+\.\d+\.\d+\z/)
   { "id" => component_id, "version" => component["version"], "ownership" => component["ownership"] }
 end
 
