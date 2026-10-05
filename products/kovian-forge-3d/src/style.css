@@ -1,0 +1,40 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
+
+:root {
+  font-family: Inter, system-ui, sans-serif;
+  color: #eef2f6;
+  background: #07090d;
+  font-synthesis: none;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; min-height: 100vh; background: #07090d; }
+button, input { font: inherit; }
+
+#app { min-height: 100vh; display: grid; grid-template-columns: 290px 1fr; }
+.sidebar { border-right: 1px solid #202631; padding: 24px 18px; background: #0c1016; }
+.brand { display: flex; gap: 8px; align-items: baseline; font-size: 18px; }
+.brand span { color: #8f9baa; font-size: 11px; letter-spacing: .12em; }
+.eyebrow { color: #788494; font-size: 10px; letter-spacing: .16em; font-weight: 700; }
+.sidebar section { margin-top: 28px; }
+.sidebar h2 { font-size: 12px; margin: 0 0 10px; text-transform: uppercase; letter-spacing: .08em; }
+.import { display: block; margin-top: 26px; padding: 12px; border: 1px dashed #46505f; border-radius: 10px; cursor: pointer; }
+.import input { display: block; width: 100%; margin-top: 10px; color: #aeb8c5; }
+.scene-tree { list-style: none; padding: 0; margin: 0; color: #b7c0cb; font-size: 12px; }
+.scene-tree li { padding: 5px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.status { color: #aeb8c5; font-size: 12px; line-height: 1.5; }
+.status[data-state="error"] { color: #ff8f8f; }
+.sidebar footer { position: fixed; bottom: 18px; color: #5e6978; font-size: 10px; }
+.workspace { min-width: 0; display: grid; grid-template-rows: auto 1fr; }
+.topbar { min-height: 76px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 20px; border-bottom: 1px solid #202631; background: rgba(7,9,13,.9); }
+.topbar h1 { margin: 2px 0 0; font-size: 20px; }
+.actions button { border: 1px solid #394353; border-radius: 8px; background: #151b24; color: #eef2f6; padding: 9px 12px; cursor: pointer; }
+.viewport { min-height: 0; height: calc(100vh - 76px); position: relative; overflow: hidden; }
+.viewport canvas { display: block; width: 100%; height: 100%; }
+
+@media (max-width: 800px) {
+  #app { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .sidebar { border-right: 0; border-bottom: 1px solid #202631; }
+  .sidebar footer { position: static; margin-top: 24px; }
+  .viewport { height: 60vh; }
+}
