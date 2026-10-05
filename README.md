@@ -14,6 +14,7 @@ KOVIAN is the central repository for the KOVIAN ecosystem. It does not replace p
 - KOVIAN Business — business operations and CRM
 - KOVIAN Analytics — cross-domain analytics and BI
 - KOVIAN Marketplace — ecosystem commerce and partner surface
+- KOVIAN Forge 3D — 3D creation and production surface
 
 ## Central role
 
@@ -29,6 +30,7 @@ KOVI AI remains the generative intelligence and orchestration layer. Domain prod
 | KOVI AI | kovacsruan-stack/kovi-ai | Intelligence/orchestration |
 | KOVIAN Fitness | kovacsruan-stack/kovian-fitness | Fitness domain |
 | KOVIAN Finance | kovacsruan-stack/kovian-finance | Finance domain |
+| KOVIAN Forge 3D | planned | 3D creation and production surface |
 
 ## KOVI Intelligence Architecture
 
