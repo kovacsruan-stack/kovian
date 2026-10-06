@@ -5,7 +5,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 IMAGE="$ROOT/image"
 BUILD="$ROOT/build"
 
-"$ROOT/scripts/validate.sh"
+bash "$ROOT/scripts/validate.sh"
 
 command -v lb >/dev/null 2>&1 || {
   echo "live-build is required. Install it with: sudo apt-get update && sudo apt-get install -y live-build" >&2
