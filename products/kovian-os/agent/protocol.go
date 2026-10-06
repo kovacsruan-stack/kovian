@@ -19,6 +19,7 @@ var allowedActions = map[string]struct{}{
 	"health.read":     {},
 	"version.read":    {},
 	"checkpoint.read": {},
+	"checkpoint.create": {},
 }
 
 type controlRequest struct {
@@ -29,11 +30,11 @@ type controlRequest struct {
 }
 
 type controlResponse struct {
-	Version string `json:"version"`
-	ID      string `json:"id"`
-	OK      bool   `json:"ok"`
+	Version string    `json:"version"`
+	ID      string    `json:"id"`
+	OK      bool      `json:"ok"`
 	Error   *apiError `json:"error,omitempty"`
-	Data    any    `json:"data,omitempty"`
+	Data    any       `json:"data,omitempty"`
 }
 
 type apiError struct {
