@@ -8,3 +8,4 @@ products:
   kovian-analytics: { name: KOVIAN Analytics, type: future-product, repository: kovacsruan-stack/kovian-analytics, status: planned }
   kovian-marketplace: { name: KOVIAN Marketplace, type: future-product, repository: kovacsruan-stack/kovian-marketplace, status: planned }
   kovian-forge-3d: { name: KOVIAN Forge 3D, type: 3d-production-platform, status: planned, reference: https://garimpa3d.vercel.app/ }
+  kovian-os: { name: KOVIAN OS Linux, type: operating-system, repository: kovacsruan-stack/kovian, status: active, path: products/kovian-os }
