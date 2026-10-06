@@ -23,10 +23,11 @@ mkdir -p "$BUILD"
 (cd "$ROOT/agent" && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o "$BUILD/kovian-os-agent")
 
 rm -rf "$IMAGE/.build"
+chmod +x "$IMAGE/config/hooks/live/0100-kovian-runtime.hook.chroot"
 mkdir -p "$IMAGE/config/includes.chroot/usr/lib/kovian"
 cp "$BUILD/kovian-os-agent" "$IMAGE/config/includes.chroot/usr/lib/kovian/kovian-os-agent"
 
-(cd "$IMAGE" && ./auto/config && ./auto/build)
+(cd "$IMAGE" && sh ./auto/config && sh ./auto/build)
 
 ISO="$(find "$IMAGE" -maxdepth 1 -type f -name '*.iso' -print -quit)"
 test -n "$ISO"
