@@ -8,6 +8,7 @@ Type=simple
 User=kovian
 Group=kovian
 EnvironmentFile=/etc/kovian/kovian-os.env
+ExecStartPre=/usr/bin/test -x /usr/lib/kovian/kovian-os-agent
 ExecStart=/usr/lib/kovian/kovian-os-agent
 Restart=on-failure
 RestartSec=2s
