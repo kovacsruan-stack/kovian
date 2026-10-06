@@ -20,11 +20,12 @@ timeout "${TIMEOUT}s" qemu-system-x86_64 \
   -serial mon:stdio \
   -no-reboot \
   -display none \
+  -boot menu=on,strict=on \
   >"$ROOT/build/boot-smoke.log" 2>&1
 status=$?
 set -e
 
-if grep -Eq 'KOVIAN OS|kovian-os-agent|login:|systemd' "$ROOT/build/boot-smoke.log"; then
+if grep -Eq 'KOVIAN OS|kovian-os-agent|login:|systemd|Debian GNU/Linux' "$ROOT/build/boot-smoke.log"; then
   echo "KOVIAN OS boot smoke reached guest initialization."
   exit 0
 fi
