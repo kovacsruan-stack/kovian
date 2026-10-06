@@ -1,0 +1,57 @@
+name: KOVIAN OS Foundation
+
+on:
+  pull_request:
+    paths:
+      - 'products/kovian-os/**'
+      - '.github/workflows/kovian-os.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'products/kovian-os/**'
+      - '.github/workflows/kovian-os.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.23'
+          cache-dependency-path: products/kovian-os/agent/go.mod
+      - name: Validate foundation
+        run: bash products/kovian-os/scripts/validate.sh
+
+  build-image:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: validate
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.23'
+      - name: Install live-build
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y live-build
+      - name: Build KOVIAN OS ISO
+        run: sudo bash products/kovian-os/scripts/build-image.sh
+      - name: Upload ISO
+        uses: actions/upload-artifact@v4
+        with:
+          name: kovian-os-amd64
+          path: |
+            products/kovian-os/build/KOVIAN-OS-amd64.iso
+            products/kovian-os/build/KOVIAN-OS-amd64.iso.sha256
