@@ -25,6 +25,8 @@ grep -q 'NoNewPrivileges=true' "$ROOT/systemd/kovian-os-agent.service"
 grep -q 'ProtectSystem=strict' "$ROOT/systemd/kovian-os-agent.service"
 grep -q 'CapabilityBoundingSet=' "$ROOT/systemd/kovian-os-agent.service"
 grep -q -- '--architectures amd64' "$ROOT/image/auto/config"
+grep -q -- 'bookworm-security' "$ROOT/image/config/archives/kovian-security.list.chroot"
+test -f "$ROOT/scripts/boot-smoke-test.sh"
 
 if command -v go >/dev/null 2>&1; then
   (cd "$ROOT/agent" && gofmt -w main.go && go test ./...)
