@@ -9,6 +9,8 @@ Type=simple
 User=kovian
 Group=kovian
 EnvironmentFile=/etc/kovian/kovian-os.env
+RuntimeDirectory=kovian
+RuntimeDirectoryMode=0750
 ExecStart=/usr/lib/kovian/kovian-os-agent
 Restart=on-failure
 RestartSec=2s
@@ -29,7 +31,7 @@ UMask=0077
 CapabilityBoundingSet=
 AmbientCapabilities=
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
-ReadWritePaths=/var/lib/kovian /var/log/kovian
+ReadWritePaths=/var/lib/kovian /var/log/kovian /run/kovian
 
 [Install]
 WantedBy=multi-user.target
