@@ -43,4 +43,4 @@ KOVIAN services run as a dedicated non-root user where possible. systemd units u
 
 ## Status
 
-Foundation implemented; runtime/image validation still pending until the build is executed in a real Linux environment.
+Foundation implemented; runtime/image validation is enforced by CI before promotion.
