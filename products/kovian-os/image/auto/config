@@ -17,6 +17,7 @@ lb config \
   --debian-installer false \
   --apt-indices false \
   --memtest none \
+  --bootappend-live "boot=live components console=ttyS0,115200n8 systemd.show_status=true" \
   --iso-application "KOVIAN OS" \
   --iso-publisher "KOVIAN" \
   --iso-volume "KOVIAN_OS"
