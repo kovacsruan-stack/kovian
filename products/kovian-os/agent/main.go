@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 )
@@ -92,7 +93,7 @@ func handleControlConnection(conn net.Conn, version string) {
 	defer conn.Close()
 	_ = conn.SetDeadline(time.Now().Add(10 * time.Second))
 
-	decoder := json.NewDecoder(io.LimitReader(conn, 64*1024))
+	decoder := json.NewDecoder(bufio.NewReader(io.LimitReader(conn, 64*1024)))
 	encoder := json.NewEncoder(conn)
 
 	var req controlRequest
@@ -121,7 +122,31 @@ func handleControlConnection(conn net.Conn, version string) {
 	case "version.read":
 		data = map[string]string{"version": version}
 	case "checkpoint.read":
-		data = map[string]string{"status": "not_initialized"}
+		checkpoint, err := readCheckpoint()
+		if errors.Is(err, os.ErrNotExist) {
+			writeControlError(encoder, req.ID, "checkpoint_not_found", "no checkpoint has been created")
+			return
+		}
+		if err != nil {
+			writeControlError(encoder, req.ID, "checkpoint_read_failed", err.Error())
+			return
+		}
+		data = checkpoint
+	case "checkpoint.create":
+		var payload struct {
+			Name string          `json:"name"`
+			Data json.RawMessage `json:"data"`
+		}
+		if err := json.Unmarshal(req.Payload, &payload); err != nil {
+			writeControlError(encoder, req.ID, "invalid_payload", "checkpoint payload must be an object")
+			return
+		}
+		checkpoint, err := createCheckpoint(strings.TrimSpace(payload.Name), payload.Data)
+		if err != nil {
+			writeControlError(encoder, req.ID, "checkpoint_create_failed", err.Error())
+			return
+		}
+		data = checkpoint
 	}
 
 	_ = encoder.Encode(controlResponse{
@@ -129,6 +154,15 @@ func handleControlConnection(conn net.Conn, version string) {
 		ID:      req.ID,
 		OK:      true,
 		Data:    data,
+	})
+}
+
+func writeControlError(encoder *json.Encoder, id, code, message string) {
+	_ = encoder.Encode(controlResponse{
+		Version: protocolVersion,
+		ID:      id,
+		OK:      false,
+		Error:   &apiError{Code: code, Message: message},
 	})
 }
 
