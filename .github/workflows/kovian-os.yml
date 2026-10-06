@@ -33,7 +33,7 @@ jobs:
   build-image:
     if: github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     needs: validate
     steps:
       - uses: actions/checkout@v4
@@ -42,10 +42,16 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: '1.23'
-      - name: Install live-build
+      - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y live-build debian-archive-keyring qemu-system-x86 ovmf
+          sudo apt-get install -y             git             debootstrap             debian-archive-keyring             qemu-system-x86             ovmf             xorriso             squashfs-tools             cpio             rsync             xz-utils
+      - name: Install current live-build
+        run: |
+          git clone --depth 1 https://salsa.debian.org/live-team/live-build.git "$RUNNER_TEMP/live-build"
+          cd "$RUNNER_TEMP/live-build"
+          sudo make install
+          lb --version
       - name: Build KOVIAN OS ISO
         run: sudo bash products/kovian-os/scripts/build-image.sh
       - name: Boot smoke test
