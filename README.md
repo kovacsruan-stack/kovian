@@ -15,6 +15,7 @@ KOVIAN is the central repository for the KOVIAN ecosystem. It does not replace p
 - KOVIAN Analytics — cross-domain analytics and BI
 - KOVIAN Marketplace — ecosystem commerce and partner surface
 - KOVIAN Forge 3D — 3D creation and production surface
+- KOVIAN OS Linux — Linux execution surface and system control plane
 
 ## Central role
 
@@ -31,6 +32,7 @@ KOVI AI remains the generative intelligence and orchestration layer. Domain prod
 | KOVIAN Fitness | kovacsruan-stack/kovian-fitness | Fitness domain |
 | KOVIAN Finance | kovacsruan-stack/kovian-finance | Finance domain |
 | KOVIAN Forge 3D | planned | 3D creation and production surface |
+| KOVIAN OS Linux | kovacsruan-stack/kovian (`products/kovian-os`) | Linux execution surface |
 
 ## KOVI Intelligence Architecture
 
