@@ -7,10 +7,13 @@ lb config \
   --architectures amd64 \
   --binary-images iso-hybrid \
   --archive-areas "main contrib non-free-firmware" \
-  --security false \
+  --security true \
+  --updates true \
   --mirror-bootstrap http://deb.debian.org/debian \
   --mirror-chroot http://deb.debian.org/debian \
   --mirror-binary http://deb.debian.org/debian \
+  --mirror-chroot-security http://deb.debian.org/debian-security \
+  --mirror-binary-security http://deb.debian.org/debian-security \
   --debian-installer false \
   --apt-indices false \
   --memtest none \
