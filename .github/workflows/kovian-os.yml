@@ -45,7 +45,7 @@ jobs:
       - name: Install live-build
         run: |
           sudo apt-get update
-          sudo apt-get install -y live-build debian-archive-keyring
+          sudo apt-get install -y live-build debian-archive-keyring qemu-system-x86 ovmf
       - name: Build KOVIAN OS ISO
         run: sudo bash products/kovian-os/scripts/build-image.sh
       - name: Upload ISO
