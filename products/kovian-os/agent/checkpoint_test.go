@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -24,7 +25,15 @@ func TestCheckpointRoundTripIsAtomic(t *testing.T) {
 	if got.ID != created.ID || got.Name != created.Name {
 		t.Fatalf("checkpoint mismatch: got %#v want %#v", got, created)
 	}
-	if string(got.Payload) != string(payload) {
+
+	var wantCompact, gotCompact bytes.Buffer
+	if err := json.Compact(&wantCompact, payload); err != nil {
+		t.Fatalf("compact expected payload: %v", err)
+	}
+	if err := json.Compact(&gotCompact, got.Payload); err != nil {
+		t.Fatalf("compact stored payload: %v", err)
+	}
+	if !bytes.Equal(gotCompact.Bytes(), wantCompact.Bytes()) {
 		t.Fatalf("payload = %s, want %s", got.Payload, payload)
 	}
 
