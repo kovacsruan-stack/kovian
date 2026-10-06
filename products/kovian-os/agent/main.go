@@ -1,10 +1,10 @@
 package main
 
 import (
+	"context"
 	"bufio"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"log"
 	"net"
@@ -62,7 +62,7 @@ func main() {
 
 	go func() {
 		<-stop
-		ctx, cancel := contextWithTimeout(5 * time.Second)
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 		_ = server.Shutdown(ctx)
 		_ = controlListener.Close()
@@ -92,7 +92,7 @@ func handleControlConnection(conn net.Conn, version string) {
 	defer conn.Close()
 	_ = conn.SetDeadline(time.Now().Add(10 * time.Second))
 
-	decoder := json.NewDecoder(bufio.NewReader(io.LimitReader(conn, 64*1024)))
+	decoder := json.NewDecoder(io.LimitReader(conn, 64*1024))
 	encoder := json.NewEncoder(conn)
 
 	var req controlRequest
@@ -122,8 +122,6 @@ func handleControlConnection(conn net.Conn, version string) {
 		data = map[string]string{"version": version}
 	case "checkpoint.read":
 		data = map[string]string{"status": "not_initialized"}
-	default:
-		panic("validated action missing implementation")
 	}
 
 	_ = encoder.Encode(controlResponse{
@@ -132,10 +130,6 @@ func handleControlConnection(conn net.Conn, version string) {
 		OK:      true,
 		Data:    data,
 	})
-}
-
-func contextWithTimeout(timeout time.Duration) (context.Context, context.CancelFunc) {
-	return context.WithTimeout(context.Background(), timeout)
 }
 
 func getenv(key, fallback string) string {
