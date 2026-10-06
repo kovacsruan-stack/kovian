@@ -57,7 +57,7 @@ jobs:
       - name: Build KOVIAN OS ISO
         run: sudo bash products/kovian-os/scripts/build-image.sh
       - name: Boot smoke test
-        run: bash products/kovian-os/scripts/boot-smoke-test.sh products/kovian-os/build/KOVIAN-OS-amd64.iso
+        run: sudo bash products/kovian-os/scripts/boot-smoke-test.sh products/kovian-os/build/KOVIAN-OS-amd64.iso
       - name: Upload ISO
         uses: actions/upload-artifact@v4
         with:
