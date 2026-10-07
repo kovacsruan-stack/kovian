@@ -31,7 +31,7 @@ For a web application, validate the real running build in a browser:
 ## Regression rules
 
 - Prefer deterministic selectors and accessibility-visible labels.
-- Test the actual local runtime, not a mocked screenshot.
+- Test the actual running application locally, not a mocked screenshot.
 - Record failures with the route, action, expected result and observed result.
 - Do not weaken production authorization or validation merely to make QA pass.
 - Do not hide functional defects behind visual-only changes.
