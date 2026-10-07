@@ -13,6 +13,8 @@ integrations=(load_yaml.call("registry/integrations.yaml")["integrations"]||[])
 repo_ids=repositories.map{|r|r["id"]}.to_set
 repo_githubs=repositories.map{|r|r["github"]}.to_set
 product_ids=products.map{|p|p["id"]}.to_set
+known_endpoints=repo_ids | repo_githubs | product_ids | Set["ecosystem","all","n8n","external"]
+
 abort "duplicate repository ids" unless repo_ids.size==repositories.size
 abort "duplicate product ids" unless product_ids.size==products.size
 
@@ -31,25 +33,24 @@ end
 products.each do |p|
   id=p["id"].to_s
   repository=p["repository"].to_s
-  next if p["status"]=="planned" && repository.empty?
+  next if p["status"]=="planned"
   abort "product #{id} missing repository" if repository.empty?
-  if p["status"]=="planned"
-    # Planned products may intentionally reference repositories that are not
-    # created/registered yet; active products must resolve to a known repo.
-    next
-  end
   abort "product #{id} references unknown repository #{repository}" unless repo_ids.include?(repository) || repo_githubs.include?(repository)
 end
 
 integrations.each do |i|
   id=i["id"].to_s
+  if i["owner"]
+    owner=i["owner"].to_s
+    abort "integration #{id}: unknown owner #{owner}" unless known_endpoints.include?(owner)
+  end
   %w[producer consumer].each do |k|
+    next if i[k].nil? && i["owner"]
     values=i[k].is_a?(Array) ? i[k] : [i[k]]
     values=values.map(&:to_s).reject(&:empty?)
     abort "integration #{id} missing #{k}" if values.empty?
     values.each do |v|
-      next if v=="external"
-      abort "integration #{id}: unknown #{k} #{v}" unless repo_ids.include?(v) || repo_githubs.include?(v) || product_ids.include?(v)
+      abort "integration #{id}: unknown #{k} #{v}" unless known_endpoints.include?(v)
     end
   end
 end
