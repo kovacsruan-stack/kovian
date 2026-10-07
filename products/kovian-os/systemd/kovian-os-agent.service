@@ -1,0 +1,37 @@
+[Unit]
+Description=KOVIAN OS runtime agent
+Documentation=https://github.com/kovacsruan-stack/kovian/tree/main/products/kovian-os
+After=network.target
+Wants=network.target
+
+[Service]
+Type=simple
+User=kovian
+Group=kovian
+EnvironmentFile=/etc/kovian/kovian-os.env
+RuntimeDirectory=kovian
+RuntimeDirectoryMode=0750
+ExecStart=/usr/lib/kovian/kovian-os-agent
+Restart=on-failure
+RestartSec=2s
+
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+LockPersonality=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+RemoveIPC=true
+UMask=0077
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+ReadWritePaths=/var/lib/kovian /var/log/kovian /run/kovian
+
+[Install]
+WantedBy=multi-user.target

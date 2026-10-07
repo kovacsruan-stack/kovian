@@ -1,0 +1,67 @@
+name: KOVIAN OS Foundation
+
+on:
+  pull_request:
+    paths:
+      - 'products/kovian-os/**'
+      - '.github/workflows/kovian-os.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'products/kovian-os/**'
+      - '.github/workflows/kovian-os.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.23'
+          cache-dependency-path: products/kovian-os/agent/go.mod
+      - name: Validate foundation
+        run: bash products/kovian-os/scripts/validate.sh
+
+  build-image:
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    needs: validate
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.23'
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y             git             debootstrap             debian-archive-keyring             qemu-system-x86             ovmf             xorriso             squashfs-tools             cpio             rsync             xz-utils \
+            gettext \
+            po4a
+      - name: Install current live-build
+        run: |
+          git clone --depth 1 https://salsa.debian.org/live-team/live-build.git "$RUNNER_TEMP/live-build"
+          cd "$RUNNER_TEMP/live-build"
+          sudo make install
+          lb --version
+      - name: Build KOVIAN OS ISO
+        run: sudo bash products/kovian-os/scripts/build-image.sh
+      - name: Boot smoke test
+        run: sudo bash products/kovian-os/scripts/boot-smoke-test.sh products/kovian-os/build/KOVIAN-OS-amd64.iso
+      - name: Upload ISO
+        uses: actions/upload-artifact@v4
+        with:
+          name: kovian-os-amd64
+          path: |
+            products/kovian-os/build/KOVIAN-OS-amd64.iso
+            products/kovian-os/build/KOVIAN-OS-amd64.iso.sha256

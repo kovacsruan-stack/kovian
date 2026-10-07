@@ -1,0 +1,23 @@
+#!/bin/sh
+set -eu
+
+lb config \
+  --mode debian \
+  --distribution bookworm \
+  --architectures amd64 \
+  --binary-images iso-hybrid \
+  --archive-areas "main contrib non-free-firmware" \
+  --security true \
+  --updates true \
+  --mirror-bootstrap http://deb.debian.org/debian \
+  --mirror-chroot http://deb.debian.org/debian \
+  --mirror-binary http://deb.debian.org/debian \
+  --mirror-chroot-security http://deb.debian.org/debian-security \
+  --mirror-binary-security http://deb.debian.org/debian-security \
+  --debian-installer false \
+  --apt-indices false \
+  --memtest none \
+  --bootappend-live "boot=live components console=ttyS0,115200n8 systemd.show_status=true" \
+  --iso-application "KOVIAN OS" \
+  --iso-publisher "KOVIAN" \
+  --iso-volume "KOVIAN_OS"

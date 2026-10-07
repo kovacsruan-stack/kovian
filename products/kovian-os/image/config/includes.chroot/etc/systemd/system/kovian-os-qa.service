@@ -1,0 +1,13 @@
+[Unit]
+Description=KOVIAN OS guest functional QA
+After=kovian-os-agent.service
+Requires=kovian-os-agent.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'set -eu; test -S /run/kovian/agent.sock; test "$(curl -fsS http://127.0.0.1:8787/healthz)" != ""; test "$(curl -fsS http://127.0.0.1:8787/readyz)" != ""; test "$(curl -fsS http://127.0.0.1:8787/version)" != ""; echo "KOVIAN OS QA: PASS"'
+StandardOutput=journal+console
+StandardError=journal+console
+
+[Install]
+WantedBy=multi-user.target

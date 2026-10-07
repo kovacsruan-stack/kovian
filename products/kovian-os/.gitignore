@@ -1,0 +1,3 @@
+build/
+image/.build/
+image/config/includes.chroot/usr/lib/kovian/kovian-os-agent

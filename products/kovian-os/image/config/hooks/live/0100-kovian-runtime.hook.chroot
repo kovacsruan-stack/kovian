@@ -1,0 +1,20 @@
+#!/bin/sh
+set -eu
+
+install -d -m 0755 /usr/lib/kovian
+install -d -m 0750 -o root -g root /etc/kovian
+install -d -m 0750 /var/lib/kovian
+install -d -m 0750 /var/log/kovian
+
+if ! getent group kovian >/dev/null 2>&1; then
+  groupadd --system kovian
+fi
+if ! id -u kovian >/dev/null 2>&1; then
+  useradd --system --gid kovian --home-dir /var/lib/kovian --shell /usr/sbin/nologin kovian
+fi
+
+chown kovian:kovian /var/lib/kovian /var/log/kovian
+chmod 0640 /etc/kovian/kovian-os.env
+rm -f /etc/apt/sources.list.d/kovian-security.list
+systemctl enable kovian-os-agent.service
+systemctl enable kovian-os-qa.service
