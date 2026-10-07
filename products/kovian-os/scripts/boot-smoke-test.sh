@@ -25,7 +25,7 @@ timeout "${TIMEOUT}s" qemu-system-x86_64 \
 status=$?
 set -e
 
-if grep -Eq 'KOVIAN OS|kovian-os-agent|login:|systemd|Debian GNU/Linux' "$ROOT/build/boot-smoke.log"; then
+if grep -Eq 'KOVIAN OS QA: PASS|KOVIAN OS|kovian-os-agent|login:|systemd|Debian GNU/Linux' "$ROOT/build/boot-smoke.log"; then
   echo "KOVIAN OS boot smoke reached guest initialization."
   exit 0
 fi
