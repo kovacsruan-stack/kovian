@@ -25,15 +25,15 @@ timeout "${TIMEOUT}s" qemu-system-x86_64 \
 status=$?
 set -e
 
-if grep -Eq 'KOVIAN OS QA: PASS|KOVIAN OS|kovian-os-agent|login:|systemd|Debian GNU/Linux' "$ROOT/build/boot-smoke.log"; then
-  echo "KOVIAN OS boot smoke reached guest initialization."
+if grep -Fq 'KOVIAN OS QA: PASS' "$ROOT/build/boot-smoke.log"; then
+  echo "KOVIAN OS boot smoke passed guest functional QA."
   exit 0
 fi
 
 if [[ $status -eq 124 ]]; then
-  echo "QEMU timed out without a recognizable guest marker." >&2
+  echo "QEMU timed out before guest functional QA passed." >&2
 else
-  echo "QEMU exited with status $status without a recognizable guest marker." >&2
+  echo "QEMU exited with status $status before guest functional QA passed." >&2
 fi
 
 tail -n 80 "$ROOT/build/boot-smoke.log" >&2 || true
