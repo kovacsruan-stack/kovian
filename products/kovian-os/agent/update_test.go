@@ -2,6 +2,8 @@ package main
 
 import (
 	"crypto/ed25519"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -35,11 +37,16 @@ func TestVerifyUpdateSignature(t *testing.T) {
 func TestVerifyArtifact(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "artifact")
-	if err := os.WriteFile(path, []byte("kovian-update"), 0o600); err != nil {
+	data := []byte("kovian-update")
+	if err := os.WriteFile(path, data, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	const digest = "e5c1f4e5a6c4c8cc3d4b5a5f4f5f4f2d0c4c2a8b6c8d0d9d8f4f2e1c0b9a8f7e6"
-	if err := verifyArtifact(path, digest); err == nil {
-		t.Fatal("expected intentionally incorrect digest to fail")
+	digest := sha256.Sum256(data)
+	expected := hex.EncodeToString(digest[:])
+	if err := verifyArtifact(path, expected); err != nil {
+		t.Fatalf("verifyArtifact() error = %v", err)
+	}
+	if err := verifyArtifact(path, "0000000000000000000000000000000000000000000000000000000000000000"); err == nil {
+		t.Fatal("expected digest mismatch")
 	}
 }
