@@ -33,7 +33,11 @@ products.each do |p|
   repository=p["repository"].to_s
   next if p["status"]=="planned" && repository.empty?
   abort "product #{id} missing repository" if repository.empty?
-  next if p["status"]=="planned" && (repo_ids.include?(repository) || repo_githubs.include?(repository))
+  if p["status"]=="planned"
+    # Planned products may intentionally reference repositories that are not
+    # created/registered yet; active products must resolve to a known repo.
+    next
+  end
   abort "product #{id} references unknown repository #{repository}" unless repo_ids.include?(repository) || repo_githubs.include?(repository)
 end
 
