@@ -7,16 +7,17 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
 )
 
 type updateManifest struct {
-	Version       string `json:"version"`
+	Version        string `json:"version"`
 	ArtifactSHA256 string `json:"artifact_sha256"`
-	Channel       string `json:"channel"`
-	MinProtocol   string `json:"min_protocol"`
+	Channel        string `json:"channel"`
+	MinProtocol    string `json:"min_protocol"`
 }
 
 func validateUpdateManifest(manifest updateManifest) error {
@@ -60,21 +61,8 @@ func verifyArtifact(path, expectedSHA256 string) error {
 	defer file.Close()
 
 	hash := sha256.New()
-	buffer := make([]byte, 1024*1024)
-	for {
-		n, readErr := file.Read(buffer)
-		if n > 0 {
-			_, _ = hash.Write(buffer[:n])
-		}
-		if errors.Is(readErr, os.ErrClosed) {
-			return readErr
-		}
-		if readErr != nil {
-			if errors.Is(readErr, os.ErrNotExist) {
-				return readErr
-			}
-			break
-		}
+	if _, err := io.Copy(hash, file); err != nil {
+		return fmt.Errorf("hash update artifact: %w", err)
 	}
 	actual := hex.EncodeToString(hash.Sum(nil))
 	if !strings.EqualFold(actual, expectedSHA256) {
