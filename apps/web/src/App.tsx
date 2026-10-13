@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   Activity, ArrowDownLeft, ArrowUpRight, Bell, CalendarDays, Check, CheckCircle2,
   ChevronDown, CircleHelp, Clock3, Command, CreditCard, LayoutDashboard, Menu,
@@ -72,7 +72,7 @@ export default function App() {
     setForm({ name: "", email: "", phone: "", customer: customers[0]?.name ?? "", service: services[0]?.name ?? "", date: today(), time: "15:00", description: "", type: "Receita", amount: "", status: "Recebido" });
     setModal(kind);
   };
-  const saveForm = (event: React.FormEvent<HTMLFormElement>) => {
+  const saveForm = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (modal === "customer") {
       setCustomers((old) => [...old, { id: Date.now(), name: form.name.trim(), email: form.email.trim(), phone: form.phone.trim(), status: "Lead" }]);
