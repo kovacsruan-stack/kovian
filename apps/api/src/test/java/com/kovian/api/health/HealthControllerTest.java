@@ -22,4 +22,10 @@ class HealthControllerTest {
             .andExpect(jsonPath("$.service").value("kovian-api"))
             .andExpect(jsonPath("$.timestamp").isNotEmpty());
     }
+
+    @Test
+    void deniesProtectedRoutesUntilOidcIsConfigured() throws Exception {
+        mockMvc.perform(get("/api/private"))
+            .andExpect(status().isForbidden());
+    }
 }
