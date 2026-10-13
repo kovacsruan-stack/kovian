@@ -80,7 +80,7 @@ export default function App() {
     } else if (modal === "booking") {
       const conflict = bookings.some((b) => b.date === form.date && b.time === form.time);
       if (conflict) { setNotice("Já existe um compromisso nesse horário. Escolha outro horário para evitar conflito."); return; }
-      setBookings((old) => [...old, { id: Date.now(), customer: form.customer, service: form.service, date: form.date, time: form.time, status: "Confirmado" }].sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time)));
+      setBookings((old) => [...old, { id: Date.now(), customer: form.customer, service: form.service, date: form.date, time: form.time, status: "Confirmado" as Booking["status"] }].sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time)));
       setActive("Agenda"); setNotice("Agendamento demonstrativo criado sem conflito de horário.");
     } else if (modal === "entry") {
       const amount = Number(form.amount);
