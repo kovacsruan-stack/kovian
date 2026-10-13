@@ -46,6 +46,14 @@ Follow [the unified white-label SaaS plan](docs/UNIFIED_WHITE_LABEL_SAAS.md). Th
 
 Every phase requires observed build/test results, contract validation, tenant-isolation and authorization tests, finance and scheduling invariants, security checks, and browser QA for user-facing changes. Documentation checkpoints are not evidence that code has been validated.
 
+## Application code
+
+- `apps/web`: interactive React/TypeScript product demo. Until connected to the API, its records remain browser-local demo data.
+- `apps/api`: initial Java 21/Spring Boot API foundation, PostgreSQL/Flyway schema and health endpoint. Tenant-owned write APIs remain disabled until authentication and tenant-membership authorization are implemented.
+- `docs/FITHUB_ADOPTION_AND_MIGRATION.md`: FitHub reference evaluation and incremental migration sequence.
+
+FitHub's public repository currently has no declared license or root `LICENSE` file. Its source is therefore not copied into Kovian; the first implementation batch is independently written and uses FitHub as a requirements/architecture reference pending permission or a license grant.
+
 ## Local development and ecosystem contracts
 
 See:
