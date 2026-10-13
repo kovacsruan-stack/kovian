@@ -14,7 +14,7 @@ public class SecurityConfig {
     @Bean
     SecurityFilterChain apiSecurityFilterChain(
             HttpSecurity http,
-            @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri:}") String issuerUri
+            @Value("${kovian.security.issuer-uri:}") String issuerUri
     ) throws Exception {
         http
             .csrf(csrf -> csrf.disable())
