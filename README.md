@@ -1,54 +1,58 @@
 # KOVIAN
 
-Technology ecosystem control plane.
+**KOVIAN is a unified, multi-tenant, white-label SaaS for business management, finance, and scheduling.**
 
-**Tagline:** Technology forged for human performance.
+**Embedded intelligence:** KOVI AI
+**Product principle:** one platform, configurable for many service-business verticals.
 
-KOVIAN is the central repository for the KOVIAN ecosystem. It does not replace product repositories or KOVI AI. It defines how the ecosystem is organized, versioned, integrated, governed and delivered.
+KOVIAN combines customer and team management, appointment scheduling, business operations, and financial workflows in one product experience. Tenants configure brand, domain, enabled modules, terminology, and vertical template without separate product forks.
 
-## Ecosystem
+## Unified product
 
-- KOVI AI — intelligence, orchestration, agent runtime and development automation
-- KOVIAN Fitness — fitness domain product and source of truth
-- KOVIAN Finance — financial domain product and source of truth
-- KOVIAN Business — business operations and CRM
-- KOVIAN Analytics — cross-domain analytics and BI
-- KOVIAN Marketplace — ecosystem commerce and partner surface
-- KOVIAN Forge 3D — 3D creation and production surface
+- **Platform and white label:** tenant provisioning, identity, memberships, roles, branding, custom domains, subscriptions and entitlements
+- **Customers and CRM:** customer records, history, communication preferences and consent
+- **Scheduling:** services, staff/resources, availability, bookings, recurring appointments, reminders and cancellations
+- **Finance:** income, expenses, receivables, cash flow, payment status and reports; Finance remains the source of truth for financial facts
+- **Business operations:** service catalog, staff, locations, commissions, memberships and configurable workflows
+- **Reporting:** governed, tenant-scoped operational and financial indicators
+- **KOVI AI:** embedded assistant for grounded answers, analysis, recommendations and approval-gated actions
 
-## Central role
+## Supported vertical templates
 
-This repository is the ecosystem control plane for product/repository registry, architecture and dependency maps, shared contracts, product capabilities and compatibility, environment topology, cross-product release coordination, Factory references, governance, and completion checkpoints.
+Salons and beauty, fitness studios, clinics/appointment businesses (subject to compliance review), and other service businesses. These are configurations of shared capabilities, not separate products.
 
-KOVI AI remains the generative intelligence and orchestration layer. Domain products remain the sources of truth for their own domain facts.
+For fitness studios, Kovian supports business operations such as class scheduling, instructor/resource capacity, memberships, attendance and recurring billing. Workout prescription, exercise libraries and athlete training plans are outside the unified product scope.
+
+## Architecture boundaries
+
+KOVIAN owns the unified SaaS experience, tenant/brand configuration, platform administration and shared product contracts. Domain modules retain clear ownership of their facts. KOVI AI is the embedded intelligence and orchestration layer; it accesses domains through authorized tools and explicit contracts, not unrestricted database writes.
+
+Tenant context must be resolved from authenticated membership and validated domain mapping. All tenant-owned data, jobs, caches, files, reports, integrations and AI tools must enforce tenant isolation. High-impact AI side effects require authorization, confirmation, idempotency and audit.
+
+The initial implementation direction is a modular monolith with explicit module boundaries, not premature microservices. Existing sibling repositories must be audited and migrated incrementally; this README does not claim that code or data has already been unified.
 
 ## Canonical repositories
 
-| Product | Repository | Role |
+| Area | Repository | Target responsibility |
 |---|---|---|
-| KOVIAN | kovacsruan-stack/kovian | Ecosystem control plane |
-| KOVI AI | kovacsruan-stack/kovi-ai | Intelligence/orchestration |
-| KOVIAN Fitness | kovacsruan-stack/kovian-fitness | Fitness domain |
-| KOVIAN Finance | kovacsruan-stack/kovian-finance | Finance domain |
-| KOVIAN Forge 3D | planned | 3D creation and production surface |
+| KOVIAN | kovacsruan-stack/kovian | Unified SaaS product direction, shared contracts, governance and integration |
+| KOVI AI | kovacsruan-stack/kovi-ai | Embedded intelligence, orchestration, tools and AI runtime |
+| Finance | kovacsruan-stack/kovian-finance | Finance domain source of truth; integrate as a module behind explicit APIs |
+| Fitness | kovacsruan-stack/kovian-fitness | Audit reusable business capabilities; remove workout-prescription flows from unified product scope after dependency/migration review |
 
-## KOVI Intelligence Architecture
+## Migration and quality
 
-KOVI is governed as an intelligence platform rather than a single model. The platform registry covers core intelligence, multi-agent orchestration, memory/knowledge, research, evaluation, simulation, proactive intelligence, computer use, digital twin, autonomous development, security and operations. Runtime implementations remain versioned and are promoted only after tests, evidence and release gates pass.
-## Quality and local QA standard
+Follow [the unified white-label SaaS plan](docs/UNIFIED_WHITE_LABEL_SAAS.md). The migration starts with repository/schema/API/UI/test inventory, then defines tenant and domain contracts, builds the shared platform foundation, integrates workflows, adds branding/templates, embeds KOVI AI, and only then deprecates split product experiences.
 
-Every product change follows the same delivery gate: inspect the affected domain, implement the smallest production-safe change, run automated validation, run local browser QA for user-facing flows when applicable, review the diff, and only then promote the change.
+Every phase requires observed build/test results, contract validation, tenant-isolation and authorization tests, finance and scheduling invariants, security checks, and browser QA for user-facing changes. Documentation checkpoints are not evidence that code has been validated.
 
-### Canonical verification order
+## Local development and ecosystem contracts
 
-1. Static/type/compile validation
-2. Unit and integration tests
-3. Security and dependency checks
-4. Local runtime verification
-5. Local browser QA for frontend and end-to-end flows
-6. Regression review against the ecosystem contracts
-7. Commit with a focused message
+See:
+- docs/ECOSYSTEM_ARCHITECTURE.md
+- docs/CORE_CONTRACTS.md
+- docs/LOCAL_DEVELOPMENT.md
+- docs/LOCAL_QA_STANDARD.md
+- docs/IMPLEMENTATION_STATUS.md
 
-Local QA is mandatory for UI changes. The browser should validate the actual running application rather than relying only on source inspection or build success. Backend-only changes still require the strongest applicable automated validation.
-
-See docs/LOCAL_QA_STANDARD.md for the reusable checklist.
+No production-readiness claim should be made until the relevant repository changes have been implemented, tested and verified.
