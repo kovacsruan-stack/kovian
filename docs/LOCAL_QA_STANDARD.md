@@ -79,6 +79,7 @@ A smoke test must verify the real rendered application, not a mocked component t
 - Desktop Chromium is covered by the release gate.
 - Mobile Chromium is available through the full local suite.
 - Browser QA must be run against the real local application after rebuilding the affected frontend.
+- Chromium smoke coverage must use the actual running application and record critical console errors.
 - If the local runtime and repository source disagree, stop and refresh the runtime before interpreting UI evidence.
 - A green source-level test/build does not override a failing browser smoke test.
 - SPA deep-link routes are explicitly smoke-tested where applicable.
