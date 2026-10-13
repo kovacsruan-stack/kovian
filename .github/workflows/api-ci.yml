@@ -1,0 +1,41 @@
+name: Kovian API CI
+
+on:
+  push:
+    branches: [main, feat/unified-white-label-saas]
+    paths:
+      - "apps/api/**"
+      - ".github/workflows/api-ci.yml"
+  pull_request:
+    paths:
+      - "apps/api/**"
+      - ".github/workflows/api-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kovian-api-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: apps/api/pom.xml
+      - name: Test API
+        working-directory: apps/api
+        run: mvn --batch-mode --no-transfer-progress test
+      - name: Package API
+        working-directory: apps/api
+        run: mvn --batch-mode --no-transfer-progress package -DskipTests
