@@ -56,3 +56,11 @@ See:
 - docs/IMPLEMENTATION_STATUS.md
 
 No production-readiness claim should be made until the relevant repository changes have been implemented, tested and verified.
+
+## Cross-repository release validation
+
+The control-plane workflow observes the current branch head and latest successful Actions run in each repository listed in `registry/repositories.yaml`. A missing run, a failed run, or an inaccessible repository blocks release readiness; the generated matrix is diagnostic evidence, not a substitute for CI.
+
+For private sibling repositories, configure a repository Actions secret named `KOVIAN_RELEASE_TOKEN`. The token must have read access to repository contents and Actions/workflow runs for every repository listed in the registry. The workflow falls back to its built-in `GITHUB_TOKEN`, which normally cannot read other private repositories. Never commit the token or place it in workflow files.
+
+The matrix generator writes `artifacts/release-matrix.json` even when one repository cannot be queried, including the blocked repositories and remediation guidance. Artifact uploads can still fail independently when the GitHub Actions storage quota is exhausted; resolve that in repository Actions settings before relying on downloadable evidence.
