@@ -14,7 +14,7 @@ integrations:
   - { id: unified-identity, producer: kovian, consumer: [kovian-fitness, kovian-finance, kovi-ai], mode: federated, trust: signed-subject, contract: unified-identity-v1, status: active, access: governed, mutation_boundary: source-owned }
   - { id: cross-domain-analytics, producer: [kovian-fitness, kovian-finance, kovi-ai], consumer: kovian, mode: federated, trust: signed-events, contract: cross-domain-analytics-v1, status: active, access: governed-read, mutation_boundary: source-owned }
   - { id: kovi-autonomous-development, producer: kovi-ai, consumer: kovian, mode: internal, trust: signed-execution, contract: kovi-autonomous-development-v1, status: active, access: governed-write, mutation_boundary: execution-policy }
-  - { id: release-attestation, producer: kovian, consumer: ecosystem, mode: internal, trust: hmac-sha256, contract: release-attestation-v1, status: active, access: governed-read, mutation_boundary: control-plane-owned }
+  - { id: release-attestation, producer: kovian, consumer: kovian, mode: internal, trust: hmac-sha256, contract: release-attestation-v1, status: active, access: governed-read, mutation_boundary: control-plane-owned }
 
   - { id: kovi-intelligence, producer: kovi-ai, consumer: kovian, mode: internal, contract: kovi-intelligence-v1, status: active, access: governed }
   - { id: kovi-agent-runtime, producer: kovi-ai, consumer: kovian, mode: internal, contract: kovi-agent-runtime-v1, status: active, access: governed }
