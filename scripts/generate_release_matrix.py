@@ -146,8 +146,10 @@ def main() -> int:
 
     if failures:
         print(
-            "Release matrix blocked for: " + ", ".join(failures)
-            + ". Diagnostic matrix written to artifacts/release-matrix.json.",
+            "Release matrix blocked for: " + ", ".join(
+                f"{repo_id} ({matrix[repositories[repo_id]['github']].get('error') or 'no successful CI for current HEAD'})"
+                for repo_id in failures
+            ) + ". Diagnostic matrix written to artifacts/release-matrix.json.",
             file=sys.stderr,
         )
         return 1
