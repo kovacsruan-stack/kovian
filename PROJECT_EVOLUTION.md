@@ -43,3 +43,13 @@ New evolution entries should record the date, affected repository, intent, valid
 - Preserved domain ownership and KOVI orchestration boundaries.
 - Standardized the next validation order across products: static/type/compile → tests → security/dependencies → runtime → Chromium QA → cross-repository contract review.
 - No cross-product production promotion is implied by these checkpoint commits.
+
+## 2026-10-13 — Unified app and FitHub-referenced foundation
+
+- Expanded the existing unified SaaS branch with a React demo shell hardening pass (local date handling, storage-failure resilience and duration-aware appointment overlap checks).
+- Added `apps/api`, an independently written Java 21/Spring Boot API foundation, health endpoint, Flyway/PostgreSQL schema baseline for tenants, memberships, customers, services and bookings, and a Java CI workflow.
+- Added local Docker Compose instructions, FitHub adoption constraints, a staged migration plan, and a map of existing Kovian repositories and the capabilities to evaluate.
+- FitHub (`QuiK000/FitHub`) is used as a requirements/architecture reference only: GitHub reports no declared license and the root has no `LICENSE`; its source has not been copied. Reuse remains blocked pending explicit permission or a license grant.
+- Validation observed on commit `9dbeed386538f11713d4bc7ed91d354c413f6b9c`: platform validation and control-plane CI succeeded; API unit test and package steps succeeded. Later container/documentation commits have separate runs still to verify.
+- Known blockers: no production authentication or tenant authorization yet; domain write endpoints intentionally remain unexposed. Cross-repository release matrix still blocks where private sibling repositories return HTTP 404 unless a token with appropriate read access is configured. Artifact quota issues were isolated from validation steps.
+- No merge to `main`, production deployment, data migration or production-readiness claim is implied.
