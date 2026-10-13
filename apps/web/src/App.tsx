@@ -19,14 +19,14 @@ const seedCustomers: Customer[] = [
 ];
 const seedBookings: Booking[] = [
   { id: 1, customer: "Mariana Costa", service: "Consultoria inicial", date: localDate(), time: "09:00", status: "Confirmado" },
-  { id: 2, customer: "Rafael Alves", service: "Sessão individual", date: new Date().toISOString().slice(0, 10), time: "10:30", status: "Concluído" },
-  { id: 3, customer: "Beatriz Ferreira", service: "Avaliação de serviço", date: new Date().toISOString().slice(0, 10), time: "13:00", status: "Confirmado" },
-  { id: 4, customer: "Pedro Lima", service: "Retorno", date: new Date().toISOString().slice(0, 10), time: "14:30", status: "Aguardando" },
+  { id: 2, customer: "Rafael Alves", service: "Sessão individual", date: localDate(), time: "10:30", status: "Concluído" },
+  { id: 3, customer: "Beatriz Ferreira", service: "Avaliação de serviço", date: localDate(), time: "13:00", status: "Confirmado" },
+  { id: 4, customer: "Pedro Lima", service: "Retorno", date: localDate(), time: "14:30", status: "Aguardando" },
 ];
 const seedEntries: Entry[] = [
-  { id: 1, description: "Pacote de serviços", type: "Receita", amount: 1250, date: new Date().toISOString().slice(0, 10), status: "Recebido" },
-  { id: 2, description: "Aluguel do espaço", type: "Despesa", amount: 950, date: new Date().toISOString().slice(0, 10), status: "Recebido" },
-  { id: 3, description: "Mensalidade de cliente", type: "Receita", amount: 280, date: new Date().toISOString().slice(0, 10), status: "Pendente" },
+  { id: 1, description: "Pacote de serviços", type: "Receita", amount: 1250, date: localDate(), status: "Recebido" },
+  { id: 2, description: "Aluguel do espaço", type: "Despesa", amount: 950, date: localDate(), status: "Recebido" },
+  { id: 3, description: "Mensalidade de cliente", type: "Receita", amount: 280, date: localDate(), status: "Pendente" },
 ];
 const seedServices: Service[] = [
   { id: 1, name: "Consultoria inicial", duration: 60, price: 150, category: "Consultoria" },
@@ -34,9 +34,12 @@ const seedServices: Service[] = [
   { id: 3, name: "Avaliação de serviço", duration: 30, price: 60, category: "Avaliação" },
 ];
 const money = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const today = () => new Date().toISOString().slice(0, 10);
+const today = localDate;
 const readDemo = <T,>(key: string, fallback: T): T => {
   try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) as T : fallback; } catch { return fallback; }
+};
+const writeDemo = (key: string, value: unknown) => {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* Demo remains usable if storage is unavailable or full. */ }
 };
 const navigation = [
   { label: "Visão geral", icon: LayoutDashboard }, { label: "Clientes", icon: Users },
@@ -57,11 +60,11 @@ export default function App() {
   const [modal, setModal] = useState<"customer" | "booking" | "entry" | null>(null);
   const [form, setForm] = useState({ name: "", email: "", phone: "", customer: "", service: "", date: today(), time: "15:00", description: "", type: "Receita", amount: "", status: "Recebido" });
 
-  useEffect(() => { localStorage.setItem("kovian-demo-customers", JSON.stringify(customers)); }, [customers]);
+  useEffect(() => { writeDemo("kovian-demo-customers", customers); }, [customers]);
   useEffect(() => { const onKeyDown = (event: KeyboardEvent) => { if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") { event.preventDefault(); setSearchOpen((open) => !open); } if (event.key === "Escape") { setSearchOpen(false); setModal(null); } }; window.addEventListener("keydown", onKeyDown); return () => window.removeEventListener("keydown", onKeyDown); }, []);
-  useEffect(() => { localStorage.setItem("kovian-demo-bookings", JSON.stringify(bookings)); }, [bookings]);
-  useEffect(() => { localStorage.setItem("kovian-demo-entries", JSON.stringify(entries)); }, [entries]);
-  useEffect(() => { localStorage.setItem("kovian-demo-services", JSON.stringify(services)); }, [services]);
+  useEffect(() => { writeDemo("kovian-demo-bookings", bookings); }, [bookings]);
+  useEffect(() => { writeDemo("kovian-demo-entries", entries); }, [entries]);
+  useEffect(() => { writeDemo("kovian-demo-services", services); }, [services]);
 
   const filteredCustomers = useMemo(() => customers.filter((c) => `${c.name} ${c.email} ${c.phone}`.toLowerCase().includes(query.toLowerCase())), [customers, query]);
   const filteredBookings = useMemo(() => bookings.filter((b) => `${b.customer} ${b.service} ${b.date} ${b.status}`.toLowerCase().includes(query.toLowerCase())), [bookings, query]);
@@ -81,10 +84,19 @@ export default function App() {
       setActive("Clientes"); setNotice("Cliente adicionado aos dados demonstrativos.");
     } else if (modal === "booking") {
       if (customers.length === 0) { setNotice("Cadastre pelo menos um cliente antes de criar um agendamento."); return; }
-      const conflict = bookings.some((b) => b.date === form.date && b.time === form.time);
-      if (conflict) { setNotice("Já existe um compromisso nesse horário. Escolha outro horário para evitar conflito."); return; }
+      const startMinutes = (time: string) => { const [hours, minutes] = time.split(":").map(Number); return hours * 60 + minutes; };
+      const durationFor = (serviceName: string) => services.find((service) => service.name === serviceName)?.duration ?? 30;
+      const candidateStart = startMinutes(form.time);
+      const candidateEnd = candidateStart + durationFor(form.service);
+      const conflict = bookings.some((booking) => {
+        if (booking.date !== form.date) return false;
+        const existingStart = startMinutes(booking.time);
+        const existingEnd = existingStart + durationFor(booking.service);
+        return candidateStart < existingEnd && existingStart < candidateEnd;
+      });
+      if (conflict) { setNotice("Esse horário se sobrepõe a outro compromisso considerando a duração dos serviços. Escolha outro horário."); return; }
       setBookings((old) => [...old, { id: Date.now(), customer: form.customer, service: form.service, date: form.date, time: form.time, status: "Confirmado" as Booking["status"] }].sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time)));
-      setActive("Agenda"); setNotice("Agendamento demonstrativo criado sem conflito de horário.");
+      setActive("Agenda"); setNotice("Agendamento demonstrativo criado sem sobreposição de horário.");
     } else if (modal === "entry") {
       const amount = Number(form.amount);
       if (!Number.isFinite(amount) || amount <= 0) { setNotice("Informe um valor maior que zero."); return; }
@@ -93,7 +105,7 @@ export default function App() {
     }
     setModal(null);
   };
-  const removeCustomer = (id: number) => { setCustomers((old) => old.filter((c) => c.id !== id)); setNotice("Cliente removido dos dados demonstrativos."); };
+  const removeCustomer = (id: number) => { const customer = customers.find((item) => item.id === id); if (!customer) return; const linkedBookings = bookings.filter((booking) => booking.customer === customer.name).length; setCustomers((old) => old.filter((item) => item.id !== id)); if (linkedBookings) setBookings((old) => old.filter((booking) => booking.customer !== customer.name)); setNotice(linkedBookings ? "Cliente removido e " + linkedBookings + " agendamento(s) local(is) associado(s) também removido(s)." : "Cliente removido dos dados demonstrativos."); };
   const updateBookingStatus = (id: number, status: Booking["status"]) => { setBookings((old) => old.map((b) => b.id === id ? { ...b, status } : b)); setNotice(`Agendamento atualizado para: ${status}.`); };
   const setActionNotice = (message: string) => setNotice(message);
   const pageTitle = active === "Visão geral" ? "Bom dia, vamos organizar?" : active;
