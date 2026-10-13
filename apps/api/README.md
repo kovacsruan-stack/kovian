@@ -18,7 +18,7 @@ This is an independently implemented API foundation for the unified Kovian SaaS.
 
 ## Security status
 
-This is a development foundation, not production-ready. Customer/service/booking write endpoints are intentionally not exposed until authenticated identity, verified tenant membership and authorization are implemented. A caller-supplied tenant ID must never grant access. The current schema is an initial migration baseline and needs migration review before deployment against existing data.
+This is a development foundation, not production-ready. Customer/service/booking write endpoints are intentionally not exposed yet. When `KOVIAN_OIDC_ISSUER_URI` is absent, every route except health is denied. When configured, the API validates bearer JWTs against that issuer; tenant resolution also requires an active database membership matching the validated issuer and subject. A caller-supplied tenant ID/slug never grants access. User-to-identity-provider mappings must be provisioned through a controlled administrative workflow before business endpoints are enabled. The current schema is an initial migration baseline and needs migration review before deployment against existing data.
 
 ## Run with Docker
 
