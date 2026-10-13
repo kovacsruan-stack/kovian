@@ -38,6 +38,11 @@ end
 
 integrations.each do |i|
   id=i["id"].to_s
+  if i["owner"] && (i["producer"].nil? || i["consumer"].nil?)
+    owner=i["owner"].to_s
+    abort "integration #{id}: unknown owner #{owner}" unless repo_ids.include?(owner) || product_ids.include?(owner)
+    next
+  end
   %w[producer consumer].each do |k|
     values=i[k].is_a?(Array) ? i[k] : [i[k]]
     values=values.map(&:to_s).reject(&:empty?)
