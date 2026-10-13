@@ -4,18 +4,21 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.kovian.api.security.SecurityConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(HealthController.class)
+@Import(SecurityConfig.class)
 class HealthControllerTest {
     @Autowired
     private MockMvc mockMvc;
 
     @Test
-    void reportsServiceHealth() throws Exception {
+    void reportsServiceHealthWithoutAuthentication() throws Exception {
         mockMvc.perform(get("/api/health"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.status").value("ok"))
@@ -26,6 +29,6 @@ class HealthControllerTest {
     @Test
     void deniesProtectedRoutesUntilOidcIsConfigured() throws Exception {
         mockMvc.perform(get("/api/private"))
-            .andExpect(status().isUnauthorized());
+            .andExpect(status().isForbidden());
     }
 }
