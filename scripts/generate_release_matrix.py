@@ -24,7 +24,7 @@ def load_repositories() -> dict[str, dict[str, str]]:
             continue
 
         def field(name: str) -> str | None:
-            match = re.search(rf"\\b{name}:\\s*([^,}} ]+)", line)
+            match = re.search(rf"\b{name}:\s*([^,}} ]+)", line)
             return match.group(1) if match else None
 
         repo_id, github, branch = field("id"), field("github"), field("branch")
@@ -142,7 +142,7 @@ def main() -> int:
             "verify that each validationBranch has a successful workflow run for its current HEAD."
         ),
     }
-    out.write_text(json.dumps(payload, indent=2) + "\\n", encoding="utf-8")
+    out.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
 
     if failures:
         print(
