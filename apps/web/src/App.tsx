@@ -10,6 +10,7 @@ type Booking = { id: number; customer: string; service: string; date: string; ti
 type Entry = { id: number; description: string; type: "Receita" | "Despesa"; amount: number; date: string; status: "Recebido" | "Pendente" };
 type Service = { id: number; name: string; duration: number; price: number; category: string };
 
+const localDate = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 const seedCustomers: Customer[] = [
   { id: 1, name: "Mariana Costa", email: "mariana@email.com", phone: "(31) 99912-3401", status: "Ativo" },
   { id: 2, name: "Rafael Alves", email: "rafael@email.com", phone: "(31) 99842-7110", status: "Ativo" },
@@ -17,7 +18,7 @@ const seedCustomers: Customer[] = [
   { id: 4, name: "Pedro Lima", email: "pedro@email.com", phone: "(31) 99765-1042", status: "Ativo" },
 ];
 const seedBookings: Booking[] = [
-  { id: 1, customer: "Mariana Costa", service: "Consultoria inicial", date: new Date().toISOString().slice(0, 10), time: "09:00", status: "Confirmado" },
+  { id: 1, customer: "Mariana Costa", service: "Consultoria inicial", date: localDate(), time: "09:00", status: "Confirmado" },
   { id: 2, customer: "Rafael Alves", service: "Sessão individual", date: new Date().toISOString().slice(0, 10), time: "10:30", status: "Concluído" },
   { id: 3, customer: "Beatriz Ferreira", service: "Avaliação de serviço", date: new Date().toISOString().slice(0, 10), time: "13:00", status: "Confirmado" },
   { id: 4, customer: "Pedro Lima", service: "Retorno", date: new Date().toISOString().slice(0, 10), time: "14:30", status: "Aguardando" },
@@ -57,6 +58,7 @@ export default function App() {
   const [form, setForm] = useState({ name: "", email: "", phone: "", customer: "", service: "", date: today(), time: "15:00", description: "", type: "Receita", amount: "", status: "Recebido" });
 
   useEffect(() => { localStorage.setItem("kovian-demo-customers", JSON.stringify(customers)); }, [customers]);
+  useEffect(() => { const onKeyDown = (event: KeyboardEvent) => { if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") { event.preventDefault(); setSearchOpen((open) => !open); } if (event.key === "Escape") { setSearchOpen(false); setModal(null); } }; window.addEventListener("keydown", onKeyDown); return () => window.removeEventListener("keydown", onKeyDown); }, []);
   useEffect(() => { localStorage.setItem("kovian-demo-bookings", JSON.stringify(bookings)); }, [bookings]);
   useEffect(() => { localStorage.setItem("kovian-demo-entries", JSON.stringify(entries)); }, [entries]);
   useEffect(() => { localStorage.setItem("kovian-demo-services", JSON.stringify(services)); }, [services]);
@@ -78,6 +80,7 @@ export default function App() {
       setCustomers((old) => [...old, { id: Date.now(), name: form.name.trim(), email: form.email.trim(), phone: form.phone.trim(), status: "Lead" }]);
       setActive("Clientes"); setNotice("Cliente adicionado aos dados demonstrativos.");
     } else if (modal === "booking") {
+      if (customers.length === 0) { setNotice("Cadastre pelo menos um cliente antes de criar um agendamento."); return; }
       const conflict = bookings.some((b) => b.date === form.date && b.time === form.time);
       if (conflict) { setNotice("Já existe um compromisso nesse horário. Escolha outro horário para evitar conflito."); return; }
       setBookings((old) => [...old, { id: Date.now(), customer: form.customer, service: form.service, date: form.date, time: form.time, status: "Confirmado" as Booking["status"] }].sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time)));
