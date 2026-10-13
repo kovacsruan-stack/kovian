@@ -68,12 +68,14 @@ jobs:
       - name: Generate unsigned release attestation
         run: python3 scripts/generate_release_attestation.py
       - name: Upload release evidence
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: kovian-release-attestation
           path: artifacts/release-attestation.json
           retention-days: 365
       - name: Upload release matrix
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -119,6 +121,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.KOVIAN_RELEASE_TOKEN || github.token }}
         run: python3 scripts/sync_repository_health.py
       - name: Upload repository health snapshot
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: kovian-repository-health
@@ -139,6 +142,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.KOVIAN_RELEASE_TOKEN || github.token }}
         run: python3 scripts/sync_ci_health.py
       - name: Upload CI health snapshot
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: kovian-ci-health
