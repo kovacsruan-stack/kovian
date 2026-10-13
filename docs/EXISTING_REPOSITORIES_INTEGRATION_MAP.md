@@ -1,6 +1,6 @@
 # Existing Kovian repositories: staged integration map
 
-This is a migration backlog, not a claim that these codebases have already been merged. The unified app is the target; domain ownership and tenant isolation remain explicit.
+This is a migration backlog, not a claim that these codebases have already been merged. The unified app is the target; domain ownership and tenant isolation remain explicit. The canonical menu and duplicate-feature rules are defined in [FEATURE_OWNERSHIP_AND_NAVIGATION.md](FEATURE_OWNERSHIP_AND_NAVIGATION.md).
 
 | Source | Reuse first | Keep out of shared core | Gate before integration |
 | --- | --- | --- | --- |
