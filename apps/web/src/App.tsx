@@ -1,6 +1,6 @@
 import { useState } from "react";
 import {
-  Activity, ArrowDownRight, ArrowUpRight, Bell, CalendarDays, ChevronDown,
+  Activity, ArrowUpRight, Bell, CalendarDays, ChevronDown,
   CircleHelp, Command, CreditCard, LayoutDashboard, Menu, Plus, Search,
   Settings2, Sparkles, Users, Wallet, X, CheckCircle2, Clock3, TrendingUp,
 } from "lucide-react";
