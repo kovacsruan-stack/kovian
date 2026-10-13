@@ -26,6 +26,6 @@ class HealthControllerTest {
     @Test
     void deniesProtectedRoutesUntilOidcIsConfigured() throws Exception {
         mockMvc.perform(get("/api/private"))
-            .andExpect(status().isForbidden());
+            .andExpect(status().isUnauthorized());
     }
 }
