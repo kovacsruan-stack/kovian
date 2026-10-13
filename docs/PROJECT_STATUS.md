@@ -71,3 +71,35 @@ These are engineering estimates, not automatically measured metrics:
 | Overall project | 18% |
 
 Do not report a gate as complete without reproducible evidence. Keep the pull request in draft until the API CI is green and the scope/validation notes are current.
+
+## Retomada de engenharia — 2026-10-13
+
+### Estado reconfirmado nesta sessão
+
+- SentinelX: host `RUAN-NOTE` (`win-ruan-note`) continua `offline`; a chamada de capacidades retornou `agent_offline`. Não foi possível inspecionar o checkout Windows, alterações não commitadas, executar Maven ou executar o build web local.
+- Branch remota solicitada: `feat/unified-white-label-saas` existe.
+- PR #26 continua aberto; a descrição retornada pelo GitHub o identifica como draft e afirma explicitamente que não foi mergeado. Nenhum merge foi realizado.
+- A documentação de status e `TenantAccessService.java` foram recuperados da branch.
+- A Contents API retornou 404 para estes caminhos exatos na branch remota: `apps/api/src/main/java/com/kovian/api/membership/MembershipController.java`, `apps/api/src/main/java/com/kovian/api/scheduling/ScheduledSessionController.java` e `apps/api/src/main/resources/db/migration/V3__fitness_business_contracts_and_group_sessions.sql`. Isso não prova que não existam em um checkout local não sincronizado; não recriá-los às cegas. Comparar árvore local/remota assim que RUAN-NOTE reconectar.
+- Também retornou 404 para o caminho de teste tentado `apps/api/src/test/java/com/kovian/api/HealthControllerTest.java`; o caminho/nome real do teste precisa ser localizado na árvore do repositório antes de modificá-lo.
+
+### Evidência de workflows associada ao commit de correção de health test
+
+Para commit `8cd5039810c269d2c0f798151999f5d89464d361`, a consulta de workflows retornou:
+- `KOVIAN Control Plane CI`: success.
+- `KOVIAN Platform Validation`: success.
+- `Validate KOVIAN Control Plane`: cancelled.
+- `Kovian API CI`: cancelled.
+- `Kovian Web CI`: cancelled.
+
+Os estados cancelled não equivalem a sucesso nem confirmam a API/web no commit atual. É necessário obter a SHA atual do head do PR e confirmar workflows executados exatamente nela antes de promover qualquer gate para PASS.
+
+### Ações seguras pendentes
+
+1. Restaurar o agente SentinelX no Windows e registrar `git status --short --branch`, SHA, `git diff` e arquivos não rastreados antes de sincronizar.
+2. Reconciliar os caminhos divergentes acima sem descartar alterações locais.
+3. Executar `mvnw.cmd clean test` e `npm run build` no checkout real, guardando logs e exit codes.
+4. Executar testes PostgreSQL/Flyway, isolamento por tenant, autorização e concorrência antes de declarar contratos/turmas prontos.
+5. Confirmar CI no head exato do PR #26; mantê-lo draft e sem merge até validação reproduzível.
+
+**Resultado desta retomada:** nenhuma alteração de código de aplicação foi feita, porque o host local está offline e os três caminhos de implementação solicitados não foram encontrados na referência remota consultada. Esta atualização documental registra a divergência para evitar sobrescrever ou recriar código sem conhecer o estado real.
