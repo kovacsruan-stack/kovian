@@ -5,9 +5,6 @@ server:
 spring:
   application:
     name: kovian-api
-kovian:
-  security:
-    issuer-uri: ${KOVIAN_OIDC_ISSUER_URI:}
   datasource:
     url: ${KOVIAN_DATABASE_URL:jdbc:postgresql://localhost:5432/kovian}
     username: ${KOVIAN_DATABASE_USERNAME:kovian}
@@ -24,6 +21,10 @@ kovian:
   flyway:
     enabled: true
     locations: classpath:db/migration
+
+kovian:
+  security:
+    issuer-uri: ${KOVIAN_OIDC_ISSUER_URI:}
 
 management:
   endpoints:
