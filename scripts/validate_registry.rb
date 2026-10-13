@@ -43,7 +43,7 @@ integrations.each do |i|
     values=values.map(&:to_s).reject(&:empty?)
     abort "integration #{id} missing #{k}" if values.empty?
     values.each do |v|
-      next if v=="external"
+      next if %w[external all ecosystem n8n].include?(v)
       abort "integration #{id}: unknown #{k} #{v}" unless repo_ids.include?(v) || product_ids.include?(v)
     end
   end
