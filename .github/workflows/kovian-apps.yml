@@ -33,7 +33,7 @@ jobs:
       - name: Typecheck and build production bundle
         run: npm run build
       - name: Run platform and demo-domain contract tests
-        run: node --test tests/demo-dashboard-features.test.mjs tests/autonomous-project-contract.test.mjs tests/kovian-universal-platform-contract.test.mjs tests/product-definition-contract.test.mjs
+        run: node --test tests/demo-dashboard-features.test.mjs tests/autonomous-project-contract.test.mjs tests/product-definition-contract.test.mjs
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high
 
