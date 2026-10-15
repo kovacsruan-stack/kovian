@@ -1,4 +1,12 @@
-schemaVersion: 1
+schemaVersion: 2
 owner: kovi-ai
-controls: [provenance, tenant-isolation, confidence, retention, deletion, source-ownership]
+controls: [provenance, tenant-isolation, confidence, retention, deletion, source-ownership, contradiction-detection, temporal-validity]
 layers: [semantic, episodic, procedural, project, organizational, temporal]
+memory:
+  write: evidence-backed
+  promotion: benchmark-and-review
+  deletion: source-policy
+  retrieval: relevance-confidence-recency
+learning:
+  record: [decision, outcome, error, repair, benchmark]
+  never_store: [secrets, raw_credentials, unbounded_private_data]

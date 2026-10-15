@@ -1,0 +1,1 @@
+{"schemaVersion":1,"id":"product-definition-v1","required":["id","edition","modules","permissions","branding","workflows","integrations","features"],"editionValues":["platform","personal","vertical"],"rules":["registered module versions only","white-label requires tenant branding policy","production activation requires release evidence","source-of-truth ownership is mandatory"]}

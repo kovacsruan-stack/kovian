@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "id": "digital-twin-v1",
+  "entities": ["product","module","repository","service","database","integration","contract","deployment","agent","release","incident","tenant"],
+  "relations": ["depends-on","consumes","produces","deploys","owns","verifies","affects"],
+  "rules": {"provenanceRequired": true, "freshnessRequired": true, "tenantIsolation": true}
+}

@@ -1,0 +1,35 @@
+{
+  "version": "1.0",
+  "purpose": "Free-first contract for autonomous project construction and self-improvement",
+  "required": ["objective", "scope", "acceptanceCriteria", "verification", "security"],
+  "objective": "Build, verify and evolve software safely with measurable evidence.",
+  "scope": {
+    "projects": "KOVIAN ecosystem projects and governed local evaluation fixtures",
+    "execution": ["local-first", "isolated-worktree", "bounded-cycles"]
+  },
+  "acceptanceCriteria": {
+    "implementation": "A concrete runnable change must be produced.",
+    "verification": "Required checks must pass for the accepted change.",
+    "selfImprovement": "Baseline plus regression proof plus measurable gain or new capability is required."
+  },
+  "verification": ["typecheck", "unit", "integration", "browserSmoke", "security", "evidence"],
+  "security": {
+    "defaultDeny": true,
+    "protectedSecrets": true,
+    "isolatedWorktree": true,
+    "humanApprovalForRiskyActions": true
+  },
+  "maturity": ["M0", "M1", "M2", "M3", "M4", "M5", "M6", "M7"],
+  "selfImprovement": {
+    "requiresBaseline": true,
+    "requiresRegressionProof": true,
+    "requiresMeasurableGainOrNewCapability": true
+  },
+  "freeFirst": {
+    "localModel": true,
+    "localDatabase": true,
+    "localBrowser": true,
+    "noPaidApiRequired": true
+  },
+  "forbiddenByDefault": ["destructiveSourceReset", "secretExfiltration", "silentPush", "silentDeploy"]
+}

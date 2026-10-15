@@ -1,0 +1,1 @@
+{"schemaVersion":1,"id":"booking-v1","aggregate":"booking","required":["id","tenantId","customerId","serviceId","startsAt","endsAt","status"],"statuses":["scheduled","confirmed","completed","cancelled","no_show"],"invariants":["tenantId is required","endsAt is after startsAt","customerId and serviceId are tenant-scoped"],"idempotency":"required"}

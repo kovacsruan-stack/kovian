@@ -30,3 +30,66 @@ evidence:
   execution: required
   release: required
   recovery: required
+
+providers:
+  - id: ollama
+    class: local
+    role: local-first
+    privacy: local
+    fallback: true
+    enabled_by: KOVI_OLLAMA_ENABLED
+  - id: gemini
+    class: external
+    role: reasoning-research-context
+    fallback: true
+  - id: openrouter
+    class: external
+    role: model-routing-free-tier
+    fallback: true
+  - id: groq
+    class: external
+    role: low-latency
+    fallback: true
+  - id: openai
+    class: external
+    role: advanced-reasoning
+    fallback: explicit-only
+routing:
+  gateway: KoviAiGateway
+  router: ProviderRouter
+  defaultOrder: [ollama, openrouter, gemini, groq, local, openai]
+  circuitBreaker: required
+  telemetry: required
+  providerAuthority: none
+
+providers:
+  - id: ollama
+    class: local
+    role: local-first
+    privacy: local
+    fallback: true
+    enabled_by: KOVI_OLLAMA_ENABLED
+  - id: gemini
+    class: external
+    role: reasoning-research-context
+    fallback: true
+  - id: openrouter
+    class: external
+    role: model-routing-free-tier
+    fallback: true
+  - id: groq
+    class: external
+    role: low-latency
+    fallback: true
+  - id: openai
+    class: external
+    role: advanced-reasoning
+    fallback: explicit-only
+routing:
+  gateway: KoviAiGateway
+  router: ProviderRouter
+  defaultOrder: [ollama, openrouter, gemini, groq, local, openai]
+  circuitBreaker: required
+  telemetry: required
+  adaptiveEvaluation: required
+  providerAuthority: none

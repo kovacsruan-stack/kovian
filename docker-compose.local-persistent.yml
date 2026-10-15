@@ -1,0 +1,148 @@
+name: kovian-local-persistent
+
+# Dedicated durable local stack. Does not share the disposable E2E volumes or ports.
+# This file deliberately binds the HTTPS identity endpoint to loopback until the
+# certificate is validated and explicitly trusted on the PC and phone.
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: kovian
+      POSTGRES_USER: kovian
+      POSTGRES_PASSWORD: ${KOVIAN_DATABASE_PASSWORD:?Set KOVIAN_DATABASE_PASSWORD in .env.kovian-local}
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - kovian_local_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kovian -d kovian"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+    networks: [kovian-local]
+
+  keycloak-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD: ${KOVIAN_KEYCLOAK_DATABASE_PASSWORD:?Set KOVIAN_KEYCLOAK_DATABASE_PASSWORD in .env.kovian-local}
+    volumes:
+      - kovian_local_keycloak_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U keycloak -d keycloak"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+    networks: [kovian-local]
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.3.3
+    command: ["start", "--import-realm", "--http-enabled=true", "--hostname=https://192.168.1.5:8444", "--proxy-headers=xforwarded", "--health-enabled=true"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KOVIAN_KEYCLOAK_ADMIN_USERNAME:?Set KOVIAN_KEYCLOAK_ADMIN_USERNAME in .env.kovian-local}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KOVIAN_KEYCLOAK_ADMIN_PASSWORD:?Set KOVIAN_KEYCLOAK_ADMIN_PASSWORD in .env.kovian-local}
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://keycloak-db:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KOVIAN_KEYCLOAK_DATABASE_PASSWORD:?Set KOVIAN_KEYCLOAK_DATABASE_PASSWORD in .env.kovian-local}
+      KC_HEALTH_ENABLED: "true"
+    expose:
+      - "8080"
+    volumes:
+      - type: bind
+        source: ./infra/local-persistent/kovian-realm.json
+        target: /opt/keycloak/data/import/kovian-realm.json
+        read_only: true
+    depends_on:
+      keycloak-db:
+        condition: service_healthy
+    restart: unless-stopped
+    networks: [kovian-local]
+
+  trust-init:
+    image: eclipse-temurin:21-jre
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -eu
+        test -s /caddy/caddy/pki/authorities/local/root.crt
+        cp /opt/java/openjdk/lib/security/cacerts /truststore/cacerts
+        keytool -importcert -noprompt -trustcacerts -alias kovian-caddy-local -file /caddy/caddy/pki/authorities/local/root.crt -keystore /truststore/cacerts -storepass changeit
+        keytool -list -keystore /truststore/cacerts -storepass changeit -alias kovian-caddy-local >/dev/null
+        echo "KOVIAN_JAVA_TRUSTSTORE_READY"
+    volumes:
+      - kovian_local_caddy_data:/caddy:ro
+      - kovian_local_java_truststore:/truststore
+    restart: "no"
+    networks: [kovian-local]
+
+  api:
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile
+    environment:
+      PORT: "8080"
+      KOVIAN_DATABASE_URL: jdbc:postgresql://postgres:5432/kovian
+      KOVIAN_DATABASE_USERNAME: kovian
+      KOVIAN_DATABASE_PASSWORD: ${KOVIAN_DATABASE_PASSWORD:?Set KOVIAN_DATABASE_PASSWORD in .env.kovian-local}
+      KOVIAN_OIDC_ISSUER_URI: https://192.168.1.5:8444/realms/kovian
+      KOVIAN_OIDC_AUDIENCE: kovian-api
+      KOVIAN_BILLING_RETURN_URL: https://192.168.1.5:8444/
+      JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/opt/kovian/truststore/cacerts -Djavax.net.ssl.trustStorePassword=changeit -Djavax.net.ssl.trustStoreType=JKS
+    volumes:
+      - kovian_local_java_truststore:/opt/kovian/truststore:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      trust-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    networks: [kovian-local]
+
+  web:
+    build:
+      context: ./apps/web
+      dockerfile: Dockerfile
+      args:
+        VITE_KOVIAN_API_BASE_URL: /api
+        VITE_KOVIAN_OIDC_AUTHORITY: https://192.168.1.5:8444/realms/kovian
+        VITE_KOVIAN_OIDC_CLIENT_ID: kovian-web
+        VITE_KOVIAN_OIDC_REDIRECT_URI: https://192.168.1.5:8444/auth/callback
+        VITE_KOVIAN_OIDC_POST_LOGOUT_REDIRECT_URI: https://192.168.1.5:8444/
+    depends_on:
+      - api
+    restart: unless-stopped
+    networks: [kovian-local]
+
+  # Caddy owns HTTPS and its local CA. Keycloak's HTTP listener is private
+  # to this Docker network and is never published on the Windows host.
+  caddy:
+    image: caddy:2
+    ports:
+      - "192.168.1.5:8444:443"
+    volumes:
+      - type: bind
+        source: ./infra/local-persistent/Caddyfile
+        target: /etc/caddy/Caddyfile
+        read_only: true
+      - kovian_local_caddy_data:/data
+      - kovian_local_caddy_config:/config
+    depends_on:
+      keycloak:
+        condition: service_started
+    restart: unless-stopped
+    networks: [kovian-local]
+
+volumes:
+  kovian_local_postgres:
+  kovian_local_keycloak_postgres:
+  kovian_local_caddy_data:
+  kovian_local_caddy_config:
+  kovian_local_java_truststore:
+
+networks:
+  kovian-local:
+    driver: bridge

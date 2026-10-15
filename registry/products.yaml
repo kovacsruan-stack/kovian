@@ -1,10 +1,10 @@
-schemaVersion: 1
+schemaVersion: 2
 products:
-  kovian: { name: KOVIAN, type: ecosystem-control-plane, repository: kovacsruan-stack/kovian, status: active }
-  kovi-ai: { name: KOVI AI, type: intelligence-platform, repository: kovacsruan-stack/kovi-ai, status: active }
-  kovian-fitness: { name: KOVIAN Fitness, type: domain-product, repository: kovacsruan-stack/kovian-fitness, status: active, sourceOfTruth: fitness }
-  kovian-finance: { name: KOVIAN Finance, type: domain-product, repository: kovacsruan-stack/kovian-finance, status: active, sourceOfTruth: finance }
-  kovian-business: { name: KOVIAN Business, type: future-product, repository: kovacsruan-stack/kovian-business, status: planned }
-  kovian-analytics: { name: KOVIAN Analytics, type: future-product, repository: kovacsruan-stack/kovian-analytics, status: planned }
-  kovian-marketplace: { name: KOVIAN Marketplace, type: future-product, repository: kovacsruan-stack/kovian-marketplace, status: planned }
+  kovian: { name: Kovian, type: unified-white-label-saas, repository: kovacsruan-stack/kovian, status: active, sourceOfTruth: operations }
+  kovi-ai: { name: KOVI AI, type: embedded-intelligence-platform, repository: kovacsruan-stack/kovi-ai, status: active, whiteLabel: false }
+  kovian-gestao: { name: KOVIAN Gestão legacy reference, type: migration-reference, repository: kovacsruan-stack/kovian, status: migration-reference, replacedBy: kovian }
+  kovian-finance: { name: KOVIAN Finance legacy reference, type: migration-reference, repository: kovacsruan-stack/kovian-finance, status: migration-reference, replacedBy: kovian }
+  kovian-fitness: { name: KOVIAN Fitness legacy reference, type: migration-reference, repository: kovacsruan-stack/kovian-fitness, status: migration-reference, replacedBy: kovian }
+  kovian-analytics: { name: KOVIAN Analytics, type: optional-shared-capability, repository: kovacsruan-stack/kovian-analytics, status: planned }
+  kovian-marketplace: { name: KOVIAN Marketplace, type: optional-shared-capability, repository: kovacsruan-stack/kovian-marketplace, status: planned }
   kovian-forge-3d: { name: KOVIAN Forge 3D, type: 3d-production-platform, status: planned, reference: https://garimpa3d.vercel.app/ }

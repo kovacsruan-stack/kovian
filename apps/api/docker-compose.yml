@@ -1,0 +1,60 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: kovian
+      POSTGRES_USER: kovian
+      # A strong password must be supplied in the local .env; no known fallback.
+      POSTGRES_PASSWORD: ${KOVIAN_DATABASE_PASSWORD:?Set KOVIAN_DATABASE_PASSWORD in apps/api/.env}
+    ports:
+      # Keep the database reachable only from this host, never from the LAN.
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - kovian_api_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kovian -d kovian"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  web:
+    build:
+      context: ../web
+      dockerfile: Dockerfile
+      args:
+        VITE_KOVIAN_API_BASE_URL: ${VITE_KOVIAN_API_BASE_URL:-http://localhost:8080}
+        VITE_KOVIAN_OIDC_AUTHORITY: ${VITE_KOVIAN_OIDC_AUTHORITY:-}
+        VITE_KOVIAN_OIDC_CLIENT_ID: ${VITE_KOVIAN_OIDC_CLIENT_ID:-}
+        VITE_KOVIAN_OIDC_REDIRECT_URI: ${VITE_KOVIAN_OIDC_REDIRECT_URI:-http://localhost:4173/auth/callback}
+        VITE_KOVIAN_OIDC_POST_LOGOUT_REDIRECT_URI: ${VITE_KOVIAN_OIDC_POST_LOGOUT_REDIRECT_URI:-http://localhost:4173}
+    ports:
+      - "4173:8080"
+    depends_on:
+      api:
+        condition: service_started
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      PORT: 8080
+      KOVIAN_DATABASE_URL: jdbc:postgresql://postgres:5432/kovian
+      KOVIAN_DATABASE_USERNAME: kovian
+      # Keep the API and PostgreSQL on the same explicitly configured secret.
+      KOVIAN_DATABASE_PASSWORD: ${KOVIAN_DATABASE_PASSWORD:?Set KOVIAN_DATABASE_PASSWORD in apps/api/.env}
+      KOVIAN_OIDC_ISSUER_URI: ${KOVIAN_OIDC_ISSUER_URI:-}
+      KOVIAN_OIDC_AUDIENCE: ${KOVIAN_OIDC_AUDIENCE:-kovian-api}
+      KOVIAN_BILLING_MERCADOPAGO_ACCESS_TOKEN: ${KOVIAN_BILLING_MERCADOPAGO_ACCESS_TOKEN:-}
+      KOVIAN_BILLING_MERCADOPAGO_WEBHOOK_SECRET: ${KOVIAN_BILLING_MERCADOPAGO_WEBHOOK_SECRET:-}
+      KOVIAN_BILLING_RETURN_URL: ${KOVIAN_BILLING_RETURN_URL:-http://localhost:4173/}
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  kovian_api_postgres:

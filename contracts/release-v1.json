@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "id": "release-v1",
+  "requiredGates": ["build","test","security","browserQA","regression","attestation"],
+  "approval": {"destructive": "human", "production": "human"},
+  "rollback": {"required": true, "verificationRequired": true},
+  "attestation": {"algorithm": "HMAC-SHA256", "hash": "SHA-256"}
+}

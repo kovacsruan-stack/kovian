@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "id": "fithub-source-adapter",
+  "name": "FitHub source migration map",
+  "kind": "migration-reference",
+  "source": {
+    "repository": "QuiK000/FitHub",
+    "url": "https://github.com/QuiK000/FitHub.git",
+    "localPath": "integrations/FitHub",
+    "branch": "master",
+    "initialCommit": "77552f1a58715875c57aab3fad700b99caf35af3",
+    "userAuthorized": true
+  },
+  "productTarget": "kovian",
+  "canonicalOwners": {
+    "identity": "identity-team",
+    "customers": "crm-customers",
+    "staff": "team",
+    "services": "service-catalog",
+    "sessions": "agenda-scheduling",
+    "memberships": "contracts-subscriptions",
+    "payments": "enterprise-finance-domain-api",
+    "notifications": "shared-notifications",
+    "analytics": "unified-reporting",
+    "storage": "tenant-file-storage",
+    "reviews": "crm-team-feedback",
+    "branding": "tenant-white-label"
+  },
+  "excludedFromCore": [
+    "workout-prescriptions",
+    "exercise-library",
+    "workout-logs",
+    "nutrition-plans",
+    "body-measurements",
+    "progress-photos",
+    "fitness-assessments",
+    "personal-records",
+    "crypto-payment-helpers"
+  ],
+  "invariants": [
+    "single-canonical-navigation",
+    "tenant-isolation-server-side",
+    "finance-is-single-source-of-truth",
+    "no-duplicate-authentication",
+    "no-direct-cross-domain-database-writes",
+    "preserve-upstream-history-and-notices",
+    "never-copy-secrets-or-seed-data",
+    "kovi-ai-embedded-and-permissioned"
+  ],
+  "phases": [
+    {
+      "id": "baseline",
+      "status": "completed-source-checkout-preserved"
+    },
+    {
+      "id": "identity-tenant",
+      "status": "foundation-present-provisioning-pending"
+    },
+    {
+      "id": "crm-services",
+      "status": "tenant-scoped-list-and-create-endpoints-added"
+    },
+    {
+      "id": "scheduling",
+      "status": "tenant-scoped-sessions-capacity-waitlist-and-check-in-added"
+    },
+    {
+      "id": "contracts-memberships",
+      "status": "tenant-scoped-contract-endpoints-added"
+    },
+    {
+      "id": "finance-adapter",
+      "status": "planned-domain-api-and-idempotency-required"
+    },
+    {
+      "id": "notifications-reporting",
+      "status": "planned"
+    },
+    {
+      "id": "white-label",
+      "status": "tenant-scoped-branding-api-added-custom-domain-verification-pending"
+    },
+    {
+      "id": "kovi-ai-integration",
+      "status": "planned-authorized-domain-tools-required"
+    }
+  ]
+}

@@ -1,12 +1,55 @@
 {
-  "schemaVersion": 1,
-  "products": [
-    {"id":"kovian","repository":"kovacsruan-stack/kovian","kind":"control-plane","status":"active"},
-    {"id":"kovi-ai","repository":"kovacsruan-stack/kovi-ai","kind":"intelligence","status":"active"},
-    {"id":"kovian-finance","repository":"kovacsruan-stack/kovian-finance","kind":"domain","status":"active"},
-    {"id":"kovian-fitness","repository":"kovacsruan-stack/kovian-fitness","kind":"domain","status":"active"},
-    {"id":"kovian-business","repository":null,"kind":"domain","status":"planned"},
-    {"id":"kovian-analytics","repository":null,"kind":"analytics","status":"planned"},
-    {"id":"kovian-marketplace","repository":null,"kind":"commerce","status":"planned"}
+  "schemaVersion": 2,
+  "canonicalProduct": {
+    "id": "kovian",
+    "repository": "kovacsruan-stack/kovian",
+    "kind": "unified-white-label-saas",
+    "status": "active",
+    "whiteLabel": true
+  },
+  "embeddedPlatform": {
+    "id": "kovi-ai",
+    "repository": "kovacsruan-stack/kovi-ai",
+    "kind": "embedded-intelligence",
+    "status": "active",
+    "whiteLabel": false
+  },
+  "migrationReferences": [
+    {
+      "id": "kovian-gestao",
+      "repository": "kovacsruan-stack/kovian",
+      "status": "migration-reference",
+      "replacedBy": "kovian"
+    },
+    {
+      "id": "kovian-finance",
+      "repository": "kovacsruan-stack/kovian-finance",
+      "status": "migration-reference",
+      "replacedBy": "kovian"
+    },
+    {
+      "id": "kovian-fitness",
+      "repository": "kovacsruan-stack/kovian-fitness",
+      "status": "migration-reference",
+      "replacedBy": "kovian"
+    },
+    {
+      "id": "fithub",
+      "repository": "QuiK000/FitHub",
+      "localPath": "integrations/FitHub",
+      "status": "application-skeleton"
+    }
+  ],
+  "plannedCapabilities": [
+    {
+      "id": "kovian-analytics",
+      "kind": "shared-capability",
+      "status": "planned"
+    },
+    {
+      "id": "kovian-marketplace",
+      "kind": "shared-capability",
+      "status": "planned"
+    }
   ]
 }

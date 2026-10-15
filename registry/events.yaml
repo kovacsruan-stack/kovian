@@ -1,0 +1,13 @@
+schemaVersion: 1
+delivery: at-least-once
+consumerPolicy: idempotent
+events:
+  - { id: customer.created.v1, owner: core, aggregate: customer }
+  - { id: booking.created.v1, owner: core, aggregate: booking }
+  - { id: booking.cancelled.v1, owner: core, aggregate: booking }
+  - { id: sale.created.v1, owner: core, aggregate: sale }
+  - { id: payment.received.v1, owner: enterprise-finance, aggregate: payment }
+  - { id: subscription.created.v1, owner: enterprise-finance, aggregate: subscription }
+  - { id: financial.transaction.posted.v1, owner: enterprise-finance, aggregate: transaction }
+  - { id: member.checkin.v1, owner: kovian-fitness, aggregate: member }
+  - { id: workout.completed.v1, owner: kovian-fitness, aggregate: workout }

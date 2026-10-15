@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "id": "knowledge-entry-v1",
+  "required": ["id","kind","source","confidence","createdAt","validFrom","contentHash"],
+  "kinds": ["decision","pattern","error","repair","benchmark","architecture","procedure"],
+  "rules": {"provenanceRequired": true, "secretStorage": false, "tenantIsolation": true, "promotionRequiresEvidence": true}
+}

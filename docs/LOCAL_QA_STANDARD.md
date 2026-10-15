@@ -82,3 +82,14 @@ A smoke test must verify the real rendered application, not a mocked component t
 - If the local runtime and repository source disagree, stop and refresh the runtime before interpreting UI evidence.
 - A green source-level test/build does not override a failing browser smoke test.
 - SPA deep-link routes are explicitly smoke-tested where applicable.
+
+
+## KOVIAN control-plane local validator
+
+On Windows, the control-plane repository includes `scripts/validate-local.ps1` to run the local contract suite, Python governance tests, web build, production dependency audit, browser smoke and API Maven verification without relying on hosted CI credits. Ruby registry, platform-foundation and release-readiness checks run when Ruby is installed; otherwise they are recorded as skipped rather than silently treated as passed.
+
+Run from the repository root:
+
+    powershell -NoProfile -ExecutionPolicy Bypass -File scripts/validate-local.ps1
+
+Use `-SkipApi` or `-SkipBrowser` only when recording a deliberately partial run. `-BuildImages` also builds the API and web Docker images locally without publishing them. The JSON report records each step's status and exit code. If `KOVIAN_TEST_DATABASE_URL`, `KOVIAN_TEST_DATABASE_USERNAME` or `KOVIAN_TEST_DATABASE_PASSWORD` is unset, the report marks the PostgreSQL integration environment as skipped. Inspect Maven reports too: a successful unit-test build does not count as database integration verification.

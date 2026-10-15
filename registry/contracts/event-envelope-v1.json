@@ -1,0 +1,1 @@
+{"schemaVersion":1,"id":"event-envelope-v1","required":["eventId","eventType","version","occurredAt","tenantId","aggregateId","producer","payload"],"delivery":"at-least-once","consumerRule":"idempotent","security":["tenant-scoped","authenticated-producer","audit"]}

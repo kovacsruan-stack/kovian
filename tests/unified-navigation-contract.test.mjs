@@ -1,0 +1,54 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const gate = readFileSync(new URL("../apps/web/src/AuthGate.tsx", import.meta.url), "utf8");
+const demoApp = readFileSync(new URL("../apps/web/src/App.tsx", import.meta.url), "utf8");
+const styles = readFileSync(new URL("../apps/web/src/styles.css", import.meta.url), "utf8");
+
+test("authenticated KOVIAN has one focused navigation across canonical domains", () => {
+  assert.match(gate, /live-module-nav/);
+  assert.match(gate, /data-active-area=\{activeArea\}/);
+  for (const area of ["overview", "customers", "agenda", "services", "plans", "finance", "management"]) {
+    if (area === "management") assert.match(gate, /activeArea==="management"/);
+    else assert.ok(gate.includes('data-module="' + area + '"') || gate.includes('setActiveArea("' + area + '")'), "missing area: " + area);
+    assert.ok(styles.includes('data-active-area="' + area + '"'), "missing focused display rule: " + area);
+  }
+});
+
+test("Kovi AI has no standalone navigation item or floating menu", () => {
+  assert.doesNotMatch(gate, /koviOpen|kovi-launcher|kovi-assistant-panel/);
+  assert.doesNotMatch(demoApp, /className="ai-card"|Conheça o Kovi|Explorar Kovi/);
+  assert.doesNotMatch(styles, /kovi-launcher|kovi-assistant/);
+  const plan = readFileSync(new URL("../docs/KOVIAN_CONTROLLED_INTEGRATION_PLAN.md", import.meta.url), "utf8");
+  assert.match(plan, /sem menu próprio|sem item de menu/i);
+  assert.match(plan, /camada de inteligência transversal/i);
+});
+
+test("white-label architecture supports service-business verticals", () => {
+  const plan = readFileSync(new URL("../docs/KOVIAN_CONTROLLED_INTEGRATION_PLAN.md", import.meta.url), "utf8").toLowerCase();
+  for (const item of ["clínicas", "spas", "salões", "centros de treinamento", "domínio verificado", "saas billing"]) {
+    assert.ok(plan.includes(item), "missing product capability: " + item);
+  }
+});
+test("finance reads the tenant ledger, creates authorized accounts and never fabricates balances", () => {
+  assert.match(gate, /data-module="finance"/);
+  assert.match(gate, /listFinanceAccounts/);
+  assert.match(gate, /listFinanceJournals/);
+  assert.match(gate, /createFinanceAccount/);
+  assert.match(gate, /financeUnavailable/);
+  assert.match(gate, /Nenhum saldo fictício foi exibido/);
+  assert.match(gate, /Conciliação bancária, provedores para cobrar os clientes e tributos ainda não estão integrados/);
+  assert.match(gate, /listFinanceDocuments/);
+  assert.match(gate, /settleFinanceDocument/);
+});
+
+test("removes duplicate demo actions and collapses advanced scheduling settings", () => {
+  assert.match(demoApp, /const newButton = active === "Servi[^\"]*" \? "Novo servi[^\"]*" : ""/);
+  assert.doesNotMatch(demoApp, /notification-button|aria-label="Ajuda"|nav-caption tools-caption[^\n]*Relat/);
+  assert.match(gate, /live-advanced-settings/);
+  assert.match(gate, /live-collapsible-panel/);
+  assert.doesNotMatch(gate, /id="edit-customer-title">Editar cliente<\/h2><button[^>]*>Fechar/);
+  assert.match(styles, /live-advanced-settings>summary/);
+  assert.doesNotMatch(gate, /workspace-select-row[^\n]*<button className="secondary-button" onClick=\{\(\) => void refresh\(\)\} disabled=\{loading\}><RefreshCw size=\{14\}/);
+});

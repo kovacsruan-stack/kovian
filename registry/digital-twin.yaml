@@ -1,5 +1,7 @@
-schemaVersion: 1
+schemaVersion: 2
 platform: digital-twin
 owner: kovian
-models: [repositories, services, databases, integrations, contracts, deployments, dependencies]
-controls: [read-model, freshness, provenance, tenant-isolation]
+models: [repositories, services, databases, integrations, contracts, deployments, dependencies, agents, modules, products, tenants, releases, incidents]
+edges: [depends-on, exposes, consumes, produces, deploys, owns, verifies, affects]
+controls: [read-model, freshness, provenance, tenant-isolation, impact-analysis]
+queries: [dependency-impact, release-impact, owner-lookup, incident-blast-radius, module-consumers]

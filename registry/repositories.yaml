@@ -1,6 +1,58 @@
-schemaVersion: 1
-repositories:
-  - { id: kovian, github: kovacsruan-stack/kovian, kind: control-plane, branch: main }
-  - { id: kovi-ai, github: kovacsruan-stack/kovi-ai, kind: intelligence, branch: main }
-  - { id: kovian-fitness, github: kovacsruan-stack/kovian-fitness, kind: domain, branch: main }
-  - { id: kovian-finance, github: kovacsruan-stack/kovian-finance, kind: domain, branch: main }
+version: 1
+projects:
+  - id: kovi-ai
+    role: intelligence
+    path: D:/GitHub/kovi-ai
+    state: active
+    sourceOfTruth: true
+    dependencies: [kovian-core, kovian-plugin-sdk]
+    capabilities: [missions, autonomous-development, self-healing, memory, security, browser-qa]
+  - id: kovian
+    role: product-and-control-plane
+    path: D:/GitHub/kovian
+    state: active
+    sourceOfTruth: true
+    dependencies: [kovian-core, kovi-ai]
+    capabilities: [unified-white-label-saas, customer-management, scheduling, enterprise-finance, white-label, registry, governance, releases]
+  - id: kovian-core
+    role: core
+    path: D:/GitHub/kovian-core
+    state: active
+    sourceOfTruth: true
+    dependencies: []
+    capabilities: [contracts, events, memory, project-lifecycle, observability, security]
+  - id: kovian-plugin-sdk
+    role: sdk
+    path: D:/GitHub/kovian-plugin-sdk
+    state: active
+    sourceOfTruth: true
+    dependencies: [kovian-core]
+    capabilities: [plugins, permissions, manifests, validation]
+  - id: kovian-hub
+    role: control-plane
+    path: D:/GitHub/kovian-hub
+    state: active
+    sourceOfTruth: true
+    dependencies: [kovian-core, kovian]
+    capabilities: [desktop, diagnostics, project-launching, releases]
+  - id: kovian-finance
+    role: migration-reference
+    path: D:/GitHub/kovian-finance
+    state: migration-reference
+    sourceOfTruth: false
+    dependencies: [kovian]
+    capabilities: [enterprise-finance-review, ledger-adapter-candidate, idempotency-review]
+  - id: kovian-fitness
+    role: migration-reference
+    path: D:/GitHub/kovian-fitness
+    state: migration-reference
+    sourceOfTruth: false
+    dependencies: [kovian]
+    capabilities: [generic-customer-workflows, scheduling, contracts, attendance-migration]
+  - id: kovian-agent-eval-fixture
+    role: evaluation
+    path: D:/GitHub/kovian-agent-eval-fixture
+    state: active
+    sourceOfTruth: false
+    dependencies: [kovi-ai]
+    capabilities: [agent-evaluation]

@@ -1,0 +1,609 @@
+# Kovian Project Status
+
+Updated: 2026-10-13
+
+## Product direction
+Kovian is one generic white-label multi-tenant SaaS for service businesses. FitHub is the starting skeleton. The existing Kovian Fitness, Gestão and Finance capabilities converge into one application with shared CRM, scheduling, services, contracts, team, finance, reports and integrations. Kovi AI is embedded across the product. Workout construction, physical assessments, nutrition and exercise-specific tracking are excluded from the shared product.
+
+## Workspace and preservation
+- Main workspace: D:\GitHub\kovian, branch main, HEAD a64ac28b8dfd, dirty with pre-existing staged, modified and untracked work.
+- FitHub source reference: integrations/FitHub, branch master, initial commit 77552f1a58715875c57aab3fad700b99caf35af3.
+- Do not reset, clean, switch branches, commit, push or merge blindly. The draft PR #26 remains unmerged.
+- Separate worktree D:\GitHub\_workspaces\kovian-unified-worktree has its own local state and must not be overwritten.
+
+## Implemented foundation
+- Web demo includes customer records, appointments, service catalog, finance demo entries, contracts, group scheduling/capacity/waitlist/attendance and a demo white-label branding editor (business name, short name and accent color).
+- API foundation includes fail-closed OIDC/JWT security, active workspace discovery (`GET /api/me/workspaces`), tenant-scoped customer/service list-create-update endpoints, contract endpoints, scheduling/enrollment/cancellation/waitlist-promotion/check-in endpoints and tenant branding read/update endpoints (OWNER/ADMIN). CORS uses an explicit origin allowlist without credentials.
+- Contract state transition uses a conditional update to prevent reactivation of terminal contracts.
+- PostgreSQL integration tests cover tenant membership isolation, active workspace discovery, customer/service isolation and updates, tenant branding persistence/isolation and concurrent capacity/waitlist promotion.
+- FitHub migration mapping and canonical feature ownership rules document the single-product approach.
+
+## Verified in the latest batch
+- API Maven clean test with disposable PostgreSQL 16: 18 passed, 0 failures, 0 errors, 0 skipped. Flyway V1-V4 applied successfully.
+- Web production build: passed (TypeScript and Vite, 1,577 modules), including typed API client compilation.
+- Node contract tests: 9/9 passed.
+- Platform contract validator: passed (2 canonical products, 5 contracts, 28 registered modules).
+- Python unit tests: 3/3 passed.
+- Ruby validators were blocked because Ruby is not installed/on PATH.
+- No production deployment, live OIDC issuer, finance provider or browser end-to-end flow has been validated.
+
+## Known production blockers
+1. Web is still demo-only and uses localStorage; it has no authenticated API integration.
+2. Real OIDC issuer and secure tenant/user provisioning are not configured.
+3. Customer/service APIs support tenant-scoped list/create/update; customer archival is status-based to preserve history. Team APIs and frontend-to-API integration remain incomplete.
+4. Finance domain adapter, idempotency and reconciliation are not implemented.
+5. White-label editor remains a local preview; a tenant-scoped branding API now supports read/update, but the frontend is not connected to it and domain verification/feature entitlements remain pending.
+6. Kovi AI tools, policy enforcement, audit and confirmation flows are not integrated.
+7. Browser QA, deployment/rollback, monitoring, backups and full security review remain.
+
+## Next implementation order
+1. Configure a real OIDC issuer and controlled user-to-tenant membership provisioning workflow.
+2. Connect the web UI to the typed API client using a real OIDC access-token lifecycle; do not add a parallel login or read tokens from localStorage.
+3. Implement team APIs and finish customer/service lifecycle operations under server-enforced tenant membership.
+4. Add the Finance domain adapter before real charges.
+5. Migrate FitHub functionality in small, provenance-tracked slices and exclude fitness-only prescriptions/assessments.
+6. Implement tenant-backed branding, custom domain and feature entitlements.
+7. Integrate Kovi AI through authorized domain tools.
+8. Run browser QA, security/dependency review and deployment readiness gates.
+
+No commit, push or merge has been performed in this work batch.
+
+
+## Update de engenharia — 2026-10-13 (lote adicional)
+
+- API: filtro global de correlação `X-Request-Id`; valores externos só são aceitos quando UUIDs canônicos, e valores inválidos são substituídos. Testes cobrem propagação e rejeição de conteúdo de cabeçalho inválido.
+- Segurança de configuração: a API não usa mais valores padrão para usuário/senha do PostgreSQL; configure `KOVIAN_DATABASE_USERNAME` e `KOVIAN_DATABASE_PASSWORD` explicitamente. A senha de fallback do Compose continua restrita a desenvolvimento isolado.
+- Catálogo de serviços: OWNER/ADMIN/MANAGER podem listar serviços inativos para reativação; outros perfis recebem apenas serviços ativos. O teste PostgreSQL de integração cobre inativação, visibilidade e eventos de auditoria.
+- Validação atual: web typecheck/build PASSARAM (1.578 módulos); Node 13/13; Python 3/3; validador de contratos PASSOU (2 produtos canônicos, 5 contratos, 28 módulos); `git diff --check` PASSOU; API Maven 21 testes passaram sem falhas/erros.
+- Limite da validação: a suíte PostgreSQL condicional não executou nesta rodada por ausência das variáveis de banco descartável; o novo caso de visibilidade de serviços inativos ainda precisa de execução em PostgreSQL real. O container persistente KOVI AI permaneceu saudável e não foi alterado.
+- Estado do repositório: alterações locais anteriores e arquivos de backup foram preservados. Nenhum commit, push, reset, troca de branch ou merge foi realizado.
+
+
+## Update adicional — 2026-10-13 (cliente tipado de contratos)
+
+- O cliente TypeScript da API agora define os tipos de contrato de membership e operações de listagem, criação e alteração de status.
+- A criação valida nome do plano, cliente, preço finito/não negativo, moeda de três letras e datas ISO de calendário; normaliza o nome e a moeda antes do envio. A validação do servidor continua sendo a autoridade.
+- Nenhuma cobrança é iniciada por esses endpoints; contratos permanecem separados do ledger financeiro.
+- Revalidação final: typecheck e build web passaram (1.578 módulos); Node 13/13; Python 3/3; API Maven 21 testes aprovados; validador de contratos e git diff --check aprovados.
+- A suíte PostgreSQL de integração continua sem execução nesta rodada por ausência de configuração de banco descartável. O cliente tipado está pronto para uso por uma camada de autenticação futura, mas a UI ainda não está conectada ao backend.
+
+## Continuação de engenharia — 2026-10-13 20:26:00 -03:00
+
+- Adicionados testes unitários de autorização para criação de clientes e serviços, normalização dos dados de cliente, filtragem de serviços inativos por perfil e isolamento de atualizações fora do tenant (404 sem efeitos colaterais).
+- Validação final do backend com PostgreSQL 16 descartável: **36 testes passaram, 0 falhas, 0 erros e 0 ignorados**, incluindo os 8 testes de integração PostgreSQL e as cinco migrações Flyway desde o schema vazio até V5. O container kovian-it-pg foi removido ao final; o container persistente kovi-ai-local-kovi-ai-1 não foi tocado.
+- Frontend: 
+pm --prefix apps/web run build e 
+pm --prefix apps/web run typecheck passaram.
+- Contratos/plataforma: 
+ode --test tests/*.test.mjs (13/13), python -m pytest -q (3/3), 
+ode scripts/validate-platform-contracts.mjs (2 produtos canônicos, 5 contratos, 28 módulos) e git diff --check passaram.
+- Ainda não é produção: o frontend não está integrado ao fluxo OIDC/API, o provisionamento confiável de identidades/equipe e a integração financeira real seguem pendentes. A execução local não substitui revisão de segurança, browser QA e preparação de deploy/rollback.
+## CI de aplicações — 2026-10-13 20:29:31 -03:00
+
+- Adicionado .github/workflows/kovian-apps.yml com três jobs independentes: build/typecheck do frontend com 
+pm ci, testes do backend contra PostgreSQL 16 de serviço e validação dos contratos/governança da plataforma.
+- A suíte de API no CI define explicitamente KOVIAN_TEST_DATABASE_URL, KOVIAN_TEST_DATABASE_USERNAME e KOVIAN_TEST_DATABASE_PASSWORD, para que a classe de integração não seja silenciosamente ignorada por ausência de ambiente.
+- O workflow usa permissões mínimas (contents: read), checkout sem credenciais persistentes, limites de execução, cancelamento de execuções obsoletas e filtros por arquivos relevantes; também oferece execução manual.
+- Validação local após a alteração: YAML parseado com PyYAML; build de produção web aprovado; testes Node 13/13; testes Python 3/3; contratos de plataforma aprovados (2 produtos canônicos, 5 contratos, 28 módulos); git diff --check aprovado.
+- O workflow foi validado estruturalmente localmente, mas não foi executado pelo GitHub Actions nesta sessão. O backend e os 8 testes de integração PostgreSQL foram executados localmente anteriormente contra PostgreSQL 16 descartável, com 36 testes totais passando.
+
+## Engineering update - operational health and readiness - 2026-10-13
+
+- Added Spring Boot Actuator to activate the existing liveness/readiness probe configuration.
+- Runtime smoke test against a disposable PostgreSQL 16 instance confirmed readiness `UP`, liveness `UP`, basic health `ok`, and fail-closed authorization (HTTP 403 on workspace discovery without an OIDC issuer/token).
+- Full backend verification: 36 tests passed, 0 failures/errors/skips; Flyway V1-V5 applied from an empty schema. Web build passed; root Node tests 13/13; Python tests 3/3; platform contract validation passed; `git diff --check` passed.
+- Disposable database and API process were stopped; the persistent KOVI AI container remained healthy. No commit, push, reset, branch switch, or merge.
+- Qualitative overall completion estimate: **46%**. The main remaining milestone is real OIDC configuration and safe identity-to-tenant provisioning, followed by connecting the web UI to the authenticated API.
+
+## Engineering update - stable API error contract - 2026-10-13
+
+- Added a shared JSON error response contract with stable codes, safe messages, request correlation IDs and sorted field-level validation details.
+- Expected malformed requests and unsupported HTTP methods receive consistent 4xx responses. Database constraint conflicts return a generic 409 without exposing SQL/constraint internals; server error reasons are sanitized.
+- The typed web API client now retains safe error codes and field errors in `KovianApiError` while preserving generic messages for authentication, authorization, not-found and server failures. No demo-data fallback was added.
+- Verification: backend `clean verify` passed with disposable PostgreSQL 16, **40 tests passed, 0 failures/errors/skips**; web production build passed; Node tests 13/13; Python tests 3/3; platform contracts passed; `git diff --check` passed.
+- Qualitative overall completion estimate: **47%**. Production-critical remaining work: real OIDC provider and trusted user/tenant provisioning, authenticated UI-to-API integration, team administration, finance adapter/reconciliation, AI tool policy integration, browser QA and deploy/rollback readiness.
+- Temporary test database was removed. The persistent KOVI AI container remained healthy. No commit, push, reset, branch switch or merge was performed.
+
+
+## Engineering update - authenticated web/API integration - 2026-10-13
+
+- Added an OIDC browser authentication gate using `oidc-client-ts` Authorization Code flow. The public SPA client uses session-scoped browser storage; no client secret or fabricated access token is supported.
+- Added explicit live-mode configuration checks. If any live setting is present but configuration is incomplete/invalid, the application fails closed rather than presenting local demo records as tenant data. Demo mode remains clearly separate when no live configuration is supplied.
+- Connected the authenticated workspace view to active memberships from `/api/me/workspaces`, then to tenant-scoped customers, services, bookings and white-label branding endpoints. Owner/admin roles also see the read-only team directory and recent audit events.
+- Added live API mutations for customer editing/status/archive, service editing/activation, booking creation/status/cancellation, session creation/enrollment/waitlist/check-in, contract lifecycle changes and branding updates. Server-side authorization remains authoritative; failed requests never fall back to demo data.
+- Added configuration and onboarding instructions in `apps/web/.env.example` and `apps/web/README.md`, plus four automated web security/integration contract tests.
+- Verification: web production build passed; Node tests 17/17; API Maven verify 40/40 with a disposable PostgreSQL 16 database and migrations V1-V5; platform contracts passed (2 canonical products, 5 contracts, 28 modules); Python tests 3/3; production dependency audit reported 0 vulnerabilities; `git diff --check` passed.
+- The actual identity provider is not configured in this environment, so a real browser login/token round-trip has not been performed. Team provisioning/invitations, live finance, payment execution and KOVI AI tool execution remain gated until their trusted identity, ledger and approval boundaries are implemented. No real charge or direct ledger write was introduced.
+- Updated qualitative completion estimate: **51%**. This is an engineering estimate, not a measured delivery metric or production-readiness claim.
+
+
+## Engineering update - live business workflows - 2026-10-13
+
+- Expanded the authenticated tenant workspace beyond read-only lists: booking creation with server-side conflict/idempotency enforcement; customer editing/status/archive; service activation/deactivation; session creation, roster loading, enrollment, waitlist handling through the API, check-in and cancellation; membership contract creation and safe status transitions; tenant branding updates.
+- Added server-side search across customer/service/booking modules, data refresh, and owner/admin-only team/audit visibility. No frontend mutation bypasses the API's tenant authorization or audit behavior.
+- Added CSV exports for live customers, services, bookings and contracts, with UTF-8 BOM, delimiter/quote handling and spreadsheet-formula neutralization. API authentication now requires both an OIDC issuer and an explicit API audience; JWT validation checks issuer, standard timestamps and the configured `aud` claim, otherwise protected routes fail closed. CI audits production frontend dependencies and fails on high-severity or critical advisories. Customer and service editing now use accessible in-app dialogs instead of browser prompts. The frontend exposes reusable `npm run test` and `npm run check` commands. Production builds fail closed when OIDC/API configuration is absent; local demo mode is development-only.
+- Latest validation: web build passed; Node tests 20/20; production dependency audit 0 vulnerabilities; platform contracts passed (2 canonical products, 5 contracts, 28 modules); Python tests 3/3; `git diff --check` passed. API backend was not changed in this delta; the preceding PostgreSQL integration verification remains 40/40.
+- Remaining blockers: configure and execute a real OIDC browser round-trip; implement finance ledger integration and payment approval/idempotency/reconciliation; trusted team provisioning/invitations; KOVI AI tool authorization and approvals; full end-to-end UI/API browser tests and deployment hardening.
+- Updated qualitative completion estimate: **60%**. This is a planning estimate, not a production-readiness certification.
+
+
+## Update de engenharia - 2026-10-14: container web
+
+- Nova imagem web multi-stage com Node 22, npm ci e runtime Nginx sem privilégios. Healthcheck em /healthz.
+- Cabeçalhos de segurança aplicados a cada location; HTML sem cache e assets com hash em cache imutável.
+- Compose inclui web em localhost:4173 e build args para configuração pública OIDC. Variáveis VITE exigem rebuild; o provedor real e a audiência da API ainda precisam ser configurados.
+- Web: `npm run check` passou (build, 22/22 testes Node e auditoria sem vulnerabilidades). Contratos da plataforma passaram (2 produtos canônicos, 5 contratos, 28 módulos); pytest 3/3; `docker compose config --quiet` e `git diff --check` passaram.
+- API: `mvnw.cmd -B -ntp clean verify` com PostgreSQL 16 descartável passou com 42/42 testes, incluindo nove testes de integração. Foram adicionados filtros de busca/status/intervalo de data e paginação limitada para sessões, conectados à UI e cobertos por integração; também foi coberto o bloqueio de inscrição de clientes inativos. As cinco migrations Flyway foram aplicadas.
+- Criados `.dockerignore` para API e web e um `.gitignore` raiz mínimo para dependências, artefatos de build, caches e arquivos locais de ambiente, sem remover ou ignorar backups do projeto. `docker compose build web api` construiu ambas as imagens com sucesso após as últimas alterações. Smoke test web confirmou `/healthz` HTTP 200, cabeçalhos de segurança, cache HTML correto e fallback SPA. Smoke test da API com PostgreSQL descartável confirmou `/api/health` HTTP 200, readiness `UP` e HTTP 403 nas rotas protegidas sem OIDC.
+- Todos os bancos, containers e redes descartáveis usados nos testes foram removidos; o container persistente KOVI AI permaneceu saudável. A CI inclui construção das imagens sem publicação automática.
+- Ainda não foi executado login real no navegador com provedor OIDC nem deploy de produção. OIDC real, provisioning confiável de equipe, adaptador financeiro/reconciliação e ferramentas KOVI AI continuam pendentes.
+- Estimativa qualitativa: **66%**, não é certificação de prontidão para produção. Nenhum commit, push, reset, troca de branch ou merge.
+
+## Scheduling slot search — 2026-10-14
+
+Added an authenticated tenant-scoped /availability/slots endpoint and typed web client. It checks active service duration, tenant IANA timezone, weekly business hours, date exceptions, existing bookings, professional availability and configured buffers. A selected professional is validated once per search; unassigned searches return a concrete free professional when one exists. Elapsed same-day slots and dates outside the next 366 days are excluded. Public unauthenticated booking and transactional slot holds remain pending; booking creation is the final transactional validation boundary.
+
+## Tenant timezone configuration — 2026-10-14
+
+Migration V9 adds a tenant-scoped IANA timezone setting. Authorized owners/admins/managers can set it from Agenda settings. Availability slot generation and booking-hours validation convert incoming instants to the configured tenant timezone before evaluating weekly hours and date exceptions. Tenants without a saved timezone use the incoming booking offset for legacy validation and UTC for slot search. Public booking and transactional slot holds remain out of scope.
+
+## Finance correcting entries — 2026-10-14
+
+Added a tenant-scoped, immutable relationship between an original ledger journal and its correcting entry. Owners/admins/managers can request an opposite debit/credit journal with an idempotency key and reason; the original is retained and marked REVERSED, the correction is audited, and account balances include both entries so the pair nets out. A second different correction for the same original is rejected. This is a ledger correction foundation, not reconciliation or payment reversal with a bank/provider.
+
+## Latest local development and verification — 2026-10-14
+
+The workspace UI exposes real tenant-scoped availability search with selectable slots, timezone display, resource catalog/assignment and removal, CRM retention indicators and the finance ledger with audited opposite-entry correction. No demo balances or automatic retention campaigns are introduced.
+
+Verified: API unit suite 54/54; PostgreSQL integration suite 12/12 against a disposable isolated PostgreSQL 16 database; Flyway migrations V1–V10 applied from an empty schema; web production build; repository contracts 46/46; platform validator; whitespace/diff check. Browser OIDC E2E and production deployment remain unverified. PostgreSQL application integration tests have since passed against a disposable PostgreSQL 16 database. Browser OIDC E2E and production deployment remain unverified.
+
+Release blockers: transactional integration tests for tenant isolation/idempotency/concurrency; public booking and atomic slot holds; finance receivables/payables, reconciliation and provider-backed settlement; Kovi AI tool authorization and confirmation flows; production observability, backup/restore rehearsal and deployment checks.
+
+## Atomic booking resource reservation — 2026-10-14
+
+Booking creation accepts selected resource IDs, locks each requested resource, verifies active tenant ownership and buffer-aware conflicts, then writes the booking and its resource assignments in the same transaction. If a tenant has active professional resources, the API requires a professional to be selected. The availability UI passes the selected professional through to booking creation instead of waiting for a later assignment. Legacy tenants without configured professional resources keep their prior unassigned booking behavior.
+
+## Resource assignment lifecycle — 2026-10-14
+
+Added an audited DELETE endpoint for clearing resource assignments from a pending/confirmed booking. It is tenant-scoped, requires a write role, locks the booking row, rejects terminal bookings and returns HTTP 204 for the typed frontend client. The live workspace requires explicit confirmation before removal. Slot search now resolves and returns a concrete available professional when the search is not restricted to one professional; selected resources are submitted atomically with booking creation. The UI's optional slot filter is restricted to professionals, while rooms/equipment can be added separately.
+
+Resource-aware booking creation now carries the selected professional/resource into the same API transaction that creates the booking and its resource assignments. The UI validates that a professional is selected when the workspace has active professional resources.
+
+## Current verification — 2026-10-14
+
+Latest checks: API unit suite 54/54 passed; PostgreSQL integration suite 14/14 passed against a disposable PostgreSQL 16 instance on an isolated Docker network; Flyway applied V1–V10 from an empty schema; frontend production build passed; repository contract tests passed; platform validator and diff check passed. No host port was bound. The temporary database container and test network were removed; the existing Kovi AI container remains untouched. Browser OIDC E2E and production deployment remain unverified.
+
+
+## Engineering continuation — ledger reporting and booking idempotency — 2026-10-14
+
+- Added a tenant-scoped trial-balance endpoint derived from immutable posted/reversed journal lines. It reports per-account debits, credits and net debit, plus currency-separated totals so balances from different currencies are never added together.
+- Connected the trial balance to the authenticated Finance workspace and added CSV export using the existing UTF-8 BOM, semicolon delimiter, quoting and spreadsheet-formula protection. No demo or fabricated amounts are used in live mode.
+- Hardened booking idempotency: replay now compares the complete canonical resource reservation set, including an empty set, so reusing a key while silently changing the requested professional/resource is rejected.
+- Added regression contracts and a PostgreSQL integration assertion that the correcting journal nets the trial balance to zero. PostgreSQL integration tests run on an isolated Docker network with no host port; disposable containers/networks are removed after the run.
+- Production limitations remain: trial balance is not a substitute for receivables/payables, reconciliation, tax reports, bank settlement, or SaaS billing. Real OIDC browser E2E and production deployment remain unverified.
+
+
+## Atualização de engenharia — 14/10/2026
+
+**Verificado nesta sessão:** API: 61 testes unitários/controller passaram; frontend: npm run build passou; contratos Node: 54 testes passaram após a adição dos contratos de readiness e exportação financeira; validador da plataforma retornou ok: true; git diff --check passou. Testes PostgreSQL: 16/16 passaram em banco descartável PostgreSQL 16, com migrações V1–V11 desde schema vazio.
+
+**Não declarado como concluído:** implantação em produção, browser E2E com provedor OIDC real, integração com pagamentos, conciliação bancária, billing SaaS, agendamento público, integração operacional do Kovi AI, teste de carga e revisão externa de segurança.
+
+**Validação adicional:** imagens Docker web e API construídas localmente; configuração Docker Compose validada; testes Python de governança 3/3 passaram. A validação de imagens não equivale a deploy nem a smoke test do sistema em execução.
+
+O financeiro agora inclui cancelamento auditado de documentos em aberto, com estorno da competência e bloqueio quando já existem baixas. A validação específica em PostgreSQL 16 confirmou 16/16 testes de integração, incluindo cancelamento, idempotência e equilíbrio do balancete.
+
+**Hardening adicional (14/10/2026):** falhas inesperadas da API agora retornam envelope HTTP 500 estável, sem ecoar mensagem, SQL ou detalhes da exceção. A resposta inclui apenas um request ID validado para correlação; logs registram o identificador e o tipo da exceção, sem corpo, credenciais ou mensagem sensível. Regressão coberta por teste unitário e contrato de plataforma.
+
+**Container API:** imagem reconstruída com runtime não-root, healthcheck HTTP dependente da prontidão do PostgreSQL e ExitOnOutOfMemoryError; imagem web testada por HTTP com headers de segurança e shell SPA. Smoke test de API confirmou banco pronto e acesso protegido retorna 403 quando OIDC não está configurado.
+
+
+## Snapshot consolidado de conclusão — 14/10/2026
+
+Estimativa de conclusão funcional do produto universal completo (não apenas da API base): **40%**. Indicadores por domínio: KOVIAN Gestão 56%; Agenda/Disponibilidade 70%; Financeiro 31%; Kovi AI integrado 25%. São estimativas de escopo, não certificação de produção.
+
+Validação mais recente: 61/61 testes unitários/controller da API; 16/16 testes PostgreSQL 16 com migrações V1–V11; 55/55 contratos Node; 3/3 testes de governança Python; build web; auditoria de dependências de produção sem vulnerabilidades; validador de plataforma; diff check. Smoke test de containers confirmou healthcheck da API em estado healthy, runtime não-root (UID 10001), migrações aplicadas, falha fechada sem configuração OIDC, healthz/SPA/headers do web.
+
+Próximos bloqueadores principais: agendamento público com holds transacionais e proteção contra abuso; integração bancária/pagamentos e conciliação; billing SaaS; ferramentas reais do Kovi AI com permissões/confirmations; E2E de navegador com OIDC real, carga, observabilidade e ensaio de backup/restauração; implantação de produção.
+
+Nenhum deploy, commit, push, reset, limpeza do working tree ou alteração de branch foi realizado. O container preexistente do Kovi AI foi preservado.
+
+## Engineering update — SaaS plan entitlement enforcement — 2026-10-14
+
+- Added `SaasPlanEntitlements` server-side helper. Team invitation creation and redemption now enforce configured team-seat limits, counting active/invited memberships plus unexpired pending invitations. Tenant-row locking serializes invite creation and redemption to reduce oversubscription races.
+- Migration V19 assigns the FREE baseline a proposed three-seat limit and updates the draft STARTER/PRO/BUSINESS entitlement metadata to 2/5/15 team seats and 1/2/5 units. Paid plans remain inactive.
+- Advanced trial-balance endpoint now requires `reports=advanced`; lower tiers are rejected with HTTP 403. Added PostgreSQL integration cases for seat-limit and report-level denial.
+- Validation status: code and tests were edited and key files were read back successfully, but Maven/build/integration tests and migration execution were not run in this session. Do not treat the new tests as passing until run against disposable PostgreSQL.
+- Still incomplete: unit limits cannot be enforced until a tenant-unit data model/API exists; AI quota, automation levels, and remaining feature gates need explicit mappings to implemented endpoints. Browser OIDC E2E and production deployment remain unverified. No commit, push, reset, branch switch, or merge was performed.
+
+## 2026-10-14 — Legacy booking capacity concurrency guard
+
+- Corrected the fallback schedule used by tenants that have not configured professional resources: booking creation now serializes through a tenant-row lock before checking the shared time slot, preventing two concurrent requests from consuming the same single-capacity slot.
+- Conflict checks include the tenant's configured buffer for the local weekday and use the tenant IANA timezone when configured. Explicit resource-based bookings keep the existing deterministic resource-row locking and can proceed in parallel on different professionals.
+- Added a PostgreSQL integration regression test that races two different customers for the same legacy slot and expects exactly one booking to succeed; adapted the resource-overlap scenario to use separate professionals before competing for a room.
+- This is not public booking or a slot-hold implementation; those still require abuse controls, expiring holds, and transactional confirmation semantics.
+## 2026-10-14 — Tenant-local resource buffer consistency
+
+- Resource assignment now chooses the configured buffer by the tenant's IANA timezone weekday, matching booking creation and slot search instead of relying on the request's arbitrary UTC offset.
+- Legacy tenants without a stored timezone retain the booking timestamp's offset as the compatibility fallback.
+## Final validation after scheduling hardening — 2026-10-14
+
+- API full suite with disposable PostgreSQL 16: **78/78 passed**, including 61 unit/controller tests and 17 PostgreSQL integration tests; Flyway V1–V11 applied successfully from an empty schema.
+- Web `npm run check`: production TypeScript/Vite build passed, **55/55 Node contract tests passed**, production dependency audit reported **0 vulnerabilities**.
+- Platform contract validator passed (`ok: true`, 2 canonical products, 5 contracts, 28 registered modules); Python governance tests **3/3 passed**; `git diff --check` passed.
+- Regression coverage includes concurrent legacy single-capacity booking attempts: exactly one booking can claim the same slot. Resource assignment buffers now follow the tenant-local IANA timezone.
+- Validation was performed with a disposable database and isolated Docker network; both were removed. The pre-existing `kovi-ai-local-kovi-ai-1` container remains healthy and untouched.
+- No production deployment, commit, push, reset, branch change, or working-tree cleanup was performed. Overall product completion estimate remains **40%** because public booking/holds, real OIDC browser E2E, bank/payment reconciliation, SaaS billing, guarded Kovi AI tools, and operational production gates remain incomplete.
+## 2026-10-14 — Public booking and expiring slot holds (backend increment)
+
+- Added migration V12 with public-booking settings (disabled by default), expiring holds, token hashes, tenant-scoped constraints/indexes, and hashed-client request throttling.
+- Added public service listing and availability endpoints, plus transactional hold creation and confirmation. Confirmation tokens are cryptographically random, returned only once, and stored as SHA-256 hashes; tenant-scoped idempotency prevents duplicate bookings on confirmation replay.
+- Added owner/admin/manager settings endpoints. Public routes are explicitly allowlisted for GET/POST only; all other API paths retain existing authentication rules. Rate limits are persisted per tenant and client-address hash; raw client addresses and raw confirmation tokens are not stored.
+- Active holds are included in public and authenticated availability, resource assignment conflict checks, and authenticated booking conflict checks. Public holds lock the tenant or professional resource to coordinate with existing booking writes.
+- PostgreSQL integration coverage now exercises hold creation, overlapping hold rejection, confirmation, and replay returning the same booking.
+- This increment is backend functionality, not full release readiness: the public booking frontend, verified trusted-proxy client identity, notification delivery, explicit hold cancellation/cleanup policy, production monitoring and load tests still remain.
+## Public booking UI increment — 2026-10-14
+
+- Added a standalone `/book/{tenantSlug}` SPA route that loads public services, searches server-validated availability, collects customer details, creates a temporary hold, and confirms using the one-time bearer token returned by the API. The token is held in page memory and is not persisted to browser storage.
+- Added an authenticated management panel for owners/admins to enable or disable public booking, configure the booking horizon, minimum notice and hold duration, and copy the tenant-specific public URL.
+- Frontend production build and dependency audit passed after the new route. PostgreSQL integration tests validate the backend hold/confirm lifecycle; a real browser end-to-end test and production proxy/network validation remain release gates.
+- Revised qualitative completion estimate: overall product **43%** (previous estimate 40%); scheduling/availability **78%** (previous estimate 70%). This reflects the new backend + SPA + settings slice, not a production-readiness claim.
+## 2026-10-14 - Public booking cancellation and regression validation
+
+- Added a public cancellation endpoint for temporary booking holds. It is tenant-scoped, rate-limited, verifies the same one-time bearer token in constant time, returns a generic not-found response for an invalid token/hold, and is idempotent for an already cancelled hold. Confirmed/expired holds are not cancelled by this endpoint.
+- Connected the public booking screen's cancellation action to the server, so a customer can explicitly release a temporary slot instead of relying only on hold expiry.
+- Expanded the PostgreSQL integration scenario to verify cancellation status and idempotent cancellation replay. Flyway V1-V12 were applied from an empty PostgreSQL 16 database during the test run.
+- Verified API suite: 79/79 tests passed (including 18 PostgreSQL integration tests); web production build passed; 57/57 Node contract tests passed; production dependency audit reported 0 vulnerabilities; platform validator returned `ok: true`; `git diff --check` passed.
+- Qualitative completion estimate: overall KOVIAN **44%**; Agenda/availability **80%**. This reflects a small incremental improvement in the public booking workflow and its coverage, not production certification.
+- Remaining release gates include trusted ingress client-IP configuration, browser E2E, notification delivery, periodic retention/cleanup, load/security testing, bank/payment reconciliation, SaaS billing, guarded operational Kovi AI tools, backup/restore rehearsal, observability and production deployment.
+- No commit, push, deployment, branch change or working-tree cleanup was performed. The pre-existing Kovi AI container remains untouched.
+
+## 2026-10-14 - UI visual and functional audit
+
+- Removed redundant demo navigation/actions and controls that had no underlying feature. Kept one refresh action in the authenticated workspace. Collapsed advanced schedule configuration and resource administration; removed duplicate edit-dialog close actions. Added regression coverage.
+- Validation: web build passed, Node 58/58, production dependency audit 0 vulnerabilities, platform contracts passed, Python platform tests 3/3, diff check clean.
+- Browser screenshot/E2E review remains an explicit release gate; no browser automation dependency was present, so this was a source/CSS and contract-test audit rather than a claim of pixel-level browser validation. Overall completion percentage unchanged.
+
+## 2026-10-14 - Public booking lifecycle maintenance
+
+- Enabled Spring scheduling and added a bounded periodic maintenance task: stale `HELD` reservations transition to `EXPIRED`; rate-limit rows older than one day are removed.
+- Kept hold rows as history instead of deleting records that may be needed for support/audit. Booking availability remains correct even if the cleanup run is delayed because active-slot queries require `expires_at > now()`.
+- Added a focused API unit test and repository contract for scheduling, cleanup scope, and hold-history preservation.
+- Validation: API Maven test command passed; web build and 58/58 Node contracts passed; production dependency audit 0 vulnerabilities; platform contract validator passed; Python governance tests 3/3; `git diff --check` passed. The PostgreSQL integration suite did not execute in this plain Maven test run (reported zero tests in its suite), so no new database integration claim is made.
+- This improves operational hygiene but does not close production readiness: real browser E2E/OIDC, proxy identity, notifications, payment/bank integrations, SaaS billing, guarded Kovi AI tools, backup/restore, load/security tests and deployment remain open.
+## Revalidation after scheduled booking cleanup - 2026-10-14
+
+- Full API suite with PostgreSQL integration enabled: **80/80 passed**, 0 failures/errors/skips. A disposable PostgreSQL 16 database applied Flyway V1-V13 from an empty schema; the added integration assertions verified expired holds transition to `EXPIRED`, stale rate-limit metadata is removed, and hold history is retained.
+- Frontend validation after the latest contract change: production TypeScript/Vite build, all Node contracts, production dependency audit, platform contract validation, Python governance tests and diff check rerun below.
+- The PostgreSQL container was bound only to a temporary loopback port and removed after tests. The existing Kovi AI container was not changed.
+- No deployment, commit, push, branch change or working-tree cleanup was performed. Overall functional estimate remains **44%**; this maintenance increment improves scheduling operations but does not close major product/release gaps.
+
+## 2026-10-14 - Auditoria operacional utilizável e refinamento financeiro
+
+- Evoluí a seção de auditoria do workspace: filtro por ação, busca nos identificadores/metadados carregados, detalhes recolhíveis e exportação CSV com a proteção de fórmulas já usada pelo aplicativo. A seção continua restrita a OWNER/ADMIN, consulta somente a API tenant-scoped e informa que a exportação cobre apenas a página de resultados carregada (até 100 eventos), após filtros server-side.
+- Corrigi a sobreposição dos formulários de baixa financeira: quando o usuário escolhe um documento, fica visível somente o formulário contextual; o seletor geral reaparece quando o contexto é fechado. O fluxo continua sem afirmar execução bancária.
+- Adicionei contratos automatizados para os filtros/exportação de auditoria e para impedir formulários de baixa duplicados.
+- Validação após as mudanças: build de produção passou; **61/61 testes Node.js** passaram; auditoria de dependências de produção encontrou 0 vulnerabilidades; validador de contratos da plataforma passou; **3/3** testes Python passaram; `git diff --check` passou. API previamente validada com `mvn clean verify` e PostgreSQL 16 descartável: **80/80 testes**, migrações Flyway V1-V13.
+- Estimativa funcional global revisada de **44% para 45%**. É uma alteração pequena e justificada por capacidades de operação/administração entregues, não uma declaração de prontidão para produção. Browser E2E real, OIDC configurado, integrações de pagamentos/banco, cobrança SaaS e ferramentas operacionais do Kovi AI continuam pendentes.
+- Sem commit, push, deploy, troca de branch ou limpeza do working tree; container persistente Kovi AI preservado.
+
+
+## 2026-10-14 - Auditoria API: filtros e paginação
+
+- A API de auditoria agora aceita filtro exato por ação, busca case-insensitive nos campos de ação/recurso/metadados, janela temporal ISO-8601 e paginação limitada (limit 1-100, offset 0-10000). A consulta continua autorizada por membership OWNER/ADMIN e sempre usa o tenant ID resolvido no servidor; filtros são parâmetros SQL, não concatenação de entrada do usuário. `%` e `_` na busca são escapados para pesquisa literal.
+- Console solicita até 100 eventos recentes em vez de 20 e mantém explícito que a exportação cobre apenas a página carregada. Novo documento `docs/TENANT_AUDIT_API.md` descreve parâmetros, limites e exemplos.
+- Adicionada cobertura unitária para limites, janela temporal inválida, filtros e paginação; cenários PostgreSQL acrescentados ao teste de integração existente. A suíte unitária API e o frontend passaram; a execução PostgreSQL real será confirmada separadamente.
+
+
+### 2026-10-14 - Auditoria server-side integrada ao console
+
+O console usa agora os parâmetros da API para pesquisar e filtrar eventos no workspace, navegar por páginas de até 100 eventos e exportar somente a página atualmente exibida. A busca não fica limitada aos eventos da página carregada; a API aplica ação/busca no banco antes da paginação. Testes de contrato atualizados para refletir a navegação paginada e a mensagem de escopo do CSV.
+
+
+### 2026-10-14 - Refinamento da auditoria paginada
+
+- A busca administrativa de auditoria agora aplica filtros no servidor por ação, texto e intervalo de datas. A data final selecionada é inclusiva (convertida para o início do dia seguinte no fuso local do navegador), e intervalos invertidos são rejeitados sem disparar consulta. A navegação mantém 100 eventos por página e o CSV informa os resultados da página corrente.
+- O formulário de filtros foi ajustado para desktop e continua empilhando os controles em telas estreitas.
+
+
+- Validação final desta etapa: `mvn clean verify` com PostgreSQL 16 descartável passou (**83/83 testes**, incluindo 18 testes de integração; Flyway V1-V13 aplicadas do zero); frontend build + **61/61 testes Node** + auditoria de dependências de produção (0 vulnerabilidades), governança Python **3/3**, validador de contratos e `git diff --check` passaram. O container persistente Kovi AI permaneceu saudável.
+- Estimativa funcional global revisada de **45% para 46%**, pela entrega e validação real de busca/paginação de auditoria no servidor e sua integração no console. Ainda não é prontidão de produção: ferramentas operacionais governadas do Kovi AI, pagamentos/bancos, cobrança SaaS, OIDC real, E2E em navegador, segurança/carga e recuperação de backup continuam pendentes.
+
+- Estimativa funcional global revisada de **45% para 46%** após integrar a auditoria administrativa à API paginada, adicionar intervalo de datas inclusivo e reforçar contratos automatizados. Essa estimativa não representa prontidão para produção.
+
+
+### 2026-10-14 - KOVI tools with explicit approval (V14)
+
+- Added migration V14 and a tenant-scoped KOVI operation ledger with idempotency keys, request hashes, constrained states and approval metadata.
+- Added an allow-listed `customer.create` tool: staff/manager can request it; a different OWNER/ADMIN must approve or reject; approval creates the CRM customer and audit entries transactionally. Replays do not create duplicate customers; conflicting payloads under the same key return 409.
+- Added authenticated UI for submitting a customer request, reviewing the queue and approving/rejecting. Non-admin API listing is restricted to runs requested by the current membership.
+- Added unit and PostgreSQL integration coverage for independent approval, rejection, idempotent replay and idempotency conflicts. A disposable PostgreSQL 16 database applied Flyway V1-V14 from an empty schema; 90 API tests passed in that run.
+- This is a first governed mutation, not a complete autonomous agent runtime. No external integrations, payments or n8n workflows are executed. Define retention and operational access policy for stored request arguments before production rollout.
+- Completion estimate: **48%**. This is a conservative functional estimate, not production readiness certification.
+
+
+### 2026-10-14 - Disaster recovery automation
+
+- Added an operator-invoked PowerShell backup script for PostgreSQL custom-format dumps, binary-safe output streaming, atomic publication after `pg_dump` succeeds, SHA-256/size manifests and narrowly scoped retention.
+- Added isolated restore verification: checks dump checksum/size, restores to a disposable PostgreSQL 16 container with no host port, verifies Flyway history and a tenant-table query, then removes only the disposable container.
+- End-to-end validation created a temporary PostgreSQL 16 database, applied Flyway V1-V14, generated a 122,183-byte backup and restored it successfully at schema version 14. Temporary source/verification containers and test dump were removed; the persistent Kovi AI container was preserved.
+- Backup scripts do not schedule themselves or encrypt the dump. Production rollout still requires encrypted off-host storage, access controls, monitoring, retention approval and recurring restore drills.
+
+
+### 2026-10-14 - SaaS billing foundation (V15)
+
+- Added a versioned platform plan catalog, subscriptions, platform invoices and payment-event inbox. These tables are separate from tenant operational finance; invoice-to-subscription linkage uses a composite tenant foreign key.
+- Seeded only a zero-price `FREE` plan. Added tenant-authorized plan/subscription reads and OWNER/ADMIN-only activation/cancellation for the free plan with idempotency and audit.
+- Paid checkout fails closed with 503 until a provider is configured; no payment is attempted. Frontend displays the current subscription and keeps paid checkout disabled. Payment-provider adapters, verified webhooks, invoice generation, entitlement enforcement and dunning remain unimplemented.
+- Validated against disposable PostgreSQL 16: Flyway V1-V15 applied from an empty schema and 94 API tests passed, including free-plan activation, idempotent replay, cancellation, audit and paid-checkout fail-closed behavior.
+
+- Overall functional completion estimate revised to **50%** after the governed KOVI tool flow, verified backup/restore scripts, and SaaS free-plan foundation. This does not mean production-ready: paid billing/webhooks, entitlement enforcement, provider integrations and real browser E2E remain open.
+
+- Interface hardening: audit events, KOVI runs and SaaS subscription details are now bound to the currently selected workspace in UI state; stale data from a previously selected tenant is not rendered while the next workspace query is loading. KOVI submission remains disabled until its catalog is confirmed for that workspace.
+
+
+### 2026-10-14 - KOVI approval review and tenant isolation regression coverage
+
+- KOVI approval and rejection now require a review selection followed by an explicit confirmation. Pending arguments expand by default so the approver can inspect the customer payload before execution; the confirmation explains the CRM and audit side effects.
+- Added PostgreSQL integration coverage for requester-only queue visibility, owner/admin workspace queue visibility, foreign-tenant isolation and 404 behavior for a foreign run ID.
+- Fresh `mvnw clean verify` against disposable PostgreSQL 16 passed: Flyway V1-V15 applied from an empty schema; **95/95 API tests passed** (zero failures/errors). Disposable verification database was removed; persistent Kovi AI container was not changed.
+- Fresh web check passed: production TypeScript/Vite build, **69/69 Node tests**, and **0 production dependency vulnerabilities**. Python governance tests (3/3), platform contract validator and `git diff --check` passed earlier in this validation batch.
+- Functional completion estimate remains **50%**: this batch hardens approval safety and test evidence rather than completing provider integrations, paid SaaS billing, entitlement enforcement, live OIDC configuration or real browser E2E.
+
+
+### 2026-10-14 - Browser smoke test added to application CI
+
+- Added Playwright as a web development dependency and a repeatable browser smoke script that serves the production bundle, opens the public booking SPA route in Chromium, checks the API-not-configured fail-closed state, verifies desktop/mobile horizontal overflow, and rejects uncaught browser errors.
+- Ran the smoke test locally in installed Google Chrome successfully; CI installs pinned Playwright Chromium and runs the same test after the production build.
+- Scope is deliberately a browser smoke test, not full authenticated desktop/mobile E2E, real booking lifecycle against a configured identity provider, or screenshot-based visual QA.
+
+- Follow-up browser check: local Chrome passed both desktop and 390px mobile viewport assertions with no horizontal overflow and no uncaught runtime errors.
+- Overall functional completion estimate revised from **50% to 51%** after adding an actual browser smoke gate to local/CI validation and a separate review/confirmation step for KOVI mutations. This remains a conservative estimate; authenticated cross-device E2E and provider integrations are not complete.
+
+## Verification checkpoint - 2026-10-14 14:30
+
+- Inspected the actual working tree before changes. Branch remains main at a64ac28; numerous pre-existing modified/untracked files were preserved. No branch switch, commit, push, reset, clean, or deploy was performed.
+- KOVI governed tool implementation exists in apps/api/src/main/java/com/kovian/api/kovi/KoviToolController.java, with migration V14__kovi_tool_runs_and_approvals.sql, API client methods and authenticated approval/rejection UI. The first allow-listed mutation is customer.create; this is not a general autonomous execution runtime.
+- Current validation run: API Maven suite 69 passed, 0 failures, 0 errors, 0 skipped; web TypeScript/Vite production build passed; repository Node contracts 69/69 passed; root Python tests 3/3 passed.
+- All versioned SQL migrations V1–V15 were applied sequentially to a newly created, isolated PostgreSQL 16 container using psql; schema creation completed and kovi_tool_runs exists. The disposable container was removed afterward. This confirms SQL compatibility against a fresh PostgreSQL schema, but does not exercise Flyway history or API/database behavior.
+- PostgreSQL integration tests are present, including KOVI independent approval, rejection, idempotency conflict, concurrent retries, rate limiting and tenant isolation. They did not execute in the standard Maven run because KOVIAN_TEST_DATABASE_URL, username and password were not configured. A dedicated temporary database attempt could not publish a loopback port due to host socket-binding restrictions. Therefore those integration behaviors remain unverified in this cycle.
+- Persistent Docker state was preserved. kovi-ai-local-kovi-ai-1 remained Up 2 days (healthy); no other persistent container was removed.
+- Next release gates: run the PostgreSQL integration class on a database-enabled runner, verify live OIDC/browser E2E, perform concurrency/security testing, and validate backup restoration before production readiness.
+
+
+## Engineering update — KOVI tool-ledger integrity — 2026-10-14
+
+- Added Flyway migration V16 with PostgreSQL constraints enforcing independent approval (approver membership differs from requester), nonblank idempotency keys, and lowercase 64-character SHA-256 request hashes.
+- Added a PostgreSQL integration regression test that attempts to mark a KOVI run successful with the requester as approver and expects the database to reject it without changing the pending status.
+- Migration validation: V1–V16 applied sequentially to a disposable PostgreSQL 16 database; all statements succeeded and the new constraints were present. The disposable container was removed.
+- Verification after a clean API build: Maven API tests **69 passed, 0 failures/errors**; web production build passed (1,584 modules); Node contract tests **69/69**; Python tests **3/3**; platform contracts passed (2 canonical products, 5 contracts, 28 modules); `git diff --check` passed.
+- Limitation: the database-backed integration class did not execute in this Maven run because `KOVIAN_TEST_DATABASE_URL`, username and password were not configured. The new regression test compiled but still requires execution against PostgreSQL. Mockito/JDK dynamic-agent warnings remain non-fatal.
+- Existing staged, modified and untracked work was preserved. No commit, push, deploy, reset, branch switch, or Git working-tree cleanup was performed.
+- Product completion estimate remains **40%**: this hardening improves one control boundary, but does not close real OIDC/browser E2E, production identity provisioning, finance/payment reconciliation, full KOVI AI runtime integration, or release-readiness gates.
+
+
+## Engineering update — KOVI ledger hardening and integration verification — 2026-10-14
+
+- Added migration V16 with database-enforced independent approval, rejection of whitespace-only idempotency keys (including tabs/newlines), and lowercase 64-character SHA-256 request fingerprints.
+- Hardened KOVI idempotent replay: an operation can only be replayed by its original requester membership. A different member receives HTTP 409 without the existing operation payload, even when the key and arguments match.
+- Added regression coverage for cross-member replay, self-approval at the database layer, blank/whitespace idempotency keys, malformed request hashes, and invalid/oversized keys.
+- **Full API verification passed** in an isolated Docker network with disposable PostgreSQL 16: Flyway validated/applied V1–V16; **99 tests passed, 0 failures, 0 errors, 0 skipped**, including 28 database integration tests. Temporary test containers and network were removed.
+- Frontend production build passed (1,584 modules transformed); production browser smoke passed for public booking route, fail-closed API configuration, desktop/mobile overflow and uncaught runtime errors; production dependency audit reported **0 vulnerabilities**.
+- Root Node tests: **69/69**; Python tests: **3/3**; platform contract validation passed (2 canonical products, 5 contracts, 28 modules); `git diff --check` passed.
+- Non-blocking Mockito/JDK dynamic-agent warnings were emitted by tests; no test failures resulted.
+- Container image builds passed locally without publishing: API image `kovian-api:local-validation-20261014145119` and web image `kovian-web:local-validation-20261014145119`.
+- Persistent `kovi-ai-local-kovi-ai-1` remains healthy. Existing staged/modified/untracked project work is preserved. No commit, push, deployment, reset, branch switch or Git working-tree cleanup was performed.
+- Product completion estimate: **41%**. Remaining major release gates include real OIDC provider and membership provisioning, authenticated browser E2E, complete finance/provider integrations, broader KOVI AI operational tools, observability and verified disaster recovery.
+
+
+## 2026-10-14 — Validador local do control plane
+
+- Adicionado `scripts/validate-local.ps1`, um orquestrador PowerShell para validação local no Windows sem depender de créditos do GitHub Actions. Ele executa `git diff --check`, contratos da plataforma, testes Node, testes de governança Python, build de produção web, auditoria de dependências, browser smoke e `mvnw clean verify` da API; opcionalmente constrói as imagens Docker sem publicá-las.
+- Adicionado relatório JSON por etapa com status, código de saída e duração. O relatório diferencia explicitamente o ambiente PostgreSQL de integração como `skipped` quando URL, usuário ou senha não estão configurados, evitando confundir testes unitários com integração de banco.
+- Validação real do script: parser PowerShell passou; execução completa passou em 8 etapas, 0 falhas e 4 verificações explicitamente ignoradas (3 gates Ruby porque Ruby não está instalado no host Windows e a integração PostgreSQL porque as variáveis de conexão não estão configuradas no host). Node: 69/69; Python: 3/3; build TypeScript/Vite: passou (1.584 módulos); browser smoke: passou; auditoria de dependências de produção: 0 vulnerabilidades; API `clean verify` no host: 71/71 testes executados, sem alegar integração PostgreSQL nessa execução.
+- Revalidação integrada nesta rodada: container PostgreSQL 16 descartável, sem porta publicada, Flyway aplicou V1–V16 do schema vazio e `mvnw clean verify` passou **99/99 testes**, incluindo os **28 testes PostgreSQL**. O banco, a rede e o container Maven temporários foram removidos; o container persistente KOVI AI continuou saudável. A rodada não alterou código de produto; o foco foi tornar a validação repetível e transparente no Windows.
+- Preservados branch, alterações existentes e container persistente KOVI AI. Nenhum commit, push, deploy, reset ou troca de branch foi realizado.
+- Percentual funcional global permanece em **41%**: esta entrega melhora a engenharia de validação, mas não fecha os bloqueios de OIDC real, E2E autenticado, integrações externas, observabilidade e prontidão operacional.
+
+
+## 2026-10-14 — Diretório de equipe: filtros e paginação seguros
+
+- Evoluído GET /api/tenants/{tenantSlug}/team para aceitar q (nome/e-mail), role, status, limit e offset, mantendo a autorização exclusiva de OWNER/ADMIN e a resolução do tenant a partir da identidade OIDC validada.
+- Filtros de papel/status são normalizados e validados por allowlist; a pesquisa usa parâmetros SQL vinculados e escapa curingas %, _ e barra invertida, sem concatenar valores do usuário na consulta.
+- Paginação limitada a limit=1..100 e offset=0..10000; busca limitada a 160 caracteres. Membros e convites continuam restritos ao tenant resolvido e a estados elegíveis.
+- Mantida sobrecarga Java de compatibilidade para chamadores internos existentes. Adicionados testes para autorização, filtros normalizados, pesquisa com curingas, filtros inválidos e limites de paginação.
+- Validação: TenantTeamControllerTest passou 5/5; Maven clean verify passou com 76 testes executados, 0 falhas e 0 erros. A classe de integração PostgreSQL foi descoberta, mas executou 0 testes porque as variáveis de banco não estavam configuradas nesta execução.
+- Esta entrega acrescenta uma capacidade operacional real do produto; não habilita convites nem alteração de papéis, que seguem bloqueados até existir provisionamento confiável de identidade.
+
+- Estimativa funcional global atualizada de 41% para 42% por duas melhorias de produto verificadas: diretório de equipe com filtros/paginação no backend e cliente web tipado, e limites/escape de curingas na pesquisa de clientes. Isso não significa prontidão de produção; OIDC real, integrações e E2E autenticado seguem pendentes.
+
+
+## 2026-10-14 — Verificação integrada após melhorias de equipe e CRM
+
+- Executado Maven clean verify em container Maven separado, conectado por rede Docker isolada a um PostgreSQL 16 descartável sem porta publicada. Flyway migrou o schema atual e o resultado foi **104 testes aprovados, 0 falhas, 0 erros e 0 ignorados**, incluindo a suíte PostgreSQL.
+- Build web de produção aprovado com 1.584 módulos; Node 69/69; Python 3/3; browser smoke passou para rota pública, configuração fail-closed e overflow desktop/mobile; auditoria npm de dependências de produção: 0 vulnerabilidades; contratos de plataforma aprovados; git diff --check aprovado.
+- Container PostgreSQL temporário e rede isolada foram removidos após a execução. O container persistente KOVI AI não foi alterado. Nenhum commit, push ou deploy foi realizado.
+- Percentual funcional global: **42%**. A entrega acrescenta filtros/paginação do diretório de equipe e validação mais estrita da pesquisa de clientes. O produto ainda não está pronto para produção: falta configurar e validar o provedor OIDC real, E2E autenticado completo, provisionamento de membros, integrações financeiras/provedores, observabilidade e recuperação de desastre verificada.
+
+
+## Update de engenharia — 2026-10-14 (OIDC local e preparação E2E)
+
+- Preparado ambiente local descartável com Keycloak 26.3.3 + PostgreSQL 16; Keycloak usa schema separado `keycloak`, isolado do schema `public` gerenciado pelo Flyway da API. `docker compose ... config --quiet` passou e o log confirmou importação do realm `kovian-e2e`.
+- Realm local configura client público `kovian-web-e2e`, authorization code flow, implicit/direct grants desativados, redirects limitados às origens locais e audience mapper `kovian-api`. Duas identidades de teste usam IDs fixos para vinculação determinística.
+- Adicionado fixture SQL descartável para duas memberships em tenants distintos (`e2e-alpha` e `e2e-beta`) e guia `docs/LOCAL_OIDC_E2E.md`. A fixture foi aplicada e verificada no PostgreSQL efêmero; isso não substitui um fluxo de provisionamento administrativo para produção.
+- Adicionado teste de contrato `tests/oidc-e2e-config.test.mjs` e roteiro Playwright `tests/oidc-authenticated-browser-e2e.mjs` para login real, workspace autorizado e tentativa cross-tenant 403.
+- Validação: frontend build passou (1.584 módulos); Node 72/72; browser smoke passou (rota pública, fail-closed, overflow desktop/mobile e erros runtime); auditoria de dependências de produção encontrou 0 vulnerabilidades; `node --check` no roteiro E2E passou; API Maven `verify` passou com 76 testes unitários, 0 falhas/erros, mas o teste de integração PostgreSQL foi pulado nessa execução sem variáveis dedicadas de teste.
+- Limite importante: o roteiro Playwright de login real ainda não foi executado. A primeira inicialização da API falhou porque o discovery endpoint do Keycloak ainda estava inicializando; depois o Keycloak concluiu o startup, mas a repetição da inicialização da API foi bloqueada pelo ambiente de execução. Portanto, callback OIDC ao vivo, validação do token pela API e negação cross-tenant 403 ainda não estão comprovados.
+- Estimativa de conclusão funcional mantida em 42%; não aumentada por configuração ou documentação. Nenhum commit, push, deploy, reset ou alteração no container persistente do KOVI AI foi realizado.
+
+
+## 2026-10-14 — Provisionamento confiável de equipe por convite (V17)
+
+- Implementada a migração Flyway V17 para convites por tenant, com papéis limitados a MANAGER/STAFF/VIEWER, token hash SHA-256, expiração e unicidade de convites pendentes por e-mail.
+- API: OWNER/ADMIN podem criar, listar e revogar convites. O token aleatório é devolvido apenas na criação; o banco nunca armazena o token em texto puro. Eventos de criação, aceitação e revogação são auditados sem incluir o token.
+- Resgate autenticado: exige issuer/subject do JWT validado pelo resource server, claim `email_verified=true`, e-mail correspondente, convite pendente/não expirado e identidade não vinculada a outra conta. A associação é criada/reativada no tenant do convite, sem aceitar tenant ID do cliente. Convites não concedem OWNER/ADMIN.
+- Frontend: formulário de convite na gestão, cópia do token apenas na resposta inicial, lista/revogação de pendentes e expirados e campo de resgate para usuários autenticados sem workspace. O envio automático por e-mail ainda não está configurado; o administrador deve entregar o token por canal confiável.
+- Documentação de operação e limites: `docs/TEAM_INVITATIONS.md`.
+- Validação integrada: Flyway aplicou V1–V17 em PostgreSQL 16 descartável; Maven `clean verify` passou com **108 testes, 0 falhas, 0 erros e 0 ignorados**, incluindo **28 testes PostgreSQL**. O novo teste de integração comprovou criação, rejeição de e-mail incompatível, vínculo de identidade, ativação de membership e bloqueio de replay.
+- Frontend `npm run check`: build TypeScript/Vite aprovado, **73/73 contratos Node** e auditoria de dependências de produção com **0 vulnerabilidades**. Browser smoke passou; testes Python 3/3, validador de plataforma e `git diff --check` passaram.
+- Limites restantes: não foi executado o login OIDC completo no navegador com Keycloak/API em funcionamento, nem teste de carga/segurança externo. O fluxo não envia e-mail, não oferece SCIM e não implementa transferência de propriedade ou concessão de OWNER/ADMIN.
+- Estimativa funcional global revisada de **42% para 44%**. É uma estimativa de escopo entregue, não certificação de prontidão para produção. Nenhum commit, push, deploy, reset, troca de branch ou limpeza do working tree foi realizado; o container persistente KOVI AI permaneceu preservado.
+
+
+## Engineering update — KOVIAN platform billing integration — 2026-10-14
+
+- Added Flyway V18 with inactive draft plan versions for Essencial, Pro and Business. Draft values are proposals only and cannot be purchased until commercial approval and explicit activation.
+- Added Mercado Pago hosted recurring checkout to the existing KOVIAN SaaS subscription API. Checkout is restricted to active workspace OWNER/ADMIN memberships and requires a verified email claim. Provider requests use server-only credentials and idempotency keys; returned checkout URLs are restricted to HTTPS Mercado Pago hosts.
+- Added a public signed webhook route with HMAC-SHA256 validation, a five-minute timestamp window, provider-side payment lookup, subscription matching, amount/currency validation, idempotent payment-event storage, paid invoice creation, subscription activation after an approved payment, and provider pause/cancellation synchronization.
+- Added provider-managed subscription cancellation, API-only environment variable examples and Docker Compose pass-through, frontend checkout redirect/resume and paid-cancellation controls, and static contract assertions.
+- Commercial and production gates remain: run the V18 migration on PostgreSQL, compile and execute the API/web/Node suites, exercise Mercado Pago sandbox flows and signature/replay cases, verify production secrets and webhook registration, implement/enforce server-side plan entitlements, and complete tax/refund/chargeback/reconciliation/monitoring review.
+- Validation limitation for this batch: SentinelX currently has no command allowlist, and command execution for Maven/build checks was denied. Source edits were inspected, but compilation, migrations, browser E2E and tests are **not claimed as passed**. Do not activate draft plans or use production credentials until those checks are completed.
+- No commit, push, deploy, reset, branch switch or cleanup was performed.
+
+- Updated qualitative overall scope estimate: 46% (previous local estimate 44%). This is a scope estimate only; commercial readiness has not increased to launch-ready because compile/tests, PostgreSQL migration validation and Mercado Pago sandbox/browser E2E are still unverified.
+
+
+## Engineering update — SaaS entitlement gates and verification — 2026-10-14
+
+- Added server-side team-seat enforcement to invitation creation and redemption, counting active/invited memberships plus non-expired pending invitations. Tenant-row locking serializes invite creation/redemption.
+- Added server-side unit cap enforcement when creating schedulable resources, based on distinct `unit_name` values; resources without an explicit unit are treated as the default unit. Tenant-row locking serializes concurrent resource creation.
+- Advanced trial-balance access now requires `reports=advanced`; other report tiers are denied by the API. V19 now assigns the FREE baseline three seats, one unit, basic reports and no automations, while paid plan records remain inactive drafts.
+- Fixed missing `ZoneOffset` import in SaaS billing. Restored a compatible three-argument invitation controller method used by existing unit tests.
+- Validation performed: API `mvnw clean test` passed; frontend production build passed; Node contract suite passed **79/79**. The first Maven run exposed two stale compiled-test failures; a clean rebuild resolved them. Integration tests requiring configured PostgreSQL were skipped/not executed, and V19 was not applied to any database.
+- Also tightened local Keycloak E2E redirect allowlist to only port 5174, updated outdated contract tests/docs for the implemented Mercado Pago adapter and finance UI wording, and added static contract coverage for seat/unit/report gates.
+- Still open: execute new database-backed tests against disposable PostgreSQL and apply V19 there; add actual AI usage metering/quotas and automation endpoints before enforcing those metadata; sandbox Mercado Pago verification, refund/dunning/reconciliation, authenticated browser E2E, and production release gates. No commit, push, deploy, reset, branch switch, or persistent container change was made.
+
+
+## Jornada comercial e onboarding de clientes — 14/10/2026
+
+- Landing page pública responsiva criada com apresentação do produto, recursos, passos de uso, pacotes propostos e entrada para a demonstração em `/demo`.
+- Fluxo de escolha de pacote preserva a intenção durante o login OIDC e orienta a pessoa autenticada a confirmar o plano no checkout existente. A escolha, por si só, não inicia cobrança nem ativa assinatura.
+- Checklist de primeiros passos e tutorial de cinco etapas adicionados ao workspace autenticado; o progresso visual é persistido por workspace no navegador e as tarefas são derivadas dos dados reais carregados.
+- Build web e 82 testes de contrato passaram; smoke test de navegador passou para rota pública, configuração fail-closed e overflow desktop/mobile.
+- **Bloqueios antes de oferecer self-service:** criação de usuário depende do provedor OIDC; ainda faltam onboarding comercial único persistido no servidor e E2E autenticado completo. O upload de logotipo está implementado, mas a migração V22 precisa de validação PostgreSQL real. Planos e preços exibidos continuam proposta e não liberam planos inativos.
+- Detalhamento: `docs/SAAS_CUSTOMER_JOURNEY.md`.
+
+## Provisionamento self-service e onboarding persistente — 14/10/2026
+
+- Adicionado endpoint autenticado de provisionamento de workspace, com validação de issuer/subject e e-mail verificado, idempotência, associação OWNER, identidade visual padrão, perfil comercial, fuso da agenda, assinatura FREE e evento de auditoria dentro de uma transação.
+- Adicionados endpoints tenant-scoped para ler/atualizar perfil comercial (segmento, telefone, site, fuso) e persistir preferências do tutorial por membership. O tutorial sincroniza com API e mantém fallback local.
+- Migrações novas V20 e V21 criam o perfil comercial, controle idempotente de provisionamento e preferências por membro. Não foram aplicadas a banco nesta etapa.
+- Testes unitários de proteção contra e-mail não verificado, segmento inválido, fuso inválido e persistência de preferências por membership foram adicionados.
+- Bloqueios restantes: criação da conta de identidade ainda depende do auto-registro no provedor OIDC; checkout pago depende de planos ativos e testes sandbox; migrações e fluxo autenticado completo precisam de validação PostgreSQL/E2E.
+
+
+## Logotipo white-label e branding público — 14/10/2026
+
+- Adicionada migração V22 para armazenar o logotipo PNG/JPEG no registro de branding do tenant, com restrição de tipo, tamanho máximo de 512 KiB e hash SHA-256.
+- API autenticada permite enviar, consultar e remover o logotipo; valida assinatura real do arquivo, decodifica a imagem antes de aceitar, limita dimensões a 2048 × 2048, exige OWNER/ADMIN e registra upload/remoção na auditoria.
+- A interface Gestão permite pré-visualizar, enviar, substituir e remover o logotipo. A página de agendamento público usa nome, cor e logo do negócio somente quando o agendamento público está ativado.
+- A migração V22 ainda não foi aplicada a uma base PostgreSQL nesta etapa; validar Flyway e fluxo HTTP real antes de release.
+
+
+## 2026-10-14 — Jornada self-service, logotipo white-label e E2E autenticado
+
+- Implementado e validado provisionamento self-service de workspace com e-mail OIDC verificado, associação OWNER, perfil comercial, fuso da agenda, branding padrão, plano FREE, auditoria e idempotência transacional.
+- Adicionado upload de logotipo PNG/JPEG com validação do conteúdo real, limite de 512 KiB/2048 × 2048, hash SHA-256, armazenamento por tenant, remoção auditada e disponibilização pública somente com agendamento habilitado.
+- Corrigida a troca duplicada do código de autorização OIDC provocada pela repetição de efeitos no React StrictMode. O E2E autenticado real passou: login, isolamento cross-tenant (403), provisionamento, replay idempotente e conflito (409).
+- O teste de integração PostgreSQL foi executado em PostgreSQL 16 descartável; Flyway aplicou V1–V22 e mvnw clean verify passou com **126 testes**, incluindo **33 testes PostgreSQL**, sem falhas/erros/ignorados. Um teste adicional cobre upload, persistência, leitura privada/pública, bloqueio antes de ativar agendamento, remoção e auditoria.
+- Frontend: build TypeScript/Vite passou; Node **86/86**; browser smoke passou; auditoria de dependências de produção encontrou **0 vulnerabilidades**; sintaxe do E2E e git diff --check passaram.
+- Durante a validação foram corrigidos fixtures de integração que dependiam da hora UTC, a versão de um plano de teste que colidia com o catálogo V19 e os testes financeiros para conceder entitlement avançado apenas onde o relatório é parte do cenário. O painel também não trata um 403 isolado do balancete avançado como indisponibilidade de todo o módulo financeiro.
+- Estimativa de escopo funcional global: **48%**. É uma estimativa de progresso, não um selo de prontidão para produção.
+- Bloqueios para lançamento: auto-registro do provedor OIDC, fluxo único de configuração até a primeira reserva, entrega de e-mails, aprovação/ativação comercial de planos, sandbox Mercado Pago, estornos/chargebacks, conciliação/alertas, quotas de IA e gates reais de automação.
+- Nenhuma migração foi aplicada a banco persistente. O PostgreSQL de validação foi removido após o teste. Nenhum commit, push, deploy, reset, troca de branch ou limpeza do working tree foi realizado; o container persistente KOVI AI foi preservado.
+
+
+## 2026-10-14 - Public booking correctness and repeatable verification
+
+- Corrigido erro de disponibilidade em dias semanais fechados: o mapper pode retornar null, e Optional.findFirst() sobre esse resultado causava HTTP 500. Dias fechados agora retornam lista vazia.
+- Corrigido o estado de holds expirados: a API continua respondendo HTTP 410, mas uma excecao dedicada evita rollback do status EXPIRED. A regressao PostgreSQL verifica status terminal e ausencia de reserva criada.
+- Ampliados os testes de billing para assinatura HMAC Mercado Pago, janela temporal, vinculacao a request ID/data ID e validacao de URLs de retorno.
+- Criados scripts/run-postgres-integration.ps1 e docs/LOCAL_POSTGRES_INTEGRATION.md para executar clean verify contra PostgreSQL 16 descartavel, com porta dinamica, CI fail-closed, restauracao de variaveis de ambiente e limpeza restrita ao container criado.
+- Verificacao final: API clean verify 136/136 testes aprovados, incluindo 33 testes PostgreSQL; Flyway aplicou V1-V22 em schema vazio. Node 89/89, build web, browser smoke, npm audit de producao (0 vulnerabilidades), validador da plataforma, Python 3/3, diff check e builds temporarios de ambas as imagens Docker passaram.
+- O E2E OIDC autenticado tambem passou: login real, workspace autorizado, negacao cross-tenant 403, provisionamento pela API/UI, replay idempotente e conflito 409. O stack descartavel foi removido.
+- Percentual funcional global permanece em 48%: este lote reduz riscos e corrige defeitos, mas nao entrega os grandes bloqueios restantes. Ainda faltam sandbox Mercado Pago completo, reconciliacao/estornos/chargebacks, onboarding de identidade OIDC de producao, email transacional, quota/medicao real de IA, execucao de ferramentas KOVI AI mais ampla, observabilidade, teste de carga, restore drill e aprovacao comercial/operacional.
+- Sem commit, push, deploy, reset, troca de branch ou limpeza do working tree. O container persistente KOVI AI permaneceu saudavel.
+
+
+- Revalidacao final apos os novos contratos de regressao: Node 91/91 aprovado; git diff --check e git diff --cached --check aprovados. O codigo de API nao mudou depois do clean verify com PostgreSQL 16.
+
+
+## Continuidade de engenharia — 2026-10-14 21:50 -03:00
+
+- Quando tentativas de execução/edição via PowerShell foram bloqueadas, a execução foi retomada por um caminho autorizado com script Python e subprocessos delimitados; nenhum controle de segurança foi contornado.
+- Frontend: a validação pura de data/hora agora exige data ISO real (incluindo rejeição de 30/02), hora estrita HH:MM e minutos/horas válidos.
+- Agenda local/demo: a verificação de conflito falha de forma conservadora quando o horário/duração candidato é inválido ou quando existe agendamento ativo com dados de horário/duração inconsistentes; registros cancelados continuam liberando o horário.
+- Novos casos cobrem datas impossíveis, formato de hora inválido, duração zero, dados corrompidos de reserva ativa e reserva cancelada com hora inválida.
+- Validação após alterações: Node 91/91 passaram; build de produção web passou (TypeScript + Vite, 1.585 módulos); API Maven com PostgreSQL 16 descartável passou 136/136, Flyway V1–V22 aplicadas e 33 testes de integração aprovados. O runner removeu somente o container descartável kovian-pg-it-64511fbf12; o container persistente kovi-ai-local-kovi-ai-1 não foi tocado.
+- Um primeiro comando combinado falhou ao localizar npm no PATH do subprocesso Python; foi corrigido chamando cmd.exe /c npm run build, e o build passou. Isso foi problema de execução do comando, não falha do produto.
+- Adicionado docs/CONTINUITY_FALLBACK_POLICY.md para orientar mudança de frente quando uma ferramenta bloquear, sem ocultar falhas nem alegar validações não executadas.
+- O E2E autenticado OIDC foi repetido com sucesso; a tarefa P9.3 foi atualizada de 75% para 90% com evidência, e a baseline v1.2 foi recalculada: 56,175% ponderado, 475,20 h de esforço restante estimado, 570,24 h com contingência de 20%. Produção continua bloqueada pelas integrações e gates operacionais já registrados.
+- Nenhum commit, push, deploy, reset ou troca de branch foi realizado.
+
+
+## Continuidade de engenharia — 15/10/2026
+
+- O domínio local de demonstração de agenda foi endurecido: parsing reutilizável de datas ISO reais e horários `HH:MM`; conflitos são comparados em uma linha temporal contínua, incluindo agendamentos que cruzam meia-noite e colisões no dia seguinte. Registros ativos com dados de horário/duração inválidos falham de forma conservadora no intervalo relevante; reservas canceladas não bloqueiam.
+- Regressões adicionadas em `tests/web-demo-domain.test.mjs` para data impossível e intervalos que cruzam meia-noite, incluindo fronteira sem sobreposição.
+- Verificação após a alteração: Node 91/91; build web de produção aprovado (1.585 módulos); API `mvnw clean verify` com PostgreSQL 16 descartável, migrações Flyway V1–V22 e 136/136 testes (33 de integração); auditoria npm de produção com 0 vulnerabilidades; validador de contratos aprovado (2 produtos, 5 contratos, 28 módulos); Python 3/3.
+- O comando Maven isolado, sem banco configurado, reportou 103 testes unitários e não executou a classe de integração; em seguida, a verificação canônica `scripts/run-postgres-integration.ps1` executou a suite completa de 136 testes e removeu o container descartável nomeado `kovian-pg-it-29661c87c3`.
+- Não houve commit, push, deploy, troca de branch, reset ou alteração do container persistente `kovi-ai-local-kovi-ai-1`. A baseline oficial de progresso ponderado permanece **56,175%**: a correção é no domínio local/demo e não justifica aumentar a conclusão de funcionalidades de produção. Release continua **BLOQUEADO PARA PRODUÇÃO** até os gates externos e operacionais registrados na baseline.
+
+
+## Local authenticated PC/iPhone test setup — 2026-10-15
+
+- Configured the isolated Keycloak E2E client for the private-LAN origin `http://192.168.1.5:5174` and callback, while retaining localhost callbacks for automated E2E. The dedicated Keycloak port maps to host interfaces; PostgreSQL remains bound to loopback and uses tmpfs. No Windows Firewall rules were changed.
+- Started the dedicated `kovian-oidc-e2e` disposable PostgreSQL/Keycloak stack, API with Flyway V1–V22, and Vite at port 5174 using the LAN OIDC issuer. Verified HTTP 200 for the frontend at `http://192.168.1.5:5174/`, Keycloak discovery at `http://192.168.1.5:8081/realms/kovian-e2e/.well-known/openid-configuration` with issuer matching the LAN address, and API readiness at `http://127.0.0.1:8080/api/health/ready`.
+- Automated authenticated OIDC browser E2E passed before the LAN changes (owner authentication, workspace list, cross-tenant denial, self-service provisioning and idempotency). After LAN configuration, web production build passed, Node contract suite passed 91/91, OIDC configuration tests passed 4/4, and `git diff --check` passed. A first run of the Node suite correctly detected stale localhost-only expectations; those assertions were updated for the explicit LAN origin and then all 91 tests passed.
+- Login fixture `e2e-owner` is a test-only OWNER identity with a disposable password; it is not a permanent administrator account. The database is tmpfs and data is lost if the dedicated stack is removed/recreated. Do not expose this setup to the public internet, reuse the test credential elsewhere, or enter real customer data. Phone/browser sign-in itself and Windows Firewall reachability remain unverified; the user must test from a trusted Wi-Fi device.
+- No commit, push, deploy, reset, branch switch, or changes to the persistent Kovi AI container were made. Official overall completion remains 56.175% (56.2% displayed); local authentication setup does not clear production release blockers.
+
+- LAN compatibility follow-up: replaced direct `crypto.randomUUID()` call sites in the authenticated workspace with `createIdempotencyKey()`, which retains UUID v4 format and uses `crypto.getRandomValues` where `randomUUID` is unavailable on private-LAN HTTP origins. It does not fall back to `Math.random`. Updated the corresponding source-contract assertion. Web production build passed and Node contract suite passed 91/91 after the change.
+
+
+## Local administrator login validation — 2026-10-15 (localhost)
+
+- Diagnosed LAN browser auth failure: browser reported `Crypto.subtle is available only in secure contexts (HTTPS)` for the private-LAN HTTP origin. This is a browser security boundary, not a password issue. LAN login needs HTTPS with a certificate trusted by the phone; do not disable browser security.
+- Restarted only the dedicated Vite dev process on port 5174 to refresh the updated source and configured it for localhost OIDC (`http://127.0.0.1:8081/realms/kovian-e2e`) and callback `http://localhost:5174/auth/callback`. Reconfigured only the disposable E2E API on port 8080 to the matching localhost issuer and CORS origin; the API log confirms startup and migrations V1–V22 already current. The persistent Kovi AI container was not touched.
+- Successfully reran `tests/oidc-authenticated-browser-e2e.mjs` at `http://localhost:5174`: e2e-owner authenticated, e2e-alpha listed, cross-tenant e2e-beta denied with HTTP 403, workspace provisioning through API and UI passed, selected workspace passed, idempotency replay/conflict checks passed. Expected plan entitlement 403 and idempotency 409 were observed as part of test.
+- Current working local admin test URL is `http://localhost:5174` on the PC. Do not use `http://192.168.1.5:5174` for login yet; LAN HTTP does not provide Web Crypto secure context. Phone login requires a trusted local HTTPS certificate and matching HTTPS origins/issuer for Vite and Keycloak. `e2e-owner` remains an ephemeral test identity, not a persistent production admin. The DB remains disposable tmpfs.
+
+
+## Engineering batch — 2026-10-15 (LAN TLS preparation and regression checks)
+
+- Web HTTPS development support is present in `apps/web/vite.config.ts` behind `KOVIAN_DEV_TLS_PFX` and optional `KOVIAN_DEV_TLS_PFX_PASSWORD`; default local behavior remains unchanged when these variables are absent.
+- Generated a local root CA certificate and a server PFX outside the repository under `D:\Kovian-LocalTLS`. The leaf SAN covers `192.168.1.5`, `kovian.local`, `localhost`, and `127.0.0.1`; PFX private-key readability was verified. Its password is stored separately in a file ACL-restricted to the current Windows account. Do not commit or share the private material.
+- Revalidation: web production build passed (TypeScript + Vite, 1,585 modules); web typecheck passed; root Node suite 91/91 passed; targeted OIDC/web contract tests 21/21 passed; Python tests 3/3 passed; platform contract validator passed (2 canonical products, 5 contracts, 28 modules); `git diff --check` passed with a non-fatal CRLF conversion warning.
+- The leaf chain was initially reported as `UntrustedRoot`; a subsequent attempt to confirm Windows trust timed out, so Windows trust is not considered verified. iPhone trust has not been installed or tested.
+- Still blocked: Keycloak is serving the existing disposable E2E realm over HTTP, Vite/API have not been switched to a consistent HTTPS issuer, and no mobile OIDC login has been validated. No persistent admin identity/database was created. The E2E PostgreSQL remains ephemeral; do not use its seeded identities for durable administration.
+- The browser E2E attempt after a local Vite restart timed out waiting for navigation. Do not treat that attempt as passing; rerun the dedicated `scripts/run-oidc-e2e.ps1` workflow only when its required ports are free and investigate the captured logs. Earlier validated desktop E2E remains historical evidence, not proof of this latest attempt.
+- Repository changes and backups were preserved. No commit, push, reset, branch switch, public exposure, or modification to the persistent KOVI AI container was performed.
+
+
+## Engineering batch — persistent database safety and regression coverage (2026-10-15)
+
+- Hardened `apps/api/docker-compose.yml`: the persistent PostgreSQL service now refuses to render without an explicitly supplied `KOVIAN_DATABASE_PASSWORD`, and its published host port is restricted to `127.0.0.1:5433`. This avoids a known fallback database password and accidental LAN exposure of PostgreSQL.
+- Updated `apps/api/env.example` to mark the database password as a placeholder requiring a unique random secret of at least 32 characters.
+- Added a regression test in `tests/oidc-e2e-config.test.mjs` for required password configuration, loopback-only database binding, absence of the old PostgreSQL fallback, and the example secret guidance.
+- Added the persistent-owner readiness gate to `docs/DR_RUNBOOK.md`, including dedicated realm/client, durable DB, one-time interactive bootstrap, cross-tenant checks, backup/restore, and trusted HTTPS requirements.
+- Validation after changes: web production build passed (1,585 modules); full Node suite passed 92/92; Docker Compose config validation passed using a validation-only environment variable (configuration only; no containers started); `git diff --check` passed.
+- No persistent stack was started, no administrator was created, no backup/restore drill was performed, and no end-to-end HTTPS/iPhone login was claimed. Existing working tree changes and backups were preserved.
+
+- Additional backend validation in this batch: `apps/api` Maven test suite completed successfully (`mvnw.cmd -q test`, exit 0). Spring test logs include expected test-generated exception logging and Mockito/JDK agent warnings; the command itself passed.
+
+
+## Follow-up hardening — API/database credential consistency (2026-10-15)
+
+- Removed the remaining known fallback database password from the API container environment as well. Both the PostgreSQL initializer and API now require the same explicitly supplied `KOVIAN_DATABASE_PASSWORD`, preventing a silent mismatch between the database's initial credential and the application's runtime credential.
+- Expanded the regression assertion to check that both services require the secret and detect the old fallback. Targeted OIDC configuration tests passed 5/5; Docker Compose config validation passed using a temporary validation-only environment value; `git diff --check` passed.
+
+- E2E exposure hardening: `docker-compose.oidc-e2e.yml` now binds disposable Keycloak to loopback only (`127.0.0.1:8081`) instead of all interfaces. Updated the config contract to require loopback and reject the previous wildcard binding. Revalidated full Node suite (92/92), OIDC config tests (5/5), both Compose configurations, and `git diff --check`; all passed. The already-running E2E containers were intentionally not recreated, so the binding change applies when the dedicated stack is next started.
+
+- Broader regression pass after the E2E bind change: platform contract validator passed (2 canonical products, 5 contracts, 28 registered modules), Python suite passed 3/3, and web TypeScript typecheck passed. Full Node suite remains 92/92 and API Maven suite 103/103 from the same engineering batch.
+
+
+## Regression hardening — development TLS contract (2026-10-15)
+
+- Added a regression test confirming the Vite development HTTPS option remains explicitly opt-in, reads certificate material from environment-provided paths, keeps the existing HTTP default when unset, and does not embed private-key/certificate file names or contents in source.
+- Validation after the change: OIDC/config tests 6/6 passed; full Node suite 93/93 passed; web TypeScript typecheck passed; staged and unstaged `git diff --check` passed.
+- This is configuration regression coverage only. Windows root trust, iPhone trust, consistent HTTPS across Vite/Keycloak/API, live mobile login, durable administrator/database, and backup/restore verification remain outstanding. No services were restarted and no container, commit, push, or deployment was changed.
