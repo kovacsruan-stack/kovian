@@ -14,11 +14,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Validate local stack
-        working-directory: dev
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate platform contracts
+        run: node scripts/validate-platform-contracts.mjs
+      - name: Validate the frontend production build
         run: |
-          set -euo pipefail
-          cp .env.example .env
-          test -x test-all.sh || chmod +x test-all.sh
-          docker compose --env-file .env config -q
-          test -f LOCAL_DEVELOPMENT.md || true
+          npm install --no-audit --no-fund
+          npm run build
