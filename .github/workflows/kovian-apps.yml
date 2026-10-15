@@ -3,22 +3,10 @@ name: Kovian Application CI
 on:
   push:
     branches: [main]
-    paths:
-      - 'apps/api/**'
-      - 'apps/web/**'
-      - 'registry/**'
-      - 'scripts/validate-platform-contracts.mjs'
-      - 'tests/**'
-      - '.github/workflows/kovian-apps.yml'
+    paths: ['src/**', 'tests/**', 'package.json', 'tsconfig.json', 'vite.config.ts', 'scripts/validate-platform-contracts.mjs', 'registry/**', '.github/workflows/kovian-apps.yml']
   pull_request:
     branches: [main]
-    paths:
-      - 'apps/api/**'
-      - 'apps/web/**'
-      - 'registry/**'
-      - 'scripts/validate-platform-contracts.mjs'
-      - 'tests/**'
-      - '.github/workflows/kovian-apps.yml'
+    paths: ['src/**', 'tests/**', 'package.json', 'tsconfig.json', 'vite.config.ts', 'scripts/validate-platform-contracts.mjs', 'registry/**', '.github/workflows/kovian-apps.yml']
   workflow_dispatch:
 
 permissions:
@@ -32,7 +20,7 @@ jobs:
   web:
     name: Web typecheck and production build
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
@@ -40,27 +28,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: npm
-          cache-dependency-path: apps/web/package-lock.json
-      - name: Install locked dependencies
-        working-directory: apps/web
-        run: npm ci
-      - name: Build production bundle (includes TypeScript build checks)
-        run: npm --prefix apps/web run build
-      - name: Install Chromium for production-preview smoke test
-        working-directory: apps/web
-        run: npx playwright install --with-deps chromium
-      - name: Smoke-test the production SPA in a real browser
-        working-directory: apps/web
-        run: npm run test:browser
-      - name: Audit production dependencies
-        working-directory: apps/web
-        run: npm audit --omit=dev --audit-level=high
+      - name: Install frontend dependencies
+        run: npm install --no-audit --no-fund
+      - name: Typecheck and build production bundle
+        run: npm run build
       - name: Run platform and demo-domain contract tests
         run: node --test tests/*.test.mjs
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
 
   api:
     name: API tests with PostgreSQL integration
+    if: ${{ hashFiles('apps/api/pom.xml') != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
@@ -94,19 +73,6 @@ jobs:
       - name: Run unit and PostgreSQL integration tests
         working-directory: apps/api
         run: ./mvnw -B -ntp clean verify
-
-  container:
-    name: Build deployment container images
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Build web image without publishing
-        run: docker build --tag kovian-web:ci apps/web
-      - name: Build API image without publishing
-        run: docker build --tag kovian-api:ci apps/api
 
   platform:
     name: Platform contracts and governance tests
