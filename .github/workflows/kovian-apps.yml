@@ -74,6 +74,17 @@ jobs:
         working-directory: apps/api
         run: ./mvnw -B -ntp clean verify
 
+  container:
+    name: Build web deployment image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build frontend image without publishing
+        run: docker build --tag kovian-web:ci .
+
   platform:
     name: Platform contracts and governance tests
     runs-on: ubuntu-latest
