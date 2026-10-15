@@ -78,7 +78,7 @@ export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: Lan
     <section className="marketing-hero">
       <div className="marketing-hero-copy">
         <p className="marketing-kicker"><Sparkles size={15}/> GESTÃO SIMPLES, OPERAÇÃO ORGANIZADA</p>
-        <h1>Seu negócio em ordem. <em>Seu tempo de volta.</em></h1>
+        <h1 style={{ textWrap: "balance" }}>Seu negócio em ordem. <em>Seu tempo de volta.</em></h1>
         <p className="marketing-lead">Organize clientes, serviços, agenda e gestão em um só lugar. Configure a identidade do seu negócio e compartilhe uma página de agendamento com seus clientes.</p>
         <div className="marketing-hero-actions">
           <a className="marketing-button" href="#planos">Conhecer os planos <ArrowRight size={17}/></a>
