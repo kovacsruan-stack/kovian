@@ -77,6 +77,7 @@ export function PublicBookingPage({ tenantSlug }: { tenantSlug: string }) {
       ];
       setServices(fallback);
       setServiceId(fallback[0].id);
+      setNotice("O endereço da API ainda não foi configurado para o agendamento público.");
       setLoadingServices(false);
       return;
     }
