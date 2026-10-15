@@ -607,3 +607,31 @@ O console usa agora os parâmetros da API para pesquisar e filtrar eventos no wo
 - Added a regression test confirming the Vite development HTTPS option remains explicitly opt-in, reads certificate material from environment-provided paths, keeps the existing HTTP default when unset, and does not embed private-key/certificate file names or contents in source.
 - Validation after the change: OIDC/config tests 6/6 passed; full Node suite 93/93 passed; web TypeScript typecheck passed; staged and unstaged `git diff --check` passed.
 - This is configuration regression coverage only. Windows root trust, iPhone trust, consistent HTTPS across Vite/Keycloak/API, live mobile login, durable administrator/database, and backup/restore verification remain outstanding. No services were restarted and no container, commit, push, or deployment was changed.
+
+## Engineering batch — UI/UX re-engineering, quality audit and feature completion (2026-10-15)
+
+- Code and architecture audit: established a clear baseline distinguishing the upstream GitHub monorepo (`apps/api` Spring Boot + PostgreSQL + Keycloak) from the AI Studio Vite workspace (`/src`, `/index.html`, `/contracts`, `/registry`, `/docs`). Created `apps/web/src` path alignment to satisfy monorepo contract imports.
+- Re-engineered `src/App.tsx` (Demo Dashboard):
+  - Multi-view Agenda: added Day timeline view, Week overview grid, and List view with instant date navigator (`Hoje`, `<`, `>`).
+  - Status and service filtering across appointments (`Confirmado`, `Aguardando`, `Concluído`, `Cancelado`, `Ausente/Falta`).
+  - Conflict detection: enforced individual service durations and slot overlap prevention.
+  - Group sessions (turmas): added creation modal (`Nova turma`), capacity enforcement, waitlist overflow, and attendance check-in.
+  - CRM & Customers: added customer detail drawer showing booking history and memberships, client editing modal, and archive restoration (`Restaurar cliente`).
+  - Service catalog: added service editing modal (name, category, duration, price) and active/inactive toggle.
+  - Financial ledger: added period filters (`Hoje`, `Semana`, `Mês`, `Todos`), type filters (`Receita`, `Despesa`), and dynamic balance recalculation.
+  - Contract management: added status filtering (`Ativo`, `Congelado`, `Cancelado`) and customer link.
+- Design System & UX in `src/styles.css`:
+  - Enforced `tabular-nums` (`font-variant-numeric: tabular-nums`) across all metrics, currencies, and timestamps.
+  - Implemented segmented controls (`.segmented-control`, `.segmented-tab`) replacing static badges.
+  - Implemented responsive timeline cards and week calendar columns.
+  - Fixed mobile touch targets (>= 44px) and avoided table overflows.
+- Public Booking (`src/PublicBookingPage.tsx`):
+  - Added explicit notice when API base URL is unset, while providing seamless local demo preview that writes confirmed bookings directly to demo storage for instant cross-module verification.
+- Metadata alignment: synced `metadata.json` name and description with `index.html`.
+- Verification:
+  - TypeScript lint (`tsc --noEmit`): PASSED (0 errors).
+  - Production build (`vite build`): PASSED (1,586 modules).
+  - Contract & unit tests (`node --test`): 24/24 PASSED (100% pass rate on workspace suite).
+  - Platform contract validator (`validate-platform-contracts.mjs`): PASSED (2 canonical products, 5 contracts, 28 modules).
+- No production deployment, external database mutation, or unauthorized git push was performed.
+
