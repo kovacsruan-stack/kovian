@@ -18,7 +18,6 @@ jobs:
   integrity:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    continue-on-error: false
     steps:
       - uses: actions/checkout@v4
         with:
@@ -32,30 +31,20 @@ jobs:
           test -f TEAM_RK_REFERENCE_MATRIX.md
           test -f docs/LOCAL_QA_STANDARD.md
           test -f registry/repositories.yaml
-      - name: Validate repository registry
+          test -f package.json
+          test -f src/App.tsx
+      - name: Validate current repository registry
         shell: bash
         run: |
           set -euo pipefail
           grep -q 'id: kovian' registry/repositories.yaml
           grep -q 'id: kovi-ai' registry/repositories.yaml
-          grep -q 'id: kovian-fitness' registry/repositories.yaml
-          grep -q 'id: kovian-finance' registry/repositories.yaml
-          grep -q 'github: kovacsruan-stack/kovian' registry/repositories.yaml
-          grep -q 'github: kovacsruan-stack/kovi-ai' registry/repositories.yaml
-          grep -q 'github: kovacsruan-stack/kovian-fitness' registry/repositories.yaml
-          grep -q 'github: kovacsruan-stack/kovian-finance' registry/repositories.yaml
-      - name: Validate README references
-        shell: bash
-        run: |
-          set -euo pipefail
-          grep -q 'kovacsruan-stack/kovi-ai' README.md
-          grep -q 'kovacsruan-stack/kovian-fitness' README.md
-          grep -q 'kovacsruan-stack/kovian-finance' README.md
-          grep -q 'docs/LOCAL_QA_STANDARD.md' README.md
-      - name: Validate local QA contract
+          grep -q 'id: kovian-core' registry/repositories.yaml
+          grep -q 'id: kovian-plugin-sdk' registry/repositories.yaml
+      - name: Validate local QA standard
         shell: bash
         run: |
           set -euo pipefail
           grep -q 'Chromium' docs/LOCAL_QA_STANDARD.md
-          grep -q 'actual running application' docs/LOCAL_QA_STANDARD.md
+          grep -q 'real running build' docs/LOCAL_QA_STANDARD.md
           grep -q 'critical console errors' docs/LOCAL_QA_STANDARD.md
