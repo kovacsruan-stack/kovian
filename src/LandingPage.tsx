@@ -14,22 +14,64 @@ const plans = [
 
 export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: LandingPageProps) {
   const navigateTo = (path: string) => {
+    if (path === "/demo") {
+      window.location.assign("/demo");
+      return;
+    }
     window.history.pushState({}, "", path);
     window.dispatchEvent(new Event("popstate"));
   };
 
   const choosePlan = (code: string) => {
     if (canSubscribe && onSignIn) onSignIn(code);
-    else navigateTo("/demo");
+    else window.location.assign("/demo");
   };
 
   return <main className="marketing-shell">
+    {notice && (
+      <div style={{
+        background: "#eff6ff",
+        borderBottom: "1px solid #bfdbfe",
+        color: "#1e40af",
+        padding: "10px 16px",
+        fontSize: "13px",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: "12px",
+      }}>
+        <span>{notice}</span>
+        <button
+          type="button"
+          onClick={() => window.location.assign("/demo")}
+          style={{
+            background: "#2563eb",
+            color: "#ffffff",
+            border: "0",
+            padding: "5px 12px",
+            borderRadius: "6px",
+            fontSize: "12px",
+            fontWeight: "600",
+            cursor: "pointer",
+            whiteSpace: "nowrap",
+          }}
+        >
+          Abrir demonstração
+        </button>
+      </div>
+    )}
     <header className="marketing-nav">
       <a className="marketing-logo" href="/" aria-label="Kovian início" onClick={(e) => { e.preventDefault(); navigateTo("/"); }}><span><ShieldCheck size={22}/></span><strong>KOVIAN</strong></a>
       <nav aria-label="Navegação da página"><a href="#recursos">Recursos</a><a href="#como-funciona">Como funciona</a><a href="#planos">Planos</a></nav>
       <div className="marketing-nav-actions">
-        <button type="button" className="marketing-login" style={{ background: "transparent", border: "0", cursor: "pointer" }} onClick={() => navigateTo("/demo")}>Ver demonstração</button>
-        {canSubscribe && onSignIn ? <button className="marketing-button marketing-button-light" onClick={() => onSignIn()}>Entrar</button> : <button type="button" className="marketing-button marketing-button-light" style={{ minHeight: "36px", padding: "0 12px", fontSize: "11px" }} onClick={() => navigateTo("/book/minha-empresa")}>Agendamento público</button>}
+        <button type="button" className="marketing-login" style={{ background: "transparent", border: "0", cursor: "pointer" }} onClick={() => window.location.assign("/demo")}>Ver demonstração</button>
+        {canSubscribe && onSignIn ? (
+          <button className="marketing-button marketing-button-light" onClick={() => onSignIn()}>Entrar</button>
+        ) : onSignIn ? (
+          <button type="button" className="marketing-button marketing-button-light" style={{ minHeight: "36px", padding: "0 12px", fontSize: "11px" }} onClick={() => onSignIn()}>Verificar configuração</button>
+        ) : (
+          <button type="button" className="marketing-button marketing-button-light" style={{ minHeight: "36px", padding: "0 12px", fontSize: "11px" }} onClick={() => navigateTo("/book/minha-empresa")}>Agendamento público</button>
+        )}
       </div>
     </header>
 

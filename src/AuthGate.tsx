@@ -115,21 +115,140 @@ export function AuthGate() {
     };
   }, []);
 
+  const navigateTo = (path: string) => {
+    window.history.pushState({}, "", path);
+    window.dispatchEvent(new Event("popstate"));
+  };
+
+  const [landingPreferred, setLandingPreferred] = useState(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("view") === "landing" || window.location.pathname === "/landing") return true;
+      try {
+        return window.sessionStorage.getItem("kovian_landing_preferred") === "true";
+      } catch {
+        return false;
+      }
+    }
+    return false;
+  });
+
+  const handleOpenLanding = () => {
+    try { window.sessionStorage.setItem("kovian_landing_preferred", "true"); } catch { /* Ignore storage errors */ }
+    setLandingPreferred(true);
+    navigateTo("/");
+  };
+
+  const handleResetLandingPreference = () => {
+    try { window.sessionStorage.removeItem("kovian_landing_preferred"); } catch { /* Ignore storage errors */ }
+    setLandingPreferred(false);
+  };
+
   const publicBookingMatch = /^\/book\/([a-z0-9][a-z0-9-]{0,78}[a-z0-9]|[a-z0-9])\/?$/i.exec(currentPath);
   if (publicBookingMatch) return <PublicBookingPage tenantSlug={publicBookingMatch[1].toLowerCase()} />;
-  if (currentPath === "/demo" || currentPath === "/demo/") return <DemoDashboard />;
+  if (window.location.pathname === "/demo" || currentPath === "/demo" || currentPath === "/demo/") return <DemoDashboard />;
+  if (landingPreferred && (currentPath === "/" || currentPath === "" || currentPath === "/landing")) {
+    return <LandingPage
+      canSubscribe={false}
+      notice="Modo de demonstração disponível: a configuração OIDC e API em produção está pendente para este ambiente HTTPS. Você pode explorar todas as funcionalidades no modo de demonstração."
+      onSignIn={handleResetLandingPreference}
+    />;
+  }
   if (!liveConfigStarted) return isDevelopmentBuild
     ? <LandingPage canSubscribe={false} />
     : <LandingPage canSubscribe={false} notice="A contratação será habilitada quando autenticação, provisionamento e checkout estiverem configurados neste ambiente." />;
-  if (!liveConfigComplete) return <SetupError message="O modo de produção foi iniciado, mas a configuração está incompleta. Configure autoridade OIDC, client ID e URL da API. A demonstração não será exibida como se fosse dado real." />;
-  return <LiveWorkspace config={config} />;
+  if (!liveConfigComplete) return <SetupError
+    message="O modo de produção foi iniciado, mas a configuração está incompleta. Configure autoridade OIDC, client ID e URL da API. A demonstração não será exibida como se fosse dado real."
+    onOpenLanding={handleOpenLanding}
+    onOpenDemo={() => navigateTo("/demo")}
+    onOpenBooking={() => navigateTo("/book/minha-empresa")}
+  />;
+  return <LiveWorkspace
+    config={config}
+    onOpenLanding={handleOpenLanding}
+    onOpenDemo={() => navigateTo("/demo")}
+    onOpenBooking={() => navigateTo("/book/minha-empresa")}
+  />;
 }
 
-function SetupError({ message }: { message: string }) {
-  return <main className="auth-shell"><section className="auth-card"><span className="auth-mark"><ShieldCheck size={24}/></span><p className="auth-eyebrow">KOVIAN | CONFIGURAÇÃO SEGURA</p><h1>Configuração necessária</h1><p>{message}</p><p className="auth-help">Use o arquivo <code>apps/web/.env.example</code> como referência. Não coloque segredos de cliente confidencial no frontend.</p></section></main>;
+function SetupError({
+  message,
+  onOpenLanding,
+  onOpenDemo,
+  onOpenBooking,
+}: {
+  message: string;
+  onOpenLanding?: () => void;
+  onOpenDemo?: () => void;
+  onOpenBooking?: () => void;
+}) {
+  const navigateTo = (path: string) => {
+    window.history.pushState({}, "", path);
+    window.dispatchEvent(new Event("popstate"));
+  };
+
+  return (
+    <main className="auth-shell">
+      <section className="auth-card">
+        <span className="auth-mark"><ShieldCheck size={24}/></span>
+        <p className="auth-eyebrow">KOVIAN | CONFIGURAÇÃO SEGURA</p>
+        <h1>Configuração necessária</h1>
+        <p>{message}</p>
+
+        <div style={{ marginTop: "18px", padding: "14px", borderRadius: "12px", background: "#f8f9fc", border: "1px solid #e2e5ec", fontSize: "12px", color: "#475467", lineHeight: "1.6" }}>
+          <strong>Validação de segurança em ambiente HTTPS:</strong>
+          <p style={{ margin: "6px 0 0" }}>
+            A autenticação OIDC real (Keycloak) e a API Spring Boot exigem URLs HTTPS válidas e acessíveis para esta origem. O frontend rejeita endpoints HTTP e URLs de exemplo para evitar falhas de conteúdo misto ou exposição de credenciais.
+          </p>
+        </div>
+
+        <div style={{ display: "grid", gap: "10px", marginTop: "22px" }}>
+          <button
+            type="button"
+            className="primary-button auth-primary"
+            onClick={() => (onOpenDemo ? onOpenDemo() : navigateTo("/demo"))}
+          >
+            Acessar painel no modo de demonstração local
+          </button>
+
+          <button
+            type="button"
+            className="secondary-button"
+            style={{ width: "100%", justifyContent: "center", minHeight: "42px" }}
+            onClick={() => (onOpenLanding ? onOpenLanding() : navigateTo("/"))}
+          >
+            Ver página institucional (Landing Page)
+          </button>
+
+          <button
+            type="button"
+            className="secondary-button"
+            style={{ width: "100%", justifyContent: "center", minHeight: "42px" }}
+            onClick={() => (onOpenBooking ? onOpenBooking() : navigateTo("/book/minha-empresa"))}
+          >
+            Ver página de agendamento público
+          </button>
+        </div>
+
+        <p className="auth-help" style={{ marginTop: "20px" }}>
+          Use o arquivo <code>apps/web/.env.example</code> como referência para produção. Não coloque segredos de cliente confidencial no frontend. No modo de demonstração, os dados são salvos apenas no seu navegador e não são enviados ao servidor.
+        </p>
+      </section>
+    </main>
+  );
 }
 
-function LiveWorkspace({ config: live }: { config: LiveConfig }) {
+function LiveWorkspace({
+  config: live,
+  onOpenLanding,
+  onOpenDemo,
+  onOpenBooking,
+}: {
+  config: LiveConfig;
+  onOpenLanding?: () => void;
+  onOpenDemo?: () => void;
+  onOpenBooking?: () => void;
+}) {
   const [manager] = useState(() => new UserManager({
     authority: live.authority,
     client_id: live.clientId,
@@ -1173,7 +1292,12 @@ function LiveWorkspace({ config: live }: { config: LiveConfig }) {
     finally { setSaving(false); }
   };
 
-  if (configError) return <SetupError message={configError}/>;
+  if (configError) return <SetupError
+    message={configError}
+    onOpenLanding={onOpenLanding}
+    onOpenDemo={onOpenDemo}
+    onOpenBooking={onOpenBooking}
+  />;
   if (loading && !user) return <main className="auth-shell"><section className="auth-card"><span className="auth-mark"><ShieldCheck size={24}/></span><h1>Verificando sessão</h1><p>Validando a sessão OIDC e preparando o acesso seguro.</p></section></main>;
   if (!user) return <LandingPage
     canSubscribe
