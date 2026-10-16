@@ -1,0 +1,20 @@
+# Booking API contract
+
+The booking endpoints are tenant-scoped and require a valid bearer token plus an active membership in the requested workspace. All database reads and writes must remain constrained by the resolved tenant ID; the slug is only a lookup key, never an authorization substitute.
+
+## Endpoints
+
+- `GET /api/tenants/{tenantSlug}/bookings`: list bookings. Optional query parameters: `from`, `to` (ISO-8601 instants), `status`, `customerId`, `limit` (1–100, default 100), and `offset` (0–10000).
+- `POST /api/tenants/{tenantSlug}/bookings`: create a booking using `customerId`, `serviceId`, future `startsAt`, a client-generated `idempotencyKey`, and optional `notes`. The service duration determines `endsAt`. Customer and service must be active in the same tenant.
+- `PATCH /api/tenants/{tenantSlug}/bookings/{bookingId}/status`: transition to `CONFIRMED`, `COMPLETED`, `CANCELLED`, or `NO_SHOW`, subject to the lifecycle rules enforced by the API.
+- `GET /api/tenants/{tenantSlug}/bookings/monthly-summary?from=...&to=...`: aggregate counts per customer for a positive date range of at most 32 days. Send instants representing the desired month in the tenant's configured timezone; the API currently does not infer a tenant timezone.
+
+## Current behavior and boundaries
+
+- Only OWNER, ADMIN, MANAGER, and STAFF can create or change booking status. VIEWER can read.
+- A per-tenant database row lock serializes booking creation while the overlap check runs. This favors correctness over maximum concurrent throughput; consider a dedicated resource/calendar model and database-level exclusion constraint before high-volume scheduling.
+- The current conflict check is workspace-wide, not per professional/resource. It prevents overlapping active bookings even when separate staff members could serve customers simultaneously. Do not present it as resource-aware scheduling.
+- Repeated create requests with the same tenant-scoped idempotency key return the original booking only when the core request fields match; reusing the key for a different payload returns HTTP 409.
+- Status transitions are intentionally one-way: PENDING → CONFIRMED/CANCELLED and CONFIRMED → COMPLETED/CANCELLED/NO_SHOW. There is no reactivation endpoint.
+- This API does not yet implement recurring appointments, staff/resource assignment, cancellation windows, plan entitlements, make-up credits, contracts, invoice/payment linkage, customer self-service, or booking notifications.
+- API/UI end-to-end behavior, Java compilation, database integration and concurrency tests must pass in CI before this contract is treated as production-ready. Do not enable real billing or deploy based on source-contract tests alone.
