@@ -106,8 +106,8 @@ public class CustomerController {
     }
 
     private static void requireWrite(TenantMembership membership) {
-        if ("VIEWER".equals(membership.role())) {
-            throw new org.springframework.security.access.AccessDeniedException("This workspace role is read-only.");
+        if (!List.of("OWNER", "ADMIN", "MANAGER", "STAFF").contains(membership.role())) {
+            throw new org.springframework.security.access.AccessDeniedException("This workspace role is not allowed to modify customers.");
         }
     }
 
