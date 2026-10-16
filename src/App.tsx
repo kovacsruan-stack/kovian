@@ -922,7 +922,7 @@ export function DemoDashboard() {
                       <ChevronRight size={16} />
                     </button>
                     <span style={{ fontSize: "11px", color: "#6b7280", marginLeft: "4px" }}>
-                      {new Date(agendaDate + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "long" })}
+                      {new Date(agendaDate + "T12:00:00").toLocaleDateString(locale, { weekday: "short", day: "2-digit", month: "long" })}
                     </span>
                   </div>
 
@@ -982,7 +982,7 @@ export function DemoDashboard() {
                         {filteredBookings.slice().sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time)).map(b => (
                           <tr key={b.id}>
                             <td>
-                              <strong>{new Date(`${b.date}T12:00:00`).toLocaleDateString("pt-BR")}</strong>
+                              <strong>{new Date(`${b.date}T12:00:00`).toLocaleDateString(locale)}</strong>
                               <small className="tabular-nums">{b.time}</small>
                             </td>
                             <td>{b.customer}</td>
@@ -1030,7 +1030,7 @@ export function DemoDashboard() {
                 {agendaView === "day" && (
                   <div className="day-schedule-view">
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "14px", paddingBottom: "10px", borderBottom: "1px solid #eceef3" }}>
-                      <strong>Atendimentos em {new Date(agendaDate + "T12:00:00").toLocaleDateString("pt-BR", { dateStyle: "full" })}</strong>
+                      <strong>{t("Atendimentos em", "Appointments on")} {new Date(agendaDate + "T12:00:00").toLocaleDateString(locale, { dateStyle: "full" })}</strong>
                       <span className="tabular-nums" style={{ fontSize: "11px", color: "#6b7280" }}>
                         {bookings.filter(b => b.date === agendaDate).length} agendamentos no dia
                       </span>
@@ -1093,7 +1093,7 @@ export function DemoDashboard() {
                           <div key={dayStr} className={`week-day-column ${isCurrent ? "current-day" : ""}`}>
                             <div className="week-day-header">
                               <span style={{ textTransform: "uppercase", fontSize: "10px", fontWeight: "700", color: isCurrent ? "var(--purple)" : "#6b7280" }}>
-                                {baseDate.toLocaleDateString("pt-BR", { weekday: "short" })}
+                                {baseDate.toLocaleDateString(locale, { weekday: "short" })}
                               </span>
                               <strong className="tabular-nums" style={{ fontSize: "14px" }}>
                                 {baseDate.getDate()}
@@ -1146,7 +1146,7 @@ export function DemoDashboard() {
                       <span className="service-category">{session.status}</span>
                       <h3>{session.title}</h3>
                       <p>
-                        {new Date(`${session.date}T12:00:00`).toLocaleDateString("pt-BR")} · <span className="tabular-nums">{session.time}</span>
+                        {new Date(`${session.date}T12:00:00`).toLocaleDateString(locale)} · <span className="tabular-nums">{session.time}</span>
                       </p>
                       <strong className="tabular-nums">{session.enrolledCustomers.length}/{session.capacity} vagas</strong>
                       <p>
@@ -1268,7 +1268,7 @@ export function DemoDashboard() {
                             {e.type}
                           </span>
                         </td>
-                        <td>{new Date(`${e.date}T12:00:00`).toLocaleDateString("pt-BR")}</td>
+                        <td>{new Date(`${e.date}T12:00:00`).toLocaleDateString(locale)}</td>
                         <td>
                           <span className={`booking-status ${e.status === "Recebido" ? "confirmed" : "waiting"}`}>
                             {e.status}
@@ -1407,8 +1407,8 @@ export function DemoDashboard() {
                         <td>{m.interval}</td>
                         <td className="tabular-nums">{money(m.price)}</td>
                         <td>
-                          <strong>{new Date(`${m.startDate}T12:00:00`).toLocaleDateString("pt-BR")}</strong>
-                          <small>{m.endDate ? `Até ${new Date(`${m.endDate}T12:00:00`).toLocaleDateString("pt-BR")}` : "Sem data final"}</small>
+                          <strong>{new Date(`${m.startDate}T12:00:00`).toLocaleDateString(locale)}</strong>
+                          <small>{m.endDate ? `${t("Até", "Until")} ${new Date(`${m.endDate}T12:00:00`).toLocaleDateString(locale)}` : t("Sem data final", "No end date")}</small>
                         </td>
                         <td>
                           <span className={`booking-status ${m.status === "Ativo" ? "confirmed" : m.status === "Cancelado" ? "cancelled" : "waiting"}`}>
@@ -2008,9 +2008,9 @@ export function DemoDashboard() {
                     <div key={b.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 10px", borderBottom: "1px solid #f0f1f5", fontSize: "11px" }}>
                       <div>
                         <strong>{b.service}</strong>
-                        <small style={{ display: "block", color: "#858b9b" }}>{new Date(b.date + "T12:00:00").toLocaleDateString("pt-BR")} às {b.time}</small>
+                        <small style={{ display: "block", color: "#858b9b" }}>{new Date(b.date + "T12:00:00").toLocaleDateString(locale)} às {b.time}</small>
                       </div>
-                      <span className={`booking-status ${b.status === "Confirmado" ? "confirmed" : "waiting"}`}>{b.status}</span>
+                      <span className={`booking-status ${b.status === "Confirmado" ? "confirmed" : "waiting"}`}>{localizedDemoValue(b.status)}</span>
                     </div>
                   ))}
                   {bookings.filter(b => b.customer === customerDetail.name).length === 0 && (
@@ -2028,7 +2028,7 @@ export function DemoDashboard() {
                         <strong>{m.plan}</strong>
                         <small style={{ display: "block", color: "#858b9b" }}>{m.interval} · {money(m.price)}</small>
                       </div>
-                      <span className={`booking-status ${m.status === "Ativo" ? "confirmed" : "waiting"}`}>{m.status}</span>
+                      <span className={`booking-status ${m.status === "Ativo" ? "confirmed" : "waiting"}`}>{localizedDemoValue(m.status)}</span>
                     </div>
                   ))}
                   {memberships.filter(m => m.customer === customerDetail.name).length === 0 && (
