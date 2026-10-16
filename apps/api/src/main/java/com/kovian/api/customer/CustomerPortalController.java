@@ -244,16 +244,16 @@ public class CustomerPortalController {
             VALUES (?, ?, ?, 1)
             ON CONFLICT (action, bucket_key) DO UPDATE SET
                 window_started_at = CASE
-                    WHEN customer_portal_rate_limits.window_started_at <= EXCLUDED.window_started_at
+                    WHEN customer_portal_rate_limits.window_started_at < EXCLUDED.window_started_at
                     THEN EXCLUDED.window_started_at
                     ELSE customer_portal_rate_limits.window_started_at
                 END,
                 request_count = CASE
-                    WHEN customer_portal_rate_limits.window_started_at <= EXCLUDED.window_started_at
+                    WHEN customer_portal_rate_limits.window_started_at < EXCLUDED.window_started_at
                     THEN 1
                     ELSE customer_portal_rate_limits.request_count + 1
                 END
-            WHERE customer_portal_rate_limits.window_started_at <= EXCLUDED.window_started_at
+            WHERE customer_portal_rate_limits.window_started_at < EXCLUDED.window_started_at
                OR customer_portal_rate_limits.request_count < ?
             RETURNING request_count
             """, (rs, row) -> rs.getInt("request_count"), action, bucketKey, windowStart, maximum);
