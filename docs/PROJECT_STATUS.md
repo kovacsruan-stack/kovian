@@ -732,3 +732,8 @@ This entry supersedes older statements above that said the frontend build and co
 - Validation in the isolated workspace after synchronizing the affected current files: `npm test` passed **35 tests, 0 failures, 23 TODOs** (58 total); `npm run build` passed (TypeScript + Vite).
 - The 23 TODOs remain explicitly unimplemented contract items and are not counted as passed coverage. GitHub Actions runs for the updated branch still report failure; the connector could not retrieve their job logs, so the failing step is not asserted or marked resolved.
 - Branch remains isolated in PR #27; no merge to `main` and no production deployment performed.
+## CI follow-up — 2026-10-16
+
+- The platform-validation workflow now enables npm's lockfile-based cache, installs with `npm ci`, and runs `npm test` after the production build. The CI path now exercises the same 5-file Node test command as local `npm test`, including the universal platform contract and OIDC/tenant boundary assertions.
+- Revalidation in the isolated workspace using the current branch lockfile: `npm ci --no-audit --no-fund` succeeded; `npm run check` succeeded; TypeScript and Vite build succeeded; tests reported 35 passing, 0 failing and 23 TODOs out of 58 total.
+- This does not prove GitHub Actions is green: workflow results after the latest commit must be inspected, and other workflows may have separate failures. The 23 TODO contracts, live Java/PostgreSQL/OIDC integration, browser E2E and production readiness remain open.
