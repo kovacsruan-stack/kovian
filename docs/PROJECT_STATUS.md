@@ -903,3 +903,15 @@ This entry supersedes older statements above that said the frontend build and co
 
 - Added a Pagamentos entry to the dashboard demo. The selector for Stripe Connect, Mercado Pago, Asaas and Pagar.me is explicitly marked DEMO, saves only a local preference and states that no provider is connected and no real charge can be made. This is not the authenticated production settings screen and does not call the backend API.
 - Expanded the booking API contract suite with a guard test for the demo-only provider selector and corrected the Stripe DTO regex to span annotations split across lines.
+
+## CI and booking-contract update — 2026-10-16 (verified via GitHub API)
+
+- Current PR head observed during this update: `6b7c3aa8a6c410b2c2b3e0fff2dc9bdeaf75e923`; PR #27 remains open and unmerged.
+- The booking contract test was corrected in commit `c537803891334559a696749498f09e414a17980b`: the payment-provider guard now scopes the `providerAccountId` assertion to the request DTO rather than the controller's complete source. The current test on the branch includes this narrower assertion.
+- The supplied local isolated-run report says the targeted booking contract passed 8/8. This is an isolated source-contract run, not evidence of Maven, PostgreSQL, browser, or full production integration.
+- Seven Node test files are listed in `package.json`. The broader isolated snapshot run was reported to have additional failures, some suspected to be caused by missing fixtures in the assembled snapshot. Until each test is re-run with its complete declared inputs, those failures must remain unclassified rather than assumed to be product defects or dismissed as snapshot artifacts.
+- Current hosted CI re-runs on head `6b7c3aa8a6c410b2c2b3e0fff2dc9bdeaf75e923` all failed across four workflows. The connector returned each job as completed/failure, but no step summaries; downloading each job log returned GitHub `BlobNotFound` (404). Therefore the root cause is still **unknown**. Do not claim the workflows failed in code steps, and do not claim the CI is green.
+- The connected GitHub repository metadata reports pull and push permission. The previous local checkout failure is therefore not evidence that the GitHub connection lacks write access; it indicates a distinct local credential/checkout-path problem.
+- Keep Portuguese (Brazil) as the product's default language; current `src/lib/i18n.ts` persists `pt`/`en`, syncs within the page and across tabs, and exposes locale formatters. The repository's tests show language support is still partial, with scattered inline translation dictionaries and screens that still need review. Do not mark internationalization complete.
+- Backend evidence: `BookingController.java` and Flyway migrations V1–V4 are present on the current branch. Booking writes are tenant-scoped and serialized using a tenant-row lock, but conflict checks remain workspace-wide rather than professional/resource-aware. PostgreSQL-backed verification is still required for transaction and concurrency correctness.
+- No merge to `main`, deployment, or live billing activation has occurred in this update.
