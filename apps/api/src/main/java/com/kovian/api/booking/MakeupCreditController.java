@@ -138,14 +138,14 @@ public class MakeupCreditController {
 
         List<BookingOwner> bookings = jdbc.query("""
             SELECT id, customer_id FROM bookings
-             WHERE tenant_id = ? AND id = ? AND customer_id = ? AND status = 'CONFIRMED'
+             WHERE tenant_id = ? AND id = ? AND customer_id = ? AND status = 'CONFIRMED' AND starts_at > now()
              FOR UPDATE
             """, (rs, row) -> new BookingOwner(
                 rs.getObject("id", UUID.class), rs.getObject("customer_id", UUID.class)),
             membership.tenantId(), request.bookingId(), customerId);
         if (bookings.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
-                "A make-up credit can only be redeemed for a confirmed booking of this customer.");
+                "A make-up credit can only be redeemed for a future confirmed booking of this customer.");
         }
 
         Long balance = jdbc.queryForObject("""
