@@ -1,0 +1,46 @@
+{
+  "name": "@kovian/domain",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared, dependency-free domain rules for KOVIAN products.",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./src/index.js",
+      "default": "./src/index.js"
+    },
+    "./money": "./src/money.js",
+    "./audit": "./src/audit.js",
+    "./tenant": "./src/tenant.js",
+    "./state-machine": "./src/state-machine.js",
+    "./idempotency": "./src/idempotency.js",
+    "./shared": "./src/shared.js",
+    "./products/*": "./src/products/*.js",
+    "./crm": "./src/products/crm.js",
+    "./agenda": "./src/products/agenda.js",
+    "./finance": "./src/products/finance.js",
+    "./fitness": "./src/products/fitness.js",
+    "./analytics": "./src/products/analytics.js",
+    "./marketing": "./src/products/marketing.js",
+    "./academy": "./src/products/academy.js",
+    "./store": "./src/products/store.js",
+    "./people": "./src/products/people.js",
+    "./business": "./src/products/business.js",
+    "./marketplace": "./src/products/marketplace.js",
+    "./social-media": "./src/products/social-media.js",
+    "./codex": "./src/products/codex.js",
+    "./os": "./src/products/os.js",
+    "./insights": "./src/products/insights.js",
+    "./automation": "./src/products/automation.js",
+    "./notifications": "./src/products/notifications.js",
+    "./gestao": "./src/products/gestao.js"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "types": "./index.d.ts"
+}

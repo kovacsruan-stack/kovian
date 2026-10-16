@@ -1,0 +1,3 @@
+import { requiredString, enumValue, createId } from "../shared.js";
+export function createAutomation(input) { return { id:input.id??createId("automation"), name:requiredString(input.name,"name",160), trigger:requiredString(input.trigger,"trigger",240), action:requiredString(input.action,"action",240), status:enumValue(input.status??"draft",["draft","active","paused","disabled"]), approvalRequired:input.approvalRequired!==false }; }
+export function mayRunAutomation(automation, context={}) { return automation.status==="active" && (!automation.approvalRequired || context.approved===true) && context.dryRun!==true; }

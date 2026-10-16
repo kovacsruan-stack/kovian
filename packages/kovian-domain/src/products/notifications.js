@@ -1,0 +1,2 @@
+import { requiredString, optionalString, enumValue, createId } from "../shared.js";
+export function createNotification(input) { return { id:input.id??createId("notification"), recipientId:requiredString(input.recipientId,"recipientId",200), title:requiredString(input.title,"title",180), body:requiredString(input.body,"body",4000), channel:enumValue(input.channel??"in-app",["in-app","email","sms","push"]), status:enumValue(input.status??"queued",["queued","sent","delivered","failed","read"]), actionUrl:optionalString(input.actionUrl,"actionUrl",2000) }; }
