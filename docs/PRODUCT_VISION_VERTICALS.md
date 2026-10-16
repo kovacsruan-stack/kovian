@@ -162,7 +162,7 @@ Enforce permissions on the server for every read and mutation. Hiding a button i
 2. After a session, the trainer marks it completed; the monthly ledger increments exactly once.
 3. A client cancels before the configured deadline; the system creates one credit with the correct expiry.
 4. A late cancellation or no-show follows the configured rule and does not accidentally grant a credit.
-5. A client uses a valid credit for a make-up appointment; the ledger records consumption and prevents reuse.
+5. Staff reserves one valid credit against a confirmed make-up appointment; if that appointment is cancelled, an authorized staff member restores the credit once with a reason when the configured policy permits it. The ledger records both events and prevents reuse.
 6. A client signs in and sees only their own upcoming appointments, contracts, invoices and credits.
 7. A client pays an invoice before its due date; the invoice becomes paid only after server-side payment confirmation.
 8. A salon changes labels to “service” and “appointment” and can use the shared core without trainer-specific wording.
