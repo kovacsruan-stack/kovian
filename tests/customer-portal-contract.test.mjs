@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 const migration = readFileSync(new URL('../apps/api/src/main/resources/db/migration/V7__customer_portal_identity.sql', import.meta.url), 'utf8');
 const invitationGuard = readFileSync(new URL('../apps/api/src/main/resources/db/migration/V9__customer_portal_invitation_guard.sql', import.meta.url), 'utf8');
 const bookingHistoryIndex = readFileSync(new URL('../apps/api/src/main/resources/db/migration/V10__customer_portal_booking_history_index.sql', import.meta.url), 'utf8');
+const portalRateLimits = readFileSync(new URL('../apps/api/src/main/resources/db/migration/V11__customer_portal_rate_limits.sql', import.meta.url), 'utf8');
 const controller = readFileSync(new URL('../apps/api/src/main/java/com/kovian/api/customer/CustomerPortalController.java', import.meta.url), 'utf8');
 const page = readFileSync(new URL('../src/CustomerPortalPage.tsx', import.meta.url), 'utf8');
 const authGate = readFileSync(new URL('../src/AuthGate.tsx', import.meta.url), 'utf8');
@@ -149,6 +150,21 @@ test('customer portal localizes credit events and shows complete appointment tim
   assert.match(page, /formatDate\(booking\.startsAt\)/);
   assert.match(page, /formatDate\(booking\.endsAt\)/);
   assert.match(page, /PENDING: t\("Pendente", "Pending"\)/);
+});
+
+
+test('customer portal endpoints use atomic hashed fixed-window rate limits', () => {
+  assert.match(portalRateLimits, /CREATE TABLE customer_portal_rate_limits/);
+  assert.match(portalRateLimits, /bucket_key BYTEA NOT NULL/);
+  assert.match(portalRateLimits, /PRIMARY KEY \(action, bucket_key\)/);
+  assert.match(controller, /enforceRateLimit\("portal-invite-actor", [\s\S]*?20, Duration\.ofHours\(1\)\)/);
+  assert.match(controller, /enforceRateLimit\("portal-invite-customer", [\s\S]*?3, Duration\.ofHours\(1\)\)/);
+  assert.match(controller, /enforceRateLimit\("portal-link-attempt", [\s\S]*?10, Duration\.ofMinutes\(15\)\)/);
+  assert.match(controller, /sha256\(action \+ "\\n" \+ identity\)/);
+  assert.match(controller, /ON CONFLICT \(action, bucket_key\) DO UPDATE SET/);
+  assert.match(controller, /request_count < \?/);
+  assert.match(controller, /HttpStatus\.TOO_MANY_REQUESTS/);
+  assert.match(controller, /window_started_at < EXCLUDED\.window_started_at/);
 });
 
 
