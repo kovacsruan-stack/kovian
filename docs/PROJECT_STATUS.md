@@ -743,3 +743,14 @@ This entry supersedes older statements above that said the frontend build and co
 - Service update requests now require a non-null price, and service currency uppercasing uses `Locale.ROOT` for locale-independent normalization.
 - Added regression contracts for both changes. Current isolated verification after syncing the changed Java files and tests: `npm run check` passed; **37 tests passed, 0 failed, 23 TODOs** (60 total), and TypeScript/Vite production build passed.
 - The workspace does not have Java/Maven or Docker installed, so Spring Boot compilation, API unit tests, and container builds were not executed locally. GitHub Actions job logs remain unavailable through the connector; hosted CI is still not confirmed green.
+
+
+## International pricing and localization — 2026-10-16
+
+- Added a market-specific launch price book to the landing page: Brazil in BRL, Europe in EUR, United States in USD, and Canada in CAD. Prices are fixed regional amounts rather than live currency conversions.
+- Added a pricing-region selector and automatic market resolution. The site requests country-only hints from `/api/public/region`, falls back to the browser locale, and allows the visitor to override the market. Language remains manually selectable and Portuguese browser locales stay Portuguese even when the currency is EUR.
+- Added a public API endpoint that reads Cloudflare/Vercel country headers only when `KOVIAN_GEOIP_TRUST_PROXY_HEADERS=true`. Keep this disabled unless the trusted ingress overwrites those headers. No raw IP is persisted or sent to a third-party geolocation service.
+- Added regression contracts for currency tables, country resolution, manual override, and the trusted-proxy gate. Isolated validation after syncing the current branch source: TypeScript/Vite production build passed; 41 tests passed, 0 failed, and 23 TODOs remain (64 tests total).
+- The isolated workspace emitted a Vite chunk-size advisory for the main JavaScript bundle (>500 kB). Build succeeded; code splitting remains a performance follow-up.
+- **Billing caveat:** these changes localize the marketing display only. They do not yet prove that checkout charges the displayed regional amount. Each plan/currency must be configured with a server-side provider price ID and verified through checkout, invoices, renewals, and webhooks before live billing.
+- See `docs/INTERNATIONAL_PRICING.md` for the price matrix, geo-header trust requirements, and release gates. No merge to `main` or production deployment was performed.
