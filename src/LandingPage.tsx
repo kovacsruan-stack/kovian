@@ -82,7 +82,7 @@ export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: Lan
             whiteSpace: "nowrap",
           }}
         >
-          Abrir demonstração
+          {t("Abrir demonstração", "Open demo")}
         </button>
       </div>
     )}
