@@ -51,3 +51,30 @@ test("Public booking labels local-only reservations as demo and never claims rea
   assert.match(publicBookingCode, /DEMONSTRAÇÃO: confirmação fictícia salva apenas neste navegador\. Nenhum agendamento real foi criado/);
   assert.match(publicBookingCode, /Reserva fictícia da demonstração cancelada\. Nenhum horário real foi liberado/);
 });
+
+
+const apiClientCode = readFileSync(new URL("../src/lib/api.ts", import.meta.url), "utf8");
+const nginxConfig = readFileSync(new URL("../deploy/nginx.conf", import.meta.url), "utf8");
+
+test("Live API requests have bounded timeouts and preserve caller cancellation", () => {
+  assert.match(apiClientCode, /timeoutMs\?: number/);
+  assert.match(apiClientCode, /AbortSignal\.timeout\(timeoutMs\)/);
+  assert.match(apiClientCode, /AbortSignal\.any\(\[options\.signal, timeoutSignal\]\)/);
+  assert.match(apiClientCode, /credentials: "omit"/);
+  assert.match(apiClientCode, /redirect: "error"/);
+  assert.match(apiClientCode, /request timed out/i);
+});
+
+test("Public booking clearly distinguishes local demo data from server-confirmed bookings", () => {
+  assert.match(publicBookingCode, /DEMONSTRAÇÃO · sem agenda real/);
+  assert.match(publicBookingCode, /não bloqueiam a agenda de nenhum estabelecimento/);
+  assert.match(publicBookingCode, /AbortSignal\.timeout\(15_000\)/);
+});
+
+test("Web container ships baseline CSP and browser security headers", () => {
+  assert.match(nginxConfig, /Content-Security-Policy/);
+  assert.match(nginxConfig, /frame-ancestors 'none'/);
+  assert.match(nginxConfig, /X-Content-Type-Options nosniff/);
+  assert.match(nginxConfig, /X-Frame-Options DENY/);
+  assert.match(nginxConfig, /Permissions-Policy/);
+});
