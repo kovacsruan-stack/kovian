@@ -7,6 +7,16 @@ Updated: 2026-10-16
 - A new workflow run must confirm the correction. Do not treat the project as green until frontend tests/build, Maven API verification, image builds and platform governance checks all pass on the same head commit.
 - Source-level contract tests do not establish production deployment, end-to-end browser behavior, live OIDC/payment integration, or complete backend/tenant-isolation readiness.
 
+## Current branch audit — 2026-10-16, commit c537803
+
+This section supersedes older status statements below when they conflict with the current PR #27 branch.
+
+- The branch contains `apps/api/src/main/java/com/kovian/api/booking/BookingController.java`, tenant-scoped booking CRUD/status/monthly-summary endpoints, and schema migrations V1–V4. The API is not absent. The implemented booking conflict check is workspace-wide and does not yet support independent professional/resource calendars; see `docs/BOOKING_API.md`.
+- The last observed Actions runs on the previous head `699df9f` failed across four workflows. GitHub did not return their job logs, so their causes remain unclassified. No new workflow results were available immediately after commit `c537803`.
+- The booking/API contract suite was run in an isolated snapshot of the current branch files after narrowing a false-positive assertion to the payment-settings request DTO: 8 passed, 0 failed, 0 skipped. This does not establish Java compilation, PostgreSQL integration, full web tests/build, Docker builds, or browser QA for `c537803`.
+- The universal platform contract still has 23 explicit TODO tests; these represent unimplemented capabilities, not passing coverage. English localization remains partial.
+- PR #27 remains open and unmerged. Do not infer production readiness from source-contract tests or earlier commit results.
+
 ## Product direction
 Kovian is one generic white-label multi-tenant SaaS for service businesses. FitHub is the starting skeleton. The existing Kovian Fitness, Gestão and Finance capabilities converge into one application with shared CRM, scheduling, services, contracts, team, finance, reports and integrations. Kovi AI is embedded across the product. Workout construction, physical assessments, nutrition and exercise-specific tracking are excluded from the shared product.
 
