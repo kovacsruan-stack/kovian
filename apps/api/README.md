@@ -16,6 +16,7 @@ This is an independently implemented API foundation for the unified Kovian SaaS.
 - Tenant-scoped customer list/create/update endpoints with role-based write restrictions
 - Tenant-scoped service list/create/update endpoints with inactive-service visibility restricted to managers and above
 - Tenant ownership represented explicitly in SQL queries and composite foreign keys
+- KOVIAN platform subscription billing endpoints backed by Stripe Checkout in test mode, with signed webhook verification and event idempotency
 - Docker Compose development environment
 
 ## Security status
@@ -40,3 +41,17 @@ Requirements: Java 21 and Maven.
 mvn test
 mvn package
 ```
+
+## KOVIAN subscription billing (sandbox only)
+
+The platform billing API is intentionally separate from the tenant's business finance.
+
+- `GET /api/tenants/{tenantSlug}/saas-billing/plans` lists the published Starter, Pro and Business monthly plans.
+- `GET /api/tenants/{tenantSlug}/saas-billing/subscription` returns the tenant's persisted subscription state (OWNER/ADMIN only).
+- `POST /api/tenants/{tenantSlug}/saas-billing/checkout` accepts `{ "planCode": "STARTER|PRO|BUSINESS", "idempotencyKey": "..." }` and returns a hosted Checkout URL. The server resolves the configured Stripe Price ID; clients cannot submit arbitrary price IDs.
+- `POST /api/billing/stripe/webhook` verifies the `Stripe-Signature` and handles checkout completion, subscription lifecycle and invoice paid/failed events. Event IDs are deduplicated in PostgreSQL, and the raw payload is not persisted.
+- Checkout requires an OWNER or ADMIN membership, a valid configured app URL, a configured Price ID, and a Stripe test secret key (`sk_test_` or `rk_test_`). The endpoint deliberately rejects live keys.
+
+Configure `KOVIAN_STRIPE_SECRET_KEY`, `KOVIAN_STRIPE_WEBHOOK_SECRET`, `KOVIAN_PUBLIC_APP_URL`, and the three monthly Price IDs in the environment. Never commit credentials. For local webhook testing, use the Stripe CLI to forward test events to `/api/billing/stripe/webhook` and supply the generated signing secret. The Stripe account itself must have matching test-mode products/prices and a webhook endpoint configured.
+
+This is a backend integration foundation, not a production billing launch: the current UI does not yet start checkout, entitlement enforcement is not yet connected to subscription status, customer self-service portal and cancellation are not implemented, and a real Stripe sandbox end-to-end test has not been run. Do not use live keys or accept real payments with this branch.
