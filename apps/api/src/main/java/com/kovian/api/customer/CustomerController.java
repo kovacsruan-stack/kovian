@@ -54,12 +54,12 @@ public class CustomerController {
         if (status != null && !List.of("LEAD", "ACTIVE", "INACTIVE", "ARCHIVED").contains(status)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid customer status.");
         }
-        String pattern = q == null || q.isBlank() ? null : "%" + q.trim().replace("%", "\\%").replace("_", "\\_") + "%";
+        String pattern = q == null || q.isBlank() ? null : "%" + q.trim() + "%";
         return jdbc.query("""
             SELECT id, full_name, email, phone, status, notes
               FROM customers
              WHERE tenant_id = ?
-               AND (? IS NULL OR full_name ILIKE ? ESCAPE '\\' OR email ILIKE ? ESCAPE '\\' OR phone ILIKE ? ESCAPE '\\')
+               AND (? IS NULL OR full_name ILIKE ? OR email ILIKE ? OR phone ILIKE ?)
                AND (? IS NULL OR status = ?)
              ORDER BY full_name, id
              LIMIT ? OFFSET ?
@@ -134,7 +134,7 @@ public class CustomerController {
         @NotBlank @Size(max = 180) String fullName,
         @Email @Size(max = 320) String email,
         @Size(max = 40) String phone,
-        @NotBlank String status,
+        @NotBlank @jakarta.validation.constraints.Pattern(regexp = "LEAD|ACTIVE|INACTIVE|ARCHIVED") String status,
         @Size(max = 10_000) String notes
     ) {}
 }
