@@ -158,6 +158,9 @@ test('customer portal endpoints use atomic hashed fixed-window rate limits', () 
   assert.match(portalRateLimits, /CREATE TABLE customer_portal_rate_limits/);
   assert.match(portalRateLimits, /bucket_key BYTEA NOT NULL/);
   assert.match(portalRateLimits, /PRIMARY KEY \(action, bucket_key\)/);
+  assert.match(portalRateLimits, /CREATE INDEX idx_customer_portal_rate_limits_window\s+ON customer_portal_rate_limits\(window_started_at\)/);
+  assert.match(rateLimiter, /DELETE FROM customer_portal_rate_limits[\s\S]*?ORDER BY window_started_at[\s\S]*?LIMIT 100/);
+  assert.match(rateLimiter, /Duration\.ofDays\(2\)/);
   assert.match(controller, /rateLimiter\.enforce\("portal-invite-actor", [\s\S]*?20, java\.time\.Duration\.ofHours\(1\)\)/);
   assert.match(controller, /rateLimiter\.enforce\("portal-invite-customer", [\s\S]*?3, java\.time\.Duration\.ofHours\(1\)\)/);
   assert.match(controller, /rateLimiter\.enforce\("portal-link-attempt", [\s\S]*?10, java\.time\.Duration\.ofMinutes\(15\)\)/);
