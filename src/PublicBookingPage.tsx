@@ -267,6 +267,7 @@ export function PublicBookingPage({ tenantSlug }: { tenantSlug: string }) {
           <strong>{publicBranding?.businessName ?? "KOVIAN"}</strong>
           <small>{apiBase ? "Agendamento online" : "DEMONSTRAÇÃO · sem agenda real"}</small>
         </span>
+        <label style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11 }}><span aria-hidden="true">🌐</span><select aria-label={t("Idioma", "Language")} value={language} onChange={event => changeLanguage(event.target.value as "pt" | "en")}><option value="pt">Português</option><option value="en">English</option></select></label>
         <button
           type="button"
           className="public-booking-secondary"
