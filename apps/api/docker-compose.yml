@@ -24,6 +24,8 @@ services:
       KOVIAN_DATABASE_URL: jdbc:postgresql://postgres:5432/kovian
       KOVIAN_DATABASE_USERNAME: kovian
       KOVIAN_DATABASE_PASSWORD: ${KOVIAN_DATABASE_PASSWORD:-local-dev-only-change-me}
+      KOVIAN_OIDC_ISSUER_URI: ${KOVIAN_OIDC_ISSUER_URI:-}
+      KOVIAN_API_AUDIENCE: ${KOVIAN_API_AUDIENCE:-kovian-api}
     ports:
       - "8080:8080"
     depends_on:
