@@ -117,6 +117,9 @@ test("Language changes synchronize components and use locale-aware formatters", 
   assert.match(appCode, /localizedDemoValue/);
   assert.match(appCode, /No customers match the current filters/);
   assert.match(appCode, /Appointments and time slots/);
+  assert.match(appCode, /toLocaleDateString\(locale/);
+  assert.match(appCode, /localizedDemoValue\(b\.status\)/);
+  assert.match(appCode, /United States \(\+1\)/);
   assert.match(authGateCode, /GETTING STARTED/);
   assert.match(authGateCode, /Let’s get your workspace ready/);
   assert.match(authGateCode, /Accept invitation/);
@@ -134,6 +137,7 @@ test("Language changes synchronize components and use locale-aware formatters", 
   assert.match(authGateCode, /formatExactLedgerAmount\(value: string, currency: string, locale = "pt-BR"\)/);
   assert.match(authGateCode, /toLocaleString\(locale/);
   assert.match(authGateCode, /new Intl\.NumberFormat\(locale/);
+  assert.match(authGateCode, /formatToParts\(1\.1\)\.find\(part => part\.type === "decimal"\)/);
   assert.match(authGateCode, /localizedLiveValue/);
   assert.match(authGateCode, /value={language} onChange={event => changeLanguage/);
   assert.match(authGateCode, /!isDevelopmentBuild && \(issuer\.protocol !== "https:"/);
