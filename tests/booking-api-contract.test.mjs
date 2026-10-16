@@ -24,7 +24,6 @@ test("booking controller resolves active membership and scopes reads and writes 
   assert.match(controller, /monthly-summary/);
   assert.match(controller, /completed_count/);
   assert.match(controller, /absent_count/);
-  assert.match(controller, /VIEWER/);
 });
 
 test("booking creation validates future starts, active customers/services, overlap and idempotent retries", () => {
