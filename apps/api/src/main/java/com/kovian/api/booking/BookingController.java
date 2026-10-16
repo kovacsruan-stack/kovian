@@ -93,7 +93,7 @@ public class BookingController {
         } catch (RuntimeException invalid) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Summary bounds must be ISO-8601 instants.");
         }
-        if (!end.isAfter(start) || java.time.Duration.between(start, end).toDays() > 32) {
+        if (!end.isAfter(start) || java.time.Duration.between(start, end).compareTo(java.time.Duration.ofDays(32)) > 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Summary range must be positive and no longer than 32 days.");
         }
         return jdbc.query("""
