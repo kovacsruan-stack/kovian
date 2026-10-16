@@ -82,6 +82,34 @@ test('database prevents concurrent outstanding invitations for one customer', ()
 });
 
 
+test('invitation issuance serializes per customer and rotates prior links before persisting a digest', () => {
+  const inviteMethod = controller.slice(
+    controller.indexOf('public InvitationView invite('),
+    controller.indexOf('@PostMapping("/api/portal/link")')
+  );
+  assert.match(inviteMethod, /WHERE tenant_id = \? AND id = \? AND status = 'ACTIVE'\s+FOR UPDATE/);
+  assert.ok(inviteMethod.indexOf('FOR UPDATE') < inviteMethod.indexOf('UPDATE customer_portal_invitations SET revoked_at = now()'));
+  assert.ok(inviteMethod.indexOf('UPDATE customer_portal_invitations SET revoked_at = now()') < inviteMethod.indexOf('INSERT INTO customer_portal_invitations'));
+  assert.match(inviteMethod, /token_digest, email_snapshot, expires_at/);
+  assert.match(inviteMethod, /membership\.tenantId\(\), customerId, digest, email, expiresAt/);
+  assert.doesNotMatch(inviteMethod, /INSERT INTO customer_portal_invitations[\s\S]{0,300}\btoken\b/);
+});
+
+test('portal linking rejects unverified email and consumes invitations once within the transaction', () => {
+  const redeemMethod = controller.slice(
+    controller.indexOf('public LinkedCustomerView redeem('),
+    controller.indexOf('@DeleteMapping("/api/tenants/{tenantSlug}/customers/{customerId}/portal-identity")')
+  );
+  assert.match(redeemMethod, /Boolean\.TRUE\.equals\(verified\)/);
+  assert.match(redeemMethod, /i\.expires_at > now\(\)/);
+  assert.match(redeemMethod, /FOR UPDATE OF i, c/);
+  assert.ok(redeemMethod.indexOf('INSERT INTO customer_portal_identities') < redeemMethod.indexOf('UPDATE customer_portal_invitations SET consumed_at = now()'));
+  assert.match(redeemMethod, /consumed_at = now\(\)[\s\S]*?WHERE token_digest = \? AND consumed_at IS NULL AND revoked_at IS NULL AND expires_at > now\(\)/);
+  assert.match(redeemMethod, /if \(consumed != 1\)/);
+  assert.match(redeemMethod, /recordEvent\(invitation\.tenantId\(\), invitation\.customerId\(\), "LINKED"/);
+});
+
+
 test('staff can issue a one-time invitation from an active customer record without logging the secret', () => {
   assert.ok(api.includes('export function createCustomerPortalInvitation'));
   assert.ok(api.includes('export function revokeCustomerPortalIdentity'));
