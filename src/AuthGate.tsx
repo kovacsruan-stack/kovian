@@ -5,6 +5,7 @@ import { DemoDashboard } from "./App";
 import { LandingPage } from "./LandingPage";
 import { MakeupCreditsPanel } from "./MakeupCreditsPanel";
 import { PublicBookingPage } from "./PublicBookingPage";
+import { CustomerPortalPage } from "./CustomerPortalPage";
 import { useKovianLanguage } from "./lib/i18n";
 import { listBookings, listCustomers, listServices, listWorkspaces, getTenantBranding, createCustomer, updateCustomer, createService, updateService, updateTenantBranding, createBooking, updateBookingStatus, cancelBooking, listSessions, createSession, listEnrollments, enrollCustomer, cancelEnrollment, checkInEnrollment, listMembershipContracts, createMembershipContract, updateMembershipContractStatus, listTeamMembers, listTeamInvitations, createTeamInvitation, revokeTeamInvitation, redeemTeamInvitation, listAuditEvents, listKoviTools, listKoviToolRuns, requestKoviCustomerCreate, approveKoviToolRun, rejectKoviToolRun, listSaasPlans, listSaasSubscription, startSaasSubscription, createSaasCheckout, cancelSaasSubscription, listSchedulableResources, createSchedulableResource, assignSchedulableResourcesToBooking, listBookingResourceAssignments, clearBookingResourceAssignments, getRetentionInsights, getTenantTimezone, setTenantTimezone, getPublicBookingSettings, updatePublicBookingSettings, type PublicBookingSettings, listBusinessHours, replaceBusinessHours, listCalendarExceptions, upsertCalendarException, getAvailableSlots, type BusinessHours, type BusinessHoursInput, type CalendarException, type CalendarExceptionInput, type AvailableSlot, listFinanceAccounts, listFinanceJournals, getFinanceJournalDetails, getFinanceTrialBalance, getFinanceAccountBalance, listFinanceDocuments, createFinanceDocument, settleFinanceDocument, voidFinanceDocument, createFinanceAccount, postFinanceJournal, reverseFinanceJournal, type FinanceAccount, type FinanceJournal, type FinanceJournalDetail, type FinanceDocument, type FinanceDocumentKind, type FinanceTrialBalanceReport, type FinanceAccountBalance, type FinanceAccountType, type Booking, type Customer, type Service, type TenantBranding, type WorkspaceMembership, type TeamMember, type TeamInvitation, type CreatedTeamInvitation, type TenantAuditEvent, type KoviToolDefinition, type KoviToolRun, type SaasPlan, type SaasSubscription, type ScheduledSession, type EnrollmentRosterEntry, type MembershipContract, type MembershipBillingInterval, type SchedulableResource, type SchedulableResourceType, type RetentionOverview, provisionWorkspace, type CreateWorkspaceRequest, getTenantBusinessProfile, updateTenantBusinessProfile, type TenantBusinessProfile, getTenantOnboardingPreferences, updateTenantOnboardingPreferences, type TenantOnboardingPreferences, uploadTenantLogo, fetchTenantLogo, deleteTenantLogo } from "./lib/api";
 
@@ -193,6 +194,9 @@ export function AuthGate() {
 
   const publicBookingMatch = /^\/book\/([a-z0-9][a-z0-9-]{0,78}[a-z0-9]|[a-z0-9])\/?$/i.exec(currentPath);
   if (publicBookingMatch) return <PublicBookingPage tenantSlug={publicBookingMatch[1].toLowerCase()} />;
+  const customerPortalMatch = /^\\/portal\\/([a-z0-9][a-z0-9-]{0,78}[a-z0-9]|[a-z0-9])\\/?$/i.exec(currentPath);
+  if (customerPortalMatch && !liveConfigComplete) return <SetupError message={t("O portal do cliente exige autenticação OIDC e API configuradas neste ambiente.", "The customer portal requires OIDC authentication and API configuration in this environment.")} />;
+  if (customerPortalMatch) return <LiveWorkspace config={config} portalSlug={customerPortalMatch[1].toLowerCase()} />;
   if (window.location.pathname === "/demo" || currentPath === "/demo" || currentPath === "/demo/") return <DemoDashboard />;
   if (landingPreferred && (currentPath === "/" || currentPath === "" || currentPath === "/landing")) {
     return <LandingPage
@@ -291,11 +295,13 @@ function LiveWorkspace({
   onOpenLanding,
   onOpenDemo,
   onOpenBooking,
+  portalSlug,
 }: {
   config: LiveConfig;
   onOpenLanding?: () => void;
   onOpenDemo?: () => void;
   onOpenBooking?: () => void;
+  portalSlug?: string;
 }) {
   const { language, changeLanguage, t, locale } = useKovianLanguage();
   const formatLedgerAmount = (value: string, currency: string) => formatExactLedgerAmount(value, currency, locale);
@@ -655,7 +661,15 @@ function LiveWorkspace({
         }
         if (window.location.pathname === "/auth/callback" || (callbackParams.has("code") && callbackParams.has("state"))) {
           const callbackUser = await consumeRedirectCallback(manager);
-          window.history.replaceState({}, document.title, window.location.pathname === "/auth/callback" ? "/" : `${window.location.pathname}${window.location.hash}`);
+          let portalReturnPath = "";
+          try {
+            const savedPath = window.sessionStorage.getItem("kovian:portal-return-path") ?? "";
+            if (/^\\/portal\\/[a-z0-9][a-z0-9-]{0,78}[a-z0-9]\\/?$/i.test(savedPath) || /^\\/portal\\/[a-z0-9]\\/?$/i.test(savedPath)) portalReturnPath = savedPath;
+            window.sessionStorage.removeItem("kovian:portal-return-path");
+          } catch { /* A portal return path is optional; authentication remains valid. */ }
+          const callbackDestination = portalReturnPath || (window.location.pathname === "/auth/callback" ? "/" : `${window.location.pathname}${window.location.hash}`);
+          window.history.replaceState({}, document.title, callbackDestination);
+          if (portalReturnPath) window.dispatchEvent(new Event("popstate"));
           if (mounted) setUser(callbackUser);
         } else {
           const existing = await manager.getUser();
@@ -674,12 +688,12 @@ function LiveWorkspace({
   }, [configError, manager]);
 
   useEffect(() => {
-    if (!user || !user.access_token) return;
+    if (!user || !user.access_token || portalSlug) return;
     let cancelled = false;
     setLoading(true); setError("");
     void loadWorkspaces(user).catch(cause => { if (!cancelled) setError(cause instanceof Error ? cause.message : "Falha ao carregar workspaces autorizados."); }).finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [user, loadWorkspaces]);
+  }, [user, loadWorkspaces, portalSlug]);
 
   useEffect(() => {
     if (!selected || !apiOptions) { setCustomers([]); setServices([]); setBookings([]); setSessions([]); setContracts([]); setSessionRosters({}); setTeam([]); setTeamInvitations([]); setCreatedTeamInvitation(null); setAuditEvents([]); setBranding(null); return; }
@@ -1160,7 +1174,23 @@ function LiveWorkspace({
     } finally { setSaving(false); }
   };
 
-  const signIn = async () => { setError(""); try { await manager.signinRedirect(); } catch (cause) { setError(cause instanceof Error ? cause.message : "Não foi possível iniciar o login."); } };
+  const signIn = async (portalInvitationToken?: string) => {
+    setError("");
+    if (portalSlug) {
+      try {
+        window.sessionStorage.setItem("kovian:portal-return-path", `/portal/${portalSlug}`);
+        if (portalInvitationToken) window.sessionStorage.setItem("kovian:portal-invitation-token", portalInvitationToken);
+      } catch {
+        setError("Não foi possível preservar o convite durante o login. Copie o código para usá-lo após entrar.");
+        return;
+      }
+    }
+    try { await manager.signinRedirect(); }
+    catch (cause) {
+      try { window.sessionStorage.removeItem("kovian:portal-return-path"); } catch { /* Ignore optional cleanup errors. */ }
+      setError(cause instanceof Error ? cause.message : "Não foi possível iniciar o login.");
+    }
+  };
   const signOut = async () => { setError(""); try { await manager.signoutRedirect(); } catch (cause) { setError(cause instanceof Error ? cause.message : "Não foi possível iniciar o encerramento da sessão no provedor."); } };
   const refresh = async () => { if (!user) return; setLoading(true); setDataRefresh(value => value + 1); try { await loadWorkspaces(user); } catch (cause) { setError(cause instanceof Error ? cause.message : "Falha ao atualizar workspaces."); } finally { setLoading(false); } };
   const submitCustomer = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -1367,6 +1397,8 @@ function LiveWorkspace({
     onOpenDemo={onOpenDemo}
     onOpenBooking={onOpenBooking}
   />;
+  if (portalSlug && loading && !user) return <main className="auth-shell"><section className="auth-card"><span className="auth-mark"><ShieldCheck size={24}/></span><h1>{t("Verificando sessão", "Checking session")}</h1><p>{t("Validando a sessão OIDC e preparando o portal.", "Validating the OIDC session and preparing the portal.")}</p></section></main>;
+  if (portalSlug) return <CustomerPortalPage tenantSlug={portalSlug} accessToken={user?.access_token} onSignIn={token => void signIn(token)} onSignOut={() => void signOut()} />;
   if (loading && !user) return <main className="auth-shell"><section className="auth-card"><span className="auth-mark"><ShieldCheck size={24}/></span><h1>Verificando sessão</h1><p>Validando a sessão OIDC e preparando o acesso seguro.</p></section></main>;
   if (!user) return <LandingPage
     canSubscribe
