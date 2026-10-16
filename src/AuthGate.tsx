@@ -122,6 +122,7 @@ function validateConfig(value: LiveConfig): string | null {
     if (!isDevelopmentBuild && (issuer.protocol !== "https:" || api.protocol !== "https:" || redirect.protocol !== "https:" || logout.protocol !== "https:")) return "Em builds de produção, a autoridade OIDC, a API e os redirects precisam usar HTTPS.";
     if (window.location.protocol === "https:" && (issuer.protocol !== "https:" || api.protocol !== "https:" || redirect.protocol !== "https:" || logout.protocol !== "https:")) return "Em produção HTTPS, o provedor, a API e os redirects também precisam usar HTTPS.";
     if (!isDevelopmentBuild && (issuer.protocol !== "https:" || api.protocol !== "https:" || redirect.protocol !== "https:" || logout.protocol !== "https:")) return "Em builds de produção, a autoridade OIDC, a API e os redirects precisam usar HTTPS.";
+    if (redirect.username || redirect.password || redirect.search || redirect.hash || logout.username || logout.password || logout.search || logout.hash) return "Os redirects OIDC não podem conter credenciais, query ou fragmento.";
     if (redirect.origin !== window.location.origin || logout.origin !== window.location.origin) return "Os redirects OIDC devem permanecer na origem atual do aplicativo.";
     if (!value.clientId || value.clientId.length > 200) return "O client ID OIDC é obrigatório e deve ter até 200 caracteres.";
     return null;
