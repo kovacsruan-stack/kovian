@@ -95,7 +95,9 @@ const authGateCode = readFileSync(new URL("../src/AuthGate.tsx", import.meta.url
 const landingCode = readFileSync(new URL("../src/LandingPage.tsx", import.meta.url), "utf8");
 
 test("Language preference defaults to Brazilian Portuguese and safely persists English selection", () => {
-  assert.match(i18nCode, /localStorage\.getItem\(STORAGE_KEY\) === "en" \? "en" : "pt"/);
+  assert.match(i18nCode, /const saved = window\.localStorage\.getItem\(STORAGE_KEY\)/);
+  assert.match(i18nCode, /saved === "en" \|\| saved === "pt"/);
+  assert.match(i18nCode, /navigator\.language\.toLowerCase\(\)\.startsWith\("en"\)/);
   assert.match(i18nCode, /next === "en" \? "en" : "pt"/);
   assert.match(i18nCode, /localStorage\.setItem\(STORAGE_KEY, normalized\)/);
   assert.match(i18nCode, /catch \{[\s\S]*?Keep the current session usable even if the preference cannot be persisted/);
