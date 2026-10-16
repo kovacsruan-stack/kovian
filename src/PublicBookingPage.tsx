@@ -83,7 +83,7 @@ export function PublicBookingPage({ tenantSlug }: { tenantSlug: string }) {
     }
     const abort = new AbortController();
     setLoadingServices(true); setError("");
-    void fetch(`${apiBase}/api/public/booking/${encodeURIComponent(tenantSlug)}/services`, { signal: abort.signal, headers: { Accept: "application/json" } })
+    void fetch(`${apiBase}/api/public/booking/${encodeURIComponent(tenantSlug)}/services`, { signal: AbortSignal.any([abort.signal, AbortSignal.timeout(15_000)]), headers: { Accept: "application/json" } })
       .then(async response => { if (!response.ok) throw await responseError(response); return response.json() as Promise<PublicService[]>; })
       .then(result => { setServices(result); setServiceId(current => result.some(item => item.id === current) ? current : (result[0]?.id ?? "")); if (!result.length) setNotice("Este estabelecimento ainda não publicou serviços para agendamento online."); })
       .catch(cause => { if (!abort.signal.aborted) setError(cause instanceof Error ? cause.message : "Não foi possível carregar os serviços."); })
@@ -111,7 +111,7 @@ export function PublicBookingPage({ tenantSlug }: { tenantSlug: string }) {
     }
     const abort = new AbortController();
     void fetch(`${apiBase}/api/public/booking/${encodeURIComponent(tenantSlug)}/branding`, {
-      signal: abort.signal, headers: { Accept: "application/json" },
+      signal: AbortSignal.any([abort.signal, AbortSignal.timeout(15_000)]), headers: { Accept: "application/json" },
     })
       .then(response => response.ok ? response.json() as Promise<PublicBranding> : null)
       .then(result => { if (!abort.signal.aborted) setPublicBranding(result); })
@@ -136,7 +136,7 @@ export function PublicBookingPage({ tenantSlug }: { tenantSlug: string }) {
     const abort = new AbortController();
     setLoadingSlots(true); setError(""); setSelectedSlot(null); setHold(null); setNotice("");
     const params = new URLSearchParams({ date, serviceId });
-    void fetch(`${apiBase}/api/public/booking/${encodeURIComponent(tenantSlug)}/slots?${params}`, { signal: abort.signal, headers: { Accept: "application/json" } })
+    void fetch(`${apiBase}/api/public/booking/${encodeURIComponent(tenantSlug)}/slots?${params}`, { signal: AbortSignal.any([abort.signal, AbortSignal.timeout(15_000)]), headers: { Accept: "application/json" } })
       .then(async response => { if (!response.ok) throw await responseError(response); return response.json() as Promise<PublicSlot[]>; })
       .then(result => { setSlots(result); if (!result.length) setNotice("Não há horários disponíveis nessa data. Experimente outro dia."); })
       .catch(cause => { if (!abort.signal.aborted) setError(cause instanceof Error ? cause.message : "Não foi possível consultar os horários."); })
