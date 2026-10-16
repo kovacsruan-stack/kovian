@@ -80,3 +80,17 @@ test('database prevents concurrent outstanding invitations for one customer', ()
   assert.match(controller, /WHERE tenant_id = \? AND customer_id = \? AND consumed_at IS NULL AND revoked_at IS NULL/);
   assert.match(controller, /FOR UPDATE/);
 });
+
+
+test('staff can issue a one-time invitation from an active customer record without logging the secret', () => {
+  assert.ok(api.includes('export function createCustomerPortalInvitation'));
+  assert.ok(api.includes('export function revokeCustomerPortalIdentity'));
+  assert.ok(authGate.includes('createCustomerPortalInvitation(selected.tenantSlug, customer.id, apiOptions)'));
+  assert.ok(authGate.includes('item.status==="ACTIVE"&&<button'));
+  assert.ok(authGate.includes('!item.email'));
+  assert.ok(authGate.includes('#invite='));
+  assert.ok(authGate.includes('role="dialog"'));
+  assert.ok(authGate.includes('shown only once'));
+  assert.ok(authGate.includes('navigator.clipboard.writeText(portalInvitation.portalUrl)'));
+  assert.doesNotMatch(authGate, /console\\.(log|info|debug).*portalInvitation/);
+});
