@@ -7,10 +7,12 @@ const LANGUAGE_EVENT = "kovian:language-change";
 
 function readStoredLanguage(): KovianLanguage {
   try {
-    return window.localStorage.getItem(STORAGE_KEY) === "en" ? "en" : "pt";
+    const saved = window.localStorage.getItem(STORAGE_KEY);
+    if (saved === "en" || saved === "pt") return saved;
+    return typeof navigator !== "undefined" && navigator.language.toLowerCase().startsWith("en") ? "en" : "pt";
   } catch {
     // Storage can be unavailable in private browsing or under restrictive policies.
-    return "pt";
+    return typeof navigator !== "undefined" && navigator.language.toLowerCase().startsWith("en") ? "en" : "pt";
   }
 }
 
