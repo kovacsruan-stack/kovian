@@ -60,7 +60,7 @@ test("Stripe checkout requires a stable idempotency key in the client and forwar
   assert.match(api, /tenantPath\(tenantSlug, "\/billing\/checkout"\)/);
   assert.match(billing, /input\.idempotencyKey\(\)\.trim\(\)/);
   assert.match(billing, /h\.set\("Idempotency-Key", idempotencyKey\)/);
-  assert.match(billing, /@NotBlank @jakarta\.validation\.constraints\.Size\(min=16, max=255\).*String idempotencyKey/);
+  assert.match(billing, /@NotBlank @jakarta\.validation\.constraints\.Size\(min=16, max=255\)[\s\S]*?String idempotencyKey/);
 });
 
 
@@ -83,4 +83,14 @@ test("tenant payment provider settings are tenant-scoped and never self-assert a
   assert.match(migration, /FOREIGN KEY \(tenant_id, customer_id\) REFERENCES customers\(tenant_id, id\)/);
   assert.match(providerDocs, /Two independent money flows/);
   assert.match(providerDocs, /Not yet implemented/);
+});
+
+
+test("payment-provider selection in demo is clearly local-only and does not claim connection", () => {
+  const app = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
+  assert.match(app, /PAYMENT PROVIDER SETTINGS — LOCAL DEMO ONLY/);
+  assert.match(app, /kovian-demo-payment-provider/);
+  assert.match(app, /Não habilita cobranças reais/);
+  assert.match(app, /O provedor continua desconectado/);
+  assert.match(app, /active === "Pagamentos"/);
 });
