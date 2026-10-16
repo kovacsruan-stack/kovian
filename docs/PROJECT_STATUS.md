@@ -784,3 +784,14 @@ This entry supersedes older statements above that said the frontend build and co
 - Re-inspected PR #27 changed files and the target branch. The expected Stripe controller, Stripe dependency in apps/api/pom.xml and V3 billing migration were not present in the branch at this inspection. Do not assume Stripe integration has been implemented or that subscription payments work.
 - The GitHub connector did not return workflow runs for the latest commit at inspection time. No local build, Node tests, Maven tests, browser E2E or database integration tests were executed in this continuation batch; the new source-contract test is not evidence of a passing build.
 - PR #27 remains open and unmerged. No changes were made to main and no deployment or real charges were performed.
+
+
+## Stripe Billing foundation — 2026-10-16
+
+- Added tenant-scoped Stripe Checkout and Customer Portal endpoints, server-side Price lookup-key resolution, a subscription status endpoint, signature verification for Stripe webhooks, and a Flyway V3 migration for tenant billing state and webhook event IDs.
+- Added an explicit safety guard: KOVIAN_STRIPE_LIVE_BILLING_ENABLED defaults to false; the API rejects live-secret checkout unless that flag is deliberately enabled. Use test-mode credentials while validating. No subscriptions or charges were created.
+- Added monthly/annual selection to the landing-page regional price display for BRL, EUR, USD and CAD.
+- Added source-contract tests for billing boundaries and annual pricing. These tests have not been executed in this environment. No Maven compilation, database migration, webhook replay test, browser E2E, or live checkout test has been performed for this batch.
+- Known blockers: frontend pricing selection is not wired to authenticated Checkout; webhook route currently includes a tenant-slug path segment; webhook event claim/state update needs transactional hardening and out-of-order event handling; application entitlements are not yet enforced from subscription status; Stripe tax behavior is unspecified and tax collection is not enabled.
+- The Stripe account has 3 products and 24 active recurring prices across BRL/EUR/USD/CAD and monthly/annual intervals. This is a live catalog, but live checkout remains disabled by default in the API configuration.
+- Branch remains sync/google-studio-ui-updates-20261015 and PR #27 remains unmerged. No main changes or deployment were made.
