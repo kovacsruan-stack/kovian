@@ -1624,7 +1624,7 @@ function LiveWorkspace({
     </section>
     <section className="live-panel live-panel-wide" data-module="finance">
       <div className="live-panel-title"><h2>Financeiro</h2><span>{financeUnavailable ? "API indisponível" : financeAccounts.length + " contas · " + financeJournals.length + " lançamentos recentes"}</span></div>
-      {selected && apiOptions && <CustomerPaymentsPanel tenantSlug={selected.tenantSlug} role={selected.role} customers={customers} apiOptions={apiOptions}/>}
+      {selected && apiOptions && <CustomerPaymentsPanel key={selected.tenantId + ":" + selected.tenantSlug} tenantSlug={selected.tenantSlug} role={selected.role} customers={customers} apiOptions={apiOptions}/>}
 
       {financeUnavailable ? <p>Não foi possível carregar o livro financeiro. Confira se a API e as migrações V8 e V11 estão ativas. Nenhum saldo fictício foi exibido.</p> : <>
         <p className="live-help-note">Financeiro por workspace: plano de contas, livro-razão, contas a receber/pagar, baixas parciais e balancete. Conciliação bancária, provedores para cobrar os clientes e tributos ainda não estão integrados ao financeiro operacional.</p>
