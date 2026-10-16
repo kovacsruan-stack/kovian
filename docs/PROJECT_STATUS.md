@@ -943,3 +943,12 @@ This entry supersedes older statements above that said the frontend build and co
 - Added an authenticated workspace panel to consult a customer's real ledger, grant credits with a reason, and redeem one credit against an eligible completed booking. VIEWER sees the history but not mutation controls; the API remains authoritative for roles and business rules.
 - UI data comes only from the tenant-scoped API; failed requests are shown as errors without demo fallback. Cancellation never grants credits automatically.
 - Source-level contract assertions were extended for the UI wiring. TypeScript compilation, runtime API/UI integration, and browser validation remain unverified because GitHub Actions cannot start while the account spending limit is blocked.
+
+
+## Product roadmap and current delivery estimate — 2026-10-16
+
+- Added `docs/PRODUCT_ROADMAP.md` with weighted, evidence-based milestones for the trainer pilot, client portal, business finance/payments, white label/localization, Kovi AI, and operational quality. It explicitly does not count scaffolds or documentation as implemented product capability.
+- Current weighted estimate: **34% product completion**, not production readiness. The scoring and per-area assumptions are defined in the roadmap; update only when a workflow is implemented and supported by validation evidence.
+- Correction to earlier status notes: the authenticated makeup-credit operator panel is present in `src/MakeupCreditsPanel.tsx` and rendered from `src/AuthGate.tsx`; it is not a client self-service portal. The redemption is currently limited to completed bookings, so applying a credit while scheduling a future make-up booking remains a product gap.
+- Current GitHub Actions limitation is confirmed as the account spending limit. Workflows do not provide usable validation until that limit is resolved; no claim is made that the latest frontend build, backend tests, or database migration were executed successfully.
+- Latest edits remain on `sync/google-studio-ui-updates-20261015`. No merge, deployment, or live payment activation was performed.
