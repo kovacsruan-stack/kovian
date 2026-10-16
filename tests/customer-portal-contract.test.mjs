@@ -100,7 +100,12 @@ test('portal linking rejects unverified email and consumes invitations once with
     controller.indexOf('public LinkedCustomerView redeem('),
     controller.indexOf('@DeleteMapping("/api/tenants/{tenantSlug}/customers/{customerId}/portal-identity")')
   );
-  assert.match(redeemMethod, /String email = verifiedEmail\(authentication\)/);\n  const verifiedEmail = controller.slice(\n    controller.indexOf('private static String verifiedEmail('),\n    controller.indexOf('private static byte[] sha256(')\n  );\n  assert.match(verifiedEmail, /Boolean\.TRUE\.equals\(verified\)/);
+  assert.match(redeemMethod, /String email = verifiedEmail\\(authentication\\)/);
+  const verifiedEmail = controller.slice(
+    controller.indexOf('private static String verifiedEmail('),
+    controller.indexOf('private static byte[] sha256(')
+  );
+  assert.match(verifiedEmail, /Boolean\\.TRUE\\.equals\\(verified\\)/);
   assert.match(redeemMethod, /i\.expires_at > now\(\)/);
   assert.match(redeemMethod, /FOR UPDATE OF i, c/);
   assert.ok(redeemMethod.indexOf('INSERT INTO customer_portal_identities') < redeemMethod.indexOf('UPDATE customer_portal_invitations SET consumed_at = now()'));
