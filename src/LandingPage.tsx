@@ -14,17 +14,17 @@ const plans = [
 
 export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: LandingPageProps) {
   const navigateTo = (path: string) => {
-    if (path === "/demo") {
-      window.location.assign("/demo");
-      return;
+    try {
+      window.history.pushState({}, "", path);
+      window.dispatchEvent(new Event("popstate"));
+    } catch {
+      window.location.hash = `#${path}`;
     }
-    window.history.pushState({}, "", path);
-    window.dispatchEvent(new Event("popstate"));
   };
 
   const choosePlan = (code: string) => {
     if (canSubscribe && onSignIn) onSignIn(code);
-    else window.location.assign("/demo");
+    else navigateTo("/demo");
   };
 
   return <main className="marketing-shell">
@@ -43,7 +43,7 @@ export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: Lan
         <span>{notice}</span>
         <button
           type="button"
-          onClick={() => window.location.assign("/demo")}
+          onClick={() => navigateTo("/demo")}
           style={{
             background: "#2563eb",
             color: "#ffffff",
@@ -62,16 +62,35 @@ export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: Lan
     )}
     <header className="marketing-nav">
       <a className="marketing-logo" href="/" aria-label="Kovian início" onClick={(e) => { e.preventDefault(); navigateTo("/"); }}><span><ShieldCheck size={22}/></span><strong>KOVIAN</strong></a>
-      <nav aria-label="Navegação da página"><a href="#recursos">Recursos</a><a href="#como-funciona">Como funciona</a><a href="#planos">Planos</a></nav>
+      <nav aria-label="Navegação da página">
+        <a href="#recursos">Recursos</a>
+        <a href="#como-funciona">Como funciona</a>
+        <a href="#planos">Planos</a>
+        <button
+          type="button"
+          onClick={() => navigateTo("/cliente")}
+          style={{ background: "transparent", border: 0, padding: 0, color: "#62697b", fontSize: "12px", fontWeight: 650, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: "4px" }}
+        >
+          <Users size={14} /> Área do Cliente
+        </button>
+      </nav>
       <div className="marketing-nav-actions">
-        <button type="button" className="marketing-login" style={{ background: "transparent", border: "0", cursor: "pointer" }} onClick={() => window.location.assign("/demo")}>Ver demonstração</button>
-        {canSubscribe && onSignIn ? (
-          <button className="marketing-button marketing-button-light" onClick={() => onSignIn()}>Entrar</button>
-        ) : onSignIn ? (
-          <button type="button" className="marketing-button marketing-button-light" style={{ minHeight: "36px", padding: "0 12px", fontSize: "11px" }} onClick={() => onSignIn()}>Verificar configuração</button>
-        ) : (
-          <button type="button" className="marketing-button marketing-button-light" style={{ minHeight: "36px", padding: "0 12px", fontSize: "11px" }} onClick={() => navigateTo("/book/minha-empresa")}>Agendamento público</button>
-        )}
+        <button
+          type="button"
+          className="marketing-login"
+          style={{ background: "transparent", border: "0", cursor: "pointer", display: "inline-flex", alignItems: "center", gap: "5px" }}
+          onClick={() => navigateTo("/cliente")}
+        >
+          <Users size={14} /> Sou Cliente
+        </button>
+        <button
+          type="button"
+          className="marketing-button marketing-button-light"
+          style={{ minHeight: "36px", padding: "0 14px", fontSize: "12px", display: "inline-flex", alignItems: "center", gap: "6px" }}
+          onClick={() => navigateTo("/login")}
+        >
+          Acesso da Empresa
+        </button>
       </div>
     </header>
 
@@ -81,10 +100,17 @@ export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: Lan
         <h1>Seu negócio em ordem. <em>Seu tempo de volta.</em></h1>
         <p className="marketing-lead">Organize clientes, serviços, agenda e gestão em um só lugar. Configure a identidade do seu negócio e compartilhe uma página de agendamento com seus clientes.</p>
         <div className="marketing-hero-actions">
-          <a className="marketing-button" href="#planos">Conhecer os planos <ArrowRight size={17}/></a>
-          <button type="button" className="marketing-button marketing-button-light" onClick={() => navigateTo("/demo")}><CirclePlay size={17}/> Experimentar demonstração</button>
+          <button type="button" className="marketing-button" onClick={() => navigateTo("/login")}>
+            Entrar como Empresa <ArrowRight size={17}/>
+          </button>
+          <button type="button" className="marketing-button marketing-button-light" onClick={() => navigateTo("/cliente")}>
+            <Users size={17}/> Área do Cliente
+          </button>
+          <button type="button" className="marketing-button marketing-button-light" style={{ background: "#f8f9ff" }} onClick={() => navigateTo("/demo")}>
+            <CirclePlay size={17}/> Demonstração Completa
+          </button>
         </div>
-        <div className="marketing-trust"><span><Check size={15}/> Comece pelo essencial</span><span><Check size={15}/> Acompanhe seu progresso</span><span><Check size={15}/> Dados por workspace</span></div>
+        <div className="marketing-trust"><span><Check size={15}/> Portal exclusivo para empresas</span><span><Check size={15}/> Área de consulta para clientes</span><span><Check size={15}/> Isolamento por workspace</span></div>
       </div>
       <div className="marketing-product" aria-label="Prévia ilustrativa do painel Kovian">
         <div className="marketing-product-top"><div><span className="marketing-dot"/><span className="marketing-dot"/><span className="marketing-dot"/></div><small>PAINEL DO NEGÓCIO</small><span className="marketing-product-avatar">K</span></div>
@@ -125,8 +151,26 @@ export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: Lan
       {canSubscribe && <p className="marketing-plan-note">O botão encaminha para autenticação OIDC. A criação de usuário depende do cadastro habilitado no provedor, e o checkout só pode começar depois que existir um workspace autorizado.</p>}
     </section>
 
-    <section className="marketing-final-cta"><div><p className="marketing-kicker">PRÓXIMO PASSO</p><h2>Veja como o Kovian funciona no dia a dia.</h2><p>Explore os módulos de demonstração antes de decidir qual pacote faz sentido.</p></div><button type="button" className="marketing-button" onClick={() => navigateTo("/demo")}>Abrir demonstração <ArrowRight size={17}/></button></section>
-    <footer className="marketing-footer"><a className="marketing-logo" href="/"><span><ShieldCheck size={19}/></span><strong>KOVIAN</strong></a><span>Gestão integrada para negócios de serviços.</span><a href="#planos">Ver planos</a></footer>
+    <section className="marketing-final-cta">
+      <div>
+        <p className="marketing-kicker">PRÓXIMO PASSO</p>
+        <h2>Veja como o Kovian funciona no dia a dia.</h2>
+        <p>Acesse o painel da sua empresa ou consulte seus agendamentos como cliente.</p>
+      </div>
+      <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+        <button type="button" className="marketing-button" onClick={() => navigateTo("/login")}>Acesso da Empresa <ArrowRight size={17}/></button>
+        <button type="button" className="marketing-button marketing-button-light" onClick={() => navigateTo("/cliente")}>Área do Cliente <Users size={17}/></button>
+      </div>
+    </section>
+    <footer className="marketing-footer">
+      <a className="marketing-logo" href="/" onClick={(e) => { e.preventDefault(); navigateTo("/"); }}><span><ShieldCheck size={19}/></span><strong>KOVIAN</strong></a>
+      <div style={{ display: "flex", gap: "18px", flexWrap: "wrap", fontSize: "11px" }}>
+        <button type="button" onClick={() => navigateTo("/login")} style={{ background: "transparent", border: 0, color: "#62697b", cursor: "pointer", fontSize: "11px" }}>Acesso da Empresa</button>
+        <button type="button" onClick={() => navigateTo("/cliente")} style={{ background: "transparent", border: 0, color: "#62697b", cursor: "pointer", fontSize: "11px" }}>Área do Cliente</button>
+        <button type="button" onClick={() => navigateTo("/book/minha-empresa")} style={{ background: "transparent", border: 0, color: "#62697b", cursor: "pointer", fontSize: "11px" }}>Agendamento Público</button>
+      </div>
+      <a href="#planos">Ver planos</a>
+    </footer>
     {notice && <p className="marketing-notice" role="status">{notice}</p>}
   </main>;
 }

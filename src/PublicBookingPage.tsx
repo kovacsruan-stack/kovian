@@ -177,11 +177,14 @@ export function PublicBookingPage({ tenantSlug }: { tenantSlug: string }) {
       return;
     }
     try {
+      const idempotencyKey = typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `idemp-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
       const response = await fetch(`${apiBase}/api/public/booking/${encodeURIComponent(tenantSlug)}/holds`, {
         method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({ serviceId, resourceId: selectedSlot.resourceId, startsAt: selectedSlot.startsAt,
           customerName: customer.name.trim(), customerEmail: customer.email.trim() || null, customerPhone: customer.phone.trim(),
-          idempotencyKey: crypto.randomUUID() }),
+          idempotencyKey }),
       });
       if (!response.ok) throw await responseError(response);
       const result = await response.json() as Hold;

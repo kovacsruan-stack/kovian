@@ -4,6 +4,8 @@ import { User, UserManager, WebStorageStateStore } from "oidc-client-ts";
 import { DemoDashboard } from "./App";
 import { LandingPage } from "./LandingPage";
 import { PublicBookingPage } from "./PublicBookingPage";
+import { CompanyLoginPage } from "./CompanyLoginPage";
+import { CustomerPortalPage } from "./CustomerPortalPage";
 import { listBookings, listCustomers, listServices, listWorkspaces, getTenantBranding, createCustomer, updateCustomer, createService, updateService, updateTenantBranding, createBooking, updateBookingStatus, cancelBooking, listSessions, createSession, listEnrollments, enrollCustomer, cancelEnrollment, checkInEnrollment, listMembershipContracts, createMembershipContract, updateMembershipContractStatus, listTeamMembers, listTeamInvitations, createTeamInvitation, revokeTeamInvitation, redeemTeamInvitation, listAuditEvents, listKoviTools, listKoviToolRuns, requestKoviCustomerCreate, approveKoviToolRun, rejectKoviToolRun, listSaasPlans, listSaasSubscription, startSaasSubscription, createSaasCheckout, cancelSaasSubscription, listSchedulableResources, createSchedulableResource, assignSchedulableResourcesToBooking, listBookingResourceAssignments, clearBookingResourceAssignments, getRetentionInsights, getTenantTimezone, setTenantTimezone, getPublicBookingSettings, updatePublicBookingSettings, type PublicBookingSettings, listBusinessHours, replaceBusinessHours, listCalendarExceptions, upsertCalendarException, getAvailableSlots, type BusinessHours, type BusinessHoursInput, type CalendarException, type CalendarExceptionInput, type AvailableSlot, listFinanceAccounts, listFinanceJournals, getFinanceJournalDetails, getFinanceTrialBalance, getFinanceAccountBalance, listFinanceDocuments, createFinanceDocument, settleFinanceDocument, voidFinanceDocument, createFinanceAccount, postFinanceJournal, reverseFinanceJournal, type FinanceAccount, type FinanceJournal, type FinanceJournalDetail, type FinanceDocument, type FinanceDocumentKind, type FinanceTrialBalanceReport, type FinanceAccountBalance, type FinanceAccountType, type Booking, type Customer, type Service, type TenantBranding, type WorkspaceMembership, type TeamMember, type TeamInvitation, type CreatedTeamInvitation, type TenantAuditEvent, type KoviToolDefinition, type KoviToolRun, type SaasPlan, type SaasSubscription, type ScheduledSession, type EnrollmentRosterEntry, type MembershipContract, type MembershipBillingInterval, type SchedulableResource, type SchedulableResourceType, type RetentionOverview, provisionWorkspace, type CreateWorkspaceRequest, getTenantBusinessProfile, updateTenantBusinessProfile, type TenantBusinessProfile, getTenantOnboardingPreferences, updateTenantOnboardingPreferences, type TenantOnboardingPreferences, uploadTenantLogo, fetchTenantLogo, deleteTenantLogo } from "./lib/api";
 
 type LiveConfig = { authority: string; clientId: string; apiBaseUrl: string; redirectUri: string; postLogoutRedirectUri: string };
@@ -146,7 +148,13 @@ export function AuthGate() {
 
   const publicBookingMatch = /^\/book\/([a-z0-9][a-z0-9-]{0,78}[a-z0-9]|[a-z0-9])\/?$/i.exec(currentPath);
   if (publicBookingMatch) return <PublicBookingPage tenantSlug={publicBookingMatch[1].toLowerCase()} />;
-  if (window.location.pathname === "/demo" || currentPath === "/demo" || currentPath === "/demo/") return <DemoDashboard />;
+  if (currentPath === "/cliente" || currentPath === "/portal" || currentPath === "/portal-cliente" || currentPath.startsWith("/cliente")) {
+    return <CustomerPortalPage onNavigate={navigateTo} />;
+  }
+  if (currentPath === "/login" || currentPath === "/login-empresa" || currentPath.startsWith("/login")) {
+    return <CompanyLoginPage onNavigate={navigateTo} oidcConfigured={liveConfigComplete} />;
+  }
+  if (window.location.pathname === "/demo" || currentPath === "/demo" || currentPath === "/demo/" || currentPath.startsWith("/demo")) return <DemoDashboard />;
   if (landingPreferred && (currentPath === "/" || currentPath === "" || currentPath === "/landing")) {
     return <LandingPage
       canSubscribe={false}
