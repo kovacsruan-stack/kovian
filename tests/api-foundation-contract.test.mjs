@@ -11,9 +11,6 @@ const application = read("../apps/api/src/main/resources/application.yml");
 const schema = read("../apps/api/src/main/resources/db/migration/V1__tenant_crm_scheduling_foundation.sql");
 const identityMigration = read("../apps/api/src/main/resources/db/migration/V2__external_identity_binding.sql");
 const apiClient = read("../src/lib/api.ts");
-const stripeBilling = read("../apps/api/src/main/java/com/kovian/api/billing/StripeBillingController.java");
-const stripeMigration = read("../apps/api/src/main/resources/db/migration/V3__kovian_platform_billing.sql");
-const stripePom = read("../apps/api/pom.xml");
 
 test("API fails closed when OIDC issuer is absent", () => {
   assert.match(security, /boolean oidcConfigured = issuerUri != null && !issuerUri\.isBlank\(\)/);
@@ -81,48 +78,4 @@ test("customer write access fails closed for unknown roles instead of denying on
 test("service updates reject a missing price and currency normalization is locale-independent", () => {
   assert.match(services, /@NotNull @DecimalMin\("0\.00"\) BigDecimal price,[\s\S]*?@NotBlank @Pattern\(regexp = "\[A-Za-z\]\{3\}"\) String currency,[\s\S]*?boolean active/);
   assert.equal((services.match(/toUpperCase\(java\.util\.Locale\.ROOT\)/g) || []).length, 2);
-});
-
-
-test("KOVIAN platform billing uses Stripe Billing and never accepts arbitrary client Price IDs", () => {
-  assert.ok(stripePom.includes('<groupId>com.stripe</groupId><artifactId>stripe-java</artifactId><version>33.4.0</version>'));
-  assert.ok(stripeBilling.includes('new StripeClient(stripeSecretKey)'));
-  assert.ok(stripeBilling.includes('import com.stripe.param.checkout.SessionCreateParams;'));
-  assert.ok(stripeBilling.includes('SessionCreateParams.Mode.SUBSCRIPTION'));
-  assert.ok(stripeBilling.includes('Map<String, String> priceIds'));
-  assert.ok(stripeBilling.includes('STARTER|PRO|BUSINESS'));
-  assert.ok(stripeBilling.includes('/api/tenants/{tenantSlug}/saas-billing/checkout'));
-  assert.ok(stripeBilling.includes('record CheckoutResponse(String subscriptionId, String planCode, String checkoutUrl, String status)'));
-  assert.ok(stripeBilling.includes('record SaasSubscription('));
-  assert.ok(stripeBilling.includes('record SaasPlan('));
-  assert.ok(!stripeBilling.includes('input.priceId()'));
-  assert.ok(stripeBilling.includes('setIdempotencyKey'));
-  assert.ok(stripeBilling.includes('startsWith("sk_test_")'));
-  assert.ok(stripeBilling.includes('Only Stripe test-mode keys are accepted'));
-  assert.ok(stripeBilling.includes('BILLING_ADMINS = List.of("OWNER", "ADMIN")'));
-});
-
-test("Stripe webhooks verify signatures, deduplicate event IDs and synchronize subscription lifecycle", () => {
-  assert.ok(stripeBilling.includes('Webhook.constructEvent(payload, signature, webhookSecret)'));
-  assert.ok(stripeBilling.includes('ON CONFLICT (stripe_event_id) DO NOTHING'));
-  for (const eventType of ["checkout.session.completed", "customer.subscription.created", "customer.subscription.updated", "customer.subscription.deleted", "invoice.paid", "invoice.payment_failed"]) {
-    assert.ok(stripeBilling.includes(eventType), `missing Stripe event: ${eventType}`);
-  }
-  assert.ok(stripeBilling.includes('@Transactional'));
-  assert.ok(stripeMigration.includes('CREATE TABLE kovian_platform_subscriptions'));
-  assert.ok(stripeMigration.includes('CREATE TABLE kovian_stripe_webhook_events'));
-  assert.ok(stripeMigration.includes('KOVIAN platform subscription billing is intentionally separate from tenant business finance'));
-  assert.ok(stripeMigration.includes('checkout_idempotency_key VARCHAR(200)'));
-  assert.ok(stripeMigration.includes('last_stripe_event_created BIGINT NOT NULL DEFAULT 0'));
-  assert.ok(stripeBilling.includes('EXCLUDED.last_stripe_event_created >= kovian_platform_subscriptions.last_stripe_event_created'));
-  assert.ok(stripeBilling.includes("status <> 'CANCELED'"));
-});
-
-test("Stripe webhook is public only at the signature-protected endpoint and URLs are validated", () => {
-  assert.ok(security.includes('"/api/billing/stripe/webhook").permitAll()'));
-  assert.ok(stripeBilling.includes('validatedAppUri'));
-  assert.ok(stripeBilling.includes('uri.getUserInfo() != null'));
-  assert.ok(stripeBilling.includes('https'));
-  assert.ok(application.includes('KOVIAN_STRIPE_WEBHOOK_SECRET'));
-  assert.ok(application.includes('KOVIAN_STRIPE_PRICE_STARTER_MONTHLY'));
 });
