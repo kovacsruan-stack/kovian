@@ -8,6 +8,9 @@ Updated: 2026-10-16
 - Updated the plan CTA and explanatory notice to communicate that international checkout is not enabled.
 - Automatic geo-based language selection now preserves Portuguese browser preference when the detected market is outside Brazil.
 - The document `lang` attribute follows the active locale for assistive technology and browser language semantics.
+- Centralized cryptographic idempotency key generation for authenticated operations and public booking; uses `crypto.randomUUID()` or a cryptographically random RFC 4122 v4 fallback and fails closed without secure randomness. Added contract coverage to the root CI test list.
+- Added API unit tests for trusted country-header handling (disabled-by-default behavior, Cloudflare precedence, and Vercel fallback).
+- GitHub Actions runs observed during this batch failed before exposing any steps; workflow logs were unavailable from the GitHub integration. Do not count the new tests/build as passing until a run on the current branch head is verifiably green.
 - Added source-contract assertions for the checkout guard and document language, and documented regional pricing/trusted-edge requirements in `docs/REGIONAL_PRICING.md`.
 - These are source changes committed to the PR branch. Treat them as validated only after the resulting GitHub Actions runs complete; no live checkout, merge, or deployment was performed.
 
