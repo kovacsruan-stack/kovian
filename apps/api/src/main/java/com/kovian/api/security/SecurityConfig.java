@@ -1,11 +1,17 @@
 package com.kovian.api.security;
 
+import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.oauth2.jwt.JwtDecoders;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtClaimValidator;
+import org.springframework.security.oauth2.jwt.JwtValidators;
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.web.SecurityFilterChain;
 
 @Configuration
@@ -29,9 +35,14 @@ public class SecurityConfig {
             });
 
         if (issuerUri != null && !issuerUri.isBlank()) {
-            http.oauth2ResourceServer(oauth -> oauth.jwt(jwt ->
-                jwt.decoder(JwtDecoders.fromIssuerLocation(issuerUri))
-            ));
+            String expectedAudience = System.getProperty("kovian.security.audience", "kovian-api");
+            NimbusJwtDecoder decoder = NimbusJwtDecoder.withIssuerLocation(issuerUri).build();
+            OAuth2TokenValidator<Jwt> issuerAndTime = JwtValidators.createDefaultWithIssuer(issuerUri);
+            OAuth2TokenValidator<Jwt> audience = new JwtClaimValidator<List<String>>(
+                "aud", values -> values != null && values.contains(expectedAudience)
+            );
+            decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(issuerAndTime, audience));
+            http.oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt.decoder(decoder)));
         }
         return http.build();
     }
