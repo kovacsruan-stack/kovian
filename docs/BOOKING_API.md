@@ -7,7 +7,7 @@ The booking endpoints are tenant-scoped and require a valid bearer token plus an
 - `GET /api/tenants/{tenantSlug}/bookings`: list bookings. Optional query parameters: `from`, `to` (ISO-8601 instants), `status`, `customerId`, `limit` (1–100, default 100), and `offset` (0–10000).
 - `POST /api/tenants/{tenantSlug}/bookings`: create a booking using `customerId`, `serviceId`, future `startsAt`, a client-generated `idempotencyKey`, and optional `notes`. The service duration determines `endsAt`. Customer and service must be active in the same tenant.
 - `PATCH /api/tenants/{tenantSlug}/bookings/{bookingId}/status`: transition to `CONFIRMED`, `COMPLETED`, `CANCELLED`, or `NO_SHOW`, subject to the lifecycle rules enforced by the API.
-- `GET /api/tenants/{tenantSlug}/bookings/monthly-summary?from=...&to=...`: aggregate counts per customer for a positive date range of at most 32 days. Send instants representing the desired month in the tenant's configured timezone; the API currently does not infer a tenant timezone.
+- `GET /api/tenants/{tenantSlug}/bookings/monthly-summary?from=...&to=...`: aggregate counts per customer for a positive date range of at most exactly 32×24 hours. Send instants representing the desired month in the tenant's configured timezone; the API currently does not infer a tenant timezone.
 
 ## Current behavior and boundaries
 
@@ -18,3 +18,11 @@ The booking endpoints are tenant-scoped and require a valid bearer token plus an
 - Status transitions are intentionally one-way: PENDING → CONFIRMED/CANCELLED and CONFIRMED → COMPLETED/CANCELLED/NO_SHOW. There is no reactivation endpoint.
 - This API does not yet implement recurring appointments, staff/resource assignment, cancellation windows, plan entitlements, make-up credits, contracts, invoice/payment linkage, customer self-service, or booking notifications.
 - API/UI end-to-end behavior, Java compilation, database integration and concurrency tests must pass in CI before this contract is treated as production-ready. Do not enable real billing or deploy based on source-contract tests alone.
+
+
+## Stripe checkout idempotency
+
+- `POST /api/tenants/{tenantSlug}/billing/checkout` now requires a caller-generated `idempotencyKey` (16–255 characters from letters, digits, underscore or hyphen in the typed web helper).
+- The API forwards this key as Stripe's `Idempotency-Key` header when creating the Checkout Session, allowing retries of the same request to reuse the provider result rather than create duplicate sessions.
+- Use a fresh key for a distinct checkout attempt and reuse the same key only when retrying that same attempt. This does not replace webhook reconciliation or database-level subscription state validation.
+- Live billing remains disabled by default and must not be enabled before integration tests and production review.
