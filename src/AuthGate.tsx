@@ -49,6 +49,43 @@ function downloadCsv(filename: string, headers: string[], rows: Array<Array<stri
 
 function exportName(prefix: string) { return `${prefix}-${new Date().toISOString().slice(0,10)}.csv`; }
 
+const CHECKOUT_HOST_SUFFIXES = [
+  "mercadopago.com",
+  "mercadopago.com.br",
+  "mercadopago.com.mx",
+  "mercadopago.com.ar",
+  "mercadopago.cl",
+  "mercadopago.com.co",
+  "mercadopago.com.uy",
+  "mercadopago.com.pe",
+] as const;
+
+/** Accept only HTTPS hosted-checkout URLs from the configured payment provider family. */
+export function validateHostedCheckoutUrl(value: string): string {
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new Error("O provedor retornou um endereço de checkout inválido.");
+  }
+  const host = url.hostname.toLowerCase();
+  const trustedHost = CHECKOUT_HOST_SUFFIXES.some(
+    domain => host === domain || host.endsWith(`.${domain}`),
+  );
+  if (
+    url.protocol !== "https:" ||
+    !trustedHost ||
+    url.username ||
+    url.password ||
+    (url.port !== "" && url.port !== "443") ||
+    url.hash
+  ) {
+    throw new Error("O endereço de checkout não corresponde a um destino HTTPS confiável do provedor de pagamento.");
+  }
+  return url.toString();
+}
+
+
 function formatExactLedgerAmount(value: string, currency: string): string {
   const match = /^(-?)(\d+)(?:\.(\d+))?$/.exec(value);
   if (!match) return currency + " " + value;
@@ -523,7 +560,7 @@ function LiveWorkspace({
       if (plan.priceAmount > 0) {
         const checkout = await createSaasCheckout(selected.tenantSlug, apiOptions, plan.code, saasIdempotencyKey);
         setSaasIdempotencyKey(createIdempotencyKey());
-        window.location.assign(checkout.checkoutUrl);
+        window.location.assign(validateHostedCheckoutUrl(checkout.checkoutUrl));
         return;
       }
       const subscription = await startSaasSubscription(selected.tenantSlug, apiOptions, plan.code, saasIdempotencyKey);
