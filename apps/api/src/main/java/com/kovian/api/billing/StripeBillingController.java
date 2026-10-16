@@ -190,11 +190,11 @@ public class StripeBillingController {
             if (updated == 0) {
                 // Prefer the immutable subscription ID. A broad OR can update two
                 // tenant rows if a stale/mismatched customer ID accompanies a known subscription.
-                int matchedSubscription = jdbc.update("UPDATE tenant_billing_accounts SET stripe_customer_id=COALESCE(?,stripe_customer_id),stripe_subscription_id=?,subscription_status=?,current_period_end=CASE WHEN ? > 0 THEN to_timestamp(?) ELSE current_period_end END,cancel_at_period_end=?,stripe_price_id=COALESCE(?,stripe_price_id),updated_at=now() WHERE stripe_subscription_id=?",
-                    customerId, subscriptionId, status, periodEnd, periodEnd, object.path("cancel_at_period_end").asBoolean(false), priceId, subscriptionId);
+                int matchedSubscription = jdbc.update("UPDATE tenant_billing_accounts SET stripe_customer_id=COALESCE(?,stripe_customer_id),stripe_subscription_id=?,subscription_status=?,current_period_end=CASE WHEN ? > 0 THEN to_timestamp(?) ELSE current_period_end END,cancel_at_period_end=?,stripe_price_id=COALESCE(?,stripe_price_id),stripe_subscription_event_created_at=?,updated_at=now() WHERE stripe_subscription_id=? AND stripe_subscription_event_created_at < ?",
+                    customerId, subscriptionId, status, periodEnd, periodEnd, object.path("cancel_at_period_end").asBoolean(false), priceId, eventCreated, subscriptionId, eventCreated);
                 if (matchedSubscription == 0 && customerId != null) {
-                    jdbc.update("UPDATE tenant_billing_accounts SET stripe_customer_id=COALESCE(?,stripe_customer_id),stripe_subscription_id=?,subscription_status=?,current_period_end=CASE WHEN ? > 0 THEN to_timestamp(?) ELSE current_period_end END,cancel_at_period_end=?,stripe_price_id=COALESCE(?,stripe_price_id),updated_at=now() WHERE stripe_customer_id=? AND stripe_subscription_id IS NULL",
-                        customerId, subscriptionId, status, periodEnd, periodEnd, object.path("cancel_at_period_end").asBoolean(false), priceId, customerId);
+                    jdbc.update("UPDATE tenant_billing_accounts SET stripe_customer_id=COALESCE(?,stripe_customer_id),stripe_subscription_id=?,subscription_status=?,current_period_end=CASE WHEN ? > 0 THEN to_timestamp(?) ELSE current_period_end END,cancel_at_period_end=?,stripe_price_id=COALESCE(?,stripe_price_id),stripe_subscription_event_created_at=?,updated_at=now() WHERE stripe_customer_id=? AND stripe_subscription_id IS NULL AND stripe_subscription_event_created_at < ?",
+                        customerId, subscriptionId, status, periodEnd, periodEnd, object.path("cancel_at_period_end").asBoolean(false), priceId, eventCreated, customerId, eventCreated);
                 }
             }
         } else if (type.equals("invoice.payment_failed") || type.equals("invoice.paid")) {
