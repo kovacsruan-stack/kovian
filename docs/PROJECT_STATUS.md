@@ -915,3 +915,13 @@ This entry supersedes older statements above that said the frontend build and co
 - Keep Portuguese (Brazil) as the product's default language; current `src/lib/i18n.ts` persists `pt`/`en`, syncs within the page and across tabs, and exposes locale formatters. The repository's tests show language support is still partial, with scattered inline translation dictionaries and screens that still need review. Do not mark internationalization complete.
 - Backend evidence: `BookingController.java` and Flyway migrations V1–V4 are present on the current branch. Booking writes are tenant-scoped and serialized using a tenant-row lock, but conflict checks remain workspace-wide rather than professional/resource-aware. PostgreSQL-backed verification is still required for transaction and concurrency correctness.
 - No merge to `main`, deployment, or live billing activation has occurred in this update.
+
+
+## Product implementation continuation — make-up credit ledger
+
+- Added Flyway V5 for an append-only tenant/customer make-up credit ledger, with typed grant/redemption events, idempotency, actor membership, safe tenant-scoped references, and a uniqueness rule allowing at most one redemption per completed booking.
+- Added staff API endpoints to list the derived balance/history, grant credits with a required reason, and redeem one credit only against a completed booking for the same customer. Customer-row locking serializes grants/redemptions; the API rejects insufficient balance and mismatched idempotency replays. Credits remain a service entitlement and are separate from all financial ledgers.
+- Added typed frontend API helpers, role/pagination unit tests, an automated source-contract test wired into \`npm test\`, and endpoint documentation in \`docs/BOOKING_API.md\`.
+- The grant is deliberately manual: the API does not assume that every cancelled booking qualifies, because cancellation timing/policy is not yet configurable. Expiry, package entitlements, automatic cancellation-policy grants, client-portal access, and authenticated UI screens remain outstanding.
+- Changes were made only on \`sync/google-studio-ui-updates-20261015\`; no merge to \`main\`, deployment, or live payment activation.
+- Validation status for this increment: pending GitHub Actions after the latest branch commit. The GitHub connector does not provide a runnable shell here, and earlier job logs for this branch returned GitHub BlobNotFound (404); do not claim tests/build or migration execution passed until new workflow evidence is available.
