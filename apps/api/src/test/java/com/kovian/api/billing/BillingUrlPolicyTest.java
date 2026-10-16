@@ -1,0 +1,37 @@
+package com.kovian.api.billing;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import org.junit.jupiter.api.Test;
+
+class BillingUrlPolicyTest {
+    @Test
+    void acceptsOnlyConfiguredReturnOriginsAndCleanPaths() {
+        BillingUrlPolicy policy = new BillingUrlPolicy("https://kovian.app, https://staging.kovian.app");
+        assertEquals("https://kovian.app/billing/success",
+            policy.validateReturnUrl("https://kovian.app/billing/success"));
+        assertThrows(IllegalArgumentException.class,
+            () -> policy.validateReturnUrl("https://evil.example/billing/success"));
+        assertThrows(IllegalArgumentException.class,
+            () -> policy.validateReturnUrl("https://kovian.app/billing/success?next=https://evil.example"));
+        assertThrows(IllegalArgumentException.class,
+            () -> policy.validateReturnUrl("https://user@kovian.app/billing/success"));
+        assertThrows(IllegalArgumentException.class,
+            () -> policy.validateReturnUrl("https://kovian.app.evil.example/billing/success"));
+    }
+
+    @Test
+    void locksStripeApiBaseToTheOfficialOrigin() {
+        assertEquals("https://api.stripe.com",
+            BillingUrlPolicy.validateStripeApiBaseUrl("https://api.stripe.com"));
+        assertThrows(IllegalArgumentException.class,
+            () -> BillingUrlPolicy.validateStripeApiBaseUrl("https://evil.example"));
+        assertThrows(IllegalArgumentException.class,
+            () -> BillingUrlPolicy.validateStripeApiBaseUrl("https://api.stripe.com.evil.example"));
+        assertThrows(IllegalArgumentException.class,
+            () -> BillingUrlPolicy.validateStripeApiBaseUrl("http://api.stripe.com"));
+        assertThrows(IllegalArgumentException.class,
+            () -> BillingUrlPolicy.validateStripeApiBaseUrl("https://api.stripe.com/private"));
+    }
+}
