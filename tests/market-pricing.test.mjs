@@ -94,9 +94,9 @@ test("Stripe billing uses tenant-scoped authorization, server-side lookup keys a
   assert.match(billing, /stripe_webhook_events/);
   assert.match(billing, /@Transactional/);
   assert.match(billing, /ON CONFLICT \(event_id\) DO NOTHING/);
-  assert.match(billing, /Subscription events can arrive before checkout\\.session\\.completed/);
-  assert.match(billing, /object\\.path\\("metadata"\\)\\.path\\("tenant_id"\\)/);
-  assert.match(billing, /WHERE tenant_id=\\?/);
+  assert.ok(billing.includes("Subscription events can arrive before checkout.session.completed"));
+  assert.ok(billing.includes('object.path("metadata").path("tenant_id")'));
+  assert.ok(billing.includes("WHERE tenant_id=?"));
   assert.match(billing, /allowLiveCheckout/);
   assert.match(billing, /Live billing is disabled until production release approval/);
   assert.match(billing, /tenant_billing_accounts/);
