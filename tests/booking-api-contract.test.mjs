@@ -9,7 +9,7 @@ const schema = readFileSync(new URL("../apps/api/src/main/resources/db/migration
 test("typed web API exposes tenant-scoped booking list, create and status operations", () => {
   assert.match(api, /function listKovianBookings\(/);
   assert.match(api, /function createKovianBooking\(/);
-  assert.match(api, /function updateKovianBookingStatus\(/);
+  assert.match(api, /function updateKovianBookingStatus\(/);\n  assert.match(api, /function getKovianMonthlyBookingSummary\(/);
   assert.match(api, /tenantPath\(tenantSlug, "\/bookings"\)/);
 });
 
@@ -17,7 +17,7 @@ test("booking controller authorizes active workspace membership and scopes queri
   assert.match(controller, /resolveActiveMembership\(jwt, tenantSlug\)/);
   assert.match(controller, /WHERE b\.tenant_id = \?/);
   assert.match(controller, /membership\.tenantId\(\)/);
-  assert.match(controller, /requireStaff\(membership\)/);
+  assert.match(controller, /requireStaff\(membership\)/);\n  assert.match(controller, /monthly-summary/);\n  assert.match(controller, /completed_count/);\n  assert.match(controller, /absent_count/);
 });
 
 test("booking creation validates active clients and services, overlap and idempotent retries", () => {
