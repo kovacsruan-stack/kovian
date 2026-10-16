@@ -6,6 +6,8 @@ const market = readFileSync(new URL("../src/lib/market.ts", import.meta.url), "u
 const landing = readFileSync(new URL("../src/LandingPage.tsx", import.meta.url), "utf8");
 const controller = readFileSync(new URL("../apps/api/src/main/java/com/kovian/api/publicapi/PublicRegionController.java", import.meta.url), "utf8");
 const security = readFileSync(new URL("../apps/api/src/main/java/com/kovian/api/security/SecurityConfig.java", import.meta.url), "utf8");
+const billing = readFileSync(new URL("../apps/api/src/main/java/com/kovian/api/billing/StripeBillingController.java", import.meta.url), "utf8");
+const billingMigration = readFileSync(new URL("../apps/api/src/main/resources/db/migration/V3__tenant_billing_and_stripe_events.sql", import.meta.url), "utf8");
 const config = readFileSync(new URL("../apps/api/src/main/resources/application.yml", import.meta.url), "utf8");
 
 test("regional price books use independent BRL, EUR, USD and CAD amounts", () => {
@@ -79,4 +81,27 @@ test("annual price books are centralized for all regions and are not derived fro
   }
   assert.match(market, /Fixed regional price books/);
   assert.doesNotMatch(market, /exchangeRate|convertCurrency|fetchExchangeRate/i);
+});
+
+
+test("Stripe billing uses tenant-scoped authorization, server-side lookup keys and signed webhooks", () => {
+  assert.match(billing, /resolveActiveMembership\(jwt, slug\)/);
+  assert.match(billing, /requireBillingRole/);
+  assert.match(billing, /kovian_.*lookupPlan/);
+  assert.match(billing, /lookup_keys\[\]/);
+  assert.match(billing, /verifySignature\(payload, signature, webhookSecret\)/);
+  assert.match(billing, /Math\.abs\(Instant\.now\(\)\.getEpochSecond\(\) - epoch\) > 300/);
+  assert.match(billing, /stripe_webhook_events/);
+  assert.match(billing, /tenant_billing_accounts/);
+  assert.match(billing, /Only workspace owners or admins can manage billing/);
+  assert.match(billingMigration, /PRIMARY KEY/);
+  assert.match(billingMigration, /stripe_subscription_id VARCHAR\(255\) UNIQUE/);
+  assert.match(security, /\/api\/tenants\/\*\/billing\/webhook/);
+});
+
+test("annual and monthly landing prices are selectable without changing the regional price book", () => {
+  assert.match(landing, /useState<"month" \| "year">\("month"\)/);
+  assert.match(landing, /market\.annualPrices/);
+  assert.match(landing, /billed annually/);
+  assert.match(landing, /setBillingInterval\("year"\)/);
 });
