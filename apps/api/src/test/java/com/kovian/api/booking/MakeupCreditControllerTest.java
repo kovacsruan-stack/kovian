@@ -57,6 +57,21 @@ class MakeupCreditControllerTest {
     }
 
     @Test
+    void viewerCannotRestoreCredits() {
+        UUID tenantId = UUID.randomUUID();
+        UUID customerId = UUID.randomUUID();
+        authenticate();
+        when(tenantAccess.resolveActiveMembership(any(JwtAuthenticationToken.class), eq("studio")))
+            .thenReturn(new TenantMembership(tenantId, "studio", "VIEWER"));
+
+        assertThrows(AccessDeniedException.class, () -> controller.restore("studio", customerId,
+            new MakeupCreditController.RestoreRequest(UUID.randomUUID(), "Dentro do prazo", "restore-key-000001")));
+
+        verify(tenantAccess).resolveActiveMembership(any(JwtAuthenticationToken.class), eq("studio"));
+        verifyNoInteractions(jdbc);
+    }
+
+    @Test
     void ledgerPaginationIsBoundedBeforeDatabaseRead() {
         authenticate();
         when(tenantAccess.resolveActiveMembership(any(JwtAuthenticationToken.class), eq("studio")))
