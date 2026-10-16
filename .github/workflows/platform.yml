@@ -17,9 +17,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+          cache: npm
       - name: Validate platform contracts
         run: node scripts/validate-platform-contracts.mjs
+      - name: Install locked frontend dependencies
+        run: npm ci --no-audit --no-fund
       - name: Validate the frontend production build
-        run: |
-          npm ci --no-audit --no-fund
-          npm run build
+        run: npm run build
+      - name: Run frontend and platform regression tests
+        run: npm test
