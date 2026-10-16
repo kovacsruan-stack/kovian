@@ -91,7 +91,8 @@ function formatExactLedgerAmount(value: string, currency: string, locale = "pt-B
   if (!match) return currency + " " + value;
   const whole = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(BigInt(match[2]));
   const fraction = (match[3] ?? "").padEnd(2, "0").slice(0, 4);
-  return match[1] + currency + " " + whole + "," + fraction;
+  const decimalSeparator = new Intl.NumberFormat(locale).formatToParts(1.1).find(part => part.type === "decimal")?.value ?? ",";
+  return match[1] + currency + " " + whole + decimalSeparator + fraction;
 }
 
 function localDateTimeInput(): string {
