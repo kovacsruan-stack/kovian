@@ -1,7 +1,14 @@
 -- KOVIAN platform subscription billing is intentionally separate from tenant business finance.
 CREATE TABLE kovian_platform_subscriptions (
+    id UUID NOT NULL UNIQUE DEFAULT gen_random_uuid(),
     tenant_id UUID PRIMARY KEY REFERENCES tenants(id) ON DELETE RESTRICT,
     plan_key VARCHAR(40) NOT NULL,
+    price_amount NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK (price_amount >= 0),
+    currency CHAR(3) NOT NULL DEFAULT 'BRL',
+    billing_interval VARCHAR(16) NOT NULL DEFAULT 'month' CHECK (billing_interval IN ('month', 'year')),
+    current_period_start TIMESTAMPTZ,
+    current_period_end TIMESTAMPTZ,
+    cancelled_at TIMESTAMPTZ,
     stripe_customer_id VARCHAR(255),
     stripe_subscription_id VARCHAR(255) UNIQUE,
     checkout_session_id VARCHAR(255),
