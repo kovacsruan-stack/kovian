@@ -116,5 +116,11 @@ test("Language changes synchronize components and use locale-aware formatters", 
   assert.match(authGateCode, /t\("Visão geral", "Overview"\)/);
   assert.match(authGateCode, /t\("Workspace autorizado", "Authorized workspace"\)/);
   assert.match(authGateCode, /t\("Criar workspace e continuar", "Create workspace and continue"\)/);
+  assert.match(authGateCode, /validateHostedCheckoutUrl\(checkout\.checkoutUrl\)/);
+  assert.match(authGateCode, /url\.protocol !== "https:"/);
+  assert.match(authGateCode, /CHECKOUT_HOST_SUFFIXES/);
+  assert.match(authGateCode, /url\.username/);
+  assert.match(authGateCode, /url\.password/);
+  assert.match(authGateCode, /host\.endsWith\(\x60\.\$\{domain\}\x60\)/);
   assert.match(authGateCode, /value={language} onChange={event => changeLanguage/);
 });
