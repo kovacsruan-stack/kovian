@@ -1753,3 +1753,38 @@ export function linkCustomerPortalIdentity(invitationToken: string, options: Api
   if (!/^[A-Za-z0-9_-]{32,128}$/.test(token)) throw new Error("Código de convite inválido.");
   return requestJson("/api/portal/link", { ...options, method: "POST", body: { invitationToken: token } });
 }
+
+
+export type CustomerPortalInvitation = {
+  invitationToken: string;
+  email: string;
+  expiresAt: string;
+};
+
+export function createCustomerPortalInvitation(
+  tenantSlug: string,
+  customerId: string,
+  options: ApiClientOptions,
+): Promise<CustomerPortalInvitation> {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(customerId)) {
+    throw new Error("Identificador de cliente inválido.");
+  }
+  return requestJson(
+    tenantPath(tenantSlug, `/customers/${encodeURIComponent(customerId)}/portal-invitations`),
+    { ...options, method: "POST", body: {} },
+  );
+}
+
+export function revokeCustomerPortalIdentity(
+  tenantSlug: string,
+  customerId: string,
+  options: ApiClientOptions,
+): Promise<void> {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(customerId)) {
+    throw new Error("Identificador de cliente inválido.");
+  }
+  return requestJson(
+    tenantPath(tenantSlug, `/customers/${encodeURIComponent(customerId)}/portal-identity`),
+    { ...options, method: "DELETE" },
+  );
+}
