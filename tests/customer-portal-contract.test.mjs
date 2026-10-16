@@ -72,6 +72,9 @@ test('portal invitation tokens are bounded, sent only to the API, and removed af
 
 test('database prevents concurrent outstanding invitations for one customer', () => {
   assert.ok(invitationGuard.includes('uq_customer_portal_one_outstanding_invitation'));
+  assert.match(invitationGuard, /ROW_NUMBER\(\) OVER/);
+  assert.match(invitationGuard, /SET revoked_at = now\(\)/);
+  assert.match(invitationGuard, /r\.position > 1/);
   assert.match(invitationGuard, /ON customer_portal_invitations\(tenant_id, customer_id\)/);
   assert.match(invitationGuard, /WHERE consumed_at IS NULL AND revoked_at IS NULL/);
   assert.match(controller, /WHERE tenant_id = \? AND customer_id = \? AND consumed_at IS NULL AND revoked_at IS NULL/);
