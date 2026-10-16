@@ -10,7 +10,6 @@ import static org.mockito.Mockito.when;
 
 import com.kovian.api.tenant.TenantAccessService;
 import com.kovian.api.tenant.TenantAccessService.TenantMembership;
-import java.net.URI;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -73,7 +72,7 @@ class MakeupCreditControllerTest {
     private static void authenticate() {
         Jwt jwt = Jwt.withTokenValue("test-token")
             .header("alg", "none")
-            .issuer(URI.create("https://issuer.example.test"))
+            .issuer("https://issuer.example.test")
             .subject("integration-user")
             .build();
         SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt));
