@@ -743,3 +743,21 @@ This entry supersedes older statements above that said the frontend build and co
 - Service update requests now require a non-null price, and service currency uppercasing uses `Locale.ROOT` for locale-independent normalization.
 - Added regression contracts for both changes. Current isolated verification after syncing the changed Java files and tests: `npm run check` passed; **37 tests passed, 0 failed, 23 TODOs** (60 total), and TypeScript/Vite production build passed.
 - The workspace does not have Java/Maven or Docker installed, so Spring Boot compilation, API unit tests, and container builds were not executed locally. GitHub Actions job logs remain unavailable through the connector; hosted CI is still not confirmed green.
+
+
+## Engineering continuation — Stripe platform billing — 2026-10-16
+
+### Implemented in PR branch
+- Added the official Stripe Java SDK (33.4.0) and environment configuration for a dedicated test-mode integration.
+- Added Flyway V3 tables for KOVIAN platform subscriptions and webhook event deduplication, separate from tenant business finance.
+- Added tenant-scoped plan/subscription endpoints and hosted Checkout creation for the currently published Starter, Pro and Business monthly plans. Price IDs are resolved server-side from environment configuration; the client cannot submit arbitrary Stripe Price IDs.
+- Checkout is restricted to OWNER/ADMIN, requires a valid idempotency key, validates the return URL, and rejects live Stripe secret keys in this branch.
+- Added signature-verified Stripe webhook handling for checkout completion, subscription lifecycle updates, invoice paid and payment failed. Event IDs are deduplicated transactionally and raw payloads are not persisted.
+- Added Node source-contract regression tests and documented environment/setup requirements in `apps/api/README.md`.
+
+### Validation and remaining blockers
+- Isolated web validation after this change: **40 tests passed, 0 failed, 23 TODOs remain**; TypeScript/Vite production build passed (1,586 modules).
+- Java/Maven compilation could not be run in the isolated execution box because Java and Maven are unavailable. The latest GitHub Actions run observed for this branch was failing, and its job-step/log endpoint returned no usable detail; do not treat backend compilation as verified.
+- The Stripe account connector returned an authorization error when invoking account-specific Stripe tools. No Stripe product/price was created, no webhook secret was obtained, and no end-to-end sandbox payment was executed.
+- The frontend does not yet invoke checkout, plan entitlements are not enforced against the subscription status, and customer portal/cancellation are not implemented. Real OIDC provisioning, PostgreSQL integration tests for V3, security review and browser E2E remain release gates.
+- This work remains on `sync/google-studio-ui-updates-20261015` in PR #27. No merge to `main`, production deployment, or live charge was performed.
