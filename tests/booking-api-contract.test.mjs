@@ -22,6 +22,7 @@ test("booking controller resolves active membership and scopes reads and writes 
   assert.match(controller, /membership\.tenantId\(\)/);
   assert.match(controller, /requireStaff\(membership\)/);
   assert.match(controller, /monthly-summary/);
+  assert.match(controller, /Duration\.between\(start, end\)\.compareTo\(java\.time\.Duration\.ofDays\(32\)\) > 0/);
   assert.match(controller, /completed_count/);
   assert.match(controller, /absent_count/);
 });
