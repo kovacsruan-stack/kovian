@@ -4,6 +4,9 @@ import { readFileSync } from 'node:fs';
 
 const migration = readFileSync(new URL('../apps/api/src/main/resources/db/migration/V7__customer_portal_identity.sql', import.meta.url), 'utf8');
 const controller = readFileSync(new URL('../apps/api/src/main/java/com/kovian/api/customer/CustomerPortalController.java', import.meta.url), 'utf8');
+const page = readFileSync(new URL('../src/CustomerPortalPage.tsx', import.meta.url), 'utf8');
+const authGate = readFileSync(new URL('../src/AuthGate.tsx', import.meta.url), 'utf8');
+const api = readFileSync(new URL('../src/lib/api.ts', import.meta.url), 'utf8');
 
 test('customer portal invitations and identities are expiring, one-time and auditable', () => {
   assert.ok(migration.includes('token_digest BYTEA NOT NULL UNIQUE'));
@@ -34,4 +37,34 @@ test('portal reads are scoped to the verified identity and linked customer', () 
   assert.ok(controller.includes('WHERE tenant_id = ? AND customer_id = ?'));
   assert.ok(controller.includes('LIMIT 100'));
   assert.doesNotMatch(controller, /@RequestParam[^\n]*customerId/i);
+});
+
+
+test('customer portal is reachable through validated OIDC routing without requiring a staff workspace', () => {
+  assert.ok(authGate.includes('customerPortalSlugFromPath'));
+  assert.ok(authGate.includes('if (!user || !user.access_token || portalSlug) return'));
+  assert.ok(authGate.includes('kovian:portal-return-path'));
+  assert.ok(authGate.includes('kovian:portal-invitation-token'));
+  assert.ok(authGate.includes('if (portalSlug) return <CustomerPortalPage'));
+});
+
+test('customer portal exposes only server-backed profile, appointment and credit data', () => {
+  assert.ok(api.includes('export function getCustomerPortalMe'));
+  assert.ok(api.includes('export function listCustomerPortalBookings'));
+  assert.ok(api.includes('export function listCustomerPortalCredits'));
+  assert.ok(api.includes('export function linkCustomerPortalIdentity'));
+  assert.ok(page.includes('getCustomerPortalMe(tenantSlug, options)'));
+  assert.ok(page.includes('listCustomerPortalBookings(tenantSlug, options)'));
+  assert.ok(page.includes('listCustomerPortalCredits(tenantSlug, options)'));
+  assert.ok(page.includes('linkCustomerPortalIdentity(token, options)'));
+  assert.ok(page.includes('Contact your service provider to cancel or reschedule.'));
+  assert.doesNotMatch(page, /localStorage|DEMO-|mock/i);
+});
+
+test('portal invitation tokens are bounded, sent only to the API, and removed after linking', () => {
+  assert.ok(api.includes('/^[A-Za-z0-9_-]{32,128}$/'));
+  assert.ok(page.includes('sessionStorage.getItem("kovian:portal-invitation-token")'));
+  assert.ok(page.includes('sessionStorage.removeItem("kovian:portal-invitation-token")'));
+  assert.ok(page.includes('window.history.replaceState'));
+  assert.doesNotMatch(page, /console\\.(log|info|debug).*invitationToken/);
 });
