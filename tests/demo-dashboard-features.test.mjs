@@ -119,6 +119,8 @@ test("Language changes synchronize components and use locale-aware formatters", 
   assert.match(appCode, /Appointments and time slots/);
   assert.match(appCode, /toLocaleDateString\(locale/);
   assert.match(appCode, /localizedDemoValue\(b\.status\)/);
+  assert.match(appCode, /demoMessageTranslations/);
+  assert.match(appCode, /An active customer already uses this email/);
   assert.match(appCode, /United States \(\+1\)/);
   assert.match(authGateCode, /GETTING STARTED/);
   assert.match(authGateCode, /Let’s get your workspace ready/);
