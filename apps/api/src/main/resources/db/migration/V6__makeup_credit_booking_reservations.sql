@@ -4,6 +4,10 @@ ALTER TABLE customer_makeup_credit_entries
     ADD CONSTRAINT chk_makeup_credit_restore_has_booking
     CHECK (entry_type <> 'RESTORE' OR booking_id IS NOT NULL);
 
+ALTER TABLE customer_makeup_credit_entries
+    ADD CONSTRAINT chk_makeup_credit_booking_event_quantity
+    CHECK (entry_type NOT IN ('REDEMPTION', 'RESTORE') OR quantity = 1);
+
 CREATE UNIQUE INDEX uq_makeup_credit_booking_restore
     ON customer_makeup_credit_entries(tenant_id, booking_id)
     WHERE entry_type = 'RESTORE';
@@ -21,9 +25,10 @@ BEGIN
           FROM bookings
          WHERE tenant_id = NEW.tenant_id AND id = NEW.booking_id
            AND customer_id = NEW.customer_id
+           AND starts_at > now()
          FOR UPDATE;
         IF booking_status IS DISTINCT FROM 'CONFIRMED' THEN
-            RAISE EXCEPTION 'Make-up credits can only be applied to a confirmed appointment for the same customer.';
+            RAISE EXCEPTION 'Make-up credits can only be applied to a future confirmed appointment for the same customer.';
         END IF;
     ELSIF NEW.entry_type = 'RESTORE' THEN
         SELECT status INTO booking_status
