@@ -126,9 +126,9 @@ public class StripeBillingController {
     @GetMapping
     public BillingStatus status(@PathVariable String tenantSlug) {
         TenantMembership membership = membership(tenantSlug);
-        return jdbc.query("SELECT plan_code,currency,billing_interval,subscription_status,current_period_end,cancel_at_period_end FROM tenant_billing_accounts WHERE tenant_id = ?", rs -> rs.next()
-            ? new BillingStatus(rs.getString("plan_code"), rs.getString("currency"), rs.getString("billing_interval"), rs.getString("subscription_status"), rs.getTimestamp("current_period_end") == null ? null : rs.getTimestamp("current_period_end").toInstant().toString(), rs.getBoolean("cancel_at_period_end"))
-            : new BillingStatus(null, null, null, "not_subscribed", null, false), membership.tenantId());
+        return jdbc.query("SELECT plan_code,currency,billing_interval,subscription_status,last_invoice_status,current_period_end,cancel_at_period_end FROM tenant_billing_accounts WHERE tenant_id = ?", rs -> rs.next()
+            ? new BillingStatus(rs.getString("plan_code"), rs.getString("currency"), rs.getString("billing_interval"), rs.getString("subscription_status"), rs.getString("last_invoice_status"), rs.getTimestamp("current_period_end") == null ? null : rs.getTimestamp("current_period_end").toInstant().toString(), rs.getBoolean("cancel_at_period_end"))
+            : new BillingStatus(null, null, null, "not_subscribed", null, false, null), membership.tenantId());
     }
 
     @PostMapping("/portal")
@@ -153,6 +153,12 @@ public class StripeBillingController {
         try { event = mapper.readTree(payload); } catch (IOException e) { throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid webhook JSON."); }
         String id = text(event, "id");
         String type = text(event, "type");
+        long eventCreated = event.path("created").asLong(0);
+        boolean orderedStatusEvent = type.startsWith("customer.subscription.")
+            || type.equals("invoice.payment_failed") || type.equals("invoice.paid");
+        if (orderedStatusEvent && eventCreated <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Billing state event has no valid creation timestamp.");
+        }
         int claimed = jdbc.update("INSERT INTO stripe_webhook_events(event_id,event_type) VALUES (?,?) ON CONFLICT (event_id) DO NOTHING", id, type);
         if (claimed == 0) return Map.of("status", "already_processed");
         JsonNode object = event.path("data").path("object");
@@ -176,8 +182,8 @@ public class StripeBillingController {
             int updated = 0;
             try {
                 UUID tenantId = UUID.fromString(tenantText);
-                updated = jdbc.update("UPDATE tenant_billing_accounts SET stripe_customer_id=COALESCE(?,stripe_customer_id),stripe_subscription_id=?,subscription_status=?,current_period_end=CASE WHEN ? > 0 THEN to_timestamp(?) ELSE current_period_end END,cancel_at_period_end=?,stripe_price_id=COALESCE(?,stripe_price_id),updated_at=now() WHERE tenant_id=?",
-                    customerId, subscriptionId, status, periodEnd, periodEnd, object.path("cancel_at_period_end").asBoolean(false), priceId, tenantId);
+                updated = jdbc.update("UPDATE tenant_billing_accounts SET stripe_customer_id=COALESCE(?,stripe_customer_id),stripe_subscription_id=?,subscription_status=?,current_period_end=CASE WHEN ? > 0 THEN to_timestamp(?) ELSE current_period_end END,cancel_at_period_end=?,stripe_price_id=COALESCE(?,stripe_price_id),stripe_subscription_event_created_at=?,updated_at=now() WHERE tenant_id=? AND stripe_subscription_event_created_at < ?",
+                    customerId, subscriptionId, status, periodEnd, periodEnd, object.path("cancel_at_period_end").asBoolean(false), priceId, eventCreated, tenantId, eventCreated);
             } catch (IllegalArgumentException ignored) {
                 // Older subscription objects may not have tenant metadata.
             }
@@ -193,8 +199,8 @@ public class StripeBillingController {
             }
         } else if (type.equals("invoice.payment_failed") || type.equals("invoice.paid")) {
             String subscriptionId = expandableId(object.path("subscription"));
-            if (subscriptionId != null) jdbc.update("UPDATE tenant_billing_accounts SET subscription_status=?,updated_at=now() WHERE stripe_subscription_id=?",
-                type.equals("invoice.paid") ? "active" : "past_due", subscriptionId);
+            if (subscriptionId != null) jdbc.update("UPDATE tenant_billing_accounts SET last_invoice_status=?,stripe_invoice_event_created_at=?,updated_at=now() WHERE stripe_subscription_id=? AND stripe_invoice_event_created_at < ?",
+                type.equals("invoice.paid") ? "paid" : "payment_failed", eventCreated, subscriptionId, eventCreated);
         }
         return Map.of("status", "processed");
     }
@@ -259,6 +265,6 @@ public class StripeBillingController {
         @NotBlank @Pattern(regexp="month|year") String interval, @Email String email,
         @NotBlank @jakarta.validation.constraints.Size(min=16, max=255) @Pattern(regexp="[A-Za-z0-9_-]+") String idempotencyKey) {}
     public record CheckoutResponse(String url) {}
-    public record BillingStatus(String plan, String currency, String interval, String status, String currentPeriodEnd, boolean cancelAtPeriodEnd) {}
+    public record BillingStatus(String plan, String currency, String interval, String status, String invoiceStatus, String currentPeriodEnd, boolean cancelAtPeriodEnd) {}
     public record PortalResponse(String url) {}
 }
