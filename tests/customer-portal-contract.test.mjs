@@ -7,6 +7,7 @@ const invitationGuard = readFileSync(new URL('../apps/api/src/main/resources/db/
 const bookingHistoryIndex = readFileSync(new URL('../apps/api/src/main/resources/db/migration/V10__customer_portal_booking_history_index.sql', import.meta.url), 'utf8');
 const portalRateLimits = readFileSync(new URL('../apps/api/src/main/resources/db/migration/V11__customer_portal_rate_limits.sql', import.meta.url), 'utf8');
 const controller = readFileSync(new URL('../apps/api/src/main/java/com/kovian/api/customer/CustomerPortalController.java', import.meta.url), 'utf8');
+const rateLimiter = readFileSync(new URL('../apps/api/src/main/java/com/kovian/api/customer/CustomerPortalRateLimiter.java', import.meta.url), 'utf8');
 const page = readFileSync(new URL('../src/CustomerPortalPage.tsx', import.meta.url), 'utf8');
 const authGate = readFileSync(new URL('../src/AuthGate.tsx', import.meta.url), 'utf8');
 const api = readFileSync(new URL('../src/lib/api.ts', import.meta.url), 'utf8');
@@ -157,28 +158,28 @@ test('customer portal endpoints use atomic hashed fixed-window rate limits', () 
   assert.match(portalRateLimits, /CREATE TABLE customer_portal_rate_limits/);
   assert.match(portalRateLimits, /bucket_key BYTEA NOT NULL/);
   assert.match(portalRateLimits, /PRIMARY KEY \(action, bucket_key\)/);
-  assert.match(controller, /enforceRateLimit\("portal-invite-actor", [\s\S]*?20, Duration\.ofHours\(1\)\)/);
-  assert.match(controller, /enforceRateLimit\("portal-invite-customer", [\s\S]*?3, Duration\.ofHours\(1\)\)/);
-  assert.match(controller, /enforceRateLimit\("portal-link-attempt", [\s\S]*?10, Duration\.ofMinutes\(15\)\)/);
-  assert.match(controller, /sha256\(action \+ "\\n" \+ identity\)/);
-  assert.match(controller, /ON CONFLICT \(action, bucket_key\) DO UPDATE SET/);
-  assert.match(controller, /request_count < \?/);
-  assert.match(controller, /HttpStatus\.TOO_MANY_REQUESTS/);
-  assert.match(controller, /window_started_at < EXCLUDED\.window_started_at/);
-  assert.match(controller, /Timestamp\.from\(windowStart\)/);
+  assert.match(controller, /rateLimiter\.enforce\("portal-invite-actor", [\s\S]*?20, java\.time\.Duration\.ofHours\(1\)\)/);
+  assert.match(controller, /rateLimiter\.enforce\("portal-invite-customer", [\s\S]*?3, java\.time\.Duration\.ofHours\(1\)\)/);
+  assert.match(controller, /rateLimiter\.enforce\("portal-link-attempt", [\s\S]*?10, java\.time\.Duration\.ofMinutes\(15\)\)/);
+  assert.match(rateLimiter, /sha256\(action \+ "\\n" \+ identity\)/);
+  assert.match(rateLimiter, /ON CONFLICT \(action, bucket_key\) DO UPDATE SET/);
+  assert.match(rateLimiter, /request_count < \?/);
+  assert.match(rateLimiter, /HttpStatus\.TOO_MANY_REQUESTS/);
+  assert.match(rateLimiter, /window_started_at < EXCLUDED\.window_started_at/);
+  assert.match(rateLimiter, /Timestamp\.from\(windowStart\)/);
   assert.match(controller, /Timestamp\.from\(expiresAt\)/);
+  assert.match(rateLimiter, /@Transactional\(propagation = Propagation\.REQUIRES_NEW\)/);
   const inviteMethod = controller.slice(
     controller.indexOf('public InvitationView invite('),
     controller.indexOf('@PostMapping("/api/portal/link")')
   );
-  assert.ok(inviteMethod.indexOf("An active customer with an email address is required.") < inviteMethod.indexOf('enforceRateLimit("portal-invite-customer"'));
+  assert.ok(inviteMethod.indexOf("An active customer with an email address is required.") < inviteMethod.indexOf('rateLimiter.enforce("portal-invite-customer"'));
   const redeemMethod = controller.slice(
     controller.indexOf('public LinkedCustomerView redeem('),
     controller.indexOf('@DeleteMapping("/api/tenants/{tenantSlug}/customers/{customerId}/portal-identity")')
   );
-  assert.ok(redeemMethod.indexOf('enforceRateLimit("portal-link-attempt"') < redeemMethod.indexOf("verifiedEmail(authentication)"));
+  assert.ok(redeemMethod.indexOf('rateLimiter.enforce("portal-link-attempt"') < redeemMethod.indexOf("verifiedEmail(authentication)"));
 });
-
 
 test('staff can issue a one-time invitation from an active customer record without logging the secret', () => {
   assert.ok(api.includes('export function createCustomerPortalInvitation'));
