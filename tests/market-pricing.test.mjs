@@ -40,3 +40,28 @@ test("public region endpoint trusts country headers only behind explicit trusted
   assert.match(security, /"\/api\/public\/region"/);
   assert.match(config, /KOVIAN_GEOIP_TRUST_PROXY_HEADERS:false/);
 });
+
+const i18n = readFileSync(new URL("../src/lib/i18n.ts", import.meta.url), "utf8");
+
+test("automatic language defaults to the browser locale until a user preference exists", () => {
+  assert.match(i18n, /const saved = window\.localStorage\.getItem\(STORAGE_KEY\)/);
+  assert.match(i18n, /saved === "en" \|\| saved === "pt"/);
+  assert.match(i18n, /navigator\.language\.toLowerCase\(\)\.startsWith\("en"\)/);
+  assert.match(landing, /marketFromBrowserLanguage\(typeof navigator !== "undefined" \? navigator\.language : "pt-BR"\)/);
+});
+
+test("regional prices are fixed price books rather than live exchange-rate conversions", () => {
+  assert.match(market, /BR: \{[^\n]*currency: "BRL"[^\n]*STARTER: 49\.9, PRO: 99\.9, BUSINESS: 199\.9/);
+  assert.match(market, /EU: \{[^\n]*currency: "EUR"[^\n]*STARTER: 14\.9, PRO: 29\.9, BUSINESS: 59\.9/);
+  assert.match(market, /US: \{[^\n]*currency: "USD"[^\n]*STARTER: 17\.9, PRO: 34\.9, BUSINESS: 69\.9/);
+  assert.match(market, /CA: \{[^\n]*currency: "CAD"[^\n]*STARTER: 24\.9, PRO: 44\.9, BUSINESS: 89\.9/);
+  assert.match(landing, /formatMoney\(market\.prices\[plan\.code as keyof typeof market\.prices\], market\.currency\)/);
+});
+
+test("geo detection only consumes country-level trusted edge metadata and never sends IP to a third party", () => {
+  assert.match(market, /fetcher\("\/api\/public\/region"/);
+  assert.match(market, /credentials: "omit"/);
+  assert.match(market, /cache: "no-store"/);
+  assert.doesNotMatch(market, /ipify|ipinfo\.io|ip-api\.com/);
+  assert.match(controller, /trustProxyHeaders/);
+});
