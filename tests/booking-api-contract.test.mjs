@@ -127,3 +127,19 @@ test("booking idempotency normalizes timestamp precision and constrains request 
   assert.match(controller, /@Size\(min = 16, max = 160\)/);
   assert.match(controller, /Pattern\(regexp = "\[A-Za-z0-9_-\]\+"/);
 });
+
+
+test("resource assignment cannot be reported as booked before the backend persists it", () => {
+  const bookingType = api.match(/export type CreateBooking = \\{[\\s\\S]*?\\};/)?.[0] ?? "";
+  assert.match(bookingType, /resourceIds\\?: string\\[\\]/);
+  const create = api.match(/export function createBooking\\([\\s\\S]*?\\n}\\n/)?.[0] ?? "";
+  assert.match(create, /if \\(input\\.resourceIds\\?\\.length\\)/);
+  assert.match(create, /throw new Error\\(/);
+  assert.match(create, /body: request/);
+  assert.doesNotMatch(create, /body: input/);
+  const authGate = readFileSync(new URL("../src/AuthGate.tsx", import.meta.url), "utf8");
+  const submit = authGate.match(/const submitBooking = async[\\s\\S]*?const assignResourcesToBooking/)?.[0] ?? "";
+  assert.doesNotMatch(submit, /endsAt:/);
+  assert.doesNotMatch(submit, /reservados atomicamente pela API/);
+  assert.doesNotMatch(submit, /setBookingResourceAssignments/);
+});
