@@ -1045,5 +1045,5 @@ This entry supersedes older statements above that said the frontend build and co
 - The current working product-completion reference is **35% (provisional)**, maintained for continuity after the earlier 35% → 34% documentation discrepancy.
 - The previous weighted breakdown in `docs/PRODUCT_ROADMAP.md` sums to 34%; it is explicitly labeled stale and must not be presented as a recalculated justification for 35%.
 - No production-readiness claim follows from this estimate. Reassess each weighted area with current implementation and execution evidence before changing the reference.
-- Recent source-contract changes for customer portal invitation locking, rotation, verified email, and one-time consumption are committed on the working branch; they have not been executed locally in this session.
+- Recent changes harden customer-portal invitation locking/rotation and one-time redemption, and make identity revocation also revoke any outstanding invitation links in the same transaction. Source-contract checks cover these cases, but the checks have not been executed locally in this session.
 - GitHub Actions remains blocked by account spending limits; no merge to `main`, deployment, or live billing activation was performed.
