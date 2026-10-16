@@ -67,10 +67,10 @@ public class BookingController {
               JOIN customers c ON c.tenant_id = b.tenant_id AND c.id = b.customer_id
               JOIN services s ON s.tenant_id = b.tenant_id AND s.id = b.service_id
              WHERE b.tenant_id = ?
-               AND (? IS NULL OR b.starts_at >= ?)
-               AND (? IS NULL OR b.starts_at < ?)
-               AND (? IS NULL OR b.status = ?)
-               AND (? IS NULL OR b.customer_id = ?)
+               AND (?::timestamptz IS NULL OR b.starts_at >= ?)
+               AND (?::timestamptz IS NULL OR b.starts_at < ?)
+               AND (?::varchar IS NULL OR b.status = ?)
+               AND (?::uuid IS NULL OR b.customer_id = ?)
              ORDER BY b.starts_at, b.id
              LIMIT ? OFFSET ?
             """, BOOKING_ROW, membership.tenantId(),
@@ -111,7 +111,8 @@ public class BookingController {
             BookingView existing = replay.get(0);
             if (!existing.customerId().equals(input.customerId().toString())
                 || !existing.serviceId().equals(input.serviceId().toString())
-                || !Instant.parse(existing.startsAt()).equals(input.startsAt())) {
+                || !Instant.parse(existing.startsAt()).equals(input.startsAt())
+                || !java.util.Objects.equals(existing.notes(), clean(input.notes()))) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "Idempotency key was already used for a different booking.");
             }
             return existing;
