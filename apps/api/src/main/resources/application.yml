@@ -26,6 +26,14 @@ kovian:
   security:
     issuer-uri: ${KOVIAN_OIDC_ISSUER_URI:}
     audience: ${KOVIAN_API_AUDIENCE:kovian-api}
+  billing:
+    stripe:
+      secret-key: ${STRIPE_SECRET_KEY:}
+      webhook-secret: ${STRIPE_WEBHOOK_SECRET:}
+      success-url: ${KOVIAN_BILLING_SUCCESS_URL:https://kovian.app/billing/success}
+      cancel-url: ${KOVIAN_BILLING_CANCEL_URL:https://kovian.app/pricing}
+      portal-return-url: ${KOVIAN_BILLING_PORTAL_RETURN_URL:https://kovian.app/settings/billing}
+      api-base-url: https://api.stripe.com
   public-region:
     # Enable only behind an ingress that overwrites CF-IPCountry or x-vercel-ip-country.
     trust-proxy-headers: ${KOVIAN_GEOIP_TRUST_PROXY_HEADERS:false}
