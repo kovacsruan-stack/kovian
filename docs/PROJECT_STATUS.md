@@ -848,3 +848,12 @@ This entry supersedes older statements above that said the frontend build and co
 - Added `docs/BOOKING_API.md` documenting routes, role permissions, lifecycle transitions, concurrency strategy and known gaps.
 - Important limitation: overlap checking is currently workspace-wide, not per professional/resource. Recurrence, staff/resource assignment, make-up credits, cancellation policy, contract/invoice integration, notifications and customer self-service remain unimplemented.
 - No merge, deployment, or live billing activation was performed.
+
+
+## Engineering update — 2026-10-16 (booking contract alignment)
+
+- Aligned the typed booking request with the backend: the client no longer supplies an end time (the API calculates it from service duration), and the idempotency key is now required by the TypeScript contract.
+- Added a typed monthly summary response and `getMonthlyBookingSummary` client helper, including a basic increasing date-range validation.
+- Reworked the booking source-contract test to match the actual exported API function names and verify the client/server request contract, summary helper, tenant scoping, active customer/service checks and idempotency.
+- The prior Actions run failed on the branch and its log download was unavailable through the connector. The latest commit has not been independently built or tested in this environment; the updated test and client must be confirmed by a fresh CI run.
+- The current booking conflict policy remains workspace-wide. Resource-aware conflicts, frontend booking screens, attendance credits and payment/contract linkage remain outstanding.
