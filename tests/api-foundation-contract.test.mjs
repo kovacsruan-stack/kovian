@@ -9,6 +9,7 @@ const customers = read("../apps/api/src/main/java/com/kovian/api/customer/Custom
 const services = read("../apps/api/src/main/java/com/kovian/api/service/ServiceController.java");
 const application = read("../apps/api/src/main/resources/application.yml");
 const schema = read("../apps/api/src/main/resources/db/migration/V1__tenant_crm_scheduling_foundation.sql");
+const apiClient = read("../src/lib/api.ts");
 
 test("API fails closed when OIDC issuer is absent", () => {
   assert.match(security, /issuerUri == null \|\| issuerUri\.isBlank\(\)/);
@@ -42,4 +43,13 @@ test("database password has no application-level fallback and schema enforces te
   assert.match(schema, /UNIQUE \(tenant_id, id\)/);
   assert.match(schema, /FOREIGN KEY \(tenant_id, customer_id\)/);
   assert.match(schema, /FOREIGN KEY \(tenant_id, service_id\)/);
+});
+
+
+test("availability requests reject malformed dates and blank identifiers before network access", () => {
+  assert.match(apiClient, /function isValidCalendarDate\(value: string\): boolean/);
+  assert.match(apiClient, /Availability date must be a real calendar date in YYYY-MM-DD format/);
+  assert.match(apiClient, /A valid service ID is required to check availability/);
+  assert.match(apiClient, /date\.getUTCFullYear\(\) === year/);
+  assert.match(apiClient, /date\.getUTCMonth\(\) === month - 1/);
 });
