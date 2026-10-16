@@ -11,13 +11,20 @@ test('customer portal links use one-time expiring invitation digests and separat
   assert.match(migration, /consumed_at/);
   assert.match(migration, /revoked_at/);
   assert.match(migration, /customer_portal_identities/);
+  assert.match(migration, /customer_portal_identity_events/);
+  assert.match(migration, /event_type VARCHAR\\(16\\) NOT NULL CHECK \\(event_type IN \\('INVITED', 'LINKED', 'REVOKED'\\)\\)/);
+  assert.match(migration, /WHERE revoked_at IS NULL/);
   assert.match(migration, /uq_customer_portal_identity_per_customer/);
   assert.match(migration, /uq_customer_portal_identity_per_subject/);
   assert.match(controller, /SecureRandom/);
   assert.match(controller, /MessageDigest.getInstance\("SHA-256"\)/);
   assert.match(controller, /plusSeconds\(72 \* 60 \* 60L\)/);
   assert.match(controller, /email_verified/);
-  assert.match(controller, /FOR UPDATE OF i/);
+  assert.match(controller, /FOR UPDATE OF i, c/);
+  assert.match(controller, /@DeleteMapping\\("\\/api\\/tenants\\/\\{tenantSlug\\}\\/customers\\/\\{customerId\\}\\/portal-identity"\\)/);
+  assert.match(controller, /recordEvent\\(membership\\.tenantId\\(\\), customerId, "INVITED"/);
+  assert.match(controller, /recordEvent\\(.*"LINKED"/s);
+  assert.match(controller, /recordEvent\\(.*"REVOKED"/s);
   assert.match(controller, /consumed_at = now\(\)/);
 });
 
