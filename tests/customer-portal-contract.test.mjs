@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const migration = readFileSync(new URL('../apps/api/src/main/resources/db/migration/V7__customer_portal_identity.sql', import.meta.url), 'utf8');
+const invitationGuard = readFileSync(new URL('../apps/api/src/main/resources/db/migration/V9__customer_portal_invitation_guard.sql', import.meta.url), 'utf8');
 const controller = readFileSync(new URL('../apps/api/src/main/java/com/kovian/api/customer/CustomerPortalController.java', import.meta.url), 'utf8');
 const page = readFileSync(new URL('../src/CustomerPortalPage.tsx', import.meta.url), 'utf8');
 const authGate = readFileSync(new URL('../src/AuthGate.tsx', import.meta.url), 'utf8');
@@ -67,4 +68,12 @@ test('portal invitation tokens are bounded, sent only to the API, and removed af
   assert.ok(page.includes('sessionStorage.removeItem("kovian:portal-invitation-token")'));
   assert.ok(page.includes('window.history.replaceState'));
   assert.doesNotMatch(page, /console\\.(log|info|debug).*invitationToken/);
+});
+
+test('database prevents concurrent outstanding invitations for one customer', () => {
+  assert.ok(invitationGuard.includes('uq_customer_portal_one_outstanding_invitation'));
+  assert.match(invitationGuard, /ON customer_portal_invitations\(tenant_id, customer_id\)/);
+  assert.match(invitationGuard, /WHERE consumed_at IS NULL AND revoked_at IS NULL/);
+  assert.match(controller, /WHERE tenant_id = \? AND customer_id = \? AND consumed_at IS NULL AND revoked_at IS NULL/);
+  assert.match(controller, /FOR UPDATE/);
 });
