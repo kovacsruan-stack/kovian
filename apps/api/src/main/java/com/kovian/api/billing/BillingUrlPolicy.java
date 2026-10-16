@@ -25,6 +25,9 @@ public final class BillingUrlPolicy {
     }
 
     public String validateReturnUrl(String value) {
+        if (value == null || value.indexOf('\\') >= 0 || value.chars().anyMatch(Character::isISOControl)) {
+            throw new IllegalArgumentException("Billing return URL contains invalid characters.");
+        }
         URI uri = absoluteHttps(value);
         if (!allowedOrigins.contains(origin(uri))
                 || (uri.getPort() != -1 && uri.getPort() != 443)
@@ -34,10 +37,6 @@ public final class BillingUrlPolicy {
         String path = uri.getRawPath();
         if (path != null && path.startsWith("//")) {
             throw new IllegalArgumentException("Billing return URL path is invalid.");
-        }
-        // Reject ambiguous separators and control characters before the URL reaches a browser or provider.
-        if (value == null || value.indexOf('\\') >= 0 || value.chars().anyMatch(Character::isISOControl)) {
-            throw new IllegalArgumentException("Billing return URL contains invalid characters.");
         }
         return uri.toASCIIString();
     }
