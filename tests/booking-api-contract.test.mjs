@@ -65,6 +65,9 @@ test("Stripe checkout requires a stable idempotency key in the client and forwar
   assert.match(billing, /h\.set\("Idempotency-Key", idempotencyKey\)/);
   assert.match(billing, /@PostMapping\("\/webhook"\)\s*@Transactional\s*public Map<String, String> webhook/);
   assert.match(billing, /Math\.abs\(Instant\.now\(\)\.getEpochSecond\(\) - epoch\) > 300/);
+  assert.match(billing, /WHERE stripe_subscription_id=\?\s*\"/);
+  assert.match(billing, /WHERE stripe_customer_id=\? AND stripe_subscription_id IS NULL/);
+  assert.doesNotMatch(billing, /WHERE stripe_subscription_id=\? OR stripe_customer_id=\?/);
   assert.match(billing, /@NotBlank @jakarta\.validation\.constraints\.Size\(min=16, max=255\)[\s\S]*?String idempotencyKey/);
 });
 
