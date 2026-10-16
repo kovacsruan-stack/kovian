@@ -2,24 +2,24 @@
 
 **Branch de trabalho:** `sync/google-studio-ui-updates-20261015`  
 **Escopo:** produto SaaS KOVIAN para negócios de serviços, começando por personal trainers no Brasil.  
-**Estimativa de referência atual:** **35% concluído** (estimativa operacional provisória; não representa prontidão para produção).  
+**Estimativa atual:** **39% concluído** (estimativa ponderada provisória; não representa prontidão para produção).  
 **Validação:** GitHub Actions está bloqueado pelo limite de gastos da conta; compilação, suíte automatizada, migrações em banco e jornada ponta a ponta não estão confirmadas nesta revisão.
 
 ## Como calcular o percentual
 
-**Nota de consistência (2026-10-16):** a referência de trabalho permanece em 35%, conforme acordado após a divergência anterior. A decomposição abaixo soma matematicamente 34% e está desatualizada; ela não é evidência suficiente para justificar 35% nem deve ser apresentada como uma medição recalculada. Até a revisão completa por área, use 35% apenas como referência provisória e não altere esse número sem registrar a justificativa e as evidências.
+**Recalibração documentada (2026-10-16):** a estimativa anterior ficou congelada em 35% porque a decomposição estava desatualizada. A revisão desta rodada corrige um erro importante: o portal do cliente já tem código integrado de convite, vinculação OIDC, perfil, consulta de agendamentos/créditos e revogação, então atribuir 0% a essa área não refletia o estado do repositório. A área recebe provisoriamente 25% de entrega (5 pontos percentuais ponderados), mantendo desconto significativo por entrega de convites por e-mail, contratos/faturas, fluxos de autosserviço e validação executável ainda ausentes. A soma passa a 39%. É uma estimativa de implementação em código, não uma aprovação de qualidade ou prontidão para produção; os testes continuam sem execução nesta sessão.
 
 O percentual é uma estimativa ponderada da entrega funcional, não da quantidade de código. Uma capacidade só conta como concluída quando o caminho de uso está implementado e validado; arquivos, interfaces, mocks, configuração e documentação isolados contam como zero. Parcial significa que existe um caminho funcional limitado, mas falta uma parte importante ou validação de execução.
 
 | Área do produto | Peso | Estimativa entregue | Contribuição |
 |---|---:|---:|---:|
 | Fluxo do personal trainer | 35% | 55% | 19,25 p.p. |
-| Portal e identidade do cliente | 20% | 0% | 0 p.p. |
+| Portal e identidade do cliente | 20% | 25% | 5 p.p. |
 | Financeiro e pagamentos do negócio | 20% | 35% | 7 p.p. |
 | White label e mercados | 10% | 35% | 3,5 p.p. |
 | Kovi AI operacional | 10% | 20% | 2 p.p. |
 | Segurança, operação e recuperação | 5% | 45% | 2,25 p.p. |
-| **Total da decomposição anterior (não recalibrada)** | **100%** |  | **34%** |
+| **Total estimado recalibrado** | **100%** |  | **39%** |
 
 O número deve subir somente com evidência verificável. Uma execução de teste bloqueada por orçamento não é teste aprovado. A estimativa não deve ser apresentada como selo de segurança, conformidade ou prontidão comercial.
 
