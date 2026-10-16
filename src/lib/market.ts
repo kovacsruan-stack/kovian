@@ -1,16 +1,14 @@
 export type MarketCountry = "BR" | "US" | "CA" | "EU";
 export type MarketCurrency = "BRL" | "EUR" | "USD" | "CAD";
 export type PricingPlanCode = "STARTER" | "PRO" | "BUSINESS";
-export type BillingInterval = "month" | "year";
-
-export type PlanPrice = Readonly<{ month: number; year: number }>;
 
 export type MarketConfig = {
   country: MarketCountry;
   currency: MarketCurrency;
   language: "pt" | "en";
   countryLabel: string;
-  prices: Readonly<Record<PricingPlanCode, PlanPrice>>;
+  prices: Readonly<Record<PricingPlanCode, number>>;
+  annualPrices: Readonly<Record<PricingPlanCode, number>>;
 };
 
 const EUROPEAN_COUNTRIES = new Set([
@@ -21,39 +19,27 @@ const EUROPEAN_COUNTRIES = new Set([
 ]);
 
 // Fixed regional price books. Annual prices target approximately two months free;
-// they are commercial decisions, not real-time FX conversions or Stripe Price IDs.
+// these are commercial proposals, not live FX conversions or Stripe Price IDs.
 const MARKETS: Record<MarketCountry, MarketConfig> = {
   BR: {
     country: "BR", currency: "BRL", language: "pt", countryLabel: "Brasil",
-    prices: {
-      STARTER: { month: 49.9, year: 499 },
-      PRO: { month: 99.9, year: 999 },
-      BUSINESS: { month: 199.9, year: 1999 },
-    },
+    prices: { STARTER: 49.9, PRO: 99.9, BUSINESS: 199.9 },
+    annualPrices: { STARTER: 499, PRO: 999, BUSINESS: 1999 },
   },
   EU: {
     country: "EU", currency: "EUR", language: "en", countryLabel: "Europe",
-    prices: {
-      STARTER: { month: 14.9, year: 149 },
-      PRO: { month: 29.9, year: 299 },
-      BUSINESS: { month: 59.9, year: 599 },
-    },
+    prices: { STARTER: 14.9, PRO: 29.9, BUSINESS: 59.9 },
+    annualPrices: { STARTER: 149, PRO: 299, BUSINESS: 599 },
   },
   US: {
     country: "US", currency: "USD", language: "en", countryLabel: "United States",
-    prices: {
-      STARTER: { month: 17.9, year: 179 },
-      PRO: { month: 34.9, year: 349 },
-      BUSINESS: { month: 69.9, year: 699 },
-    },
+    prices: { STARTER: 17.9, PRO: 34.9, BUSINESS: 69.9 },
+    annualPrices: { STARTER: 179, PRO: 349, BUSINESS: 699 },
   },
   CA: {
     country: "CA", currency: "CAD", language: "en", countryLabel: "Canada",
-    prices: {
-      STARTER: { month: 24.9, year: 249 },
-      PRO: { month: 44.9, year: 449 },
-      BUSINESS: { month: 89.9, year: 899 },
-    },
+    prices: { STARTER: 24.9, PRO: 44.9, BUSINESS: 89.9 },
+    annualPrices: { STARTER: 249, PRO: 449, BUSINESS: 899 },
   },
 };
 
