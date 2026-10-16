@@ -79,7 +79,7 @@ public class StripeBillingController {
         JsonNode price = getPrice(lookupKey);
         String priceId = text(price, "id");
         String existingStatus = jdbc.query("SELECT subscription_status FROM tenant_billing_accounts WHERE tenant_id = ?", rs -> rs.next() ? rs.getString(1) : null, membership.tenantId());
-        if (List.of("active", "trialing", "past_due", "unpaid").contains(existingStatus)) throw new ResponseStatusException(HttpStatus.CONFLICT, "This workspace already has a subscription. Use the billing portal to manage it.");
+        if (existingStatus != null && List.of("active", "trialing", "past_due", "unpaid").contains(existingStatus)) throw new ResponseStatusException(HttpStatus.CONFLICT, "This workspace already has a subscription. Use the billing portal to manage it.");
         String customer = jdbc.query("SELECT stripe_customer_id FROM tenant_billing_accounts WHERE tenant_id = ?",
             rs -> rs.next() ? rs.getString(1) : null, membership.tenantId());
         var form = new java.util.LinkedHashMap<String, String>();
