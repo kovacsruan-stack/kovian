@@ -9,6 +9,7 @@ const customers = read("../apps/api/src/main/java/com/kovian/api/customer/Custom
 const services = read("../apps/api/src/main/java/com/kovian/api/service/ServiceController.java");
 const application = read("../apps/api/src/main/resources/application.yml");
 const schema = read("../apps/api/src/main/resources/db/migration/V1__tenant_crm_scheduling_foundation.sql");
+const identityMigration = read("../apps/api/src/main/resources/db/migration/V2__external_identity_binding.sql");
 const apiClient = read("../src/lib/api.ts");
 
 test("API fails closed when OIDC issuer is absent", () => {
@@ -55,4 +56,15 @@ test("availability requests reject malformed dates and blank identifiers before 
   assert.match(apiClient, /tenantPath\(tenantSlug, "\/availability\/slots\?/);
   assert.match(apiClient, /!import\.meta\.env\.DEV && parsed\.protocol !== "https:"/);
   assert.match(apiClient, /Production Kovian builds require an HTTPS API endpoint/);
+});
+
+
+test("OIDC identity binding is complete, paired and unique before tenant membership resolution", () => {
+  assert.match(identityMigration, /ADD COLUMN identity_issuer VARCHAR\(500\)/);
+  assert.match(identityMigration, /ADD COLUMN external_subject VARCHAR\(255\)/);
+  assert.match(identityMigration, /chk_users_external_identity_pair/);
+  assert.match(identityMigration, /identity_issuer IS NULL AND external_subject IS NULL/);
+  assert.match(identityMigration, /identity_issuer IS NOT NULL AND external_subject IS NOT NULL/);
+  assert.match(identityMigration, /CREATE UNIQUE INDEX uq_users_external_identity/);
+  assert.match(identityMigration, /ON users\(identity_issuer, external_subject\)/);
 });
