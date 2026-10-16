@@ -74,6 +74,12 @@ test("tenant payment provider settings are tenant-scoped and never self-assert a
   assert.match(settingsController, /resolveActiveMembership\(jwt, slug\)/);
   assert.match(settingsController, /requireAdmin\(membership\)/);
   assert.match(settingsController, /PENDING_ONBOARDING/);
+  assert.match(settingsController, /String expectedCurrency = switch \(country\)/);
+  assert.match(settingsController, /Currency must match the workspace country/);
+  assert.match(settingsController, /case "BR" -> "BRL"/);
+  assert.match(settingsController, /case "PT" -> "EUR"/);
+  assert.match(settingsController, /case "US" -> "USD"/);
+  assert.match(settingsController, /case "CA" -> "CAD"/);
   assert.match(settingsController, /charges_enabled=FALSE,recurring_enabled=FALSE,pix_enabled=FALSE,boleto_enabled=FALSE/);
   assert.doesNotMatch(settingsController, /@RequestParam.*providerAccountId|record UpdatePaymentSettings\([\s\S]*providerAccountId/);
   assert.match(migration, /CREATE TABLE tenant_payment_settings/);
