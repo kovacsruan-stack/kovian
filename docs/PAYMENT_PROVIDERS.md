@@ -18,7 +18,7 @@ KOVIAN should not collect or commingle tenant customer funds in its own merchant
 | Mercado Pago | Brazil-first local payments and Pix where available | Candidate only; OAuth, access-token storage, checkout, recurring plans and webhook verification are not implemented |
 | Asaas | Brazil-first billing, Pix/boleto and recurring charges where supported | Candidate only; API integration, credential vaulting and webhook verification are not implemented |
 | Pagar.me | Alternative Brazilian provider | Candidate only; integration and provider/commercial review are not implemented |
-| Manual | Record offline payments | Not implemented as a settlement workflow; do not treat selection as proof of payment |
+| Manual | Staff-recorded offline charges and receipts | Implemented as an auditable tenant-scoped ledger; a staff record is not provider verification or bank reconciliation |
 
 The settings API currently saves only the desired provider, country and currency. It always returns PENDING_ONBOARDING for a selected online provider and leaves all payment capabilities disabled. It does not claim the provider is connected, does not store access tokens, and does not permit a tenant to set itself as connected.
 
@@ -53,3 +53,8 @@ The settings API currently saves only the desired provider, country and currency
 ## Demo UI boundary
 
 The dashboard's Pagamentos screen is intentionally a local demonstration. It saves a selected provider preference in browser-local demo storage only and visibly states that the provider remains disconnected. It does not call the tenant settings API and must not be treated as the production settings UI. The authenticated API helpers and settings endpoint are separate foundations for the production workspace interface.
+
+
+## Manual customer payment ledger (pilot mode)
+
+The API now supports creating and listing tenant customer charges and recording offline receipt after staff independently confirms funds. Configure `MANUAL` in payment settings. See [CUSTOMER_PAYMENT_LEDGER.md](CUSTOMER_PAYMENT_LEDGER.md) for endpoints, permissions, audit behavior and limitations. The dashboard payments screen remains demo-only; manual mode does not enable online checkout or recurring customer charges.
