@@ -155,3 +155,42 @@ test("Language changes synchronize components and use locale-aware formatters", 
   assert.match(authGateCode, /redirect\.username \|\| redirect\.password \|\| redirect\.search \|\| redirect\.hash/);
   assert.match(authGateCode, /Os redirects OIDC não podem conter credenciais, query ou fragmento/);
 });
+
+test("centralized i18n contract preserves locale safety and exposes consistent formatters", () => {
+  assert.match(i18nCode, /export type KovianLanguage = "pt" \| "en"/);
+  assert.match(i18nCode, /const STORAGE_KEY = "kovian-language"/);
+  assert.match(i18nCode, /saved === "en" \|\| saved === "pt"/);
+  assert.match(i18nCode, /navigator\.language\.toLowerCase\(\)\.startsWith\("en"\)/);
+  assert.match(i18nCode, /setItem\(STORAGE_KEY, normalized\)/);
+  assert.match(i18nCode, /catch \{/);
+  assert.match(i18nCode, /window\.addEventListener\("storage", synchronize\)/);
+  assert.match(i18nCode, /window\.dispatchEvent\(new Event\(LANGUAGE_EVENT\)\)/);
+  assert.match(i18nCode, /new Intl\.NumberFormat\(locale/);
+  assert.match(i18nCode, /new Intl\.DateTimeFormat\(locale/);
+});
+
+test("language controls stay visible and keyboard-accessible on landing and authenticated workspace", () => {
+  assert.match(landingCode, /<select aria-label={t\("Idioma", "Language"\)}/);
+  assert.match(landingCode, /value={language} onChange={event => changeLanguage/);
+  assert.match(authGateCode, /<select[^>]+aria-label={t\("Idioma", "Language"\)}/);
+  assert.match(authGateCode, /value={language} onChange={event => changeLanguage/);
+  assert.match(authGateCode, /<option value="pt">Português<\/option>/);
+  assert.match(authGateCode, /<option value="en">English<\/option>/);
+});
+
+test("public booking localizes public actions and communicates demo status without false confirmation", () => {
+  assert.match(publicBookingCode, /useKovianLanguage/);
+  assert.match(publicBookingCode, /YOUR NEXT APPOINTMENT/);
+  assert.match(publicBookingCode, /Reserve time slot/);
+  assert.match(publicBookingCode, /publicMessageTranslations/);
+  assert.match(publicBookingCode, /DEMO MODE: this time slot is fictional/);
+  assert.match(publicBookingCode, /DEMO: fictional confirmation saved only in this browser/);
+  assert.match(publicBookingCode, /crypto\.getRandomValues/);
+});
+
+test("public booking language layout has responsive safeguards for longer English labels", () => {
+  assert.match(publicBookingCss, /@media\s*\(max-width:\s*480px\)/);
+  assert.match(publicBookingCss, /overflow-wrap:\s*anywhere/);
+  assert.match(publicBookingCss, /minmax\(0,1fr\)/);
+});
+
