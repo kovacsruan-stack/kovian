@@ -41,7 +41,7 @@ export function MakeupCreditsPanel({ tenantSlug, role, customers, apiOptions }: 
   const selectedCustomer = customers.find((customer) => customer.id === customerId);
   const canMutate = role !== "VIEWER";
   const availableBookings = useMemo(
-    () => confirmedBookings.filter((booking) => booking.customerId === customerId && booking.status === "CONFIRMED"),
+    () => confirmedBookings.filter((booking) => booking.customerId === customerId && booking.status === "CONFIRMED" && Date.parse(booking.startsAt) > Date.now()),
     [confirmedBookings, customerId],
   );
   const restorableBookings = useMemo(
