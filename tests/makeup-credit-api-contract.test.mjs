@@ -24,7 +24,7 @@ test('make-up credits are an immutable tenant-scoped service ledger, not financi
   assert.match(controller, /ON CONFLICT \(tenant_id, idempotency_key\) DO NOTHING/);
   assert.match(controller, /This booking already has a make-up credit redemption/);
   assert.match(controller, /status = 'CONFIRMED'/);
-  assert.match(controller, /@PostMapping\("\\/restores"\)/);
+  assert.ok(controller.includes('@PostMapping("/restores")'));
   assert.match(controller, /status = 'CANCELLED'/);
   assert.match(controller, /sameRestoration/);
   assert.match(migrationV6, /chk_makeup_credit_restore_has_booking/);
