@@ -1037,7 +1037,7 @@ This entry supersedes older statements above that said the frontend build and co
 - Before creating the index, V9 revokes older duplicate outstanding invitations and keeps the newest by `created_at`/ID, reducing migration failure risk if earlier code created duplicates.
 - Extended `tests/customer-portal-contract.test.mjs` with source-contract checks for the migration cleanup and unique index.
 - GitHub Actions has no remaining account credits. This work continued through the GitHub repository API without relying on Actions. No Node test, Maven test, TypeScript build, PostgreSQL migration, or browser E2E was executed; the new migration still requires validation against a disposable PostgreSQL database.
-- Product estimate remains **34%** pending executable acceptance evidence. PR #27 remains open; no merge, deployment, or live billing activation.
+- The estimate in this historical entry was **34%**; it is superseded by the **35% provisional reference** documented in the reconciliation section below. PR #27 remains open; no merge, deployment, or live billing activation.
 
 
 ## Progress reference reconciliation — 2026-10-16
