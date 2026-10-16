@@ -1537,3 +1537,29 @@ export function getKovianMonthlyBookingSummary(
   }
   return requestJson(withQuery(tenantPath(tenantSlug, "/bookings/monthly-summary"), { from, to }), options);
 }
+
+export type CreateStripeCheckout = {
+  plan: "STARTER" | "PRO" | "BUSINESS";
+  currency: "BRL" | "EUR" | "USD" | "CAD";
+  interval: "month" | "year";
+  email?: string;
+  idempotencyKey: string;
+};
+export type StripeCheckoutSession = { url: string };
+
+/** Creates a tenant-scoped Stripe checkout session; the backend applies provider idempotency. */
+export function createStripeCheckout(
+  tenantSlug: string,
+  options: ApiClientOptions,
+  input: CreateStripeCheckout,
+): Promise<StripeCheckoutSession> {
+  const key = input.idempotencyKey.trim();
+  if (key.length < 16 || key.length > 255 || !/^[A-Za-z0-9_-]+$/.test(key)) {
+    throw new Error("A chave de idempotência deve ter entre 16 e 255 caracteres válidos.");
+  }
+  return requestJson(tenantPath(tenantSlug, "/billing/checkout"), {
+    ...options,
+    method: "POST",
+    body: { ...input, idempotencyKey: key, email: input.email?.trim() || undefined },
+  });
+}
