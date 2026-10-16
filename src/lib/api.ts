@@ -598,11 +598,32 @@ export type CreateBooking = {
   customerId: string;
   serviceId: string;
   startsAt: string;
-  endsAt: string;
   notes?: string | null;
-  idempotencyKey?: string | null;
-  resourceIds?: string[] | null;
+  idempotencyKey: string;
 };
+
+export type MonthlyBookingSummary = {
+  customerId: string;
+  customerName: string;
+  scheduledCount: number;
+  completedCount: number;
+  absentCount: number;
+  cancelledCount: number;
+  upcomingCount: number;
+};
+
+export function getMonthlyBookingSummary(
+  tenantSlug: string,
+  options: ApiClientOptions,
+  from: string,
+  to: string,
+): Promise<MonthlyBookingSummary[]> {
+  if (!from.trim() || !to.trim() || !Number.isFinite(Date.parse(from)) ||
+      !Number.isFinite(Date.parse(to)) || Date.parse(to) <= Date.parse(from)) {
+    throw new Error("A valid, increasing monthly summary date range is required.");
+  }
+  return requestJson(withQuery(tenantPath(tenantSlug, "/bookings/monthly-summary"), { from, to }), options);
+}
 
 export function listBookings(
   tenantSlug: string,
