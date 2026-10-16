@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   grantMakeupCredits,
   listKovianBookings,
@@ -32,6 +32,7 @@ export function MakeupCreditsPanel({ tenantSlug, role, customers, apiOptions }: 
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
+  const loadVersion = useRef(0);
 
   const selectedCustomer = customers.find((customer) => customer.id === customerId);
   const canMutate = role !== "VIEWER";
@@ -41,6 +42,7 @@ export function MakeupCreditsPanel({ tenantSlug, role, customers, apiOptions }: 
   );
 
   const refresh = useCallback(async (id: string) => {
+    const version = ++loadVersion.current;
     setLoading(true);
     setMessage("");
     try {
@@ -48,15 +50,17 @@ export function MakeupCreditsPanel({ tenantSlug, role, customers, apiOptions }: 
         listMakeupCredits(tenantSlug, id, apiOptions),
         listKovianBookings(tenantSlug, apiOptions, { customerId: id, status: "COMPLETED", limit: 100 }),
       ]);
+      if (version !== loadVersion.current) return;
       setLedger(nextLedger);
       setCompletedBookings(bookings);
       setBookingId((current) => bookings.some((booking) => booking.id === current) ? current : "");
     } catch (error) {
+      if (version !== loadVersion.current) return;
       setLedger(null);
       setCompletedBookings([]);
       setMessage(error instanceof Error ? error.message : "Não foi possível carregar os créditos.");
     } finally {
-      setLoading(false);
+      if (version === loadVersion.current) setLoading(false);
     }
   }, [tenantSlug, apiOptions]);
 
@@ -67,7 +71,7 @@ export function MakeupCreditsPanel({ tenantSlug, role, customers, apiOptions }: 
     if (customerId) void refresh(customerId);
   }, [customerId, refresh]);
 
-  async function submitGrant(event: React.FormEvent<HTMLFormElement>) {
+  async function submitGrant(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selectedCustomer) return;
     setSaving(true);
