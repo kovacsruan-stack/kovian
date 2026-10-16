@@ -47,7 +47,7 @@ public class MakeupCreditController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid credit-ledger pagination.");
         }
         Long balance = jdbc.queryForObject("""
-            SELECT COALESCE(SUM(direction::bigint * quantity), 0)
+            SELECT COALESCE(SUM(direction::bigint * quantity), 0)::bigint
               FROM customer_makeup_credit_entries
              WHERE tenant_id = ? AND customer_id = ?
             """, Long.class, membership.tenantId(), customerId);
@@ -149,7 +149,7 @@ public class MakeupCreditController {
         }
 
         Long balance = jdbc.queryForObject("""
-            SELECT COALESCE(SUM(direction::bigint * quantity), 0)
+            SELECT COALESCE(SUM(direction::bigint * quantity), 0)::bigint
               FROM customer_makeup_credit_entries
              WHERE tenant_id = ? AND customer_id = ?
             """, Long.class, membership.tenantId(), customerId);
