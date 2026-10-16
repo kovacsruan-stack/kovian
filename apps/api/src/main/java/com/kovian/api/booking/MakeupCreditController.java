@@ -97,7 +97,7 @@ public class MakeupCreditController {
                 VALUES (?, ?, ?, 'GRANT', 1, ?, ?, ?, ?)
                 ON CONFLICT (tenant_id, idempotency_key) DO NOTHING
                 """, eventId, membership.tenantId(), customerId, request.quantity(), reason,
-                request.idempotencyKey().trim(), membership.membershipId());
+                request.idempotencyKey().trim(), actorMembershipId(membership.tenantId()));
         } catch (DataIntegrityViolationException ex) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Credit grant conflicts with an existing record.");
         }
@@ -166,7 +166,7 @@ public class MakeupCreditController {
                 VALUES (?, ?, ?, ?, 'REDEMPTION', -1, 1, ?, ?, ?)
                 ON CONFLICT (tenant_id, idempotency_key) DO NOTHING
                 """, eventId, membership.tenantId(), customerId, request.bookingId(),
-                REDEMPTION_REASON, idempotencyKey, membership.membershipId());
+                REDEMPTION_REASON, idempotencyKey, actorMembershipId(membership.tenantId()));
             if (inserted == 0) {
                 CreditEntry raced = findByIdempotencyKey(membership.tenantId(), idempotencyKey);
                 if (raced == null || !sameRedemption(raced, customerId, request.bookingId())) {
@@ -180,6 +180,22 @@ public class MakeupCreditController {
                 "This booking already has a make-up credit redemption.");
         }
         return getEntry(membership.tenantId(), eventId);
+    }
+
+
+    private UUID actorMembershipId(UUID tenantId) {
+        JwtAuthenticationToken jwt = (JwtAuthenticationToken) SecurityContextHolder.getContext().getAuthentication();
+        String issuer = jwt.getToken().getIssuer() == null ? null : jwt.getToken().getIssuer().toString();
+        String subject = jwt.getToken().getSubject();
+        List<UUID> ids = jdbc.query("""
+            SELECT m.id
+              FROM users u
+              JOIN tenant_memberships m ON m.user_id = u.id
+             WHERE m.tenant_id = ? AND u.identity_issuer = ? AND u.external_subject = ?
+               AND u.status = 'ACTIVE' AND m.status = 'ACTIVE'
+            """, (rs, row) -> rs.getObject(1, UUID.class), tenantId, issuer, subject);
+        if (ids.size() != 1) throw new AccessDeniedException("Active tenant membership is required.");
+        return ids.get(0);
     }
 
     private TenantMembership membership(String tenantSlug) {
