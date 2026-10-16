@@ -1029,3 +1029,12 @@ This entry supersedes older statements above that said the frontend build and co
 - Added source-contract assertions for timestamp normalization, booking key validation, webhook transactionality/signature freshness, and single-row billing fallback behavior.
 - These are remote source edits. **The Node suite, Maven tests, PostgreSQL integration/concurrency tests, production build and browser E2E were not executed in this batch.** GitHub Actions results must be checked on the resulting head before considering this validated.
 - PR #27 remains open and unmerged. No production deployment or live payment activation occurred.
+
+
+## Portal invitation concurrency hardening — 2026-10-16
+
+- Added Flyway V9 to enforce at most one outstanding customer-portal invitation per tenant/customer with a partial unique index.
+- Before creating the index, V9 revokes older duplicate outstanding invitations and keeps the newest by `created_at`/ID, reducing migration failure risk if earlier code created duplicates.
+- Extended `tests/customer-portal-contract.test.mjs` with source-contract checks for the migration cleanup and unique index.
+- GitHub Actions has no remaining account credits. This work continued through the GitHub repository API without relying on Actions. No Node test, Maven test, TypeScript build, PostgreSQL migration, or browser E2E was executed; the new migration still requires validation against a disposable PostgreSQL database.
+- Product estimate remains **34%** pending executable acceptance evidence. PR #27 remains open; no merge, deployment, or live billing activation.
