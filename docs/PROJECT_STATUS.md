@@ -635,3 +635,13 @@ O console usa agora os parâmetros da API para pesquisar e filtrar eventos no wo
   - Platform contract validator (`validate-platform-contracts.mjs`): PASSED (2 canonical products, 5 contracts, 28 modules).
 - No production deployment, external database mutation, or unauthorized git push was performed.
 
+
+
+## Update de engenharia — 2026-10-16 (hardening de frontend e agendamento)
+
+- Agendamento público: o modo sem API continua sendo uma demonstração local, mas agora é identificado diretamente no cabeçalho e no rodapé. Confirmações locais usam o prefixo `DEMO-` e explicam que não criam uma reserva real nem bloqueiam a agenda de um estabelecimento.
+- Resiliência de rede: as chamadas autenticadas do cliente tipado de API e o upload/download de logotipo agora têm timeout padrão de 20 segundos (configurável entre 1 ms e 120 s). Os fluxos de consulta e submissão do agendamento público têm timeout de 15 segundos; cancelamento iniciado pelo usuário continua sendo respeitado.
+- Segurança HTTP: a configuração Nginx adiciona Content Security Policy, proteção contra framing, `X-Content-Type-Options`, política de referência e `Permissions-Policy`. O build da imagem também executa `nginx -t`.
+- Regressão: foram adicionados testes de contrato para os avisos de demonstração, timeouts do cliente de API e cabeçalhos HTTP.
+- Validação: o CI da branch executou os testes de contrato selecionados, o build TypeScript/Vite, a auditoria de dependências de produção, testes de governança e build de imagem em rodadas anteriores; para o commit atual, as execuções precisam terminar antes de registrar o lote como aprovado.
+- Limites mantidos: o modo demo ainda usa dados locais; a API real, persistência compartilhada, isolamento de tenants em produção, autenticação OIDC real e QA de navegador/dispositivos ainda exigem homologação. HSTS deve ser configurado no terminador TLS externo após HTTPS real estar ativo. A suíte histórica universal não foi reabilitada porque ainda contém divergências estruturais conhecidas.
