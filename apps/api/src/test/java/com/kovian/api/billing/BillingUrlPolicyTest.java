@@ -14,6 +14,8 @@ class BillingUrlPolicyTest {
         assertThrows(IllegalArgumentException.class, () -> new BillingUrlPolicy("http://kovian.app"));
         assertThrows(IllegalArgumentException.class, () -> new BillingUrlPolicy("https://user@kovian.app"));
         assertThrows(IllegalArgumentException.class, () -> new BillingUrlPolicy("https://kovian.app?next=evil.example"));
+        assertThrows(IllegalArgumentException.class, () -> new BillingUrlPolicy("https://kovian.app,"));
+        assertThrows(IllegalArgumentException.class, () -> new BillingUrlPolicy("https://kovian.app, ,https://staging.kovian.app"));
     }
 
     @Test
@@ -21,6 +23,10 @@ class BillingUrlPolicyTest {
         BillingUrlPolicy policy = new BillingUrlPolicy("https://kovian.app, https://staging.kovian.app");
         assertEquals("https://kovian.app/billing/success",
             policy.validateReturnUrl("https://kovian.app/billing/success"));
+        assertEquals("https://kovian.app:443/billing/success",
+            policy.validateReturnUrl("https://kovian.app:443/billing/success"));
+        assertThrows(IllegalArgumentException.class,
+            () -> policy.validateReturnUrl("https://kovian.app//evil.example/path"));
         assertThrows(IllegalArgumentException.class,
             () -> policy.validateReturnUrl("https://evil.example/billing/success"));
         assertThrows(IllegalArgumentException.class,
