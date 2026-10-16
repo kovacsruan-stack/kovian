@@ -1047,3 +1047,12 @@ This entry supersedes older statements above that said the frontend build and co
 - No production-readiness claim follows from this estimate. Reassess each weighted area with current implementation and execution evidence before changing the reference.
 - Recent changes harden customer-portal invitation locking/rotation and one-time redemption, make identity revocation also revoke outstanding invitation links transactionally, and add a composite index for tenant/customer booking history ordered newest-first. Eleven source-contract tests are present in `tests/customer-portal-contract.test.mjs`; they have not been executed in this session, and migration V10 has not been applied to a database.
 - GitHub Actions remains blocked by account spending limits; no merge to `main`, deployment, or live billing activation was performed.
+
+
+## Customer portal throttling and UX increment — 2026-10-16
+
+- Added Flyway V11 for a durable PostgreSQL fixed-window rate-limit bucket keyed by an action and SHA-256 digest; raw OIDC subjects/customer identifiers are not stored in the bucket key.
+- Portal invitation creation is limited to 20 per staff identity/workspace per hour and 3 per customer per hour. Portal link attempts are limited to 10 per OIDC issuer/subject per 15-minute window. PostgreSQL upserts serialize increments across API instances; excess attempts return HTTP 429.
+- Improved the customer portal history: credit grant/redemption/restore types are localized in Portuguese/English, appointment start and end are both shown, and pending status is localized.
+- Added source-contract assertions for the migration, limits, atomic counter behavior, and UI labels. These tests have not been executed in this session; V11 has not been applied to PostgreSQL and Java/TypeScript builds remain unverified.
+- Product completion remains **39% provisional** pending executable validation. PR #27 remains open; no merge, deployment, or live billing activation.
