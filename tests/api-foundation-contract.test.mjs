@@ -1,0 +1,40 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+const security = read("../apps/api/src/main/java/com/kovian/api/security/SecurityConfig.java");
+const tenantAccess = read("../apps/api/src/main/java/com/kovian/api/tenant/TenantAccessService.java");
+const customers = read("../apps/api/src/main/java/com/kovian/api/customer/CustomerController.java");
+const services = read("../apps/api/src/main/java/com/kovian/api/service/ServiceController.java");
+const application = read("../apps/api/src/main/resources/application.yml");
+const schema = read("../apps/api/src/main/resources/db/migration/V1__tenant_crm_scheduling_foundation.sql");
+
+test("API fails closed when OIDC issuer is absent", () => {
+  assert.match(security, /issuerUri == null \|\| issuerUri\.isBlank\(\)/);
+  assert.match(security, /authorize\.anyRequest\(\)\.denyAll\(\)/);
+  assert.match(security, /oauth2ResourceServer/);
+});
+
+test("tenant access binds issuer, subject, tenant slug and active membership", () => {
+  for (const token of ["identity_issuer = ?", "external_subject = ?", "t.slug = ?", "u.status = 'ACTIVE'", "m.status = 'ACTIVE'", "t.status = 'ACTIVE'"]) {
+    assert.ok(tenantAccess.includes(token), token);
+  }
+  assert.match(tenantAccess, /memberships\.size\(\) != 1/);
+});
+
+test("customer and service SQL always scopes reads and writes to resolved tenant", () => {
+  assert.match(customers, /WHERE tenant_id = \?/);
+  assert.match(customers, /membership\.tenantId\(\), customerId/);
+  assert.match(services, /WHERE tenant_id = \?/);
+  assert.match(services, /membership\.tenantId\(\), serviceId/);
+  assert.match(services, /Only workspace owners, admins or managers/);
+});
+
+test("database password has no application-level fallback and schema enforces tenant ownership", () => {
+  assert.match(application, /password: \$\{KOVIAN_DATABASE_PASSWORD\}/);
+  assert.doesNotMatch(application, /KOVIAN_DATABASE_PASSWORD:[^}]+/);
+  assert.match(schema, /UNIQUE \(tenant_id, id\)/);
+  assert.match(schema, /FOREIGN KEY \(tenant_id, customer_id\)/);
+  assert.match(schema, /FOREIGN KEY \(tenant_id, service_id\)/);
+});
