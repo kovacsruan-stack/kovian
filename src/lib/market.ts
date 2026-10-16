@@ -42,7 +42,11 @@ export function marketForCountry(value: unknown): MarketConfig | null {
 export function marketFromBrowserLanguage(language?: string | null): MarketConfig {
   const locale = (language ?? "").trim().toLowerCase();
   const country = locale.split("-")[1]?.toUpperCase();
-  return marketForCountry(country) ?? (locale.startsWith("pt") ? MARKETS.BR : MARKETS.US);
+  const market = marketForCountry(country) ?? (locale.startsWith("pt") ? MARKETS.BR : MARKETS.US);
+  // Preserve the visitor's explicit browser language even when the currency is regional.
+  if (locale.startsWith("pt")) return { ...market, language: "pt" };
+  if (locale.startsWith("en")) return { ...market, language: "en" };
+  return market;
 }
 
 /**
@@ -62,7 +66,11 @@ export async function detectMarket(fetcher: typeof fetch = fetch, browserLanguag
       const data: unknown = await response.json();
       if (data && typeof data === "object" && "countryCode" in data) {
         const market = marketForCountry((data as { countryCode?: unknown }).countryCode);
-        if (market) return market;
+        if (market) {
+          const browserLocale = (browserLanguage ?? (typeof navigator !== "undefined" ? navigator.language : "")).trim().toLowerCase();
+          const language = browserLocale.startsWith("pt") ? "pt" : market.language;
+          return { ...market, language };
+        }
       }
     }
   } catch {
