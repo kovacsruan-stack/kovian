@@ -1593,8 +1593,8 @@ export function getTenantPaymentSettings(
 }
 
 /**
- * Saves only provider preference and region. The backend deliberately leaves the
- * provider pending until a verified provider onboarding flow is completed.
+ * Saves provider preference and region. Online providers remain pending until verified onboarding;
+ * MANUAL enables only staff-recorded offline charge/receipt entries.
  */
 export function updateTenantPaymentSettings(
   tenantSlug: string,
