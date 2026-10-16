@@ -857,3 +857,11 @@ This entry supersedes older statements above that said the frontend build and co
 - Reworked the booking source-contract test to match the actual exported API function names and verify the client/server request contract, summary helper, tenant scoping, active customer/service checks and idempotency.
 - The prior Actions run failed on the branch and its log download was unavailable through the connector. The latest commit has not been independently built or tested in this environment; the updated test and client must be confirmed by a fresh CI run.
 - The current booking conflict policy remains workspace-wide. Resource-aware conflicts, frontend booking screens, attendance credits and payment/contract linkage remain outstanding.
+
+## Engineering continuation — booking contract alignment — 2026-10-16
+
+- The booking backend controller and V1 schema are present in this branch. The controller exposes tenant-scoped list/create/status-change/monthly-summary endpoints, requires active workspace membership, limits writes to OWNER/ADMIN/MANAGER/STAFF, calculates end time from service duration, checks active customer/service, serializes creates per tenant, and rejects conflicting idempotency-key reuse.
+- Corrected `tests/booking-api-contract.test.mjs` to assert the actual exported frontend names (`listKovianBookings`, `createKovianBooking`, `updateKovianBookingStatus`, `getKovianMonthlyBookingSummary`) and the real `CreateKovianBooking` DTO. The test also checks tenant-scoped schema references and booking idempotency uniqueness.
+- `docs/BOOKING_API.md` documents current endpoint behavior and explicitly records workspace-wide overlap detection and other scheduling limitations.
+- Validation caveat: GitHub Actions workflow runs and commit status checks were not returned for the latest head after these edits. No local runner is available through this GitHub-only editing session, so these newest changes are **not yet verified by executing the test suite or Maven build**.
+- Remaining booking risks: no staff/resource-aware availability, no PostgreSQL integration/concurrency acceptance test for this controller, and no UI-to-authenticated-API end-to-end proof. No real billing, merge, or production deployment.
