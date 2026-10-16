@@ -29,7 +29,7 @@ test("landing page selects regional currency and supports manual country overrid
   assert.match(landing, /detectMarket\(\)/);
   assert.match(landing, /kovian-market-country/);
   assert.match(landing, /selectMarket/);
-  assert.match(landing, /market\.prices\[plan\.code as keyof typeof market\.prices\]/);
+  assert.match(landing, /\(billingInterval === "year" \? market\.annualPrices : market\.prices\)\[plan\.code as keyof typeof market\.prices\]/);
   assert.match(landing, /market\.currency/);
   assert.match(landing, /changeLanguage\(detected\.language\)/);
 });
@@ -53,11 +53,19 @@ test("automatic language defaults to the browser locale until a user preference 
 });
 
 test("regional prices are fixed price books rather than live exchange-rate conversions", () => {
-  assert.match(market, /BR: \{[^\n]*currency: "BRL"[^\n]*STARTER: 49\.9, PRO: 99\.9, BUSINESS: 199\.9/);
-  assert.match(market, /EU: \{[^\n]*currency: "EUR"[^\n]*STARTER: 14\.9, PRO: 29\.9, BUSINESS: 59\.9/);
-  assert.match(market, /US: \{[^\n]*currency: "USD"[^\n]*STARTER: 17\.9, PRO: 34\.9, BUSINESS: 69\.9/);
-  assert.match(market, /CA: \{[^\n]*currency: "CAD"[^\n]*STARTER: 24\.9, PRO: 44\.9, BUSINESS: 89\.9/);
-  assert.match(landing, /formatMoney\(market\.prices\[plan\.code as keyof typeof market\.prices\], market\.currency\)/);
+  const expectedMarkets = {
+    BR: { currency: "BRL", prices: "STARTER: 49.9, PRO: 99.9, BUSINESS: 199.9" },
+    EU: { currency: "EUR", prices: "STARTER: 14.9, PRO: 29.9, BUSINESS: 59.9" },
+    US: { currency: "USD", prices: "STARTER: 17.9, PRO: 34.9, BUSINESS: 69.9" },
+    CA: { currency: "CAD", prices: "STARTER: 24.9, PRO: 44.9, BUSINESS: 89.9" },
+  };
+  for (const [country, expected] of Object.entries(expectedMarkets)) {
+    const entry = market.match(new RegExp(`\\b${country}:\\s*\\{([\\s\\S]*?)\\n\\s*\\},`))?.[1] ?? "";
+    assert.ok(entry, `missing ${country} price book`);
+    assert.ok(entry.includes(`currency: "${expected.currency}"`), `${country} currency mismatch`);
+    assert.ok(entry.includes(`prices: { ${expected.prices} }`), `${country} monthly prices mismatch`);
+  }
+  assert.match(landing, /formatMoney\(\(billingInterval === "year" \? market\.annualPrices : market\.prices\)\[plan\.code as keyof typeof market\.prices\], market\.currency\)/);
 });
 
 test("geo detection only consumes country-level trusted edge metadata and never sends IP to a third party", () => {
