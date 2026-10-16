@@ -102,6 +102,15 @@ test("Language changes synchronize components and use locale-aware formatters", 
   assert.match(publicBookingCode, /useKovianLanguage/);
   assert.match(publicBookingCode, /YOUR NEXT APPOINTMENT/);
   assert.match(publicBookingCode, /Reserve time slot/);
+  assert.match(publicBookingCode, /publicMessageTranslations/);
+  assert.match(publicBookingCode, /DEMO MODE: this time slot is fictional and does not block the real schedule/);
+  assert.match(publicBookingCode, /Initial consultation/);
+  assert.match(appCode, /localizedDemoValue/);
+  assert.match(appCode, /No customers match the current filters/);
+  assert.match(appCode, /Appointments and time slots/);
+  assert.match(authGateCode, /GETTING STARTED/);
+  assert.match(authGateCode, /Let’s get your workspace ready/);
+  assert.match(authGateCode, /Accept invitation/);
   assert.match(authGateCode, /useKovianLanguage/);
   assert.match(authGateCode, /Authenticated workspace · API data/);
   assert.match(authGateCode, /t\("Visão geral", "Overview"\)/);
