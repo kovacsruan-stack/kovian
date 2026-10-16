@@ -194,3 +194,14 @@ test("public booking language layout has responsive safeguards for longer Englis
   assert.match(publicBookingCss, /minmax\(0,1fr\)/);
 });
 
+test("make-up credit operator panel uses shared language preference and locale-aware formatting", () => {
+  const creditsPanel = readFileSync(new URL("../src/MakeupCreditsPanel.tsx", import.meta.url), "utf8");
+  assert.match(creditsPanel, /useKovianLanguage/);
+  assert.match(creditsPanel, /t\("Créditos de reposição", "Make-up credits"\)/);
+  assert.match(creditsPanel, /t\("Conceder créditos", "Grant credits"\)/);
+  assert.match(creditsPanel, /t\("Restaurar crédito", "Restore credit"\)/);
+  assert.match(creditsPanel, /formatDateTime\(booking\.startsAt\)/);
+  assert.match(creditsPanel, /formatDateTime\(entry\.createdAt\)/);
+  assert.doesNotMatch(creditsPanel, /new Date\((?:booking\.startsAt|entry\.createdAt)\)\.toLocaleString\(\)/);
+});
+
