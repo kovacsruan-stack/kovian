@@ -1,0 +1,39 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const migration = readFileSync(new URL('../apps/api/src/main/resources/db/migration/V5__customer_makeup_credit_ledger.sql', import.meta.url), 'utf8');
+const controller = readFileSync(new URL('../apps/api/src/main/java/com/kovian/api/booking/MakeupCreditController.java', import.meta.url), 'utf8');
+const unitTest = readFileSync(new URL('../apps/api/src/test/java/com/kovian/api/booking/MakeupCreditControllerTest.java', import.meta.url), 'utf8');
+const client = readFileSync(new URL('../src/lib/api.ts', import.meta.url), 'utf8');
+
+test('make-up credits are an immutable tenant-scoped service ledger, not financial money', () => {
+  assert.match(migration, /CREATE TABLE customer_makeup_credit_entries/);
+  assert.match(migration, /FOREIGN KEY \(tenant_id, customer_id\)/);
+  assert.match(migration, /FOREIGN KEY \(tenant_id, actor_membership_id\)/);
+  assert.match(migration, /UNIQUE \(tenant_id, idempotency_key\)/);
+  assert.match(migration, /uq_makeup_credit_booking_redemption/);
+  assert.match(migration, /never affect the financial ledger/);
+  assert.match(controller, /resolveActiveMembership/);
+  assert.match(controller, /SUM\(direction::bigint \* quantity\)/);
+  assert.match(controller, /FOR UPDATE/);
+  assert.match(controller, /no make-up credits available/);
+  assert.match(controller, /ON CONFLICT \(tenant_id, idempotency_key\) DO NOTHING/);
+  assert.match(controller, /This booking already has a make-up credit redemption/);
+  assert.match(controller, /A make-up credit can only be redeemed for a completed booking of this customer/);
+});
+
+test('typed client validates and exposes tenant-scoped credit ledger, grant and redemption calls', () => {
+  assert.match(client, /export function listMakeupCredits/);
+  assert.match(client, /export function grantMakeupCredits/);
+  assert.match(client, /export function redeemMakeupCredit/);
+  assert.match(client, /Invalid make-up credit pagination/);
+  assert.match(client, /Invalid make-up credit grant/);
+  assert.match(client, /Invalid make-up credit redemption/);
+});
+
+test('authorization and pagination boundaries have executable API unit tests', () => {
+  assert.match(unitTest, /unauthenticatedRequestFailsClosedBeforeTenantResolution/);
+  assert.match(unitTest, /viewerCannotGrantCredits/);
+  assert.match(unitTest, /ledgerPaginationIsBoundedBeforeDatabaseRead/);
+});
