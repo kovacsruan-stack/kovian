@@ -28,12 +28,14 @@ export function useKovianLanguage() {
   }, []);
 
   const changeLanguage = useCallback((next: KovianLanguage) => {
+    // Runtime validation also protects callers that bypass TypeScript at a boundary.
+    const normalized: KovianLanguage = next === "en" ? "en" : "pt";
     try {
-      window.localStorage.setItem(STORAGE_KEY, next);
+      window.localStorage.setItem(STORAGE_KEY, normalized);
     } catch {
       // Keep the current session usable even if the preference cannot be persisted.
     }
-    setLanguage(next);
+    setLanguage(normalized);
     window.dispatchEvent(new Event(LANGUAGE_EVENT));
   }, []);
 
