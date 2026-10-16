@@ -1695,3 +1695,61 @@ export function restoreMakeupCredit(
     ...options, method: "POST", body: { ...input, reason },
   });
 }
+
+
+export type CustomerPortalProfile = {
+  tenantId: string;
+  tenantSlug: string;
+  customerId: string;
+  fullName: string;
+  email: string;
+};
+export type CustomerPortalBooking = {
+  id: string;
+  serviceName: string;
+  startsAt: string;
+  endsAt: string;
+  status: string;
+};
+export type CustomerPortalCreditEntry = {
+  id: string;
+  type: string;
+  direction: number;
+  quantity: number;
+  reason: string | null;
+  createdAt: string;
+};
+export type CustomerPortalCreditLedger = {
+  balance: number;
+  entries: CustomerPortalCreditEntry[];
+};
+export type CustomerPortalLink = {
+  tenantId: string;
+  customerId: string;
+  email: string;
+};
+
+function customerPortalPath(tenantSlug: string, resource: "me" | "bookings" | "makeup-credits"): string {
+  if (!/^[a-z0-9](?:[a-z0-9-]{0,78}[a-z0-9])?$/i.test(tenantSlug)) {
+    throw new Error("Workspace do portal inválido.");
+  }
+  return `/api/portal/${encodeURIComponent(tenantSlug)}/${resource}`;
+}
+
+export function getCustomerPortalMe(tenantSlug: string, options: ApiClientOptions): Promise<CustomerPortalProfile> {
+  return requestJson(customerPortalPath(tenantSlug, "me"), options);
+}
+
+export function listCustomerPortalBookings(tenantSlug: string, options: ApiClientOptions): Promise<CustomerPortalBooking[]> {
+  return requestJson(customerPortalPath(tenantSlug, "bookings"), options);
+}
+
+export function listCustomerPortalCredits(tenantSlug: string, options: ApiClientOptions): Promise<CustomerPortalCreditLedger> {
+  return requestJson(customerPortalPath(tenantSlug, "makeup-credits"), options);
+}
+
+export function linkCustomerPortalIdentity(invitationToken: string, options: ApiClientOptions): Promise<CustomerPortalLink> {
+  const token = invitationToken.trim();
+  if (!/^[A-Za-z0-9_-]{32,128}$/.test(token)) throw new Error("Código de convite inválido.");
+  return requestJson("/api/portal/link", { ...options, method: "POST", body: { invitationToken: token } });
+}
