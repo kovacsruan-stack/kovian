@@ -865,3 +865,10 @@ This entry supersedes older statements above that said the frontend build and co
 - `docs/BOOKING_API.md` documents current endpoint behavior and explicitly records workspace-wide overlap detection and other scheduling limitations.
 - Validation caveat: GitHub Actions workflow runs and commit status checks were not returned for the latest head after these edits. No local runner is available through this GitHub-only editing session, so these newest changes are **not yet verified by executing the test suite or Maven build**.
 - Remaining booking risks: no staff/resource-aware availability, no PostgreSQL integration/concurrency acceptance test for this controller, and no UI-to-authenticated-API end-to-end proof. No real billing, merge, or production deployment.
+
+## Additional hardening batch — 2026-10-16
+
+- Tightened the monthly booking summary limit to compare the actual duration against exactly 32×24 hours. The earlier `Duration.toDays() > 32` check could admit ranges longer than the documented limit.
+- Added a typed `createStripeCheckout` client matching the current backend's tenant-scoped `/billing/checkout` request contract.
+- Checkout creation now requires a stable idempotency key and forwards it to Stripe using the provider's `Idempotency-Key` header. Added a source-contract assertion and documented retry behavior.
+- These changes are source edits only. The current head has not been validated by a confirmed GitHub Actions run, Maven verification, live Stripe test-mode session, or PostgreSQL integration test. No real payment was initiated.
