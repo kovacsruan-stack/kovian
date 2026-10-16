@@ -154,9 +154,24 @@ public class StripeBillingController {
             String subscriptionId = text(object, "id");
             String status = object.path("status").asText("incomplete");
             long periodEnd = object.path("current_period_end").asLong(0);
-            jdbc.update("UPDATE tenant_billing_accounts SET stripe_customer_id=COALESCE(?,stripe_customer_id),stripe_subscription_id=?,subscription_status=?,current_period_end=CASE WHEN ? > 0 THEN to_timestamp(?) ELSE current_period_end END,cancel_at_period_end=?,stripe_price_id=COALESCE(?,stripe_price_id),updated_at=now() WHERE stripe_subscription_id=? OR stripe_customer_id=?",
-                expandableId(object.path("customer")), subscriptionId, status, periodEnd, periodEnd, object.path("cancel_at_period_end").asBoolean(false),
-                object.path("items").path("data").path(0).path("price").path("id").asText(null), subscriptionId, expandableId(object.path("customer")));
+            String customerId = expandableId(object.path("customer"));
+            String priceId = object.path("items").path("data").path(0).path("price").path("id").asText(null);
+            // Subscription events can arrive before checkout.session.completed. Use the
+            // tenant metadata written at subscription creation, then fall back to known
+            // provider IDs for older subscriptions that lack metadata.
+            String tenantText = object.path("metadata").path("tenant_id").asText("");
+            int updated = 0;
+            try {
+                UUID tenantId = UUID.fromString(tenantText);
+                updated = jdbc.update("UPDATE tenant_billing_accounts SET stripe_customer_id=COALESCE(?,stripe_customer_id),stripe_subscription_id=?,subscription_status=?,current_period_end=CASE WHEN ? > 0 THEN to_timestamp(?) ELSE current_period_end END,cancel_at_period_end=?,stripe_price_id=COALESCE(?,stripe_price_id),updated_at=now() WHERE tenant_id=?",
+                    customerId, subscriptionId, status, periodEnd, periodEnd, object.path("cancel_at_period_end").asBoolean(false), priceId, tenantId);
+            } catch (IllegalArgumentException ignored) {
+                // Older subscription objects may not have tenant metadata.
+            }
+            if (updated == 0) {
+                jdbc.update("UPDATE tenant_billing_accounts SET stripe_customer_id=COALESCE(?,stripe_customer_id),stripe_subscription_id=?,subscription_status=?,current_period_end=CASE WHEN ? > 0 THEN to_timestamp(?) ELSE current_period_end END,cancel_at_period_end=?,stripe_price_id=COALESCE(?,stripe_price_id),updated_at=now() WHERE stripe_subscription_id=? OR stripe_customer_id=?",
+                    customerId, subscriptionId, status, periodEnd, periodEnd, object.path("cancel_at_period_end").asBoolean(false), priceId, subscriptionId, customerId);
+            }
         } else if (type.equals("invoice.payment_failed") || type.equals("invoice.paid")) {
             String subscriptionId = expandableId(object.path("subscription"));
             if (subscriptionId != null) jdbc.update("UPDATE tenant_billing_accounts SET subscription_status=?,updated_at=now() WHERE stripe_subscription_id=?",
