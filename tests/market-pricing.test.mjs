@@ -92,6 +92,10 @@ test("Stripe billing uses tenant-scoped authorization, server-side lookup keys a
   assert.match(billing, /verifySignature\(payload, signature, webhookSecret\)/);
   assert.match(billing, /Math\.abs\(Instant\.now\(\)\.getEpochSecond\(\) - epoch\) > 300/);
   assert.match(billing, /stripe_webhook_events/);
+  assert.match(billing, /@Transactional/);
+  assert.match(billing, /ON CONFLICT \(event_id\) DO NOTHING/);
+  assert.match(billing, /allowLiveCheckout/);
+  assert.match(billing, /Live billing is disabled until production release approval/);
   assert.match(billing, /tenant_billing_accounts/);
   assert.match(billing, /Only workspace owners or admins can manage billing/);
   assert.match(billingMigration, /PRIMARY KEY/);
