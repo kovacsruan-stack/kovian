@@ -290,7 +290,7 @@ function LiveWorkspace({
   onOpenBooking?: () => void;
 }) {
   const { language, changeLanguage, t, locale } = useKovianLanguage();
-  const formatLedgerAmount = (value: string, currency: string) => formatLedgerAmount(value, currency, locale);
+  const formatLedgerAmount = (value: string, currency: string) => formatExactLedgerAmount(value, currency, locale);
   const [manager] = useState(() => new UserManager({
     authority: live.authority,
     client_id: live.clientId,
