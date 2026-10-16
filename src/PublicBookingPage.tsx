@@ -179,7 +179,7 @@ export function PublicBookingPage({ tenantSlug }: { tenantSlug: string }) {
     }
     try {
       const response = await fetch(`${apiBase}/api/public/booking/${encodeURIComponent(tenantSlug)}/holds`, {
-        method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
+        method: "POST", signal: AbortSignal.timeout(15_000), headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({ serviceId, resourceId: selectedSlot.resourceId, startsAt: selectedSlot.startsAt,
           customerName: customer.name.trim(), customerEmail: customer.email.trim() || null, customerPhone: customer.phone.trim(),
           idempotencyKey: crypto.randomUUID() }),
@@ -219,7 +219,7 @@ export function PublicBookingPage({ tenantSlug }: { tenantSlug: string }) {
     }
     try {
       const response = await fetch(`${apiBase}/api/public/booking/${encodeURIComponent(tenantSlug)}/holds/${encodeURIComponent(hold.holdId)}/confirm`, {
-        method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
+        method: "POST", signal: AbortSignal.timeout(15_000), headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({ confirmationToken: hold.confirmationToken }),
       });
       if (!response.ok) throw await responseError(response);
@@ -241,7 +241,7 @@ export function PublicBookingPage({ tenantSlug }: { tenantSlug: string }) {
     }
     try {
       const response = await fetch(`${apiBase}/api/public/booking/${encodeURIComponent(tenantSlug)}/holds/${encodeURIComponent(hold.holdId)}/cancel`, {
-        method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
+        method: "POST", signal: AbortSignal.timeout(15_000), headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({ confirmationToken: hold.confirmationToken }),
       });
       if (!response.ok) throw await responseError(response);
@@ -262,7 +262,7 @@ export function PublicBookingPage({ tenantSlug }: { tenantSlug: string }) {
         </span>
         <span>
           <strong>{publicBranding?.businessName ?? "KOVIAN"}</strong>
-          <small>Agendamento online</small>
+          <small>{apiBase ? "Agendamento online" : "DEMONSTRAÇÃO · sem agenda real"}</small>
         </span>
         <button
           type="button"
@@ -291,7 +291,7 @@ export function PublicBookingPage({ tenantSlug }: { tenantSlug: string }) {
           {hold && <div className="public-booking-confirm"><div><p className="public-booking-eyebrow">HORÁRIO RESERVADO</p><h2>{selectedService?.name}</h2><p role="timer" aria-label={`Tempo restante para confirmar: ${Math.floor(holdSecondsRemaining / 60)} minutos e ${holdSecondsRemaining % 60} segundos`} aria-live="off">Prazo para confirmar: {String(Math.floor(holdSecondsRemaining / 60)).padStart(2, "0")}:{String(holdSecondsRemaining % 60).padStart(2, "0")}</p><p>Expira em {formatDateTime(hold.expiresAt)}</p><p>Atendimento: {selectedSlot ? formatDateTime(selectedSlot.startsAt) : "Horário selecionado"}</p></div><button type="button" className="public-booking-primary" onClick={() => void confirmHold()} disabled={submitting || holdSecondsRemaining <= 0}>{submitting ? "Confirmando…" : holdSecondsRemaining <= 0 ? "Reserva expirada" : "Confirmar agendamento"}</button><button type="button" className="public-booking-secondary" disabled={submitting} onClick={() => void cancelHold()}>{submitting ? "Cancelando..." : "Cancelar reserva temporária"}</button></div>}
         </>}
       </>}
-      <footer className="public-booking-footer">Agendamento processado pelo KOVIAN. A disponibilidade é validada novamente no servidor antes da confirmação.</footer>
+      <footer className="public-booking-footer">{apiBase ? "Agendamento processado pelo KOVIAN. A disponibilidade é validada novamente no servidor antes da confirmação." : "Demonstração local: horários e confirmações são fictícios, ficam apenas neste navegador e não bloqueiam a agenda de nenhum estabelecimento."}</footer>
     </section>
   </main>;
 }
