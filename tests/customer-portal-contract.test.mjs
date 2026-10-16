@@ -46,6 +46,8 @@ test('customer portal is reachable through validated OIDC routing without requir
   assert.ok(authGate.includes('customerPortalSlugFromPath'));
   assert.ok(authGate.includes('if (!user || !user.access_token || portalSlug) return'));
   assert.ok(authGate.includes('kovian:portal-return-path'));
+  assert.ok(authGate.includes('function consumePortalReturnPath(): string'));
+  assert.ok(authGate.includes('consumedPortalReturnPath = undefined'));
   assert.ok(authGate.includes('kovian:portal-invitation-token'));
   assert.ok(authGate.includes('if (portalSlug) return <CustomerPortalPage'));
 });
