@@ -72,7 +72,11 @@ test("Public booking clearly distinguishes local demo data from server-confirmed
   assert.match(publicBookingCode, /não bloqueiam a agenda de nenhum estabelecimento/);
   assert.match(publicBookingCode, /AbortSignal\.timeout\(15_000\)/);
   assert.match(publicBookingCode, /function createPublicBookingIdempotencyKey\(\): string/);
-  assert.match(publicBookingCode, /idempotencyKey: createPublicBookingIdempotencyKey\(\)/);
+  assert.match(publicBookingCode, /const holdRequestKey = useRef<{ fingerprint: string; key: string } \| null>\(null\)/);
+  assert.match(publicBookingCode, /const fingerprint = JSON\.stringify\(bookingRequest\)/);
+  assert.match(publicBookingCode, /holdRequestKey\.current\.fingerprint !== fingerprint/);
+  assert.match(publicBookingCode, /idempotencyKey: holdRequestKey\.current\.key/);
+  assert.match(publicBookingCode, /holdRequestKey\.current = null/);
   assert.match(publicBookingCode, /crypto\.getRandomValues\(new Uint8Array\(16\)\)/);
   assert.doesNotMatch(publicBookingCode, /idempotencyKey: crypto\.randomUUID\(\)/);
 });
