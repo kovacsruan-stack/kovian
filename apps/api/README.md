@@ -13,12 +13,14 @@ This is an independently implemented API foundation for the unified Kovian SaaS.
 - Service health endpoint at `GET /api/health`
 - PostgreSQL/Flyway wiring
 - Initial schema for tenants, users, tenant memberships, customers, services and bookings
-- Tenant ownership represented explicitly in the schema
+- Tenant-scoped customer list/create/update endpoints with role-based write restrictions
+- Tenant-scoped service list/create/update endpoints with inactive-service visibility restricted to managers and above
+- Tenant ownership represented explicitly in SQL queries and composite foreign keys
 - Docker Compose development environment
 
 ## Security status
 
-This is a development foundation, not production-ready. Customer/service/booking write endpoints are intentionally not exposed yet. When `KOVIAN_OIDC_ISSUER_URI` is absent, every route except health is denied. When configured, the API validates bearer JWTs against that issuer; tenant resolution also requires an active database membership matching the validated issuer and subject. A caller-supplied tenant ID/slug never grants access. User-to-identity-provider mappings must be provisioned through a controlled administrative workflow before business endpoints are enabled. The current schema is an initial migration baseline and needs migration review before deployment against existing data.
+This is a development foundation, not production-ready. Customer and service endpoints exist, but booking, team, finance, branding, onboarding and other business endpoints are not yet implemented. When `KOVIAN_OIDC_ISSUER_URI` is absent, every route except health is denied. When configured, the API validates bearer JWT signature, issuer, time claims and the configured audience (`KOVIAN_API_AUDIENCE`, default `kovian-api`). Each customer/service request also requires an active database membership matching the validated issuer, subject and requested tenant. A caller-supplied tenant slug never grants access. User-to-identity-provider mappings must be provisioned through a controlled administrative workflow. The current schema is an initial migration baseline and needs migration review before deployment against existing data. PostgreSQL integration tests, real OIDC tests and browser end-to-end tests are still required.
 
 ## Run with Docker
 
