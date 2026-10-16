@@ -265,7 +265,7 @@ export function PublicBookingPage({ tenantSlug }: { tenantSlug: string }) {
         </span>
         <span>
           <strong>{publicBranding?.businessName ?? "KOVIAN"}</strong>
-          <small>{apiBase ? "Agendamento online" : "DEMONSTRAÇÃO · sem agenda real"}</small>
+          <small>{apiBase ? t("Agendamento online", "Online booking") : t("DEMONSTRAÇÃO · sem agenda real", "DEMO · no real schedule")}</small>
         </span>
         <label style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11 }}><span aria-hidden="true">🌐</span><select aria-label={t("Idioma", "Language")} value={language} onChange={event => changeLanguage(event.target.value as "pt" | "en")}><option value="pt">Português</option><option value="en">English</option></select></label>
         <button
@@ -274,10 +274,10 @@ export function PublicBookingPage({ tenantSlug }: { tenantSlug: string }) {
           style={{ marginLeft: "auto", fontSize: "11px", minHeight: "32px", padding: "4px 10px", display: "inline-flex", alignItems: "center", gap: "5px" }}
           onClick={() => navigateTo("/demo")}
         >
-          <ArrowLeft size={13}/> Painel
+          <ArrowLeft size={13}/> {t("Painel", "Dashboard")}
         </button>
       </header>
-      {confirmedBookingId ? <div className="public-booking-success"><CheckCircle2 size={48}/><p className="public-booking-eyebrow">{apiBase ? "AGENDAMENTO CONFIRMADO" : "CONFIRMAÇÃO DE DEMONSTRAÇÃO"}</p><h1>{apiBase ? "Está marcado!" : "Simulação concluída"}</h1><p>{apiBase ? "Seu horário foi confirmado. Guarde o código abaixo para consultar o atendimento." : "Esta confirmação é fictícia e existe apenas neste navegador. Nenhum atendimento real foi marcado."}</p><code>{confirmedBookingId}</code><button type="button" className="public-booking-primary" onClick={() => window.location.reload()}>Fazer outro agendamento</button><button type="button" className="public-booking-secondary" style={{ marginTop: "8px" }} onClick={() => navigateTo("/demo")}>Ir para o painel de demonstração</button></div> : <>
+      {confirmedBookingId ? <div className="public-booking-success"><CheckCircle2 size={48}/><p className="public-booking-eyebrow">{apiBase ? t("AGENDAMENTO CONFIRMADO", "BOOKING CONFIRMED") : t("CONFIRMAÇÃO DE DEMONSTRAÇÃO", "DEMO CONFIRMATION")}</p><h1>{apiBase ? t("Está marcado!", "You are booked!") : t("Simulação concluída", "Demo completed")}</h1><p>{apiBase ? t("Seu horário foi confirmado. Guarde o código abaixo para consultar o atendimento.", "Your time is confirmed. Keep the code below to look up your appointment.") : t("Esta confirmação é fictícia e existe apenas neste navegador. Nenhum atendimento real foi marcado.", "This is a fictional confirmation stored only in this browser. No real appointment was created.")}</p><code>{confirmedBookingId}</code><button type="button" className="public-booking-primary" onClick={() => window.location.reload()}>{t("Fazer outro agendamento", "Book another appointment")}</button><button type="button" className="public-booking-secondary" style={{ marginTop: "8px" }} onClick={() => navigateTo("/demo")}>Ir para o painel de demonstração</button></div> : <>
         <div className="public-booking-heading"><p className="public-booking-eyebrow">SEU PRÓXIMO HORÁRIO</p><h1>{publicBranding?.businessName ? `Agende com ${publicBranding.businessName}` : "Agende seu atendimento"}</h1><p>Escolha o serviço, encontre um horário livre e confirme sua reserva.</p></div>
         {error && <div className="public-booking-alert" role="alert">{error}</div>}
         {notice && !error && <div className="public-booking-notice" role="status">{notice}</div>}
