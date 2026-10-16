@@ -925,3 +925,14 @@ This entry supersedes older statements above that said the frontend build and co
 - The grant is deliberately manual: the API does not assume that every cancelled booking qualifies, because cancellation timing/policy is not yet configurable. Expiry, package entitlements, automatic cancellation-policy grants, client-portal access, and authenticated UI screens remain outstanding.
 - Changes were made only on \`sync/google-studio-ui-updates-20261015\`; no merge to \`main\`, deployment, or live payment activation.
 - Validation status for this increment: pending GitHub Actions after the latest branch commit. The GitHub connector does not provide a runnable shell here, and earlier job logs for this branch returned GitHub BlobNotFound (404); do not claim tests/build or migration execution passed until new workflow evidence is available.
+
+## CI revalidation and make-up credit ledger — 2026-10-16
+
+- Latest PR head checked: `fe70a08a312de60dd27cb1b46f6bca7d47a58262`; PR #27 is still open and unmerged.
+- The branch now contains `tests/makeup-credit-api-contract.test.mjs` and a V5 migration/API for a make-up credit ledger, documented as append-only and separate from financial accounting. This addition has no confirmed full CI or runtime integration result yet.
+- The four workflows on the latest inspected head `fe70a08a312de60dd27cb1b46f6bca7d47a58262` again concluded `failure`. Every corresponding job has an empty step list, and downloading each job log returns `BlobNotFound` (404). The same pattern occurs in the application workflow's API, web, container, and platform jobs, as well as the three governance/validation workflows.
+- Because unrelated job environments all fail before any recorded step, do not attribute the failure to the Java compiler, npm tests, Docker build, or application code without logs. The remaining likely fault domain is workflow dispatch/runner execution/log artifact availability, but this is a hypothesis and requires a GitHub Actions administrator view or direct run details to confirm.
+- A retry of the preceding four workflows was requested through the GitHub integration; the new attempts still failed without exposing steps/logs.
+- No repository permission change is currently indicated: GitHub repository metadata reports `push: true`, and Contents API commits are landing on this branch. The failed local clone/checkout remains a separate local authentication/workspace issue.
+- The browser has partial English localization in the centralized hook and selected components, but the current app still contains many hard-coded Portuguese labels and localized lookup maps rather than a complete message catalogue. This area remains in progress.
+- No merge, deployment, or production billing activation occurred.
