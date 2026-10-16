@@ -83,8 +83,8 @@ export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: Lan
     <section className="marketing-hero">
       <div className="marketing-hero-copy">
         <p className="marketing-kicker"><Sparkles size={15}/> GESTÃO SIMPLES, OPERAÇÃO ORGANIZADA</p>
-        <h1 style={{ textWrap: "balance" }}>{t("{t("Seu negócio em ordem.", "Your business, organized.")} <em>{t("Seu tempo de volta.", "Your time, back.")}</em>", "Your business, organized. <em>Your time, back.</em>")}</h1>
-        <p className="marketing-lead">{t("{t("Organize clientes, serviços, agenda e gestão em um só lugar. Configure a identidade do seu negócio e compartilhe uma página de agendamento com seus clientes.", "Manage customers, services, scheduling, and operations in one place. Customize your business identity and share a booking page with customers.")}", "Manage customers, services, scheduling, and operations in one place. Customize your business identity and share a booking page with customers.")}</p>
+        <h1 style={{ textWrap: "balance" }}>{t("Seu negócio em ordem.", "Your business, organized.")} <em>{t("Seu tempo de volta.", "Your time, back.")}</em></h1>
+        <p className="marketing-lead">{t("Organize clientes, serviços, agenda e gestão em um só lugar. Configure a identidade do seu negócio e compartilhe uma página de agendamento com seus clientes.", "Manage customers, services, scheduling, and operations in one place. Customize your business identity and share a booking page with customers.")}</p>
         <div className="marketing-hero-actions">
           <a className="marketing-button" href="#planos">Conhecer os planos <ArrowRight size={17}/></a>
           <button type="button" className="marketing-button marketing-button-light" onClick={() => navigateTo("/demo")}><CirclePlay size={17}/> Experimentar demonstração</button>
