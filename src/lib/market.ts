@@ -88,7 +88,7 @@ export async function detectMarket(fetcher: typeof fetch = fetch, browserLanguag
         const market = marketForCountry((data as { countryCode?: unknown }).countryCode);
         if (market) {
           const browserLocale = (browserLanguage ?? (typeof navigator !== "undefined" ? navigator.language : "")).trim().toLowerCase();
-          const language = browserLocale.startsWith("pt") ? "pt" : market.language;
+          const language = browserLocale.startsWith("pt") ? "pt" : browserLocale.startsWith("en") ? "en" : market.language;
           return { ...market, language };
         }
       }
