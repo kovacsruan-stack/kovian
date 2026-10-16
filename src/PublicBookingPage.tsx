@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent, type CSSProperties } from "react";
 import { CalendarDays, CheckCircle2, Clock3, LoaderCircle, ShieldCheck, ArrowLeft } from "lucide-react";
 import "./public-booking.css";
+import { useKovianLanguage } from "./lib/i18n";
 
 type PublicService = { id: string; name: string; description: string | null; durationMinutes: number; price: number; currency: string };
 type PublicSlot = { startsAt: string; endsAt: string; resourceId: string | null };
@@ -12,8 +13,6 @@ const localDateOffset = (days: number) => {
   const date = new Date(); date.setDate(date.getDate() + days);
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 };
-const formatMoney = (amount: number, currency: string) => new Intl.NumberFormat("pt-BR", { style: "currency", currency }).format(amount);
-const formatDateTime = (value: string) => new Intl.DateTimeFormat("pt-BR", { dateStyle: "full", timeStyle: "short" }).format(new Date(value));
 
 async function responseError(response: Response): Promise<Error> {
   try {
@@ -23,9 +22,7 @@ async function responseError(response: Response): Promise<Error> {
 }
 
 export function PublicBookingPage({ tenantSlug }: { tenantSlug: string }) {
-  const [language, setLanguage] = useState<"pt" | "en">(() => localStorage.getItem("kovian-language") === "en" ? "en" : "pt");
-  const t = (pt: string, en: string) => language === "en" ? en : pt;
-  const changeLanguage = (next: "pt" | "en") => { setLanguage(next); localStorage.setItem("kovian-language", next); };
+  const { language, changeLanguage, t, locale, formatMoney, formatDateTime } = useKovianLanguage();
   const [services, setServices] = useState<PublicService[]>([]);
   const [serviceId, setServiceId] = useState("");
   const [date, setDate] = useState(localDateOffset(1));
@@ -284,7 +281,7 @@ export function PublicBookingPage({ tenantSlug }: { tenantSlug: string }) {
         {loadingServices ? <p className="public-booking-loading"><LoaderCircle className="public-booking-spin" size={18}/> Carregando serviços…</p> : services.length > 0 && <>
           <div className="public-booking-field"><label htmlFor="public-service">Serviço</label><select id="public-service" value={serviceId} disabled={Boolean(hold) || submitting} onChange={event => setServiceId(event.target.value)}>{services.map(service => <option key={service.id} value={service.id}>{service.name} · {service.durationMinutes} min · {formatMoney(service.price, service.currency)}</option>)}</select>{selectedService?.description && <small>{selectedService.description}</small>}</div>
           <div className="public-booking-field"><label htmlFor="public-date">Data</label><input id="public-date" type="date" min={localDateOffset(0)} value={date} disabled={Boolean(hold) || submitting} onChange={event => setDate(event.target.value)}/></div>
-          <div className="public-booking-field"><label>{t("Horários disponíveis","Available time slots")}</label>{loadingSlots ? <p className="public-booking-loading"><LoaderCircle className="public-booking-spin" size={18}/> Buscando horários…</p> : <div className="public-booking-slots">{slots.map(slot => <button key={slot.startsAt} type="button" className={selectedSlot?.startsAt === slot.startsAt ? "selected" : ""} disabled={Boolean(hold) || submitting} onClick={() => setSelectedSlot(slot)}><Clock3 size={15}/>{new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" }).format(new Date(slot.startsAt))}</button>)}</div>}</div>
+          <div className="public-booking-field"><label>{t("Horários disponíveis","Available time slots")}</label>{loadingSlots ? <p className="public-booking-loading"><LoaderCircle className="public-booking-spin" size={18}/> Buscando horários…</p> : <div className="public-booking-slots">{slots.map(slot => <button key={slot.startsAt} type="button" className={selectedSlot?.startsAt === slot.startsAt ? "selected" : ""} disabled={Boolean(hold) || submitting} onClick={() => setSelectedSlot(slot)}><Clock3 size={15}/>{new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" }).format(new Date(slot.startsAt))}</button>)}</div>}</div>
           {!hold && <form className="public-booking-form" onSubmit={createHold}>
             <h2>Seus dados</h2><label>{t("Nome completo","Full name")}<input required maxLength={180} autoComplete="name" value={customer.name} onChange={event => setCustomer(old => ({ ...old, name: event.target.value }))}/></label>
             <label>Celular<input required maxLength={40} autoComplete="tel" inputMode="tel" value={customer.phone} onChange={event => setCustomer(old => ({ ...old, phone: event.target.value }))}/></label>
