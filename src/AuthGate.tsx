@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { LogOut, RefreshCw, ShieldCheck, Building2, Users, CalendarDays, Activity, AlertTriangle, Download, LayoutDashboard, Wallet, CreditCard, Settings2, ChevronRight } from "lucide-react"
 import { User, UserManager, WebStorageStateStore } from "oidc-client-ts";
+import { createCustomerPortalInvitation, type CustomerPortalInvitation } from "./lib/api";
 import { DemoDashboard } from "./App";
 import { LandingPage } from "./LandingPage";
 import { MakeupCreditsPanel } from "./MakeupCreditsPanel";
@@ -428,6 +429,7 @@ function LiveWorkspace({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [customerForm, setCustomerForm] = useState({ fullName: "", email: "", phone: "" });
+  const [portalInvitation, setPortalInvitation] = useState<(CustomerPortalInvitation & { customerName: string; portalUrl: string }) | null>(null);
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
   const [editCustomerForm, setEditCustomerForm] = useState({ fullName: "", email: "", phone: "", notes: "", status: "ACTIVE" as Customer["status"] });
   const [serviceForm, setServiceForm] = useState({ name: "", durationMinutes: "30", price: "0", currency: "BRL" });
@@ -1209,6 +1211,33 @@ function LiveWorkspace({
     catch (cause) { setError(cause instanceof Error ? cause.message : "Não foi possível criar o cliente."); }
     finally { setSaving(false); }
   };
+  const inviteCustomerToPortal = async (customer: Customer) => {
+    if (!selected || !apiOptions || saving) return;
+    if (!customer.email?.trim()) {
+      setError(t("Adicione um e-mail ao cadastro antes de enviar o convite.", "Add an email address to this customer before creating an invitation."));
+      return;
+    }
+    setSaving(true); setError(""); setPortalInvitation(null);
+    try {
+      const invitation = await createCustomerPortalInvitation(selected.tenantSlug, customer.id, apiOptions);
+      const portalUrl = `${window.location.origin}/portal/${encodeURIComponent(selected.tenantSlug)}#invite=${encodeURIComponent(invitation.invitationToken)}`;
+      setPortalInvitation({ ...invitation, customerName: customer.fullName, portalUrl });
+      setNotice(t("Convite criado. Copie o link agora: o código completo será exibido somente uma vez.", "Invitation created. Copy the link now: the full code is shown only once."));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : t("Não foi possível criar o convite do portal.", "Could not create the portal invitation."));
+    } finally { setSaving(false); }
+  };
+
+  const copyPortalInvitation = async () => {
+    if (!portalInvitation) return;
+    try {
+      await navigator.clipboard.writeText(portalInvitation.portalUrl);
+      setNotice(t("Link do portal copiado. Envie-o ao cliente pelo seu canal autorizado.", "Portal link copied. Send it to the customer through your authorized channel."));
+    } catch {
+      setError(t("Não foi possível copiar automaticamente. Selecione e copie o link exibido.", "Automatic copy failed. Select and copy the invitation link shown."));
+    }
+  };
+
   const submitService = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault(); if (!selected || !apiOptions || saving) return;
     const name = serviceForm.name.trim(); const durationMinutes = Number(serviceForm.durationMinutes); const price = Number(serviceForm.price);
@@ -1524,8 +1553,20 @@ function LiveWorkspace({
             <div className="live-form-pair"><label>{t("E-mail", "Email")}<input type="email" maxLength={254} value={customerForm.email} onChange={event => setCustomerForm(old => ({...old,email:event.target.value}))} placeholder="cliente@empresa.com"/></label><label>{t("Telefone", "Phone")}<input maxLength={40} value={customerForm.phone} onChange={event => setCustomerForm(old => ({...old,phone:event.target.value}))} placeholder="Telefone"/></label></div>
             <button className="primary-button" disabled={saving || dataLoading}><Users size={14}/> {t("Adicionar cliente", "Add customer")}</button>
           </form>
+
+          {portalInvitation && <aside role="dialog" aria-labelledby="portal-invitation-title" aria-describedby="portal-invitation-help" style={{ border: "1px solid #d0d5dd", borderRadius: 12, padding: 16, margin: "16px 0", background: "#f8fafc" }}>
+            <h3 id="portal-invitation-title">{t("Convite do portal para", "Portal invitation for")} {portalInvitation.customerName}</h3>
+            <p id="portal-invitation-help">{t("Copie este link e entregue ao cliente por um canal autorizado. O código expira em", "Copy this link and deliver it through an authorized channel. The code expires at")} {new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(portalInvitation.expiresAt))}. {t("Depois de fechar, um novo convite será necessário.", "After closing, a new invitation will be required.")}</p>
+            <label>{t("Link de convite (mostrado uma única vez)", "Invitation link (shown once)")}
+              <input readOnly value={portalInvitation.portalUrl} onFocus={event => event.currentTarget.select()} aria-label={t("Link secreto do convite do portal", "Secret customer portal invitation link")} />
+            </label>
+            <div className="live-row-actions">
+              <button type="button" className="primary-button" onClick={() => void copyPortalInvitation()}>{t("Copiar link", "Copy link")}</button>
+              <button type="button" className="secondary-button" onClick={() => setPortalInvitation(null)}>{t("Fechar e ocultar código", "Close and hide code")}</button>
+            </div>
+          </aside>}
           {dataLoading ? <p>{t("Carregando dados reais…", "Loading live data…")}</p> : customers.length ? <ul className="live-list">{customers.map(item => <li key={item.id}>
-            <div className="live-record-main"><strong>{item.fullName}</strong><small>{item.email || item.phone || t("Sem contato informado", "No contact information")}</small><div className="live-row-actions"><button type="button" disabled={saving} onClick={()=>void editCustomer(item)}>{t("Editar", "Edit")}</button>{item.status!=="ARCHIVED"&&<button type="button" disabled={saving} onClick={()=>void changeCustomerStatus(item,item.status==="INACTIVE"?"ACTIVE":"INACTIVE")}>{item.status==="INACTIVE"?t("Ativar", "Activate"):t("Inativar", "Deactivate")}</button>}{item.status!=="ARCHIVED"&&<button type="button" disabled={saving} onClick={()=>void changeCustomerStatus(item,"ARCHIVED")}>{t("Arquivar", "Archive")}</button>}</div></div>
+            <div className="live-record-main"><strong>{item.fullName}</strong><small>{item.email || item.phone || t("Sem contato informado", "No contact information")}</small><div className="live-row-actions"><button type="button" disabled={saving} onClick={()=>void editCustomer(item)}>{t("Editar", "Edit")}</button>{item.status!=="ARCHIVED"&&<button type="button" disabled={saving} onClick={()=>void changeCustomerStatus(item,item.status==="INACTIVE"?"ACTIVE":"INACTIVE")}>{item.status==="INACTIVE"?t("Ativar", "Activate"):t("Inativar", "Deactivate")}</button>}{item.status!=="ARCHIVED"&&<button type="button" disabled={saving} onClick={()=>void changeCustomerStatus(item,"ARCHIVED")}>{t("Arquivar", "Archive")}</button>}{item.status==="ACTIVE"&&<button type="button" disabled={saving||!item.email} onClick={()=>void inviteCustomerToPortal(item)}>{t("Convidar para o portal", "Invite to portal")}</button>}</div></div>
             <span>{localizedLiveValue(item.status)}</span>
           </li>)}</ul> : <p>{t("Nenhum cliente retornado ou módulo indisponível.", "No customers returned or the module is unavailable.")}</p>}
         </section>
