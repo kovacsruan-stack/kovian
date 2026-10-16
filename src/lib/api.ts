@@ -1788,3 +1788,83 @@ export function revokeCustomerPortalIdentity(
     { ...options, method: "DELETE" },
   );
 }
+
+
+export type CustomerPaymentChargeStatus =
+  | "PENDING" | "REQUIRES_ACTION" | "AUTHORIZED" | "PAID" | "FAILED"
+  | "CANCELLED" | "REFUNDED" | "PARTIALLY_REFUNDED" | "OVERDUE";
+export type CustomerPaymentCharge = {
+  id: string;
+  customerId: string;
+  providerCode: string;
+  amountMinor: number;
+  currency: string;
+  status: CustomerPaymentChargeStatus;
+  description: string;
+  dueAt: string | null;
+  paidAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+function customerPaymentsPath(tenantSlug: string): string {
+  return tenantPath(tenantSlug, "/customer-payments/charges");
+}
+
+function validPaymentIdempotencyKey(value: string): boolean {
+  return /^[A-Za-z0-9._:-]{16,160}$/.test(value);
+}
+
+export function listCustomerPaymentCharges(
+  tenantSlug: string,
+  options: ApiClientOptions,
+  query: { customerId?: string; status?: CustomerPaymentChargeStatus; limit?: number; offset?: number } = {},
+): Promise<CustomerPaymentCharge[]> {
+  const limit = query.limit ?? 100;
+  const offset = query.offset ?? 0;
+  if (!Number.isInteger(limit) || limit < 1 || limit > 200
+      || !Number.isInteger(offset) || offset < 0 || offset > 10_000) {
+    throw new Error("Invalid customer payment pagination.");
+  }
+  if (query.customerId && !/^[0-9a-f-]{36}$/i.test(query.customerId)) {
+    throw new Error("Customer ID must be a UUID.");
+  }
+  const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+  if (query.customerId) params.set("customerId", query.customerId);
+  if (query.status) params.set("status", query.status);
+  return requestJson(customerPaymentsPath(tenantSlug) + "?" + params.toString(), options);
+}
+
+export function createManualCustomerCharge(
+  tenantSlug: string,
+  input: { customerId: string; amountMinor: number; description: string; dueAt?: string | null; idempotencyKey: string },
+  options: ApiClientOptions,
+): Promise<CustomerPaymentCharge> {
+  const description = input.description.trim();
+  if (!/^[0-9a-f-]{36}$/i.test(input.customerId)
+      || !Number.isSafeInteger(input.amountMinor) || input.amountMinor < 1 || input.amountMinor > 1_000_000_000
+      || !description || description.length > 500
+      || (input.dueAt !== undefined && input.dueAt !== null && !Number.isFinite(Date.parse(input.dueAt)))
+      || !validPaymentIdempotencyKey(input.idempotencyKey)) {
+    throw new Error("Confira cliente, valor, descrição, vencimento e chave da cobrança.");
+  }
+  return requestJson(customerPaymentsPath(tenantSlug), {
+    ...options, method: "POST", body: { ...input, description, dueAt: input.dueAt || null },
+  });
+}
+
+export function recordManualCustomerPayment(
+  tenantSlug: string,
+  chargeId: string,
+  input: { idempotencyKey: string; reference?: string | null },
+  options: ApiClientOptions,
+): Promise<CustomerPaymentCharge> {
+  if (!/^[0-9a-f-]{36}$/i.test(chargeId) || !validPaymentIdempotencyKey(input.idempotencyKey)
+      || (input.reference?.length ?? 0) > 500) {
+    throw new Error("Confira a cobrança, a referência e a chave do recebimento.");
+  }
+  return requestJson(tenantPath(tenantSlug,
+    "/customer-payments/charges/" + encodeURIComponent(chargeId) + "/manual-payment"), {
+    ...options, method: "POST", body: { ...input, reference: input.reference?.trim() || null },
+  });
+}
