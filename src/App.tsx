@@ -971,9 +971,9 @@ export function DemoDashboard() {
                     <table>
                       <thead>
                         <tr>
-                          <th>Data e hora</th>
+                          <th>{t("Data e hora", "Date and time")}</th>
                           <th>Cliente</th>
-                          <th>Serviço</th>
+                          <th>{t("Serviço", "Service")}</th>
                           <th>Status</th>
                           <th>Ações</th>
                         </tr>
@@ -996,20 +996,20 @@ export function DemoDashboard() {
                               <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
                                 <select
                                   className="status-select"
-                                  aria-label={`Status de ${b.customer}`}
+                                  aria-label={t(`Status de ${b.customer}`, `Status for ${b.customer}`)}
                                   value={b.status}
                                   onChange={e => updateBookingStatus(b.id, e.target.value as Booking["status"])}
                                 >
-                                  <option>Confirmado</option>
-                                  <option>Aguardando</option>
-                                  <option>Concluído</option>
-                                  <option>Cancelado</option>
-                                  <option>Ausente</option>
+                                  <option value="Confirmado">{t("Confirmado", "Confirmed")}</option>
+                                  <option value="Aguardando">{t("Aguardando", "Pending")}</option>
+                                  <option value="Concluído">{t("Concluído", "Completed")}</option>
+                                  <option value="Cancelado">{t("Cancelado", "Cancelled")}</option>
+                                  <option value="Ausente">{t("Ausente", "No-show")}</option>
                                 </select>
                                 <button
                                   className="row-action"
                                   onClick={() => setEditingBooking(b)}
-                                  title="Remarcar ou editar compromisso"
+                                  title={t("Remarcar ou editar compromisso", "Reschedule or edit appointment")}
                                   aria-label={`Editar agendamento de ${b.customer}`}
                                 >
                                   <Edit3 size={14} />
@@ -1252,11 +1252,11 @@ export function DemoDashboard() {
                 <table>
                   <thead>
                     <tr>
-                      <th>Descrição</th>
-                      <th>Tipo</th>
-                      <th>Data</th>
+                      <th>{t("Descrição", "Description")}</th>
+                      <th>{t("Tipo", "Type")}</th>
+                      <th>{t("Data", "Date")}</th>
                       <th>Status</th>
-                      <th>Valor</th>
+                      <th>{t("Valor", "Amount")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1389,12 +1389,12 @@ export function DemoDashboard() {
                 <table>
                   <thead>
                     <tr>
-                      <th>Cliente e plano</th>
-                      <th>Periodicidade</th>
-                      <th>Valor contratado</th>
-                      <th>Vigência</th>
+                      <th>{t("Cliente e plano", "Customer and plan")}</th>
+                      <th>{t("Periodicidade", "Billing interval")}</th>
+                      <th>{t("Valor contratado", "Contract value")}</th>
+                      <th>{t("Vigência", "Term")}</th>
                       <th>Status</th>
-                      <th>Ação</th>
+                      <th>{t("Ação", "Action")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1404,7 +1404,7 @@ export function DemoDashboard() {
                           <strong>{m.customer}</strong>
                           <small>{m.plan}</small>
                         </td>
-                        <td>{m.interval}</td>
+                        <td>{localizedDemoValue(m.interval)}</td>
                         <td className="tabular-nums">{money(m.price)}</td>
                         <td>
                           <strong>{new Date(`${m.startDate}T12:00:00`).toLocaleDateString(locale)}</strong>
@@ -1432,7 +1432,7 @@ export function DemoDashboard() {
                   </tbody>
                 </table>
                 {filteredMemberships.length === 0 && (
-                  <p className="empty-state">Nenhum contrato encontrado.</p>
+                  <p className="empty-state">{t("Nenhum contrato encontrado.", "No contracts found.")}</p>
                 )}
               </div>
               <p className="muted-note">Demonstração local. Criar ou alterar um contrato não gera pagamentos; a integração real chamará o módulo Financeiro.</p>
@@ -1711,8 +1711,8 @@ export function DemoDashboard() {
                     <label>
                       Tipo
                       <select value={form.type} onChange={e => setForm({ ...form, type: e.target.value })}>
-                        <option>Receita</option>
-                        <option>Despesa</option>
+                        <option value="Receita">{t("Receita", "Income")}</option>
+                        <option value="Despesa">{t("Despesa", "Expense")}</option>
                       </select>
                     </label>
                     <label>
@@ -1728,8 +1728,8 @@ export function DemoDashboard() {
                     <label>
                       Status
                       <select value={form.status} onChange={e => setForm({ ...form, status: e.target.value })}>
-                        <option>Recebido</option>
-                        <option>Pendente</option>
+                        <option value="Recebido">{t("Recebido", "Received")}</option>
+                        <option value="Pendente">{t("Pendente", "Pending")}</option>
                       </select>
                     </label>
                   </div>
