@@ -1,4 +1,4 @@
-import { useKovianLanguage } from "./lib/i18n";
+import { useKovianLanguage, type KovianLocale } from "./lib/i18n";
 import { detectMarket, getMarketConfig, marketFromBrowserLanguage, type MarketCountry, type MarketConfig } from "./lib/market";
 import { useEffect, useState } from "react";
 import { ArrowRight, CalendarDays, Check, ChevronRight, CirclePlay, ShieldCheck, Sparkles, Users, Wallet, Zap } from "lucide-react";
@@ -32,6 +32,13 @@ const planFeatureTranslations: Record<string, string> = {
   "Mais recursos de IA": "More AI features",
 };
 
+function localeForMarket(country: MarketCountry): KovianLocale {
+  if (country === "BR") return "pt-BR";
+  if (country === "EU") return "en-GB";
+  if (country === "CA") return "en-CA";
+  return "en-US";
+}
+
 const plans = [
   { code: "STARTER", name: "Starter", price: "49,90", note: "Para organizar o essencial", featured: false, features: ["2 pessoas na equipe", "1 unidade", "Agenda e página pública", "Histórico e relatórios básicos"] },
   { code: "PRO", name: "Pro", price: "99,90", note: "Para negócios em crescimento", featured: true, features: ["5 pessoas na equipe", "Até 2 unidades", "Relatórios gerenciais", "Lista de espera e automações básicas", "Cota mensal de recursos de IA"] },
@@ -39,7 +46,7 @@ const plans = [
 ];
 
 export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: LandingPageProps) {
-  const { language, changeLanguage, t, formatMoney } = useKovianLanguage();
+  const { language, locale, changeLocale, t, formatMoney } = useKovianLanguage();
   const [billingInterval, setBillingInterval] = useState<"month" | "year">("month");
   const [market, setMarket] = useState<MarketConfig>(() => {
     try {
@@ -61,18 +68,18 @@ export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: Lan
       setMarket(detected);
       try {
         if (!window.localStorage.getItem("kovian-market-country") && !window.localStorage.getItem("kovian-language")) {
-          changeLanguage(detected.language);
+          changeLocale(localeForMarket(detected.country));
         }
       } catch { /* Automatic locale remains session-only if storage is blocked. */ }
     });
     return () => { cancelled = true; };
-  }, [changeLanguage]);
+  }, [changeLocale]);
 
   const selectMarket = (country: MarketCountry) => {
     const next = getMarketConfig(country);
     setMarket(next);
     try { window.localStorage.setItem("kovian-market-country", country); } catch { /* Optional preference. */ }
-    changeLanguage(next.language);
+    changeLocale(localeForMarket(country));
   };
 
   const navigateTo = (path: string) => {
@@ -125,7 +132,7 @@ export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: Lan
     <header className="marketing-nav">
       <a className="marketing-logo" href="/" aria-label={t("Kovian início", "Kovian home")} onClick={(e) => { e.preventDefault(); navigateTo("/"); }}><span><ShieldCheck size={22}/></span><strong>KOVIAN</strong></a>
       <nav aria-label={t("Navegação da página", "Page navigation")}><a href="#recursos">{t("Recursos", "Features")}</a><a href="#como-funciona">{t("Como funciona", "How it works")}</a><a href="#planos">{t("Planos", "Plans")}</a></nav>
-      <div className="marketing-nav-actions"><label className="kovian-language-switch" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12 }}><span aria-hidden="true">📍</span><select aria-label={t("Região de preços", "Pricing region")} value={market.country} onChange={event => selectMarket(event.target.value as MarketCountry)} style={{ minHeight: 34, maxWidth: 145, borderRadius: 8, border: "1px solid #d8dce5", padding: "0 8px", background: "white", color: "#222" }}><option value="BR">{t("Brasil · BRL", "Brazil · BRL")}</option><option value="EU">{t("Europa · EUR", "Europe · EUR")}</option><option value="US">{t("Estados Unidos · USD", "United States · USD")}</option><option value="CA">{t("Canadá · CAD", "Canada · CAD")}</option></select></label><label className="kovian-language-switch" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12 }}><span aria-hidden="true">🌐</span><select aria-label={t("Idioma", "Language")} value={language} onChange={event => changeLanguage(event.target.value as "pt" | "en")} style={{ minHeight: 34, borderRadius: 8, border: "1px solid #d8dce5", padding: "0 8px", background: "white", color: "#222" }}><option value="pt">Português</option><option value="en">English</option></select></label>
+      <div className="marketing-nav-actions"><label className="kovian-language-switch" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12 }}><span aria-hidden="true">📍</span><select aria-label={t("Região de preços", "Pricing region")} value={market.country} onChange={event => selectMarket(event.target.value as MarketCountry)} style={{ minHeight: 34, maxWidth: 145, borderRadius: 8, border: "1px solid #d8dce5", padding: "0 8px", background: "white", color: "#222" }}><option value="BR">{t("Brasil · BRL", "Brazil · BRL")}</option><option value="EU">{t("Europa · EUR", "Europe · EUR")}</option><option value="US">{t("Estados Unidos · USD", "United States · USD")}</option><option value="CA">{t("Canadá · CAD", "Canada · CAD")}</option></select></label><label className="kovian-language-switch" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12 }}><span aria-hidden="true">🌐</span><select aria-label={t("Idioma", "Language")} value={locale} onChange={event => changeLocale(event.target.value as KovianLocale)} style={{ minHeight: 34, borderRadius: 8, border: "1px solid #d8dce5", padding: "0 8px", background: "white", color: "#222" }}><option value="pt-BR">Português (Brasil)</option><option value="en-US">English (United States)</option><option value="en-GB">English (United Kingdom)</option><option value="en-CA">English (Canada)</option></select></label>
         <button type="button" className="marketing-login" style={{ background: "transparent", border: "0", cursor: "pointer" }} onClick={() => window.location.assign("/demo")}>{t("Ver demonstração", "View demo")}</button>
         {canSubscribe && onSignIn ? (
           <button className="marketing-button marketing-button-light" onClick={() => onSignIn()}>{t("Entrar", "Sign in")}</button>
