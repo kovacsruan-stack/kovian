@@ -1,12 +1,16 @@
 export type MarketCountry = "BR" | "US" | "CA" | "EU";
 export type MarketCurrency = "BRL" | "EUR" | "USD" | "CAD";
+export type PricingPlanCode = "STARTER" | "PRO" | "BUSINESS";
+export type BillingInterval = "month" | "year";
+
+export type PlanPrice = Readonly<{ month: number; year: number }>;
 
 export type MarketConfig = {
   country: MarketCountry;
   currency: MarketCurrency;
   language: "pt" | "en";
   countryLabel: string;
-  prices: Readonly<Record<"STARTER" | "PRO" | "BUSINESS", number>>;
+  prices: Readonly<Record<PricingPlanCode, PlanPrice>>;
 };
 
 const EUROPEAN_COUNTRIES = new Set([
@@ -16,11 +20,41 @@ const EUROPEAN_COUNTRIES = new Set([
   "ME", "MK", "MD", "MC", "SM", "RS", "TR", "UA", "VA",
 ]);
 
+// Fixed regional price books. Annual prices target approximately two months free;
+// they are commercial decisions, not real-time FX conversions or Stripe Price IDs.
 const MARKETS: Record<MarketCountry, MarketConfig> = {
-  BR: { country: "BR", currency: "BRL", language: "pt", countryLabel: "Brasil", prices: { STARTER: 49.9, PRO: 99.9, BUSINESS: 199.9 } },
-  EU: { country: "EU", currency: "EUR", language: "en", countryLabel: "Europe", prices: { STARTER: 14.9, PRO: 29.9, BUSINESS: 59.9 } },
-  US: { country: "US", currency: "USD", language: "en", countryLabel: "United States", prices: { STARTER: 17.9, PRO: 34.9, BUSINESS: 69.9 } },
-  CA: { country: "CA", currency: "CAD", language: "en", countryLabel: "Canada", prices: { STARTER: 24.9, PRO: 44.9, BUSINESS: 89.9 } },
+  BR: {
+    country: "BR", currency: "BRL", language: "pt", countryLabel: "Brasil",
+    prices: {
+      STARTER: { month: 49.9, year: 499 },
+      PRO: { month: 99.9, year: 999 },
+      BUSINESS: { month: 199.9, year: 1999 },
+    },
+  },
+  EU: {
+    country: "EU", currency: "EUR", language: "en", countryLabel: "Europe",
+    prices: {
+      STARTER: { month: 14.9, year: 149 },
+      PRO: { month: 29.9, year: 299 },
+      BUSINESS: { month: 59.9, year: 599 },
+    },
+  },
+  US: {
+    country: "US", currency: "USD", language: "en", countryLabel: "United States",
+    prices: {
+      STARTER: { month: 17.9, year: 179 },
+      PRO: { month: 34.9, year: 349 },
+      BUSINESS: { month: 69.9, year: 699 },
+    },
+  },
+  CA: {
+    country: "CA", currency: "CAD", language: "en", countryLabel: "Canada",
+    prices: {
+      STARTER: { month: 24.9, year: 249 },
+      PRO: { month: 44.9, year: 449 },
+      BUSINESS: { month: 89.9, year: 899 },
+    },
+  },
 };
 
 export function normalizeCountryCode(value: unknown): string | null {
