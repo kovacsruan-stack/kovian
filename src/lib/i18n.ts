@@ -1,26 +1,47 @@
 import { useCallback, useEffect, useState } from "react";
 
 export type KovianLanguage = "pt" | "en";
+export type KovianLocale = "pt-BR" | "en-US" | "en-GB" | "en-CA";
 
 const STORAGE_KEY = "kovian-language";
+const LOCALE_STORAGE_KEY = "kovian-locale";
 const LANGUAGE_EVENT = "kovian:language-change";
 
-function readStoredLanguage(): KovianLanguage {
+function isKovianLocale(value: string | null): value is KovianLocale {
+  return value === "pt-BR" || value === "en-US" || value === "en-GB" || value === "en-CA";
+}
+
+function languageForLocale(locale: KovianLocale): KovianLanguage {
+  return locale === "pt-BR" ? "pt" : "en";
+}
+
+function localeFromBrowser(language: string): KovianLocale {
+  const normalized = language.toLowerCase();
+  if (normalized.startsWith("pt")) return "pt-BR";
+  if (normalized === "en-gb" || normalized.startsWith("en-gb-")) return "en-GB";
+  if (normalized === "en-ca" || normalized.startsWith("en-ca-")) return "en-CA";
+  return "en-US";
+}
+
+function readStoredLocale(): KovianLocale {
   try {
-    const saved = window.localStorage.getItem(STORAGE_KEY);
-    if (saved === "en" || saved === "pt") return saved;
-    return typeof navigator !== "undefined" && navigator.language.toLowerCase().startsWith("en") ? "en" : "pt";
+    const savedLocale = window.localStorage.getItem(LOCALE_STORAGE_KEY);
+    if (isKovianLocale(savedLocale)) return savedLocale;
+    const savedLanguage = window.localStorage.getItem(STORAGE_KEY);
+    if (savedLanguage === "en") return "en-US";
+    if (savedLanguage === "pt") return "pt-BR";
+    return typeof navigator !== "undefined" ? localeFromBrowser(navigator.language) : "pt-BR";
   } catch {
-    // Storage can be unavailable in private browsing or under restrictive policies.
-    return typeof navigator !== "undefined" && navigator.language.toLowerCase().startsWith("en") ? "en" : "pt";
+    return typeof navigator !== "undefined" ? localeFromBrowser(navigator.language) : "pt-BR";
   }
 }
 
 export function useKovianLanguage() {
-  const [language, setLanguage] = useState<KovianLanguage>(readStoredLanguage);
+  const [locale, setLocale] = useState<KovianLocale>(readStoredLocale);
+  const language = languageForLocale(locale);
 
   useEffect(() => {
-    const synchronize = () => setLanguage(readStoredLanguage());
+    const synchronize = () => setLocale(readStoredLocale());
     window.addEventListener(LANGUAGE_EVENT, synchronize);
     window.addEventListener("storage", synchronize);
     return () => {
@@ -29,20 +50,23 @@ export function useKovianLanguage() {
     };
   }, []);
 
-  const changeLanguage = useCallback((next: KovianLanguage) => {
-    // Runtime validation also protects callers that bypass TypeScript at a boundary.
-    const normalized: KovianLanguage = next === "en" ? "en" : "pt";
+  const changeLocale = useCallback((next: KovianLocale) => {
+    const normalized: KovianLocale = isKovianLocale(next) ? next : "pt-BR";
     try {
-      window.localStorage.setItem(STORAGE_KEY, normalized);
+      window.localStorage.setItem(LOCALE_STORAGE_KEY, normalized);
+      window.localStorage.setItem(STORAGE_KEY, languageForLocale(normalized));
     } catch {
       // Keep the current session usable even if the preference cannot be persisted.
     }
-    setLanguage(normalized);
+    setLocale(normalized);
     window.dispatchEvent(new Event(LANGUAGE_EVENT));
   }, []);
 
+  const changeLanguage = useCallback((next: KovianLanguage) => {
+    changeLocale(next === "en" ? "en-US" : "pt-BR");
+  }, [changeLocale]);
+
   const t = useCallback((pt: string, en: string) => language === "en" ? en : pt, [language]);
-  const locale = language === "en" ? "en-US" : "pt-BR";
 
   const formatMoney = useCallback((amount: number, currency: string) => {
     try {
@@ -68,5 +92,5 @@ export function useKovianLanguage() {
     return new Intl.DateTimeFormat(locale, options).format(date);
   }, [locale]);
 
-  return { language, changeLanguage, t, locale, formatMoney, formatNumber, formatDateTime, formatDate } as const;
+  return { language, locale, changeLanguage, changeLocale, t, formatMoney, formatNumber, formatDateTime, formatDate } as const;
 }
