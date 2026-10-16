@@ -774,3 +774,13 @@ This entry supersedes older statements above that said the frontend build and co
 - O idioma inicial agora considera o idioma do navegador se não houver preferência salva. A localização de país seleciona a tabela de preços e o idioma regional padrão; o visitante ainda pode alterar região e idioma manualmente. A escolha manual da região fica guardada no navegador.
 - Os preços exibidos na landing page ainda são referências comerciais. Antes de cobrar, cadastrar Prices separados no Stripe para cada combinação plano/moeda e validar Checkout, impostos, cancelamento, reembolso e webhooks em sandbox. A tela atual informa explicitamente essa limitação.
 - Verificação isolada após as mudanças de localização: `npm run check` passou; TypeScript/Vite build passou; Node: 44 testes aprovados, 0 falhas e 23 contratos marcados TODO. O build ainda emite aviso de bundle JavaScript acima de 500 kB. Não foi executado browser QA nem validação real de proxy de geolocalização.
+
+
+## Engineering continuation — international pricing review — 2026-10-16
+
+- Extended the centralized regional market configuration in src/lib/market.ts with annual display-price proposals for BRL, EUR, USD and CAD, while preserving the existing monthly prices consumed by the landing page.
+- Added an annual regional pricing matrix and explicit competitor benchmarks to docs/INTERNATIONAL_PRICING.md. Official pages checked: Acuity Scheduling (US$ 20/34/61 monthly and US$ 16/27/49 per month billed annually), Square Appointments Canada (CA$ 0/35/85 per location), and Fresha (US$ 19.95 independent or US$ 14.95 per bookable team member monthly). These are directional comparisons with different billing units and feature bundles.
+- Added a regression source-contract test for the annual price books. The current landing page still displays monthly prices only; annual billing selector, Stripe Price ID mapping, backend checkout and webhook lifecycle remain unimplemented in the inspected branch.
+- Re-inspected PR #27 changed files and the target branch. The expected Stripe controller, Stripe dependency in apps/api/pom.xml and V3 billing migration were not present in the branch at this inspection. Do not assume Stripe integration has been implemented or that subscription payments work.
+- The GitHub connector did not return workflow runs for the latest commit at inspection time. No local build, Node tests, Maven tests, browser E2E or database integration tests were executed in this continuation batch; the new source-contract test is not evidence of a passing build.
+- PR #27 remains open and unmerged. No changes were made to main and no deployment or real charges were performed.
