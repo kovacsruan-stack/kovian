@@ -18,7 +18,7 @@ import jakarta.validation.constraints.Pattern;
 /**
  * Tenant-owned payment provider preferences for collecting money from the tenant's customers.
  * This is deliberately separate from StripeBillingController, which bills the tenant for KOVIAN.
- * Selecting a provider never marks it connected or enables charges; verified onboarding/webhooks do that.
+ * Online provider selection never marks an account connected or enables charges; only manual offline recording is enabled directly.
  */
 @RestController
 @RequestMapping("/api/tenants/{tenantSlug}/payment-settings")
