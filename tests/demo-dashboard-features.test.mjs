@@ -118,7 +118,7 @@ test("Language changes synchronize components and use locale-aware formatters", 
   assert.match(landingCode, /useKovianLanguage/);
   assert.doesNotMatch(landingCode, /localStorage\.setItem\("kovian-language"/);
   assert.match(landingCode, /planFeatureTranslations/);
-  assert.match(landingCode, /formatMoney\(Number\(plan\.price\.replace\(",", "\."\)\), "BRL"\)/);
+  assert.match(landingCode, /market\.prices\[plan\.code as keyof typeof market\.prices\]/);\n  assert.match(landingCode, /market\.currency/);
   assert.match(appCode, /localizedDemoValue/);
   assert.match(appCode, /No customers match the current filters/);
   assert.match(appCode, /Appointments and time slots/);
