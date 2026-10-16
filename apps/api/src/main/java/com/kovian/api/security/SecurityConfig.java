@@ -22,12 +22,15 @@ public class SecurityConfig {
             @Value("${kovian.security.issuer-uri:}") String issuerUri,
             @Value("${kovian.security.audience:kovian-api}") String expectedAudience
     ) throws Exception {
+        boolean oidcConfigured = issuerUri != null && !issuerUri.isBlank()
+            && expectedAudience != null && !expectedAudience.isBlank();
+
         http
             .csrf(csrf -> csrf.disable())
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(authorize -> {
                 authorize.requestMatchers("/api/health", "/api/health/ready", "/actuator/health", "/actuator/health/**").permitAll();
-                if (issuerUri == null || issuerUri.isBlank()) {
+                if (!oidcConfigured) {
                     // Fail closed until a real OIDC issuer is configured.
                     authorize.anyRequest().denyAll();
                 } else {
@@ -35,7 +38,7 @@ public class SecurityConfig {
                 }
             });
 
-        if (issuerUri != null && !issuerUri.isBlank()) {
+        if (oidcConfigured) {
             NimbusJwtDecoder decoder = NimbusJwtDecoder.withIssuerLocation(issuerUri).build();
             OAuth2TokenValidator<Jwt> issuerAndTime = JwtValidators.createDefaultWithIssuer(issuerUri);
             OAuth2TokenValidator<Jwt> audience = new JwtClaimValidator<List<String>>(
