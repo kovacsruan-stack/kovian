@@ -80,3 +80,25 @@ test("Web container ships baseline CSP and browser security headers", () => {
   assert.match(nginxConfig, /X-Frame-Options DENY/);
   assert.match(nginxConfig, /Permissions-Policy/);
 });
+
+
+const i18nCode = readFileSync(new URL("../src/lib/i18n.ts", import.meta.url), "utf8");
+
+test("Language preference defaults to Brazilian Portuguese and safely persists English selection", () => {
+  assert.match(i18nCode, /localStorage\.getItem\(STORAGE_KEY\) === "en" \? "en" : "pt"/);
+  assert.match(i18nCode, /localStorage\.setItem\(STORAGE_KEY, next\)/);
+  assert.match(i18nCode, /catch \{[\s\S]*?Keep the current session usable even if the preference cannot be persisted/);
+  assert.match(i18nCode, /window\.addEventListener\("storage", synchronize\)/);
+  assert.match(i18nCode, /window\.dispatchEvent\(new Event\(LANGUAGE_EVENT\)\)/);
+});
+
+test("Language changes synchronize components and use locale-aware formatters", () => {
+  assert.match(i18nCode, /window\.addEventListener\(LANGUAGE_EVENT, synchronize\)/);
+  assert.match(i18nCode, /language === "en" \? "en-US" : "pt-BR"/);
+  assert.match(i18nCode, /new Intl\.NumberFormat\(locale/);
+  assert.match(i18nCode, /new Intl\.DateTimeFormat\(locale/);
+  assert.match(appCode, /useKovianLanguage/);
+  assert.match(publicBookingCode, /useKovianLanguage/);
+  assert.match(publicBookingCode, /YOUR NEXT APPOINTMENT/);
+  assert.match(publicBookingCode, /Reserve time slot/);
+});
