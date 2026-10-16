@@ -6,6 +6,8 @@ const migration = readFileSync(new URL('../apps/api/src/main/resources/db/migrat
 const controller = readFileSync(new URL('../apps/api/src/main/java/com/kovian/api/booking/MakeupCreditController.java', import.meta.url), 'utf8');
 const unitTest = readFileSync(new URL('../apps/api/src/test/java/com/kovian/api/booking/MakeupCreditControllerTest.java', import.meta.url), 'utf8');
 const client = readFileSync(new URL('../src/lib/api.ts', import.meta.url), 'utf8');
+const panel = readFileSync(new URL('../src/MakeupCreditsPanel.tsx', import.meta.url), 'utf8');
+const authGate = readFileSync(new URL('../src/AuthGate.tsx', import.meta.url), 'utf8');
 
 test('make-up credits are an immutable tenant-scoped service ledger, not financial money', () => {
   assert.match(migration, /CREATE TABLE customer_makeup_credit_entries/);
@@ -36,4 +38,16 @@ test('authorization and pagination boundaries have executable API unit tests', (
   assert.match(unitTest, /unauthenticatedRequestFailsClosedBeforeTenantResolution/);
   assert.match(unitTest, /viewerCannotGrantCredits/);
   assert.match(unitTest, /ledgerPaginationIsBoundedBeforeDatabaseRead/);
+});
+
+
+test('make-up credits are connected to the authenticated workspace UI without demo fallback', () => {
+  assert.match(panel, /listMakeupCredits\(tenantSlug, id, apiOptions\)/);
+  assert.match(panel, /grantMakeupCredits\(tenantSlug, customerId/);
+  assert.match(panel, /redeemMakeupCredit\(tenantSlug, customerId/);
+  assert.match(panel, /status: "COMPLETED"/);
+  assert.match(panel, /role !== "VIEWER"/);
+  assert.match(panel, /idempotencyKey: idempotencyKey\(\)/);
+  assert.match(panel, /Cancelamentos não geram créditos automaticamente/);
+  assert.match(authGate, /<MakeupCreditsPanel tenantSlug=\{selected\.tenantSlug\}/);
 });
