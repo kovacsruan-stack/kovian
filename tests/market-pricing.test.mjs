@@ -20,6 +20,7 @@ test("country resolution groups Europe while keeping the US and Canada distinct"
   assert.match(market, /country === "BR"/);
   assert.match(market, /marketFromBrowserLanguage/);
   assert.match(market, /normalizeCountryCode/);
+  assert.match(market, /locale.startsWith\("pt"\)/);
 });
 
 test("landing page selects regional currency and supports manual country override", () => {
