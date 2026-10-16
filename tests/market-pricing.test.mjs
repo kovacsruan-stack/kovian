@@ -9,6 +9,7 @@ const security = readFileSync(new URL("../apps/api/src/main/java/com/kovian/api/
 const billing = readFileSync(new URL("../apps/api/src/main/java/com/kovian/api/billing/StripeBillingController.java", import.meta.url), "utf8");
 const billingMigration = readFileSync(new URL("../apps/api/src/main/resources/db/migration/V3__tenant_billing_and_stripe_events.sql", import.meta.url), "utf8");
 const config = readFileSync(new URL("../apps/api/src/main/resources/application.yml", import.meta.url), "utf8");
+const regionTests = readFileSync(new URL("../apps/api/src/test/java/com/kovian/api/publicapi/PublicRegionControllerTest.java", import.meta.url), "utf8");
 
 test("regional price books use independent BRL, EUR, USD and CAD amounts", () => {
   for (const token of ['currency: "BRL"', 'currency: "EUR"', 'currency: "USD"', 'currency: "CAD"']) assert.ok(market.includes(token), token);
@@ -133,4 +134,11 @@ test("document language metadata follows the selected locale for accessibility",
   const i18n = readFileSync(new URL("../src/lib/i18n.ts", import.meta.url), "utf8");
   assert.match(i18n, /document\.documentElement\.lang = locale/);
   assert.match(i18n, /\}, \[locale\]\)/);
+});
+
+
+test("API unit tests cover untrusted and trusted country-header handling", () => {
+  assert.match(regionTests, /ignoresClientSuppliedCountryHeadersUnlessTrustedEdgeIsEnabled/);
+  assert.match(regionTests, /prefersValidCloudflareCountryAndNormalizesCase/);
+  assert.match(regionTests, /fallsBackToValidVercelCountryWhenCloudflareHeaderIsInvalid/);
 });
