@@ -754,3 +754,10 @@ This entry supersedes older statements above that said the frontend build and co
 - The isolated workspace emitted a Vite chunk-size advisory for the main JavaScript bundle (>500 kB). Build succeeded; code splitting remains a performance follow-up.
 - **Billing caveat:** these changes localize the marketing display only. They do not yet prove that checkout charges the displayed regional amount. Each plan/currency must be configured with a server-side provider price ID and verified through checkout, invoices, renewals, and webhooks before live billing.
 - See `docs/INTERNATIONAL_PRICING.md` for the price matrix, geo-header trust requirements, and release gates. No merge to `main` or production deployment was performed.
+
+
+### CI status after international pricing changes — 2026-10-16
+
+- The isolated workspace validation passed after syncing current source: TypeScript/Vite production build succeeded; 41 tests passed, 0 failed, and 23 TODOs remain.
+- GitHub Actions for commit `8d0c83b1d18c0c247a2da882fcd2b70e0e67433b` reported failures in `KOVIAN Control Plane CI`, `KOVIAN Platform Validation`, `Validate KOVIAN Control Plane`, and `Kovian Application CI`. The connector exposed job conclusions but not step logs, so root causes have not been confirmed. Do not treat hosted CI as green.
+- Java/Spring compilation and integration against a running API, trusted ingress headers, payment-provider regional prices, and browser E2E have not been validated in this batch.
