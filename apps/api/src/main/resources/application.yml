@@ -26,15 +26,6 @@ kovian:
   security:
     issuer-uri: ${KOVIAN_OIDC_ISSUER_URI:}
     audience: ${KOVIAN_API_AUDIENCE:kovian-api}
-  billing:
-    stripe:
-      secret-key: ${KOVIAN_STRIPE_SECRET_KEY:}
-      webhook-secret: ${KOVIAN_STRIPE_WEBHOOK_SECRET:}
-      public-app-url: ${KOVIAN_PUBLIC_APP_URL:}
-      prices:
-        starter-monthly: ${KOVIAN_STRIPE_PRICE_STARTER_MONTHLY:}
-        pro-monthly: ${KOVIAN_STRIPE_PRICE_PRO_MONTHLY:}
-        business-monthly: ${KOVIAN_STRIPE_PRICE_BUSINESS_MONTHLY:}
 
 management:
   endpoints:
