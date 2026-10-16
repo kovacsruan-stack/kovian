@@ -165,6 +165,16 @@ test('customer portal endpoints use atomic hashed fixed-window rate limits', () 
   assert.match(controller, /request_count < \?/);
   assert.match(controller, /HttpStatus\.TOO_MANY_REQUESTS/);
   assert.match(controller, /window_started_at < EXCLUDED\.window_started_at/);
+  const inviteMethod = controller.slice(
+    controller.indexOf('public InvitationView invite('),
+    controller.indexOf('@PostMapping("/api/portal/link")')
+  );
+  assert.ok(inviteMethod.indexOf("An active customer with an email address is required.") < inviteMethod.indexOf('enforceRateLimit("portal-invite-customer"'));
+  const redeemMethod = controller.slice(
+    controller.indexOf('public LinkedCustomerView redeem('),
+    controller.indexOf('@DeleteMapping("/api/tenants/{tenantSlug}/customers/{customerId}/portal-identity")')
+  );
+  assert.ok(redeemMethod.indexOf('enforceRateLimit("portal-link-attempt"') < redeemMethod.indexOf("verifiedEmail(authentication)"));
 });
 
 
