@@ -104,5 +104,8 @@ test("Language changes synchronize components and use locale-aware formatters", 
   assert.match(publicBookingCode, /Reserve time slot/);
   assert.match(authGateCode, /useKovianLanguage/);
   assert.match(authGateCode, /Authenticated workspace · API data/);
+  assert.match(authGateCode, /t\("Visão geral", "Overview"\)/);
+  assert.match(authGateCode, /t\("Workspace autorizado", "Authorized workspace"\)/);
+  assert.match(authGateCode, /t\("Criar workspace e continuar", "Create workspace and continue"\)/);
   assert.match(authGateCode, /value={language} onChange={event => changeLanguage/);
 });
