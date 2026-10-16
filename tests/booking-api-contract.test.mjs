@@ -43,7 +43,10 @@ test("web create request matches the backend DTO and keeps duration server-owned
   assert.match(api, /export type CreateKovianBooking = \{[\s\S]*?customerId: string;[\s\S]*?serviceId: string;[\s\S]*?startsAt: string;[\s\S]*?idempotencyKey: string;/);
   const requestType = api.match(/export type CreateKovianBooking = \{[\s\S]*?\};/)?.[0] ?? "";
   assert.doesNotMatch(requestType, /endsAt|resourceIds/);
-  assert.match(controller, /@Size\(max = 160\) String idempotencyKey/);
+  assert.match(controller, /@Size\(min = 16, max = 160\).*?String idempotencyKey/);
+  assert.match(controller, /Pattern\(regexp = "\[A-Za-z0-9_-\]\+"\)/);
+  assert.match(controller, /truncatedTo\(ChronoUnit\.MICROS\)/);
+  assert.match(controller, /equals\(startsAt\)/);
 });
 
 test("booking schema has tenant-scoped customer/service references and idempotency uniqueness", () => {
@@ -107,4 +110,12 @@ test("payment-provider selection in demo is clearly local-only and does not clai
   assert.match(app, /Não habilita cobranças reais/);
   assert.match(app, /O provedor continua desconectado/);
   assert.match(app, /active === "Pagamentos"/);
+});
+
+
+test("booking idempotency normalizes timestamp precision and constrains request keys", () => {
+  assert.match(controller, /truncatedTo\(ChronoUnit\.MICROS\)/);
+  assert.match(controller, /equals\(startsAt\)/);
+  assert.match(controller, /@Size\(min = 16, max = 160\)/);
+  assert.match(controller, /Pattern\(regexp = "\[A-Za-z0-9_-\]\+"/);
 });
