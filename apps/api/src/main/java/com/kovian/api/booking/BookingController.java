@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -125,7 +126,10 @@ public class BookingController {
     public BookingView create(@PathVariable String tenantSlug, @Valid @RequestBody CreateBookingRequest input) {
         TenantMembership membership = membership(tenantSlug);
         requireStaff(membership);
-        if (input.startsAt() == null || !input.startsAt().isAfter(Instant.now())) {
+        // PostgreSQL timestamptz stores microsecond precision. Normalize before
+        // comparing idempotent retries so nanoseconds cannot turn a safe retry into 409.
+        Instant startsAt = input.startsAt() == null ? null : input.startsAt().truncatedTo(ChronoUnit.MICROS);
+        if (startsAt == null || !startsAt.isAfter(Instant.now())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Booking start must be in the future.");
         }
         if (input.idempotencyKey().isBlank()) {
@@ -152,7 +156,7 @@ public class BookingController {
             BookingView existing = replay.get(0);
             if (!existing.customerId().equals(input.customerId().toString())
                 || !existing.serviceId().equals(input.serviceId().toString())
-                || !Instant.parse(existing.startsAt()).equals(input.startsAt())
+                || !Instant.parse(existing.startsAt()).equals(startsAt)
                 || !java.util.Objects.equals(existing.notes(), clean(input.notes()))) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "Idempotency key was already used for a different booking.");
             }
@@ -172,13 +176,13 @@ public class BookingController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Active customer not found in this workspace.");
         }
 
-        Instant endsAt = input.startsAt().plusSeconds(duration.longValue() * 60L);
+        Instant endsAt = startsAt.plusSeconds(duration.longValue() * 60L);
         Integer overlaps = jdbc.queryForObject("""
             SELECT COUNT(*) FROM bookings
              WHERE tenant_id = ?
                AND status IN ('PENDING', 'CONFIRMED')
                AND starts_at < ? AND ends_at > ?
-            """, Integer.class, membership.tenantId(), endsAt, input.startsAt());
+            """, Integer.class, membership.tenantId(), endsAt, startsAt);
         if (overlaps != null && overlaps > 0) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "This time overlaps another active booking in the workspace.");
         }
@@ -190,7 +194,7 @@ public class BookingController {
                                       status, notes, idempotency_key)
                 VALUES (?, ?, ?, ?, ?, ?, 'CONFIRMED', ?, ?)
                 """, id, membership.tenantId(), input.customerId(), input.serviceId(),
-                input.startsAt(), endsAt, clean(input.notes()), input.idempotencyKey().trim());
+                startsAt, endsAt, clean(input.notes()), input.idempotencyKey().trim());
         } catch (DataIntegrityViolationException conflict) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Booking conflicts with an existing record.");
         }
@@ -282,7 +286,7 @@ public class BookingController {
         long completedCount, long absentCount, long cancelledCount, long upcomingCount) {}
     public record CreateBookingRequest(
         @NotNull UUID customerId, @NotNull UUID serviceId, @NotNull Instant startsAt,
-        @NotBlank @Size(max = 160) String idempotencyKey, @Size(max = 10_000) String notes
+        @NotBlank @Size(min = 16, max = 160) @jakarta.validation.constraints.Pattern(regexp = "[A-Za-z0-9_-]+") String idempotencyKey, @Size(max = 10_000) String notes
     ) {}
     public record BookingStatusRequest(
         @NotBlank @jakarta.validation.constraints.Pattern(regexp = "CONFIRMED|COMPLETED|CANCELLED|NO_SHOW") String status
