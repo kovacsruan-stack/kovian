@@ -761,3 +761,16 @@ This entry supersedes older statements above that said the frontend build and co
 - The isolated workspace validation passed after syncing current source: TypeScript/Vite production build succeeded; 41 tests passed, 0 failed, and 23 TODOs remain.
 - GitHub Actions for commit `8d0c83b1d18c0c247a2da882fcd2b70e0e67433b` reported failures in `KOVIAN Control Plane CI`, `KOVIAN Platform Validation`, `Validate KOVIAN Control Plane`, and `Kovian Application CI`. The connector exposed job conclusions but not step logs, so root causes have not been confirmed. Do not treat hosted CI as green.
 - Java/Spring compilation and integration against a running API, trusted ingress headers, payment-provider regional prices, and browser E2E have not been validated in this batch.
+
+## Pricing regional e localization — 2026-10-16
+
+- A página pública do KOVIAN usa três planos com tabelas de preço independentes por mercado, sem converter o preço brasileiro pela taxa de câmbio em tempo real:
+  - Brasil: Starter R$ 49,90/mês; Pro R$ 99,90/mês; Business R$ 199,90/mês.
+  - Europa: Starter € 14,90/mês; Pro € 29,90/mês; Business € 59,90/mês.
+  - Estados Unidos: Starter US$ 17,90/mês; Pro US$ 34,90/mês; Business US$ 69,90/mês.
+  - Canadá: Starter CA$ 24,90/mês; Pro CA$ 44,90/mês; Business CA$ 89,90/mês.
+- Esses valores são preços de lançamento sugeridos, não preços já cadastrados no Stripe nem confirmação de disposição a pagar. A comparação pública de referência consultada em 2026 inclui SimplyBook.me (US$ 13,90 a US$ 59,90/mês na cobrança mensal) e Calendly (US$ 10 e US$ 16 por usuário/mês na cobrança anual). Os planos não são equivalentes; revalidar recursos, impostos, taxas, concorrentes e conversão antes de lançar.
+- A região é inferida pelo endpoint público `/api/public/region`, consumindo somente código de país fornecido pelo proxy de borda confiável (Cloudflare `CF-IPCountry` ou Vercel `x-vercel-ip-country`). O backend não lê nem persiste o IP. O recurso permanece desabilitado por padrão; defina `KOVIAN_GEOIP_TRUST_PROXY_HEADERS=true` apenas quando o proxy escolhido sobrescrever/remover cabeçalhos de país enviados pelo visitante. Nunca habilitar essa opção atrás de um proxy que não seja confiável.
+- O idioma inicial agora considera o idioma do navegador se não houver preferência salva. A localização de país seleciona a tabela de preços e o idioma regional padrão; o visitante ainda pode alterar região e idioma manualmente. A escolha manual da região fica guardada no navegador.
+- Os preços exibidos na landing page ainda são referências comerciais. Antes de cobrar, cadastrar Prices separados no Stripe para cada combinação plano/moeda e validar Checkout, impostos, cancelamento, reembolso e webhooks em sandbox. A tela atual informa explicitamente essa limitação.
+- Verificação isolada após as mudanças de localização: `npm run check` passou; TypeScript/Vite build passou; Node: 44 testes aprovados, 0 falhas e 23 contratos marcados TODO. O build ainda emite aviso de bundle JavaScript acima de 500 kB. Não foi executado browser QA nem validação real de proxy de geolocalização.
