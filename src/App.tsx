@@ -6,7 +6,7 @@ import {
   Users, Wallet, X
 } from "lucide-react";
 import { hasBookingConflict, isCsvFormulaLike, isValidFutureBookingTime, normalizePhoneDigits } from "./lib/demo-domain";
-import { useKovianLanguage } from "./lib/i18n";
+import { useKovianLanguage, type KovianLocale } from "./lib/i18n";
 
 type Customer = { id: number; name: string; email: string; phone: string; countryCode: string; status: "Ativo" | "Lead" | "Arquivado" };
 type Booking = { id: number; customer: string; service: string; date: string; time: string; status: "Confirmado" | "Aguardando" | "Concluído" | "Cancelado" | "Ausente" };
@@ -143,7 +143,7 @@ const navigation = [
 ];
 
 export function DemoDashboard() {
-  const { language, changeLanguage, t, locale, formatMoney } = useKovianLanguage();
+  const { language, locale, changeLocale, t, formatMoney } = useKovianLanguage();
   const money = (value: number) => formatMoney(value, "BRL");
   const [active, setActive] = useState("Visão geral");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -619,7 +619,7 @@ export function DemoDashboard() {
           <div className="breadcrumbs">
             <span>{t("Workspace", "Workspace")}</span><span className="crumb-separator">/</span><strong>{active}</strong>
           </div>
-          <div className="top-actions"><label style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 11 }}><span aria-hidden="true">🌐</span><select aria-label={t("Idioma", "Language")} value={language} onChange={event => changeLanguage(event.target.value as "pt" | "en")} style={{ minHeight: 34, borderRadius: 8, border: "1px solid #d8dce5", padding: "0 6px", background: "white" }}><option value="pt">Português</option><option value="en">English</option></select></label>
+          <div className="top-actions"><label style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 11 }}><span aria-hidden="true">🌐</span><select aria-label={t("Idioma", "Language")} value={locale} onChange={event => changeLocale(event.target.value as KovianLocale)} style={{ minHeight: 34, borderRadius: 8, border: "1px solid #d8dce5", padding: "0 6px", background: "white" }}><option value="pt-BR">Português (Brasil)</option><option value="en-US">English (United States)</option><option value="en-GB">English (United Kingdom)</option><option value="en-CA">English (Canada)</option></select></label>
             <button
               className="secondary-button"
               style={{ fontSize: "11px", padding: "6px 10px", display: "inline-flex", alignItems: "center", gap: "6px" }}
