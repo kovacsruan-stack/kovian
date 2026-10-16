@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type FormEvent, type CSSProperties } from "react";
 import { CalendarDays, CheckCircle2, Clock3, LoaderCircle, ShieldCheck, ArrowLeft } from "lucide-react";
 import "./public-booking.css";
 import { useKovianLanguage } from "./lib/i18n";
@@ -77,6 +77,7 @@ export function PublicBookingPage({ tenantSlug }: { tenantSlug: string }) {
   const [notice, setNotice] = useState("");
   const [publicBranding, setPublicBranding] = useState<PublicBranding | null>(null);
   const [holdSecondsRemaining, setHoldSecondsRemaining] = useState(0);
+  const holdRequestKey = useRef<{ fingerprint: string; key: string } | null>(null);
 
   const navigateTo = (path: string) => {
     window.history.pushState({}, "", path);
@@ -216,15 +217,26 @@ export function PublicBookingPage({ tenantSlug }: { tenantSlug: string }) {
       setSubmitting(false);
       return;
     }
+    const bookingRequest = {
+      serviceId,
+      resourceId: selectedSlot.resourceId,
+      startsAt: selectedSlot.startsAt,
+      customerName: customer.name.trim(),
+      customerEmail: customer.email.trim() || null,
+      customerPhone: customer.phone.trim(),
+    };
+    const fingerprint = JSON.stringify(bookingRequest);
+    if (!holdRequestKey.current || holdRequestKey.current.fingerprint !== fingerprint) {
+      holdRequestKey.current = { fingerprint, key: createPublicBookingIdempotencyKey() };
+    }
     try {
       const response = await fetch(`${apiBase}/api/public/booking/${encodeURIComponent(tenantSlug)}/holds`, {
         method: "POST", signal: AbortSignal.timeout(15_000), headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ serviceId, resourceId: selectedSlot.resourceId, startsAt: selectedSlot.startsAt,
-          customerName: customer.name.trim(), customerEmail: customer.email.trim() || null, customerPhone: customer.phone.trim(),
-          idempotencyKey: createPublicBookingIdempotencyKey() }),
+        body: JSON.stringify({ ...bookingRequest, idempotencyKey: holdRequestKey.current.key }),
       });
       if (!response.ok) throw await responseError(response);
       const result = await response.json() as Hold;
+      holdRequestKey.current = null;
       setHold(result); setNotice("Horário reservado temporariamente no sistema. Confirme antes do vencimento para concluir o agendamento.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Não foi possível reservar esse horário."); }
     finally { setSubmitting(false); }
