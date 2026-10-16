@@ -486,7 +486,7 @@ export function DemoDashboard() {
         <div className="brand">
           <div className="brand-mark"><Command size={21} strokeWidth={2.5} /></div>
           <div><strong>Kovian</strong><span>WHITE-LABEL SaaS</span></div>
-          <button className="icon-button mobile-close" aria-label="Fechar menu" onClick={() => setMenuOpen(false)}><X size={18} /></button>
+          <button className="icon-button mobile-close" aria-label={t("Fechar menu", "Close menu")} onClick={() => setMenuOpen(false)}><X size={18} /></button>
         </div>
 
         <div className="workspace-switch" aria-label="Workspace de demonstração">
@@ -518,7 +518,7 @@ export function DemoDashboard() {
             <Settings2 size={18} /><span>{t("Configurações", "Settings")}</span>
           </button>
           <button className="nav-item" onClick={() => { window.history.pushState({}, "", "/book/minha-empresa"); window.dispatchEvent(new Event("popstate")); }}>
-            <CalendarDays size={18} /><span>Página de agendamento</span><ArrowUpRight size={14} />
+            <CalendarDays size={18} /><span>{t("Página de agendamento", "Booking page")}</span><ArrowUpRight size={14} />
           </button>
           <button className="nav-item" onClick={() => { window.history.pushState({}, "", "/"); window.dispatchEvent(new Event("popstate")); }}>
             <Command size={18} /><span>{t("Página institucional", "Landing page")}</span>
@@ -543,7 +543,7 @@ export function DemoDashboard() {
             <Menu size={20} />
           </button>
           <div className="breadcrumbs">
-            <span>Workspace</span><span className="crumb-separator">/</span><strong>{active}</strong>
+            <span>{t("Workspace", "Workspace")}</span><span className="crumb-separator">/</span><strong>{active}</strong>
           </div>
           <div className="top-actions"><label style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 11 }}><span aria-hidden="true">🌐</span><select aria-label={t("Idioma", "Language")} value={language} onChange={event => changeLanguage(event.target.value as "pt" | "en")} style={{ minHeight: 34, borderRadius: 8, border: "1px solid #d8dce5", padding: "0 6px", background: "white" }}><option value="pt">Português</option><option value="en">English</option></select></label>
             <button
@@ -551,9 +551,9 @@ export function DemoDashboard() {
               style={{ fontSize: "11px", padding: "6px 10px", display: "inline-flex", alignItems: "center", gap: "6px" }}
               onClick={() => { window.history.pushState({}, "", "/book/minha-empresa"); window.dispatchEvent(new Event("popstate")); }}
             >
-              <CalendarDays size={14} /> Ver agendamento público
+              <CalendarDays size={14} /> {t("Ver agendamento público", "View public booking")}
             </button>
-            <button className="search-trigger" onClick={() => setSearchOpen(!searchOpen)} aria-label="Pesquisar">
+            <button className="search-trigger" onClick={() => setSearchOpen(!searchOpen)} aria-label={t("Pesquisar", "Search")}>
               <Search size={16} /><span>{t("Buscar", "Search")}</span><kbd>⌘ K</kbd>
             </button>
             <div className="top-avatar" title={t("Administrador local", "Local administrator")}>KD</div>
@@ -587,27 +587,27 @@ export function DemoDashboard() {
             <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
               {active === "Clientes" && (
                 <button className="primary-button" onClick={() => openModal("customer")}>
-                  <Plus size={16} /> Novo cliente
+                  <Plus size={16} /> {t("Novo cliente", "New customer")}
                 </button>
               )}
               {active === "Agenda" && (
                 <>
                   <button className="secondary-button" onClick={() => openModal("groupSession")}>
-                    <Plus size={16} /> Nova turma
+                    <Plus size={16} /> {t("Nova turma", "New group session")}
                   </button>
                   <button className="primary-button" onClick={() => openModal("booking")}>
-                    <Plus size={16} /> Novo agendamento
+                    <Plus size={16} /> {t("Novo agendamento", "New appointment")}
                   </button>
                 </>
               )}
               {active === "Financeiro" && (
                 <button className="primary-button" onClick={() => openModal("entry")}>
-                  <Plus size={16} /> Novo lançamento
+                  <Plus size={16} /> {t("Novo lançamento", "New entry")}
                 </button>
               )}
               {active === "Planos e contratos" && (
                 <button className="primary-button" onClick={() => openModal("membership")}>
-                  <Plus size={16} /> Novo contrato
+                  <Plus size={16} /> {t("Novo contrato", "New contract")}
                 </button>
               )}
               {newButton && (
@@ -622,14 +622,14 @@ export function DemoDashboard() {
             <div className="notice" role="status">
               <CheckCircle2 size={17} />
               <span>{notice}</span>
-              <button aria-label="Dispensar aviso" onClick={() => setNotice("")}><X size={15} /></button>
+              <button aria-label={t("Dispensar aviso", "Dismiss notice")} onClick={() => setNotice("")}><X size={15} /></button>
             </div>
           )}
 
           {/* DASHBOARD OVERVIEW */}
           {active === "Visão geral" && (
             <>
-              <section className="stats-grid" aria-label="Indicadores principais">
+              <section className="stats-grid" aria-label={t("Indicadores principais", "Key metrics")}>
                 {[
                   { label: t("Receita recebida", "Revenue received"), value: money(revenue), delta: t("Lançamentos locais", "Local entries"), icon: Wallet, tone: "violet" },
                   { label: t("Clientes cadastrados", "Customers"), value: String(customers.length), delta: `${customers.filter(c => c.status === "Ativo").length} ${t("ativos", "active")}`, icon: Users, tone: "blue" },
@@ -673,7 +673,7 @@ export function DemoDashboard() {
                   <div className="chart-caption">{t("Este saldo não representa saldo bancário ou contabilidade oficial.", "This balance is not a bank balance or official accounting record.")}</div>
                   <div className="quick-actions">
                     <button onClick={() => openModal("entry")}><ArrowDownLeft size={16} /> Registrar receita/despesa</button>
-                    <button onClick={() => setActive("Financeiro")}>Ver lançamentos <ArrowUpRight size={15} /></button>
+                    <button onClick={() => setActive("Financeiro")}>{t("Ver lançamentos", "View entries")} <ArrowUpRight size={15} /></button>
                   </div>
                 </article>
 
@@ -683,7 +683,7 @@ export function DemoDashboard() {
                       <h2>{t("Agenda de hoje", "Today’s schedule")}</h2>
                       <p>{t("Próximos compromissos locais", "Upcoming local appointments")}</p>
                     </div>
-                    <button className="text-button" onClick={() => setActive("Agenda")}>Ver agenda completa <ArrowUpRight size={15} /></button>
+                    <button className="text-button" onClick={() => setActive("Agenda")}>{t("Ver agenda completa", "View full schedule")} <ArrowUpRight size={15} /></button>
                   </div>
                   <div className="agenda-date">
                     <CalendarDays size={16} />
