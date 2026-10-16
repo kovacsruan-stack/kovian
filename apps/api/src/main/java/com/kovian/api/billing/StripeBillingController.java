@@ -6,7 +6,6 @@ import com.kovian.api.tenant.TenantAccessService;
 import com.kovian.api.tenant.TenantAccessService.TenantMembership;
 import com.stripe.StripeClient;
 import com.stripe.exception.StripeException;
-import com.stripe.exception.SignatureVerificationException;
 import com.stripe.model.Event;
 import com.stripe.model.checkout.Session;
 import com.stripe.model.checkout.SessionCreateParams;
@@ -15,7 +14,9 @@ import com.stripe.net.Webhook;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
+import java.math.BigDecimal;
 import java.net.URI;
+import java.sql.Timestamp;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -37,6 +38,26 @@ import org.springframework.web.server.ResponseStatusException;
 @RestController
 public class StripeBillingController {
     private static final List<String> BILLING_ADMINS = List.of("OWNER", "ADMIN");
+    private static final Map<String, BigDecimal> PLAN_PRICES = Map.of(
+        "STARTER", new BigDecimal("49.90"),
+        "PRO", new BigDecimal("99.90"),
+        "BUSINESS", new BigDecimal("199.90")
+    );
+    private static final Map<String, String> PLAN_NAMES = Map.of(
+        "STARTER", "Starter",
+        "PRO", "Pro",
+        "BUSINESS", "Business"
+    );
+    private static final Map<String, String> PLAN_DESCRIPTIONS = Map.of(
+        "STARTER", "Para organizar o essencial",
+        "PRO", "Para negócios em crescimento",
+        "BUSINESS", "Para operações maiores"
+    );
+    private static final Map<String, String> PLAN_ENTITLEMENTS = Map.of(
+        "STARTER", "{\"teamMembers\":2,\"locations\":1}",
+        "PRO", "{\"teamMembers\":5,\"locations\":2}",
+        "BUSINESS", "{\"teamMembers\":15,\"locations\":5}"
+    );
 
     private final JdbcTemplate jdbc;
     private final TenantAccessService tenantAccess;
@@ -54,11 +75,8 @@ public class StripeBillingController {
         @Value("${kovian.billing.stripe.webhook-secret:}") String webhookSecret,
         @Value("${kovian.billing.stripe.public-app-url:}") String publicAppUrl,
         @Value("${kovian.billing.stripe.prices.starter-monthly:}") String starterMonthly,
-        @Value("${kovian.billing.stripe.prices.starter-annual:}") String starterAnnual,
         @Value("${kovian.billing.stripe.prices.pro-monthly:}") String proMonthly,
-        @Value("${kovian.billing.stripe.prices.pro-annual:}") String proAnnual,
-        @Value("${kovian.billing.stripe.prices.business-monthly:}") String businessMonthly,
-        @Value("${kovian.billing.stripe.prices.business-annual:}") String businessAnnual
+        @Value("${kovian.billing.stripe.prices.business-monthly:}") String businessMonthly
     ) {
         this.jdbc = jdbc;
         this.tenantAccess = tenantAccess;
@@ -66,32 +84,90 @@ public class StripeBillingController {
         this.stripeSecretKey = stripeSecretKey;
         this.webhookSecret = webhookSecret;
         this.publicAppUrl = publicAppUrl;
-        this.priceIds = Map.of(
-            "STARTER_MONTHLY", starterMonthly,
-            "STARTER_ANNUAL", starterAnnual,
-            "PRO_MONTHLY", proMonthly,
-            "PRO_ANNUAL", proAnnual,
-            "BUSINESS_MONTHLY", businessMonthly,
-            "BUSINESS_ANNUAL", businessAnnual
-        );
+        this.priceIds = Map.of("STARTER", starterMonthly, "PRO", proMonthly, "BUSINESS", businessMonthly);
     }
 
-    @PostMapping("/api/tenants/{tenantSlug}/billing/checkout")
-    public CheckoutResponse createCheckout(
-        @PathVariable String tenantSlug,
-        @Valid @RequestBody CheckoutRequest input,
-        @RequestHeader(name = "Idempotency-Key", required = false) String idempotencyKey
-    ) {
-        requireStripeConfiguration(false);
+    @GetMapping("/api/tenants/{tenantSlug}/saas-billing/plans")
+    public List<SaasPlan> listPlans(@PathVariable String tenantSlug) {
+        membership(tenantSlug);
+        return PLAN_PRICES.keySet().stream()
+            .map(code -> new SaasPlan(code, code, 1, PLAN_NAMES.get(code), PLAN_DESCRIPTIONS.get(code),
+                PLAN_PRICES.get(code), "BRL", "month", PLAN_ENTITLEMENTS.get(code)))
+            .toList();
+    }
+
+    @GetMapping("/api/tenants/{tenantSlug}/saas-billing/subscription")
+    public List<SaasSubscription> listSubscriptions(@PathVariable String tenantSlug) {
         TenantMembership membership = membership(tenantSlug);
         requireBillingAdmin(membership);
-        String priceId = priceIds.get(input.planKey());
+        return jdbc.query("""
+            SELECT id, tenant_id, plan_key, price_amount, currency, billing_interval, status,
+                   current_period_start, current_period_end, cancelled_at, created_at
+              FROM kovian_platform_subscriptions
+             WHERE tenant_id = ?
+            """, (rs, row) -> new SaasSubscription(
+                rs.getObject("id", UUID.class).toString(),
+                rs.getObject("tenant_id", UUID.class).toString(),
+                rs.getString("plan_key"),
+                rs.getString("plan_key"),
+                PLAN_NAMES.getOrDefault(rs.getString("plan_key"), "KOVIAN subscription"),
+                rs.getBigDecimal("price_amount"),
+                rs.getString("currency").trim(),
+                rs.getString("billing_interval"),
+                rs.getString("status"),
+                "stripe",
+                timestampString(rs.getTimestamp("current_period_start")),
+                timestampString(rs.getTimestamp("current_period_end")),
+                timestampString(rs.getTimestamp("cancelled_at")),
+                rs.getTimestamp("created_at").toInstant().toString()
+            ), membership.tenantId());
+    }
+
+    @PostMapping({
+        "/api/tenants/{tenantSlug}/saas-billing/checkout",
+        "/api/tenants/{tenantSlug}/billing/checkout"
+    })
+    @Transactional
+    public CheckoutResponse createCheckout(
+        @PathVariable String tenantSlug,
+        @Valid @RequestBody CheckoutRequest input
+    ) {
+        requireStripeConfiguration();
+        TenantMembership membership = membership(tenantSlug);
+        requireBillingAdmin(membership);
+        String priceId = priceIds.get(input.planCode());
         if (priceId == null || priceId.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "This subscription plan is not configured yet.");
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "This subscription plan is not configured in Stripe yet.");
         }
-        if (idempotencyKey == null || !idempotencyKey.matches("[A-Za-z0-9._:-]{8,160}")) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A valid Idempotency-Key header is required.");
+        if (input.idempotencyKey() == null || !input.idempotencyKey().matches("[A-Za-z0-9._:-]{8,120}")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A valid idempotency key is required.");
         }
+        String currentStatus = jdbc.query("""
+            SELECT status FROM kovian_platform_subscriptions WHERE tenant_id = ?
+            """, rs -> rs.next() ? rs.getString(1) : null, membership.tenantId());
+        if (List.of("ACTIVE", "TRIALING", "PAST_DUE", "UNPAID", "PAUSED").contains(currentStatus)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This workspace already has a subscription. Manage its existing billing before starting another.");
+        }
+
+        jdbc.update("""
+            INSERT INTO kovian_platform_subscriptions
+                (tenant_id, plan_key, price_amount, currency, billing_interval, checkout_idempotency_key, status)
+            VALUES (?, ?, ?, 'BRL', 'month', ?, 'PENDING')
+            ON CONFLICT (tenant_id) DO UPDATE SET
+                plan_key = EXCLUDED.plan_key,
+                price_amount = EXCLUDED.price_amount,
+                currency = EXCLUDED.currency,
+                billing_interval = EXCLUDED.billing_interval,
+                checkout_idempotency_key = EXCLUDED.checkout_idempotency_key,
+                status = 'PENDING',
+                updated_at = now()
+            WHERE kovian_platform_subscriptions.status NOT IN ('ACTIVE', 'TRIALING', 'PAST_DUE', 'UNPAID', 'PAUSED')
+              AND (kovian_platform_subscriptions.status <> 'PENDING'
+                   OR kovian_platform_subscriptions.checkout_idempotency_key = EXCLUDED.checkout_idempotency_key)
+            """, membership.tenantId(), input.planCode(), PLAN_PRICES.get(input.planCode()), input.idempotencyKey());
+        UUID localSubscriptionId = jdbc.queryForObject(
+            "SELECT id FROM kovian_platform_subscriptions WHERE tenant_id = ? AND checkout_idempotency_key = ?",
+            UUID.class, membership.tenantId(), input.idempotencyKey());
         URI appUri = validatedAppUri();
         String baseUrl = appUri.toString().replaceAll("/+$", "");
         String successUrl = baseUrl + "/billing/success?session_id={CHECKOUT_SESSION_ID}";
@@ -106,40 +182,31 @@ public class StripeBillingController {
                 .setCancelUrl(cancelUrl)
                 .putMetadata("tenant_id", membership.tenantId().toString())
                 .putMetadata("tenant_slug", membership.tenantSlug())
-                .putMetadata("plan_key", input.planKey())
+                .putMetadata("plan_key", input.planCode())
                 .setSubscriptionData(SessionCreateParams.SubscriptionData.builder()
                     .putMetadata("tenant_id", membership.tenantId().toString())
                     .putMetadata("tenant_slug", membership.tenantSlug())
-                    .putMetadata("plan_key", input.planKey())
+                    .putMetadata("plan_key", input.planCode())
                     .build())
                 .putExtraParam("integration_identifier", "kovian_checkout_" + randomSuffix())
                 .build();
             RequestOptions options = RequestOptions.builder()
-                .setIdempotencyKey(membership.tenantId() + ":" + idempotencyKey)
+                .setIdempotencyKey(membership.tenantId() + ":" + input.idempotencyKey())
                 .build();
             StripeClient stripe = new StripeClient(stripeSecretKey);
             Session session = stripe.v1().checkout().sessions().create(params, options);
             if (session.getUrl() == null || session.getUrl().isBlank()) {
                 throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Stripe did not return a checkout URL.");
             }
-            return new CheckoutResponse(session.getId(), session.getUrl(), input.planKey());
+            jdbc.update("""
+                UPDATE kovian_platform_subscriptions
+                   SET checkout_session_id = ?, updated_at = now()
+                 WHERE tenant_id = ? AND checkout_idempotency_key = ?
+                """, session.getId(), membership.tenantId(), input.idempotencyKey());
+            return new CheckoutResponse(localSubscriptionId.toString(), input.planCode(), session.getUrl(), "PENDING");
         } catch (StripeException exception) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Unable to create a checkout session. Please retry.");
         }
-    }
-
-    @GetMapping("/api/tenants/{tenantSlug}/billing/subscription")
-    public SubscriptionView getSubscription(@PathVariable String tenantSlug) {
-        TenantMembership membership = membership(tenantSlug);
-        requireBillingAdmin(membership);
-        return jdbc.query("""
-            SELECT plan_key, status, updated_at
-              FROM kovian_platform_subscriptions
-             WHERE tenant_id = ?
-            """, (rs, row) -> new SubscriptionView(
-                rs.getString("plan_key"), rs.getString("status"), rs.getTimestamp("updated_at").toInstant().toString()
-            ), membership.tenantId()).stream().findFirst()
-            .orElse(new SubscriptionView(null, "NONE", null));
     }
 
     /** Stripe signature verification is the authorization boundary for this public endpoint. */
@@ -155,9 +222,7 @@ public class StripeBillingController {
         final Event event;
         final JsonNode root;
         try {
-            if (signature == null || signature.isBlank()) {
-                return ResponseEntity.badRequest().build();
-            }
+            if (signature == null || signature.isBlank()) return ResponseEntity.badRequest().build();
             event = Webhook.constructEvent(payload, signature, webhookSecret);
             root = objectMapper.readTree(payload);
         } catch (Exception invalidWebhook) {
@@ -190,17 +255,21 @@ public class StripeBillingController {
 
     private void handleCheckoutCompleted(JsonNode session) {
         UUID tenantId = uuidOrNull(session.path("metadata").path("tenant_id").asText(null));
-        String planKey = session.path("metadata").path("plan_key").asText("");
-        if (tenantId == null || !priceIds.containsKey(planKey)) return;
+        String planCode = session.path("metadata").path("plan_key").asText("");
+        if (tenantId == null || !PLAN_PRICES.containsKey(planCode)) return;
         String customerId = extractId(session.path("customer"));
         String subscriptionId = extractId(session.path("subscription"));
         String sessionId = session.path("id").asText(null);
         jdbc.update("""
             INSERT INTO kovian_platform_subscriptions
-                (tenant_id, plan_key, stripe_customer_id, stripe_subscription_id, checkout_session_id, status)
-            VALUES (?, ?, ?, ?, ?, 'PENDING')
+                (tenant_id, plan_key, price_amount, currency, billing_interval, stripe_customer_id,
+                 stripe_subscription_id, checkout_session_id, status)
+            VALUES (?, ?, ?, 'BRL', 'month', ?, ?, ?, 'PENDING')
             ON CONFLICT (tenant_id) DO UPDATE SET
                 plan_key = EXCLUDED.plan_key,
+                price_amount = EXCLUDED.price_amount,
+                currency = EXCLUDED.currency,
+                billing_interval = EXCLUDED.billing_interval,
                 stripe_customer_id = COALESCE(EXCLUDED.stripe_customer_id, kovian_platform_subscriptions.stripe_customer_id),
                 stripe_subscription_id = COALESCE(EXCLUDED.stripe_subscription_id, kovian_platform_subscriptions.stripe_subscription_id),
                 checkout_session_id = COALESCE(EXCLUDED.checkout_session_id, kovian_platform_subscriptions.checkout_session_id),
@@ -208,36 +277,47 @@ public class StripeBillingController {
                     WHEN kovian_platform_subscriptions.status IN ('ACTIVE', 'TRIALING', 'PAST_DUE', 'UNPAID', 'CANCELED', 'PAUSED')
                     THEN kovian_platform_subscriptions.status ELSE 'PENDING' END,
                 updated_at = now()
-            """, tenantId, planKey, customerId, subscriptionId, sessionId);
+            """, tenantId, planCode, PLAN_PRICES.get(planCode), customerId, subscriptionId, sessionId);
     }
 
     private void handleSubscriptionChanged(JsonNode subscription) {
         UUID tenantId = uuidOrNull(subscription.path("metadata").path("tenant_id").asText(null));
-        String planKey = subscription.path("metadata").path("plan_key").asText("");
+        String planCode = subscription.path("metadata").path("plan_key").asText("");
         String subscriptionId = subscription.path("id").asText(null);
-        if (tenantId == null || !priceIds.containsKey(planKey) || subscriptionId == null || subscriptionId.isBlank()) return;
+        if (tenantId == null || !PLAN_PRICES.containsKey(planCode) || subscriptionId == null || subscriptionId.isBlank()) return;
         String customerId = extractId(subscription.path("customer"));
         String status = normalizeSubscriptionStatus(subscription.path("status").asText(""));
+        Timestamp periodStart = timestampFromEpoch(subscription.path("current_period_start"));
+        Timestamp periodEnd = timestampFromEpoch(subscription.path("current_period_end"));
+        Timestamp cancelledAt = timestampFromEpoch(subscription.path("canceled_at"));
         jdbc.update("""
             INSERT INTO kovian_platform_subscriptions
-                (tenant_id, plan_key, stripe_customer_id, stripe_subscription_id, status)
-            VALUES (?, ?, ?, ?, ?)
+                (tenant_id, plan_key, price_amount, currency, billing_interval, stripe_customer_id,
+                 stripe_subscription_id, status, current_period_start, current_period_end, cancelled_at)
+            VALUES (?, ?, ?, 'BRL', 'month', ?, ?, ?, ?, ?, ?)
             ON CONFLICT (tenant_id) DO UPDATE SET
                 plan_key = EXCLUDED.plan_key,
+                price_amount = EXCLUDED.price_amount,
+                currency = EXCLUDED.currency,
+                billing_interval = EXCLUDED.billing_interval,
                 stripe_customer_id = COALESCE(EXCLUDED.stripe_customer_id, kovian_platform_subscriptions.stripe_customer_id),
                 stripe_subscription_id = EXCLUDED.stripe_subscription_id,
                 status = EXCLUDED.status,
+                current_period_start = EXCLUDED.current_period_start,
+                current_period_end = EXCLUDED.current_period_end,
+                cancelled_at = EXCLUDED.cancelled_at,
                 updated_at = now()
-            """, tenantId, planKey, customerId, subscriptionId, status);
+            """, tenantId, planCode, PLAN_PRICES.get(planCode), customerId, subscriptionId, status,
+            periodStart, periodEnd, cancelledAt);
     }
 
     private void updateStatusBySubscription(String subscriptionId, String status) {
         if (subscriptionId == null || subscriptionId.isBlank()) return;
         jdbc.update("""
             UPDATE kovian_platform_subscriptions
-               SET status = ?, updated_at = now()
+               SET status = ?, cancelled_at = CASE WHEN ? = 'CANCELED' THEN now() ELSE cancelled_at END, updated_at = now()
              WHERE stripe_subscription_id = ?
-            """, status, subscriptionId);
+            """, status, status, subscriptionId);
     }
 
     private TenantMembership membership(String tenantSlug) {
@@ -254,7 +334,7 @@ public class StripeBillingController {
         }
     }
 
-    private void requireStripeConfiguration(boolean webhook) {
+    private void requireStripeConfiguration() {
         if (stripeSecretKey == null || stripeSecretKey.isBlank()) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Stripe billing is not configured.");
         }
@@ -293,6 +373,15 @@ public class StripeBillingController {
         };
     }
 
+    private static Timestamp timestampFromEpoch(JsonNode node) {
+        if (node == null || node.isMissingNode() || node.isNull() || !node.canConvertToLong() || node.asLong() <= 0) return null;
+        return new Timestamp(node.asLong() * 1000L);
+    }
+
+    private static String timestampString(Timestamp value) {
+        return value == null ? null : value.toInstant().toString();
+    }
+
     private static UUID uuidOrNull(String value) {
         try { return value == null ? null : UUID.fromString(value); }
         catch (IllegalArgumentException invalid) { return null; }
@@ -314,9 +403,14 @@ public class StripeBillingController {
     }
 
     public record CheckoutRequest(
-        @NotBlank @Pattern(regexp = "STARTER_MONTHLY|STARTER_ANNUAL|PRO_MONTHLY|PRO_ANNUAL|BUSINESS_MONTHLY|BUSINESS_ANNUAL")
-        String planKey
+        @NotBlank @Pattern(regexp = "STARTER|PRO|BUSINESS") String planCode,
+        @NotBlank @Pattern(regexp = "[A-Za-z0-9._:-]{8,120}") String idempotencyKey
     ) {}
-    public record CheckoutResponse(String sessionId, String checkoutUrl, String planKey) {}
-    public record SubscriptionView(String planKey, String status, String updatedAt) {}
+    public record CheckoutResponse(String subscriptionId, String planCode, String checkoutUrl, String status) {}
+    public record SaasPlan(String id, String code, int version, String displayName, String description,
+                           BigDecimal priceAmount, String currency, String billingInterval, String entitlements) {}
+    public record SaasSubscription(String id, String tenantId, String planId, String planCode, String planName,
+                                   BigDecimal priceAmount, String currency, String billingInterval, String status,
+                                   String billingProvider, String currentPeriodStart, String currentPeriodEnd,
+                                   String cancelledAt, String createdAt) {}
 }
