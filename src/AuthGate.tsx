@@ -8,7 +8,7 @@ import { MakeupCreditsPanel } from "./MakeupCreditsPanel";
 import { PublicBookingPage } from "./PublicBookingPage";
 import { CustomerPortalPage } from "./CustomerPortalPage";
 import { CustomerPaymentsPanel } from "./CustomerPaymentsPanel";
-import { useKovianLanguage } from "./lib/i18n";
+import { useKovianLanguage, type KovianLocale } from "./lib/i18n";
 import { listBookings, listCustomers, listServices, listWorkspaces, getTenantBranding, createCustomer, updateCustomer, createService, updateService, updateTenantBranding, createBooking, updateBookingStatus, cancelBooking, listSessions, createSession, listEnrollments, enrollCustomer, cancelEnrollment, checkInEnrollment, listMembershipContracts, createMembershipContract, updateMembershipContractStatus, listTeamMembers, listTeamInvitations, createTeamInvitation, revokeTeamInvitation, redeemTeamInvitation, listAuditEvents, listKoviTools, listKoviToolRuns, requestKoviCustomerCreate, approveKoviToolRun, rejectKoviToolRun, listSaasPlans, listSaasSubscription, startSaasSubscription, createSaasCheckout, cancelSaasSubscription, listSchedulableResources, createSchedulableResource, assignSchedulableResourcesToBooking, listBookingResourceAssignments, clearBookingResourceAssignments, getRetentionInsights, getTenantTimezone, setTenantTimezone, getPublicBookingSettings, updatePublicBookingSettings, type PublicBookingSettings, listBusinessHours, replaceBusinessHours, listCalendarExceptions, upsertCalendarException, getAvailableSlots, type BusinessHours, type BusinessHoursInput, type CalendarException, type CalendarExceptionInput, type AvailableSlot, listFinanceAccounts, listFinanceJournals, getFinanceJournalDetails, getFinanceTrialBalance, getFinanceAccountBalance, listFinanceDocuments, createFinanceDocument, settleFinanceDocument, voidFinanceDocument, createFinanceAccount, postFinanceJournal, reverseFinanceJournal, type FinanceAccount, type FinanceJournal, type FinanceJournalDetail, type FinanceDocument, type FinanceDocumentKind, type FinanceTrialBalanceReport, type FinanceAccountBalance, type FinanceAccountType, type Booking, type Customer, type Service, type TenantBranding, type WorkspaceMembership, type TeamMember, type TeamInvitation, type CreatedTeamInvitation, type TenantAuditEvent, type KoviToolDefinition, type KoviToolRun, type SaasPlan, type SaasSubscription, type ScheduledSession, type EnrollmentRosterEntry, type MembershipContract, type MembershipBillingInterval, type SchedulableResource, type SchedulableResourceType, type RetentionOverview, provisionWorkspace, type CreateWorkspaceRequest, getTenantBusinessProfile, updateTenantBusinessProfile, type TenantBusinessProfile, getTenantOnboardingPreferences, updateTenantOnboardingPreferences, type TenantOnboardingPreferences, uploadTenantLogo, fetchTenantLogo, deleteTenantLogo } from "./lib/api";
 
 type LiveConfig = { authority: string; clientId: string; apiBaseUrl: string; redirectUri: string; postLogoutRedirectUri: string };
@@ -257,7 +257,7 @@ function SetupError({
   onOpenDemo?: () => void;
   onOpenBooking?: () => void;
 }) {
-  const { language, changeLanguage, t } = useKovianLanguage();
+  const { language, locale, changeLocale, t } = useKovianLanguage();
   const navigateTo = (path: string) => {
     window.history.pushState({}, "", path);
     window.dispatchEvent(new Event("popstate"));
@@ -267,7 +267,7 @@ function SetupError({
     <main className="auth-shell">
       <section className="auth-card">
         <span className="auth-mark"><ShieldCheck size={24}/></span>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}><p className="auth-eyebrow">KOVIAN | {t("CONFIGURAÇÃO SEGURA", "SECURE CONFIGURATION")}</p><label style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 12 }}><span aria-hidden="true">🌐</span><select aria-label={t("Idioma", "Language")} value={language} onChange={event => changeLanguage(event.target.value as "pt" | "en")}><option value="pt">Português</option><option value="en">English</option></select></label></div>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}><p className="auth-eyebrow">KOVIAN | {t("CONFIGURAÇÃO SEGURA", "SECURE CONFIGURATION")}</p><label style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 12 }}><span aria-hidden="true">🌐</span><select aria-label={t("Idioma", "Language")} value={locale} onChange={event => changeLocale(event.target.value as KovianLocale)}><option value="pt-BR">Português (Brasil)</option><option value="en-US">English (United States)</option><option value="en-GB">English (United Kingdom)</option><option value="en-CA">English (Canada)</option></select></label></div>
         <h1>{t("Configuração necessária", "Configuration required")}</h1>
         <p>{message}</p>
 
@@ -327,7 +327,7 @@ function LiveWorkspace({
   onOpenBooking?: () => void;
   portalSlug?: string;
 }) {
-  const { language, changeLanguage, t, locale } = useKovianLanguage();
+  const { language, locale, changeLocale, t } = useKovianLanguage();
   const formatLedgerAmount = (value: string, currency: string) => formatExactLedgerAmount(value, currency, locale);
 
   const localizedLiveValue = (value: string) => language === "en"
@@ -1459,7 +1459,7 @@ function LiveWorkspace({
     }}
   />;
 
-  return <main className="live-shell"><header className="live-header"><div className="live-brand"><span className="auth-mark"><ShieldCheck size={21}/></span><div><strong>{branding?.businessName || selected?.displayName || "Kovian"}</strong><small>{t("Workspace autenticado · dados da API", "Authenticated workspace · API data")}</small></div></div><div className="live-actions"><label style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 12 }}><span aria-hidden="true">🌐</span><select aria-label={t("Idioma", "Language")} value={language} onChange={event => changeLanguage(event.target.value as "pt" | "en")}><option value="pt">Português</option><option value="en">English</option></select></label><button className="secondary-button" onClick={() => void refresh()} disabled={loading}><RefreshCw size={15}/> {t("Atualizar acesso", "Refresh access")}</button><button className="secondary-button" onClick={() => void signOut()}><LogOut size={15}/> {t("Sair", "Sign out")}</button></div></header>
+  return <main className="live-shell"><header className="live-header"><div className="live-brand"><span className="auth-mark"><ShieldCheck size={21}/></span><div><strong>{branding?.businessName || selected?.displayName || "Kovian"}</strong><small>{t("Workspace autenticado · dados da API", "Authenticated workspace · API data")}</small></div></div><div className="live-actions"><label style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 12 }}><span aria-hidden="true">🌐</span><select aria-label={t("Idioma", "Language")} value={locale} onChange={event => changeLocale(event.target.value as KovianLocale)}><option value="pt-BR">Português (Brasil)</option><option value="en-US">English (United States)</option><option value="en-GB">English (United Kingdom)</option><option value="en-CA">English (Canada)</option></select></label><button className="secondary-button" onClick={() => void refresh()} disabled={loading}><RefreshCw size={15}/> {t("Atualizar acesso", "Refresh access")}</button><button className="secondary-button" onClick={() => void signOut()}><LogOut size={15}/> {t("Sair", "Sign out")}</button></div></header>
     <section className="live-content" data-active-area={activeArea}><div className="live-welcome"><div><p className="auth-eyebrow">{t("PAINEL OPERACIONAL", "OPERATIONS DASHBOARD")}</p><h1>{t("Seus dados, com acesso validado", "Your data, with verified access")}</h1><p>{t("Identidade confirmada pelo provedor OIDC. A lista de workspaces respeita as associações ativas do usuário.", "Identity verified by the OIDC provider. The workspace list respects the user's active memberships.")}</p></div><span className="live-secure"><ShieldCheck size={16}/> {t("Sessão OIDC", "OIDC session")}</span></div>
     {selected && <nav className="live-module-nav" aria-label={t("Navegação principal do KOVIAN", "KOVIAN main navigation")}>
       <button type="button" className={activeArea==="overview"?"active":""} aria-current={activeArea==="overview"?"page":undefined} onClick={()=>setActiveArea("overview")}><LayoutDashboard size={16}/>{t("Visão geral", "Overview")}</button>
