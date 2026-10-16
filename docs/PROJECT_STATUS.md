@@ -691,3 +691,5 @@ The following is the verified state of the GitHub branch during the latest audit
 - **Validation limit:** the repository was edited through GitHub's file API in this batch. A local TypeScript/Vite build, Node test suite, Maven tests, browser E2E, and live OIDC flow were **not executed** here. The new source-contract assertions are not evidence that compilation or runtime behavior passed.
 - Public booking is still not production-ready: the branch audit has not found the booking controller and transactional server-side hold/confirm/cancel endpoints required by the frontend. Do not use demo bookings as live bookings.
 - No merge to `main`, production deployment, live payment, or real-data migration was performed.
+
+- Public booking now generates its hold idempotency key with a UUIDv4-shaped value using `crypto.getRandomValues` when `crypto.randomUUID` is unavailable on private-LAN HTTP origins. It never falls back to `Math.random`; if secure random generation is unavailable, the operation fails clearly rather than sending a weak key.
