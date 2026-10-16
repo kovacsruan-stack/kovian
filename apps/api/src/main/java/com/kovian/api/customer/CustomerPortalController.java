@@ -10,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.time.Instant;
+import java.sql.Timestamp;
 import java.time.Duration;
 import java.util.Base64;
 import java.util.List;
@@ -73,7 +74,7 @@ public class CustomerPortalController {
             INSERT INTO customer_portal_invitations
                 (tenant_id, customer_id, token_digest, email_snapshot, expires_at)
             VALUES (?, ?, ?, ?, ?)
-            """, membership.tenantId(), customerId, digest, email, expiresAt);
+            """, membership.tenantId(), customerId, digest, email, Timestamp.from(expiresAt));
         recordEvent(membership.tenantId(), customerId, "INVITED", jwtAuthentication());
         return new InvitationView(token, email, expiresAt.toString());
     }
@@ -256,7 +257,7 @@ public class CustomerPortalController {
             WHERE customer_portal_rate_limits.window_started_at < EXCLUDED.window_started_at
                OR customer_portal_rate_limits.request_count < ?
             RETURNING request_count
-            """, (rs, row) -> rs.getInt("request_count"), action, bucketKey, windowStart, maximum);
+            """, (rs, row) -> rs.getInt("request_count"), action, bucketKey, Timestamp.from(windowStart), maximum);
         if (accepted.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
                 "Too many customer portal attempts. Please wait before trying again.");
