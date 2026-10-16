@@ -218,4 +218,7 @@ test("authenticated workspace labels preserve UTF-8 and localize live service an
   assert.match(authGate, /t\("Add customer", "Adicionar cliente"\)|t\("Adicionar cliente", "Add customer"\)/);
   assert.match(authGate, /t\("Classes and sessions", "Turmas e sessões"\)|t\("Turmas e sessões", "Classes and sessions"\)/);
   assert.doesNotMatch(authGate, /t\("[^"]+", "[^"]+"\)<(?:input|select|textarea)/);
+  assert.match(authGate, /t\("Business logo", "Logotipo do negócio"\)|t\("Logotipo do negócio", "Business logo"\)/);
+  assert.match(authGate, /t\("Primary color", "Cor principal"\)|t\("Cor principal", "Primary color"\)/);
+  assert.match(authGate, /Business details/);
 });
