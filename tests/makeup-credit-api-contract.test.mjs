@@ -52,7 +52,7 @@ test('authorization and pagination boundaries have executable API unit tests', (
 
 
 test('make-up credits are connected to the authenticated workspace UI without demo fallback', () => {
-  assert.match(panel, /listMakeupCredits\(tenantSlug, id, apiOptions);
+  assert.match(panel, /listMakeupCredits\(tenantSlug, id, apiOptions/);
   assert.match(panel, /grantMakeupCredits\(tenantSlug, customerId/);
   assert.match(panel, /redeemMakeupCredit\(tenantSlug, customerId/);
   assert.match(panel, /status: "CONFIRMED"/);
