@@ -29,7 +29,7 @@ public class SecurityConfig {
             .csrf(csrf -> csrf.disable())
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(authorize -> {
-                authorize.requestMatchers("/api/health", "/api/health/ready", "/actuator/health", "/actuator/health/**", "/api/billing/stripe/webhook").permitAll();
+                authorize.requestMatchers("/api/health", "/api/health/ready", "/actuator/health", "/actuator/health/**").permitAll();
                 if (!oidcConfigured) {
                     // Fail closed until a real OIDC issuer is configured.
                     authorize.anyRequest().denyAll();
