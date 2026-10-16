@@ -710,3 +710,13 @@ This entry supersedes older statements above that said the frontend build and co
 - The GitHub Actions results for the latest commit after this batch have not yet been confirmed. Browser/mobile responsiveness, real PostgreSQL integration, live OIDC provider flow, production checkout flow, and production booking transactions remain unverified.
 - English coverage is still **partial**, not complete: some live module labels, API-originated errors, dynamic notices, and all responsive states still need systematic review. The product must not be declared production-ready until server-side booking, tenant isolation, payment integrity, backups/recovery, and production acceptance are proven.
 - No merge to `main` or production deployment was performed.
+
+
+## Engineering continuation — 2026-10-16 — booking retry safety and validation
+
+- Public booking hold requests now retain the same cryptographically generated idempotency key when retrying an identical payload after a timeout/network error. The request fingerprint includes the tenant slug and booking details; changing the tenant or payload generates a fresh key. The cached key is cleared after the server successfully creates a hold.
+- Added source-contract assertions for retry key reuse, tenant scoping, and key reset after success.
+- Removed a redundant duplicate production HTTPS guard from OIDC configuration validation; the remaining guard preserves the fail-closed production requirement.
+- Reassembled the current branch frontend files in an isolated validation workspace and ran the configured root Node test suite: **25 passed, 0 failed**. `npm run build` passed (TypeScript project build and Vite production bundle, 1,586 modules).
+- GitHub Actions for the latest code commits currently report failure across the four workflows. The job-log endpoint returned unavailable logs, so the cause could not be established from the available run metadata. Do not treat the local build/tests as a substitute for green CI.
+- Not verified: browser/mobile E2E, real PostgreSQL integration against the current branch, live OIDC provider, transactional production booking endpoints, payment execution, deployment, and recovery drills. No merge to `main` or production deployment was performed.
