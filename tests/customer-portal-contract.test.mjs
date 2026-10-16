@@ -92,7 +92,7 @@ test('invitation issuance serializes per customer and rotates prior links before
   assert.ok(inviteMethod.indexOf('UPDATE customer_portal_invitations SET revoked_at = now()') < inviteMethod.indexOf('INSERT INTO customer_portal_invitations'));
   assert.match(inviteMethod, /token_digest, email_snapshot, expires_at/);
   assert.match(inviteMethod, /membership\.tenantId\(\), customerId, digest, email, expiresAt/);
-  assert.doesNotMatch(inviteMethod, /INSERT INTO customer_portal_invitations[\s\S]{0,300}\btoken\b/);
+  assert.match(inviteMethod, /VALUES \(\?, \?, \?, \?, \?\)/);
 });
 
 test('portal linking rejects unverified email and consumes invitations once within the transaction', () => {
@@ -100,7 +100,7 @@ test('portal linking rejects unverified email and consumes invitations once with
     controller.indexOf('public LinkedCustomerView redeem('),
     controller.indexOf('@DeleteMapping("/api/tenants/{tenantSlug}/customers/{customerId}/portal-identity")')
   );
-  assert.match(redeemMethod, /Boolean\.TRUE\.equals\(verified\)/);
+  assert.match(redeemMethod, /String email = verifiedEmail\(authentication\)/);\n  const verifiedEmail = controller.slice(\n    controller.indexOf('private static String verifiedEmail('),\n    controller.indexOf('private static byte[] sha256(')\n  );\n  assert.match(verifiedEmail, /Boolean\.TRUE\.equals\(verified\)/);
   assert.match(redeemMethod, /i\.expires_at > now\(\)/);
   assert.match(redeemMethod, /FOR UPDATE OF i, c/);
   assert.ok(redeemMethod.indexOf('INSERT INTO customer_portal_identities') < redeemMethod.indexOf('UPDATE customer_portal_invitations SET consumed_at = now()'));
