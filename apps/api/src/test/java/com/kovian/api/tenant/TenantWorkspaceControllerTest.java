@@ -6,9 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
 
 import com.kovian.api.tenant.TenantWorkspaceController.WorkspaceMembershipView;
 import java.time.Instant;
@@ -55,8 +55,8 @@ class TenantWorkspaceControllerTest {
         UUID membershipId = UUID.randomUUID();
         WorkspaceMembershipView expected =
             new WorkspaceMembershipView(tenantId, "studio-one", "Studio One", "OWNER", membershipId);
-        when(jdbc.query(anyString(), any(RowMapper.class), eq(ISSUER), eq(SUBJECT)))
-            .thenReturn(List.of(expected));
+        doAnswer(invocation -> List.of(expected))
+            .when(jdbc).query(anyString(), any(RowMapper.class), eq(ISSUER), eq(SUBJECT));
 
         assertEquals(List.of(expected), controller.listWorkspaces());
         ArgumentCaptor<String> sql = ArgumentCaptor.forClass(String.class);
