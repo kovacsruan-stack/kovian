@@ -177,6 +177,32 @@ public class CustomerPortalController {
             UUID.fromString(profile.tenantId()), UUID.fromString(profile.customerId()));
     }
 
+    @GetMapping("/api/portal/{tenantSlug}/payments")
+    public List<PortalPaymentCharge> payments(@PathVariable String tenantSlug) {
+        PortalProfile profile = me(tenantSlug);
+        UUID tenantId = UUID.fromString(profile.tenantId());
+        UUID customerId = UUID.fromString(profile.customerId());
+        rateLimiter.enforce("portal-payments", tenantId + ":" + customerId, 120, java.time.Duration.ofHours(1));
+        return jdbc.query("""
+            SELECT id, provider_code, amount_minor, currency, status, description,
+                   due_at, paid_at, created_at
+              FROM customer_payment_charges
+             WHERE tenant_id = ? AND customer_id = ?
+             ORDER BY created_at DESC, id DESC
+             LIMIT 100
+            """, (rs, row) -> new PortalPaymentCharge(
+                rs.getObject("id", UUID.class).toString(),
+                rs.getString("provider_code"),
+                rs.getLong("amount_minor"),
+                rs.getString("currency").trim(),
+                rs.getString("status"),
+                rs.getString("description"),
+                rs.getTimestamp("due_at") == null ? null : rs.getTimestamp("due_at").toInstant().toString(),
+                rs.getTimestamp("paid_at") == null ? null : rs.getTimestamp("paid_at").toInstant().toString(),
+                rs.getTimestamp("created_at").toInstant().toString()),
+            tenantId, customerId);
+    }
+
     @GetMapping("/api/portal/{tenantSlug}/makeup-credits")
     public PortalCreditLedger makeupCredits(@PathVariable String tenantSlug) {
         PortalProfile profile = me(tenantSlug);
@@ -252,6 +278,7 @@ public class CustomerPortalController {
     public record PortalBooking(String id, String serviceName, String startsAt, String endsAt, String status) {}
     public record PortalCreditEntry(String id, String type, int direction, int quantity, String reason, String createdAt) {}
     public record PortalCreditLedger(long balance, List<PortalCreditEntry> entries) {}
+    public record PortalPaymentCharge(String id, String providerCode, long amountMinor, String currency, String status, String description, String dueAt, String paidAt, String createdAt) {}
     private record CustomerContact(String email) {}
     private record InvitationRecord(UUID tenantId, UUID customerId, String emailSnapshot) {}
 }
