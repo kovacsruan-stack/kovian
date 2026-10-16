@@ -239,7 +239,8 @@ public class StripeBillingController {
 
     public record CheckoutRequest(@NotBlank @Pattern(regexp="(?i)STARTER|PRO|BUSINESS") String plan,
         @NotBlank @Pattern(regexp="(?i)BRL|EUR|USD|CAD") String currency,
-        @NotBlank @Pattern(regexp="month|year") String interval, @Email String email) {}
+        @NotBlank @Pattern(regexp="month|year") String interval, @Email String email,
+        @NotBlank @jakarta.validation.constraints.Size(min=16, max=255) @Pattern(regexp="[A-Za-z0-9_-]+") String idempotencyKey) {}
     public record CheckoutResponse(String url) {}
     public record BillingStatus(String plan, String currency, String interval, String status, String currentPeriodEnd, boolean cancelAtPeriodEnd) {}
     public record PortalResponse(String url) {}
