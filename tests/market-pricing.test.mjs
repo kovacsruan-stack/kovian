@@ -72,3 +72,11 @@ test("regional selector labels follow the selected UI language", () => {
   assert.match(landing, /t\("Estados Unidos · USD", "United States · USD"\)/);
   assert.match(landing, /t\("Canadá · CAD", "Canada · CAD"\)/);
 });
+
+test("annual price books are centralized for all regions and are not derived from runtime FX", () => {
+  for (const token of ["annualPrices:", "STARTER: 499", "PRO: 999", "BUSINESS: 1999", "STARTER: 149", "PRO: 299", "BUSINESS: 599", "STARTER: 179", "PRO: 349", "BUSINESS: 699", "STARTER: 249", "PRO: 449", "BUSINESS: 899"]) {
+    assert.ok(market.includes(token), token);
+  }
+  assert.match(market, /Fixed regional price books/);
+  assert.doesNotMatch(market, /exchangeRate|convertCurrency|fetchExchangeRate/i);
+});
