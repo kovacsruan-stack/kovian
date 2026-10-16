@@ -889,3 +889,7 @@ This entry supersedes older statements above that said the frontend build and co
 - Providers listed for future integration: Stripe Connect, Mercado Pago, Asaas and Pagar.me. **None of these tenant-customer charge integrations is implemented or connected yet.** Stripe Checkout/Portal currently concerns KOVIAN workspace subscriptions only.
 - Validation limitation: GitHub's contents API was used for edits because the available cloud shell could not clone the repository (GitHub authentication was unavailable). The new migration, Java controller, TypeScript helpers and tests have not been compiled/executed in this batch. GitHub Actions was triggered on the current head but all four jobs failed within about two seconds before any steps were recorded; the connector could not retrieve annotations/logs, so the cause is not confirmed. Treat CI as failing, not as a test result. Do not enable live billing or treat this batch as production-ready.
 - No merge to main and no production deployment.
+
+
+- Added a Pagamentos entry to the dashboard demo. The selector for Stripe Connect, Mercado Pago, Asaas and Pagar.me is explicitly marked DEMO, saves only a local preference and states that no provider is connected and no real charge can be made. This is not the authenticated production settings screen and does not call the backend API.
+- Expanded the booking API contract suite with a guard test for the demo-only provider selector and corrected the Stripe DTO regex to span annotations split across lines.
