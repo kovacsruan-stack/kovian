@@ -85,6 +85,9 @@ const navigation = [
 ];
 
 export function DemoDashboard() {
+  const [language, setLanguage] = useState<"pt" | "en">(() => localStorage.getItem("kovian-language") === "en" ? "en" : "pt");
+  const t = (pt: string, en: string) => language === "en" ? en : pt;
+  const changeLanguage = (next: "pt" | "en") => { setLanguage(next); localStorage.setItem("kovian-language", next); };
   const [active, setActive] = useState("Visão geral");
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -470,7 +473,7 @@ export function DemoDashboard() {
     setAgendaDate(nextStr);
   };
 
-  const pageTitle = active === "Visão geral" ? "Painel de controle" : active;
+  const pageTitle = language === "en" ? (({ "Visão geral": "Dashboard", "Clientes": "Customers", "Agenda": "Schedule", "Financeiro": "Finance", "Serviços": "Services", "Configurações": "Settings", "Planos e contratos": "Plans & contracts" } as Record<string, string>)[active] ?? active) : (active === "Visão geral" ? "Painel de controle" : active);
   const subtitle = ({
     "Visão geral": "Indicadores essenciais, agenda do dia e atalhos operacionais.",
     Clientes: "Gestão completa de contatos, histórico de atendimentos e contratos.",
@@ -481,7 +484,7 @@ export function DemoDashboard() {
     "Planos e contratos": "Gestão de planos recorrentes, contratos e períodos de vigência."
   } as Record<string, string>)[active] ?? "Organize a rotina da sua empresa.";
 
-  const newButton = active === "Serviços" ? "Novo serviço" : "";
+  const newButton = active === "Serviços" ? t("Novo serviço", "New service") : "";
 
   return (
     <div className="app-shell" style={{ "--purple": branding.accentColor } as React.CSSProperties}>
@@ -496,11 +499,11 @@ export function DemoDashboard() {
           <div className="workspace-avatar">{branding.shortName || "ME"}</div>
           <div className="workspace-copy">
             <strong>{branding.businessName || "Minha empresa"}</strong>
-            <span>Workspace de demonstração</span>
+            <span>{t("Workspace de demonstração", "Demo workspace")}</span>
           </div>
         </div>
 
-        <div className="nav-caption">ESPAÇO DE TRABALHO</div>
+        <div className="nav-caption">{t("ESPAÇO DE TRABALHO", "WORKSPACE")}</div>
         <nav className="navigation" aria-label="Navegação principal">
           {navigation.map(({ label, icon: Icon }) => (
             <button
@@ -509,13 +512,13 @@ export function DemoDashboard() {
               onClick={() => { setActive(label); setMenuOpen(false); setQuery(""); }}
             >
               <Icon size={18} />
-              <span>{label}</span>
+              <span>{language === "en" ? ({ "Visão geral": "Overview", "Clientes": "Customers", "Agenda": "Schedule", "Financeiro": "Finance", "Serviços": "Services", "Planos e contratos": "Plans & contracts" } as Record<string, string>)[label] ?? label : label}</span>
               {label === "Agenda" && <span className="nav-count tabular-nums">{todayBookings.length}</span>}
             </button>
           ))}
         </nav>
 
-        <div className="nav-caption tools-caption">FERRAMENTAS</div>
+        <div className="nav-caption tools-caption">{t("FERRAMENTAS", "TOOLS")}</div>
         <nav className="navigation" aria-label="Ferramentas">
           <button className={`nav-item ${active === "Configurações" ? "active" : ""}`} onClick={() => { setActive("Configurações"); setMenuOpen(false); }}>
             <Settings2 size={18} /><span>Configurações</span>
@@ -548,7 +551,7 @@ export function DemoDashboard() {
           <div className="breadcrumbs">
             <span>Workspace</span><span className="crumb-separator">/</span><strong>{active}</strong>
           </div>
-          <div className="top-actions">
+          <div className="top-actions"><label style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 11 }}><span aria-hidden="true">🌐</span><select aria-label={t("Idioma", "Language")} value={language} onChange={event => changeLanguage(event.target.value as "pt" | "en")} style={{ minHeight: 34, borderRadius: 8, border: "1px solid #d8dce5", padding: "0 6px", background: "white" }}><option value="pt">Português</option><option value="en">English</option></select></label>
             <button
               className="secondary-button"
               style={{ fontSize: "11px", padding: "6px 10px", display: "inline-flex", alignItems: "center", gap: "6px" }}
@@ -557,7 +560,7 @@ export function DemoDashboard() {
               <CalendarDays size={14} /> Ver agendamento público
             </button>
             <button className="search-trigger" onClick={() => setSearchOpen(!searchOpen)} aria-label="Pesquisar">
-              <Search size={16} /><span>Buscar</span><kbd>⌘ K</kbd>
+              <Search size={16} /><span>{t("Buscar", "Search")}</span><kbd>⌘ K</kbd>
             </button>
             <div className="top-avatar" title="Administrador local">KD</div>
           </div>
