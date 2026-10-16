@@ -225,7 +225,7 @@ export function PublicBookingPage({ tenantSlug }: { tenantSlug: string }) {
       customerEmail: customer.email.trim() || null,
       customerPhone: customer.phone.trim(),
     };
-    const fingerprint = JSON.stringify(bookingRequest);
+    const fingerprint = JSON.stringify({ tenantSlug, ...bookingRequest });
     if (!holdRequestKey.current || holdRequestKey.current.fingerprint !== fingerprint) {
       holdRequestKey.current = { fingerprint, key: createPublicBookingIdempotencyKey() };
     }
