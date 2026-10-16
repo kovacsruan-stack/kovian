@@ -13,7 +13,7 @@ const identityMigration = read("../apps/api/src/main/resources/db/migration/V2__
 const apiClient = read("../src/lib/api.ts");
 
 test("API fails closed when OIDC issuer is absent", () => {
-  assert.match(security, /issuerUri == null \|\| issuerUri\.isBlank\(\)/);
+  assert.match(security, /boolean oidcConfigured = issuerUri != null && !issuerUri\.isBlank\(\)/);
   assert.match(security, /authorize\.anyRequest\(\)\.denyAll\(\)/);
   assert.match(security, /oauth2ResourceServer/);
   assert.match(security, /JwtClaimValidator/);
