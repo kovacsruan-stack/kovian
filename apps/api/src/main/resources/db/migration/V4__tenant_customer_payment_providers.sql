@@ -5,8 +5,13 @@ CREATE TABLE tenant_payment_settings (
   provider_code VARCHAR(32) NOT NULL DEFAULT 'NONE'
     CHECK (provider_code IN ('NONE','STRIPE_CONNECT','MERCADO_PAGO','ASAAS','PAGARME','MANUAL')),
   country_code CHAR(2) NOT NULL DEFAULT 'BR',
+  CHECK (country_code IN ('BR','PT','US','CA')),
   currency CHAR(3) NOT NULL DEFAULT 'BRL'
     CHECK (currency IN ('BRL','EUR','USD','CAD')),
+  CHECK ((country_code = 'BR' AND currency = 'BRL') OR
+         (country_code = 'PT' AND currency = 'EUR') OR
+         (country_code = 'US' AND currency = 'USD') OR
+         (country_code = 'CA' AND currency = 'CAD')),
   connection_status VARCHAR(24) NOT NULL DEFAULT 'NOT_CONNECTED'
     CHECK (connection_status IN ('NOT_CONNECTED','PENDING_ONBOARDING','CONNECTED','RESTRICTED','DISCONNECTED')),
   provider_account_id VARCHAR(255),
