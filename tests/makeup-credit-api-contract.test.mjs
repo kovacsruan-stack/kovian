@@ -63,7 +63,9 @@ test('make-up credits are connected to the authenticated workspace UI without de
   assert.match(panel, /restorableBookings/);
   assert.match(panel, /Motivo da devolução/);
   assert.match(panel, /role !== "VIEWER"/);
-  assert.match(panel, /idempotencyKey: idempotencyKey\(\)/);
+  assert.match(panel, /keyFor\("grant"/);
+  assert.match(panel, /keyFor\("redeem"/);
+  assert.match(panel, /keyFor\("restore"/);
   assert.match(panel, /cancelamentos exigem decisão manual/);
   assert.match(authGate, /<MakeupCreditsPanel tenantSlug=\{selected\.tenantSlug\}/);
 });
