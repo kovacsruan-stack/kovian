@@ -27,6 +27,8 @@ class BillingUrlPolicyTest {
             () -> policy.validateReturnUrl("https://kovian.app\\@evil.example/billing/success"));
         assertThrows(IllegalArgumentException.class,
             () -> policy.validateReturnUrl("https://kovian.app/billing/\u0007success"));
+        assertThrows(IllegalArgumentException.class,
+            () -> policy.validateReturnUrl("https://kovian.app\\\\@evil.example/billing/success"));
     }
 
     @Test
