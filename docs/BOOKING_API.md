@@ -26,3 +26,16 @@ The booking endpoints are tenant-scoped and require a valid bearer token plus an
 - The API forwards this key as Stripe's `Idempotency-Key` header when creating the Checkout Session, allowing retries of the same request to reuse the provider result rather than create duplicate sessions.
 - Use a fresh key for a distinct checkout attempt and reuse the same key only when retrying that same attempt. This does not replace webhook reconciliation or database-level subscription state validation.
 - Live billing remains disabled by default and must not be enabled before integration tests and production review.
+
+
+## Make-up credit ledger (initial staff workflow)
+
+The API now stores replacement-session credits as an append-only, tenant-scoped service-entitlement ledger. These entries are not currency and do not affect tenant finance, invoices, cash balances or KOVIAN subscription billing.
+
+- \`GET /api/tenants/{tenantSlug}/customers/{customerId}/makeup-credits?limit=100&offset=0\`: returns the derived balance and paginated event history. Any active tenant member may read it.
+- \`POST /api/tenants/{tenantSlug}/customers/{customerId}/makeup-credits/grants\`: OWNER, ADMIN, MANAGER or STAFF grants 1–1000 credits with a required reason and an idempotency key (16–160 allowed characters).
+- \`POST /api/tenants/{tenantSlug}/customers/{customerId}/makeup-credits/redemptions\`: OWNER, ADMIN, MANAGER or STAFF redeems one credit for a completed booking belonging to that same customer. The completed booking can be redeemed only once.
+
+Grants and redemptions serialize on the tenant-scoped customer row. The server derives balance from signed ledger entries, rejects insufficient balance, stores the actor membership, and rejects an idempotency key reused with a different payload. A unique partial index prevents a booking from consuming multiple credits.
+
+The cancellation policy is intentionally not inferred: cancelling a booking does not automatically grant a credit. Staff must decide whether a cancellation qualifies and provide the grant reason. Credit expiry, policy automation, contract/package entitlements, customer portal access, and an authenticated UI for these routes remain future work. The current branch contains the typed API client helpers, but this API slice is not yet connected to an end-customer identity or self-service portal. Verify the Flyway migration and API tests in GitHub Actions before treating the endpoint as production-ready.
