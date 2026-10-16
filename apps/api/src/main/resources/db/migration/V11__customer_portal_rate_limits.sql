@@ -10,3 +10,9 @@ CREATE TABLE customer_portal_rate_limits (
 
 COMMENT ON TABLE customer_portal_rate_limits IS
     'Atomic fixed-window throttling for customer portal invitation creation and OIDC link attempts; bucket keys are SHA-256 digests.';
+
+CREATE INDEX idx_customer_portal_rate_limits_window
+    ON customer_portal_rate_limits(window_started_at);
+
+COMMENT ON INDEX idx_customer_portal_rate_limits_window IS
+    'Supports bounded cleanup of expired customer portal rate-limit buckets.';
