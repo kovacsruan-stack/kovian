@@ -52,4 +52,6 @@ test("availability requests reject malformed dates and blank identifiers before 
   assert.match(apiClient, /A valid service ID is required to check availability/);
   assert.match(apiClient, /date\.getUTCFullYear\(\) === year/);
   assert.match(apiClient, /date\.getUTCMonth\(\) === month - 1/);
+  assert.match(apiClient, /!import\.meta\.env\.DEV && parsed\.protocol !== "https:"/);
+  assert.match(apiClient, /Production Kovian builds require an HTTPS API endpoint/);
 });
