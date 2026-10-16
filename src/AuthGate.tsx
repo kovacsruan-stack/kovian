@@ -4,6 +4,7 @@ import { User, UserManager, WebStorageStateStore } from "oidc-client-ts";
 import { DemoDashboard } from "./App";
 import { LandingPage } from "./LandingPage";
 import { PublicBookingPage } from "./PublicBookingPage";
+import { useKovianLanguage } from "./lib/i18n";
 import { listBookings, listCustomers, listServices, listWorkspaces, getTenantBranding, createCustomer, updateCustomer, createService, updateService, updateTenantBranding, createBooking, updateBookingStatus, cancelBooking, listSessions, createSession, listEnrollments, enrollCustomer, cancelEnrollment, checkInEnrollment, listMembershipContracts, createMembershipContract, updateMembershipContractStatus, listTeamMembers, listTeamInvitations, createTeamInvitation, revokeTeamInvitation, redeemTeamInvitation, listAuditEvents, listKoviTools, listKoviToolRuns, requestKoviCustomerCreate, approveKoviToolRun, rejectKoviToolRun, listSaasPlans, listSaasSubscription, startSaasSubscription, createSaasCheckout, cancelSaasSubscription, listSchedulableResources, createSchedulableResource, assignSchedulableResourcesToBooking, listBookingResourceAssignments, clearBookingResourceAssignments, getRetentionInsights, getTenantTimezone, setTenantTimezone, getPublicBookingSettings, updatePublicBookingSettings, type PublicBookingSettings, listBusinessHours, replaceBusinessHours, listCalendarExceptions, upsertCalendarException, getAvailableSlots, type BusinessHours, type BusinessHoursInput, type CalendarException, type CalendarExceptionInput, type AvailableSlot, listFinanceAccounts, listFinanceJournals, getFinanceJournalDetails, getFinanceTrialBalance, getFinanceAccountBalance, listFinanceDocuments, createFinanceDocument, settleFinanceDocument, voidFinanceDocument, createFinanceAccount, postFinanceJournal, reverseFinanceJournal, type FinanceAccount, type FinanceJournal, type FinanceJournalDetail, type FinanceDocument, type FinanceDocumentKind, type FinanceTrialBalanceReport, type FinanceAccountBalance, type FinanceAccountType, type Booking, type Customer, type Service, type TenantBranding, type WorkspaceMembership, type TeamMember, type TeamInvitation, type CreatedTeamInvitation, type TenantAuditEvent, type KoviToolDefinition, type KoviToolRun, type SaasPlan, type SaasSubscription, type ScheduledSession, type EnrollmentRosterEntry, type MembershipContract, type MembershipBillingInterval, type SchedulableResource, type SchedulableResourceType, type RetentionOverview, provisionWorkspace, type CreateWorkspaceRequest, getTenantBusinessProfile, updateTenantBusinessProfile, type TenantBusinessProfile, getTenantOnboardingPreferences, updateTenantOnboardingPreferences, type TenantOnboardingPreferences, uploadTenantLogo, fetchTenantLogo, deleteTenantLogo } from "./lib/api";
 
 type LiveConfig = { authority: string; clientId: string; apiBaseUrl: string; redirectUri: string; postLogoutRedirectUri: string };
@@ -89,6 +90,7 @@ function validateConfig(value: LiveConfig): string | null {
 }
 
 export function AuthGate() {
+  const { t } = useKovianLanguage();
   const [currentPath, setCurrentPath] = useState(() => {
     if (typeof window !== "undefined") {
       const hash = window.location.hash;
@@ -150,15 +152,15 @@ export function AuthGate() {
   if (landingPreferred && (currentPath === "/" || currentPath === "" || currentPath === "/landing")) {
     return <LandingPage
       canSubscribe={false}
-      notice="Modo de demonstração disponível: a configuração OIDC e API em produção está pendente para este ambiente HTTPS. Você pode explorar todas as funcionalidades no modo de demonstração."
+      notice={t("Modo de demonstração disponível: a configuração OIDC e API em produção está pendente para este ambiente HTTPS. Você pode explorar todas as funcionalidades no modo de demonstração.", "Demo mode is available while production OIDC and API configuration is pending for this HTTPS environment. You can explore the features in demo mode.")}
       onSignIn={handleResetLandingPreference}
     />;
   }
   if (!liveConfigStarted) return isDevelopmentBuild
     ? <LandingPage canSubscribe={false} />
-    : <LandingPage canSubscribe={false} notice="A contratação será habilitada quando autenticação, provisionamento e checkout estiverem configurados neste ambiente." />;
+    : <LandingPage canSubscribe={false} notice={t("A contratação será habilitada quando autenticação, provisionamento e checkout estiverem configurados neste ambiente.", "Subscriptions will be enabled when authentication, provisioning, and checkout are configured for this environment.")} />;
   if (!liveConfigComplete) return <SetupError
-    message="O modo de produção foi iniciado, mas a configuração está incompleta. Configure autoridade OIDC, client ID e URL da API. A demonstração não será exibida como se fosse dado real."
+    message={t("O modo de produção foi iniciado, mas a configuração está incompleta. Configure autoridade OIDC, client ID e URL da API. A demonstração não será exibida como se fosse dado real.", "Production mode started with incomplete configuration. Set the OIDC authority, client ID, and API URL. Demo data will not be presented as real data.")}
     onOpenLanding={handleOpenLanding}
     onOpenDemo={() => navigateTo("/demo")}
     onOpenBooking={() => navigateTo("/book/minha-empresa")}
@@ -182,6 +184,7 @@ function SetupError({
   onOpenDemo?: () => void;
   onOpenBooking?: () => void;
 }) {
+  const { language, changeLanguage, t } = useKovianLanguage();
   const navigateTo = (path: string) => {
     window.history.pushState({}, "", path);
     window.dispatchEvent(new Event("popstate"));
@@ -191,14 +194,14 @@ function SetupError({
     <main className="auth-shell">
       <section className="auth-card">
         <span className="auth-mark"><ShieldCheck size={24}/></span>
-        <p className="auth-eyebrow">KOVIAN | CONFIGURAÇÃO SEGURA</p>
-        <h1>Configuração necessária</h1>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}><p className="auth-eyebrow">KOVIAN | {t("CONFIGURAÇÃO SEGURA", "SECURE CONFIGURATION")}</p><label style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 12 }}><span aria-hidden="true">🌐</span><select aria-label={t("Idioma", "Language")} value={language} onChange={event => changeLanguage(event.target.value as "pt" | "en")}><option value="pt">Português</option><option value="en">English</option></select></label></div>
+        <h1>{t("Configuração necessária", "Configuration required")}</h1>
         <p>{message}</p>
 
         <div style={{ marginTop: "18px", padding: "14px", borderRadius: "12px", background: "#f8f9fc", border: "1px solid #e2e5ec", fontSize: "12px", color: "#475467", lineHeight: "1.6" }}>
-          <strong>Validação de segurança em ambiente HTTPS:</strong>
+          <strong>{t("Validação de segurança em ambiente HTTPS:", "Security validation in an HTTPS environment:")}</strong>
           <p style={{ margin: "6px 0 0" }}>
-            A autenticação OIDC real (Keycloak) e a API Spring Boot exigem URLs HTTPS válidas e acessíveis para esta origem. O frontend rejeita endpoints HTTP e URLs de exemplo para evitar falhas de conteúdo misto ou exposição de credenciais.
+            {t("A autenticação OIDC real (Keycloak) e a API Spring Boot exigem URLs HTTPS válidas e acessíveis para esta origem. O frontend rejeita endpoints HTTP e URLs de exemplo para evitar falhas de conteúdo misto ou exposição de credenciais.", "Real OIDC authentication (Keycloak) and the Spring Boot API require valid HTTPS URLs accessible from this origin. The frontend rejects HTTP endpoints and example URLs to prevent mixed-content failures or credential exposure.")}
           </p>
         </div>
 
@@ -208,7 +211,7 @@ function SetupError({
             className="primary-button auth-primary"
             onClick={() => (onOpenDemo ? onOpenDemo() : navigateTo("/demo"))}
           >
-            Acessar painel no modo de demonstração local
+            {t("Acessar painel no modo de demonstração local", "Open local demo dashboard")}
           </button>
 
           <button
@@ -217,7 +220,7 @@ function SetupError({
             style={{ width: "100%", justifyContent: "center", minHeight: "42px" }}
             onClick={() => (onOpenLanding ? onOpenLanding() : navigateTo("/"))}
           >
-            Ver página institucional (Landing Page)
+            {t("Ver página institucional (Landing Page)", "View landing page")}
           </button>
 
           <button
@@ -226,12 +229,12 @@ function SetupError({
             style={{ width: "100%", justifyContent: "center", minHeight: "42px" }}
             onClick={() => (onOpenBooking ? onOpenBooking() : navigateTo("/book/minha-empresa"))}
           >
-            Ver página de agendamento público
+            {t("Ver página de agendamento público", "View public booking page")}
           </button>
         </div>
 
         <p className="auth-help" style={{ marginTop: "20px" }}>
-          Use o arquivo <code>apps/web/.env.example</code> como referência para produção. Não coloque segredos de cliente confidencial no frontend. No modo de demonstração, os dados são salvos apenas no seu navegador e não são enviados ao servidor.
+          {t("Use o arquivo apps/web/.env.example como referência para produção. Não coloque segredos de cliente confidencial no frontend. No modo de demonstração, os dados são salvos apenas no seu navegador e não são enviados ao servidor.", "Use apps/web/.env.example as a production reference. Do not put confidential client secrets in the frontend. In demo mode, data is stored only in your browser and is not sent to the server.")}
         </p>
       </section>
     </main>
@@ -249,6 +252,7 @@ function LiveWorkspace({
   onOpenDemo?: () => void;
   onOpenBooking?: () => void;
 }) {
+  const { language, changeLanguage, t } = useKovianLanguage();
   const [manager] = useState(() => new UserManager({
     authority: live.authority,
     client_id: live.clientId,
@@ -1310,9 +1314,9 @@ function LiveWorkspace({
     }}
   />;
 
-  return <main className="live-shell"><header className="live-header"><div className="live-brand"><span className="auth-mark"><ShieldCheck size={21}/></span><div><strong>{branding?.businessName || selected?.displayName || "Kovian"}</strong><small>Workspace autenticado ? dados da API</small></div></div><div className="live-actions"><button className="secondary-button" onClick={() => void refresh()} disabled={loading}><RefreshCw size={15}/> Atualizar acesso</button><button className="secondary-button" onClick={() => void signOut()}><LogOut size={15}/> Sair</button></div></header>
+  return <main className="live-shell"><header className="live-header"><div className="live-brand"><span className="auth-mark"><ShieldCheck size={21}/></span><div><strong>{branding?.businessName || selected?.displayName || "Kovian"}</strong><small>{t("Workspace autenticado · dados da API", "Authenticated workspace · API data")}</small></div></div><div className="live-actions"><label style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 12 }}><span aria-hidden="true">🌐</span><select aria-label={t("Idioma", "Language")} value={language} onChange={event => changeLanguage(event.target.value as "pt" | "en")}><option value="pt">Português</option><option value="en">English</option></select></label><button className="secondary-button" onClick={() => void refresh()} disabled={loading}><RefreshCw size={15}/> {t("Atualizar acesso", "Refresh access")}</button><button className="secondary-button" onClick={() => void signOut()}><LogOut size={15}/> {t("Sair", "Sign out")}</button></div></header>
     <section className="live-content" data-active-area={activeArea}><div className="live-welcome"><div><p className="auth-eyebrow">PAINEL OPERACIONAL</p><h1>Seus dados, com acesso validado</h1><p>Identidade confirmada pelo provedor OIDC. A lista de workspaces vem da API e respeita as associa??es ativas do usu?rio.</p></div><span className="live-secure"><ShieldCheck size={16}/> Sess?o OIDC</span></div>
-    {selected && <nav className="live-module-nav" aria-label="Navegação principal do KOVIAN">
+    {selected && <nav className="live-module-nav" aria-label={t("Navegação principal do KOVIAN", "KOVIAN main navigation")}>
       <button type="button" className={activeArea==="overview"?"active":""} aria-current={activeArea==="overview"?"page":undefined} onClick={()=>setActiveArea("overview")}><LayoutDashboard size={16}/>Visão geral</button>
       <button type="button" className={activeArea==="customers"?"active":""} aria-current={activeArea==="customers"?"page":undefined} onClick={()=>setActiveArea("customers")}><Users size={16}/>Clientes</button>
       <button type="button" className={activeArea==="agenda"?"active":""} aria-current={activeArea==="agenda"?"page":undefined} onClick={()=>setActiveArea("agenda")}><CalendarDays size={16}/>Agenda</button>
