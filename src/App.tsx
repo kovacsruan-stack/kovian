@@ -480,6 +480,21 @@ export function DemoDashboard() {
 
   const newButton = active === "Serviços" ? t("Novo serviço", "New service") : "";
 
+  const localizedDemoValue = (value: string) => language === "en"
+    ? (({
+        Todos: "All", Ativo: "Active", Lead: "Lead", Arquivado: "Archived",
+        Confirmado: "Confirmed", Aguardando: "Pending", Concluído: "Completed",
+        Cancelado: "Cancelled", "Ausente / Falta": "No-show", Ausente: "No-show",
+        Livre: "Available", Receita: "Income", Despesa: "Expense",
+        Recebido: "Received", Pendente: "Pending", Receitas: "Income",
+        Despesas: "Expenses", Semanal: "Weekly", Mensal: "Monthly",
+        Trimestral: "Quarterly", Anual: "Yearly", Congelado: "Frozen",
+        Agendada: "Scheduled", "Todos os status": "All statuses",
+        "Todos os serviços": "All services", "Todos os tipos": "All types",
+      } as Record<string, string>)[value] ?? value)
+    : value;
+
+
   return (
     <div className="app-shell" style={{ "--purple": branding.accentColor } as React.CSSProperties}>
       <aside className={`sidebar ${menuOpen ? "sidebar-open" : ""}`}>
@@ -672,7 +687,7 @@ export function DemoDashboard() {
                   </div>
                   <div className="chart-caption">{t("Este saldo não representa saldo bancário ou contabilidade oficial.", "This balance is not a bank balance or official accounting record.")}</div>
                   <div className="quick-actions">
-                    <button onClick={() => openModal("entry")}><ArrowDownLeft size={16} /> Registrar receita/despesa</button>
+                    <button onClick={() => openModal("entry")}><ArrowDownLeft size={16} /> {t("Registrar receita/despesa", "Record income/expense")}</button>
                     <button onClick={() => setActive("Financeiro")}>{t("Ver lançamentos", "View entries")} <ArrowUpRight size={15} /></button>
                   </div>
                 </article>
@@ -688,7 +703,7 @@ export function DemoDashboard() {
                   <div className="agenda-date">
                     <CalendarDays size={16} />
                     <span>{new Date().toLocaleDateString(locale, { weekday: "long", day: "2-digit", month: "long" })}</span>
-                    <span className="agenda-total tabular-nums">{todayBookings.length} compromissos</span>
+                    <span className="agenda-total tabular-nums">{todayBookings.length} {t("compromissos", "appointments")}</span>
                   </div>
                   <div className="booking-list">
                     {todayBookings.slice(0, 4).map((b) => (
@@ -723,21 +738,21 @@ export function DemoDashboard() {
                     <span className="activity-icon activity-green"><CheckCircle2 size={17} /></span>
                     <div>
                       <strong className="tabular-nums">{customers.length} clientes cadastrados</strong>
-                      <p>Registros armazenados com validação de duplicidade</p>
+                      <p>{t("Registros armazenados com validação de duplicidade", "Records stored with duplicate validation")}</p>
                     </div>
                   </div>
                   <div className="activity-row">
                     <span className="activity-icon activity-blue"><CalendarDays size={17} /></span>
                     <div>
                       <strong className="tabular-nums">{bookings.length} agendamentos registrados</strong>
-                      <p>Conflitos e sobreposições verificados com precisão</p>
+                      <p>{t("Conflitos e sobreposições verificados com precisão", "Scheduling conflicts and overlaps checked precisely")}</p>
                     </div>
                   </div>
                   <div className="activity-row">
                     <span className="activity-icon activity-violet"><Wallet size={17} /></span>
                     <div>
                       <strong className="tabular-nums">{entries.length} lançamentos financeiros</strong>
-                      <p>Classificação por receitas e despesas com exportação CSV</p>
+                      <p>{t("Classificação por receitas e despesas com exportação CSV", "Income and expense classification with CSV export")}</p>
                     </div>
                   </div>
                 </article>
@@ -747,7 +762,7 @@ export function DemoDashboard() {
                   <div className="getting-copy">
                     <span className="eyebrow">{t("ARQUITETURA & VISÃO", "ARCHITECTURE & VISION")}</span>
                     <h2>{t("Um só lugar para o seu negócio.", "One place for your business.")}</h2>
-                    <p>Esta base interativa valida fluxos genéricos. A API tenant-scoped já começou; ainda falta ligar a interface à autenticação OIDC real, persistência no servidor e ferramentas autorizadas do Kovi AI.</p>
+                    <p>{t("Esta base interativa valida fluxos genéricos. A API tenant-scoped já começou; ainda falta ligar a interface à autenticação OIDC real, persistência no servidor e ferramentas autorizadas do Kovi AI.", "This interactive foundation validates generic workflows. The tenant-scoped API has started; real OIDC authentication, server persistence, and authorized Kovi AI tools still need to be connected.")}</p>
                   </div>
                 </article>
               </section>
@@ -759,8 +774,8 @@ export function DemoDashboard() {
             <section className="panel data-panel">
               <div className="panel-heading">
                 <div>
-                  <h2>Clientes e contatos</h2>
-                  <p>{filteredCustomers.length} registros encontrados</p>
+                  <h2>{t("Clientes e contatos", "Customers and contacts")}</h2>
+                  <p>{filteredCustomers.length} {t("registros encontrados", "records found")}</p>
                 </div>
                 <div className="quick-actions">
                   <div className="segmented-control" role="tablist">
@@ -790,11 +805,11 @@ export function DemoDashboard() {
                 <table>
                   <thead>
                     <tr>
-                      <th>Cliente</th>
-                      <th>Contato</th>
-                      <th>Status</th>
-                      <th>Histórico</th>
-                      <th>Ações</th>
+                      <th>{t("Cliente", "Customer")}</th>
+                      <th>{t("Contato", "Contact")}</th>
+                      <th>{t("Status", "Status")}</th>
+                      <th>{t("Histórico", "History")}</th>
+                      <th>{t("Ações", "Actions")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -802,11 +817,11 @@ export function DemoDashboard() {
                       <tr key={c.id}>
                         <td>
                           <strong>{c.name}</strong>
-                          <small>ID local #{c.id}</small>
+                          <small>{t("ID local", "Local ID")} #{c.id}</small>
                         </td>
                         <td>
                           {c.email || "—"}
-                          <small>{c.countryCode || "BR"} · {c.phone || "Sem telefone"}</small>
+                          <small>{c.countryCode || "BR"} · {c.phone || t("Sem telefone", "No phone")}</small>
                         </td>
                         <td>
                           <span className={`booking-status ${c.status === "Ativo" ? "confirmed" : c.status === "Arquivado" ? "cancelled" : "waiting"}`}>
@@ -818,9 +833,9 @@ export function DemoDashboard() {
                             className="secondary-button"
                             style={{ padding: "4px 8px", fontSize: "10px" }}
                             onClick={() => setCustomerDetail(c)}
-                            title="Ver histórico do cliente"
+                            title={t("Ver histórico do cliente", "View customer history")}
                           >
-                            <Eye size={12} /> Detalhes
+                            <Eye size={12} /> {t("Detalhes", "Details")}
                           </button>
                         </td>
                         <td>
@@ -828,7 +843,7 @@ export function DemoDashboard() {
                             <button
                               className="row-action"
                               onClick={() => setEditingCustomer(c)}
-                              title="Editar dados do cliente"
+                              title={t("Editar dados do cliente", "Edit customer details")}
                               aria-label={`Editar ${c.name}`}
                             >
                               <Edit3 size={15} />
@@ -837,7 +852,7 @@ export function DemoDashboard() {
                               <button
                                 className="row-action"
                                 onClick={() => restoreCustomer(c.id)}
-                                title="Restaurar cliente arquivado"
+                                title={t("Restaurar cliente arquivado", "Restore archived customer")}
                                 aria-label={`Restaurar ${c.name}`}
                                 style={{ color: "#2eaa81" }}
                               >
@@ -848,7 +863,7 @@ export function DemoDashboard() {
                                 className="row-action"
                                 onClick={() => removeCustomer(c.id)}
                                 aria-label={`Arquivar ${c.name}`}
-                                title="Arquivar cliente"
+                                title={t("Arquivar cliente", "Archive customer")}
                               >
                                 <Archive size={15} />
                               </button>
@@ -860,7 +875,7 @@ export function DemoDashboard() {
                   </tbody>
                 </table>
                 {filteredCustomers.length === 0 && (
-                  <p className="empty-state">Nenhum cliente corresponde aos filtros atuais.</p>
+                  <p className="empty-state">{t("Nenhum cliente corresponde aos filtros atuais.", "No customers match the current filters.")}</p>
                 )}
               </div>
             </section>
@@ -872,8 +887,8 @@ export function DemoDashboard() {
               <section className="panel data-panel">
                 <div className="panel-heading">
                   <div>
-                    <h2>Compromissos e horários</h2>
-                    <p>Agendamentos com detecção de conflitos e durações personalizadas</p>
+                    <h2>{t("Compromissos e horários", "Appointments and time slots")}</h2>
+                    <p>{t("Agendamentos com detecção de conflitos e durações personalizadas", "Appointments with conflict detection and custom durations")}</p>
                   </div>
                   <div className="quick-actions">
                     <button onClick={() => exportCsv("kovian-agenda-demo.csv", [
@@ -894,7 +909,7 @@ export function DemoDashboard() {
                     <button className="secondary-button" style={{ padding: "6px 8px" }} onClick={() => setAgendaDate(today())}>
                       Hoje
                     </button>
-                    <button className="row-action" style={{ width: "28px", height: "28px" }} onClick={() => shiftDate(-1)} aria-label="Dia anterior">
+                    <button className="row-action" style={{ width: "28px", height: "28px" }} onClick={() => shiftDate(-1)} aria-label={t("Dia anterior", "Previous day")}>
                       <ChevronLeft size={16} />
                     </button>
                     <input
@@ -903,7 +918,7 @@ export function DemoDashboard() {
                       onChange={(e) => setAgendaDate(e.target.value)}
                       style={{ padding: "5px 8px", border: "1px solid #dfe2eb", borderRadius: "7px", fontSize: "11px", fontWeight: "600", color: "#374151" }}
                     />
-                    <button className="row-action" style={{ width: "28px", height: "28px" }} onClick={() => shiftDate(1)} aria-label="Próximo dia">
+                    <button className="row-action" style={{ width: "28px", height: "28px" }} onClick={() => shiftDate(1)} aria-label={t("Próximo dia", "Next day")}>
                       <ChevronRight size={16} />
                     </button>
                     <span style={{ fontSize: "11px", color: "#6b7280", marginLeft: "4px" }}>
@@ -1006,7 +1021,7 @@ export function DemoDashboard() {
                       </tbody>
                     </table>
                     {filteredBookings.length === 0 && (
-                      <p className="empty-state">Nenhum compromisso encontrado para os filtros selecionados.</p>
+                      <p className="empty-state">{t("Nenhum compromisso encontrado para os filtros selecionados.", "No appointments match the selected filters.")}</p>
                     )}
                   </div>
                 )}
@@ -1114,8 +1129,8 @@ export function DemoDashboard() {
               <section className="panel data-panel">
                 <div className="panel-heading">
                   <div>
-                    <h2>Atendimentos e sessões em grupo</h2>
-                    <p>Mesmo calendário da Agenda, com capacidade, lista de espera e presença</p>
+                    <h2>{t("Atendimentos e sessões em grupo", "Appointments and group sessions")}</h2>
+                    <p>{t("Mesmo calendário da Agenda, com capacidade, lista de espera e presença", "Same schedule calendar, with capacity, waitlist and attendance")}</p>
                   </div>
                   <div className="quick-actions">
                     <button className="secondary-button" onClick={() => openModal("groupSession")}>
@@ -1175,8 +1190,8 @@ export function DemoDashboard() {
             <section className="panel data-panel">
               <div className="panel-heading">
                 <div>
-                  <h2>Lançamentos financeiros</h2>
-                  <p>Controle demonstrativo, sem integração bancária</p>
+                  <h2>{t("Lançamentos financeiros", "Financial entries")}</h2>
+                  <p>{t("Controle demonstrativo, sem integração bancária", "Demo tracking, without bank integration")}</p>
                 </div>
                 <div className="quick-actions">
                   <div className="segmented-control" role="tablist">
@@ -1278,7 +1293,7 @@ export function DemoDashboard() {
             <section className="panel data-panel">
               <div className="panel-heading">
                 <div>
-                  <h2>Catálogo de serviços</h2>
+                  <h2>{t("Catálogo de serviços", "Service catalog")}</h2>
                   <p>{services.filter(s => s.active !== false).length} ativos · {services.length} no catálogo local</p>
                 </div>
                 <div className="quick-actions">
@@ -1342,7 +1357,7 @@ export function DemoDashboard() {
             <section className="panel data-panel">
               <div className="panel-heading">
                 <div>
-                  <h2>Planos e contratos</h2>
+                  <h2>{t("Planos e contratos", "Plans and contracts")}</h2>
                   <p>{filteredMemberships.length} contratos demonstrativos · cobranças pertencem ao Financeiro</p>
                 </div>
                 <div className="quick-actions">
@@ -1429,8 +1444,8 @@ export function DemoDashboard() {
             <section className="panel data-panel">
               <div className="panel-heading">
                 <div>
-                  <h2>Configurações do workspace</h2>
-                  <p>Personalização white-label demonstrativa, salva apenas neste navegador</p>
+                  <h2>{t("Configurações do workspace", "Workspace settings")}</h2>
+                  <p>{t("Personalização white-label demonstrativa, salva apenas neste navegador", "Demo white-label customization, saved only in this browser")}</p>
                 </div>
                 <span className="demo-tag">DEMO LOCAL</span>
               </div>
@@ -1549,7 +1564,7 @@ export function DemoDashboard() {
                    modal === "service" ? "Novo serviço" :
                    modal === "groupSession" ? "Nova turma ou sessão em grupo" : "Novo lançamento"}
                 </h2>
-                <p>Salvo apenas no armazenamento local deste navegador.</p>
+                <p>{t("Salvo apenas no armazenamento local deste navegador.", "Saved only in this browser’s local storage.")}</p>
               </div>
               <button className="icon-button" aria-label="Fechar" onClick={() => setModal(null)}><X size={18} /></button>
             </div>
