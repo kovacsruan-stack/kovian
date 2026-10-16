@@ -820,3 +820,14 @@ This entry supersedes older statements above that said the frontend build and co
 - The specification generalizes the same multi-tenant core to salons, clinics and other appointment-based businesses through configurable terminology, presets, capabilities and cancellation policies—not separate codebases.
 - Added acceptance scenarios, role boundaries, target domain entities and staged delivery order. The document explicitly distinguishes product requirements from implemented/verified functionality.
 - This batch changed product documentation only. It did not implement the described workflows in the application, run tests, merge PR #27, deploy, or activate billing.
+
+
+## Booking API foundation — 2026-10-16
+
+- Added `BookingController` using the existing tenant-scoped `bookings` table from V1: list bookings with date/status/customer filters, create bookings from active customers and services, and transition booking status.
+- Creation derives end time from the service duration, serializes writes on the tenant row before checking overlaps, and supports tenant-scoped idempotency keys. Reusing a key with a different booking payload returns a conflict. Status transitions are conditional to prevent reopening terminal bookings.
+- Added typed frontend API operations for listing, creating and changing booking status, plus source-contract tests and included the new test file in `npm test`.
+- Security boundary: every endpoint resolves an active membership from the validated OIDC identity and tenant slug; writes are restricted to OWNER/ADMIN/MANAGER/STAFF. Queries are tenant-scoped.
+- **Validation limitation:** these files were committed through GitHub's Contents API. TypeScript build, Node tests, Java/Maven compilation, PostgreSQL migration/integration tests, and browser E2E were not executed in this batch. Treat this as an implementation draft until CI and runtime tests pass.
+- **Known gaps:** this is an operational staff API, not the complete client portal. Per-plan cancellation windows, attendance history separate from booking status, make-up credit ledger and expiry, contracts, invoices, client-to-profile identity binding and client self-service cancellation/payment are still pending. Overlap locking is per tenant and may serialize unrelated booking writes; later replace it with a tested resource-aware concurrency strategy if needed.
+- No merge to `main`, production deployment, live billing activation, or real charges were performed.
