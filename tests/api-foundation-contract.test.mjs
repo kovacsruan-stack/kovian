@@ -111,6 +111,10 @@ test("Stripe webhooks verify signatures, deduplicate event IDs and synchronize s
   assert.ok(stripeMigration.includes('CREATE TABLE kovian_platform_subscriptions'));
   assert.ok(stripeMigration.includes('CREATE TABLE kovian_stripe_webhook_events'));
   assert.ok(stripeMigration.includes('KOVIAN platform subscription billing is intentionally separate from tenant business finance'));
+  assert.ok(stripeMigration.includes('checkout_idempotency_key VARCHAR(200)'));
+  assert.ok(stripeMigration.includes('last_stripe_event_created BIGINT NOT NULL DEFAULT 0'));
+  assert.ok(stripeBilling.includes('EXCLUDED.last_stripe_event_created >= kovian_platform_subscriptions.last_stripe_event_created'));
+  assert.ok(stripeBilling.includes("status <> 'CANCELED'"));
 });
 
 test("Stripe webhook is public only at the signature-protected endpoint and URLs are validated", () => {
