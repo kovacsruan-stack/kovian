@@ -2,10 +2,12 @@
 
 **Branch de trabalho:** `sync/google-studio-ui-updates-20261015`  
 **Escopo:** produto SaaS KOVIAN para negócios de serviços, começando por personal trainers no Brasil.  
-**Estimativa atual:** **34% concluído** (estimativa de produto; não representa prontidão para produção).  
+**Estimativa de referência atual:** **35% concluído** (estimativa operacional provisória; não representa prontidão para produção).  
 **Validação:** GitHub Actions está bloqueado pelo limite de gastos da conta; compilação, suíte automatizada, migrações em banco e jornada ponta a ponta não estão confirmadas nesta revisão.
 
 ## Como calcular o percentual
+
+**Nota de consistência (2026-10-16):** a referência de trabalho permanece em 35%, conforme acordado após a divergência anterior. A decomposição abaixo soma matematicamente 34% e está desatualizada; ela não é evidência suficiente para justificar 35% nem deve ser apresentada como uma medição recalculada. Até a revisão completa por área, use 35% apenas como referência provisória e não altere esse número sem registrar a justificativa e as evidências.
 
 O percentual é uma estimativa ponderada da entrega funcional, não da quantidade de código. Uma capacidade só conta como concluída quando o caminho de uso está implementado e validado; arquivos, interfaces, mocks, configuração e documentação isolados contam como zero. Parcial significa que existe um caminho funcional limitado, mas falta uma parte importante ou validação de execução.
 
@@ -17,7 +19,7 @@ O percentual é uma estimativa ponderada da entrega funcional, não da quantidad
 | White label e mercados | 10% | 35% | 3,5 p.p. |
 | Kovi AI operacional | 10% | 20% | 2 p.p. |
 | Segurança, operação e recuperação | 5% | 45% | 2,25 p.p. |
-| **Total** | **100%** |  | **34%** |
+| **Total da decomposição anterior (não recalibrada)** | **100%** |  | **34%** |
 
 O número deve subir somente com evidência verificável. Uma execução de teste bloqueada por orçamento não é teste aprovado. A estimativa não deve ser apresentada como selo de segurança, conformidade ou prontidão comercial.
 
