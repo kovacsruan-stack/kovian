@@ -84,6 +84,7 @@ test("Web container ships baseline CSP and browser security headers", () => {
 
 const i18nCode = readFileSync(new URL("../src/lib/i18n.ts", import.meta.url), "utf8");
 const authGateCode = readFileSync(new URL("../src/AuthGate.tsx", import.meta.url), "utf8");
+const landingCode = readFileSync(new URL("../src/LandingPage.tsx", import.meta.url), "utf8");
 
 test("Language preference defaults to Brazilian Portuguese and safely persists English selection", () => {
   assert.match(i18nCode, /localStorage\.getItem\(STORAGE_KEY\) === "en" \? "en" : "pt"/);
@@ -105,6 +106,10 @@ test("Language changes synchronize components and use locale-aware formatters", 
   assert.match(publicBookingCode, /publicMessageTranslations/);
   assert.match(publicBookingCode, /DEMO MODE: this time slot is fictional and does not block the real schedule/);
   assert.match(publicBookingCode, /Initial consultation/);
+  assert.match(landingCode, /useKovianLanguage/);
+  assert.doesNotMatch(landingCode, /localStorage\.setItem\("kovian-language"/);
+  assert.match(landingCode, /planFeatureTranslations/);
+  assert.match(landingCode, /formatMoney\(Number\(plan\.price\.replace\(",", "\."\)\), "BRL"\)/);
   assert.match(appCode, /localizedDemoValue/);
   assert.match(appCode, /No customers match the current filters/);
   assert.match(appCode, /Appointments and time slots/);
