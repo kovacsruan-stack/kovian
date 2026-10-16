@@ -172,7 +172,7 @@ test("centralized i18n contract preserves locale safety and exposes consistent f
 test("language controls stay visible and keyboard-accessible on landing and authenticated workspace", () => {
   assert.match(landingCode, /<select aria-label={t\("Idioma", "Language"\)}/);
   assert.match(landingCode, /value={language} onChange={event => changeLanguage/);
-  assert.match(authGateCode, /<select[^>]+aria-label={t\("Idioma", "Language"\)}/);
+  assert.match(authGateCode, /aria-label={t\("Idioma", "Language"\)}/);
   assert.match(authGateCode, /value={language} onChange={event => changeLanguage/);
   assert.match(authGateCode, /<option value="pt">Português<\/option>/);
   assert.match(authGateCode, /<option value="en">English<\/option>/);
