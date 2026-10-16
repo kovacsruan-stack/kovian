@@ -600,6 +600,8 @@ export type CreateBooking = {
   startsAt: string;
   notes?: string | null;
   idempotencyKey: string;
+  /** Resource assignment is currently rejected until the API persists it atomically. */
+  resourceIds?: string[];
 };
 
 export type MonthlyBookingSummary = {
@@ -638,10 +640,20 @@ export function createBooking(
   input: CreateBooking,
   options: ApiClientOptions,
 ): Promise<Booking> {
+  if (input.resourceIds?.length) {
+    throw new Error("Resource bookings are unavailable until the API can persist assignments atomically.");
+  }
+  const request = {
+    customerId: input.customerId,
+    serviceId: input.serviceId,
+    startsAt: input.startsAt,
+    notes: input.notes,
+    idempotencyKey: input.idempotencyKey,
+  };
   return requestJson(tenantPath(tenantSlug, "/bookings"), {
     ...options,
     method: "POST",
-    body: input,
+    body: request,
   });
 }
 
