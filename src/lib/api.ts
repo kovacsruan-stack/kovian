@@ -1328,12 +1328,21 @@ async function tenantLogoRequest(
     body.append("file", file);
   }
   let response: Response;
+  const timeoutMs = options.timeoutMs ?? 20_000;
+  if (!Number.isFinite(timeoutMs) || timeoutMs < 1 || timeoutMs > 120_000) {
+    throw new Error("Kovian API timeout must be between 1 and 120000 milliseconds.");
+  }
+  const timeoutSignal = AbortSignal.timeout(timeoutMs);
+  const signal = options.signal ? AbortSignal.any([options.signal, timeoutSignal]) : timeoutSignal;
   try {
     response = await fetch(`${baseUrl}${tenantPath(tenantSlug, "/branding/logo")}`, {
-      method, headers, body, signal: options.signal, credentials: "omit", redirect: "error",
+      method, headers, body, signal, credentials: "omit", redirect: "error",
     });
   } catch (cause) {
-    if (cause instanceof DOMException && cause.name === "AbortError") throw cause;
+    if (cause instanceof DOMException && cause.name === "AbortError" && options.signal?.aborted) throw cause;
+    if (cause instanceof DOMException && cause.name === "TimeoutError") {
+      throw new KovianApiError("The Kovian API request timed out. Please retry.", 0);
+    }
     throw new KovianApiError("Unable to reach the Kovian API. No demo-data fallback was used.", 0);
   }
   if (!response.ok) {
