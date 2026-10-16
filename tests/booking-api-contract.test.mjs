@@ -130,16 +130,22 @@ test("booking idempotency normalizes timestamp precision and constrains request 
 
 
 test("resource assignment cannot be reported as booked before the backend persists it", () => {
-  const bookingType = api.match(/export type CreateBooking = \\{[\\s\\S]*?\\};/)?.[0] ?? "";
-  assert.match(bookingType, /resourceIds\\?: string\\[\\]/);
-  const create = api.match(/export function createBooking\\([\\s\\S]*?\\n}\\n/)?.[0] ?? "";
-  assert.match(create, /if \\(input\\.resourceIds\\?\\.length\\)/);
-  assert.match(create, /throw new Error\\(/);
-  assert.match(create, /body: request/);
-  assert.doesNotMatch(create, /body: input/);
+  const typeStart = api.indexOf("export type CreateBooking = {");
+  const typeEnd = api.indexOf("};", typeStart);
+  const bookingType = typeStart >= 0 && typeEnd > typeStart ? api.slice(typeStart, typeEnd) : "";
+  assert.ok(bookingType.includes("resourceIds?: string[]"));
+  const createStart = api.indexOf("export function createBooking(");
+  const createEnd = api.indexOf("\n}", createStart);
+  const create = createStart >= 0 && createEnd > createStart ? api.slice(createStart, createEnd) : "";
+  assert.ok(create.includes("if (input.resourceIds?.length)"));
+  assert.ok(create.includes("throw new Error("));
+  assert.ok(create.includes("body: request"));
+  assert.ok(!create.includes("body: input"));
   const authGate = readFileSync(new URL("../src/AuthGate.tsx", import.meta.url), "utf8");
-  const submit = authGate.match(/const submitBooking = async[\\s\\S]*?const assignResourcesToBooking/)?.[0] ?? "";
-  assert.doesNotMatch(submit, /endsAt:/);
-  assert.doesNotMatch(submit, /reservados atomicamente pela API/);
-  assert.doesNotMatch(submit, /setBookingResourceAssignments/);
+  const submitStart = authGate.indexOf("const submitBooking = async");
+  const submitEnd = authGate.indexOf("const assignResourcesToBooking", submitStart);
+  const submit = submitStart >= 0 && submitEnd > submitStart ? authGate.slice(submitStart, submitEnd) : "";
+  assert.ok(!submit.includes("endsAt:"));
+  assert.ok(!submit.includes("reservados atomicamente pela API"));
+  assert.ok(!submit.includes("setBookingResourceAssignments"));
 });
