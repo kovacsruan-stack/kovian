@@ -165,6 +165,8 @@ test('customer portal endpoints use atomic hashed fixed-window rate limits', () 
   assert.match(controller, /request_count < \?/);
   assert.match(controller, /HttpStatus\.TOO_MANY_REQUESTS/);
   assert.match(controller, /window_started_at < EXCLUDED\.window_started_at/);
+  assert.match(controller, /Timestamp\.from\(windowStart\)/);
+  assert.match(controller, /Timestamp\.from\(expiresAt\)/);
   const inviteMethod = controller.slice(
     controller.indexOf('public InvitationView invite('),
     controller.indexOf('@PostMapping("/api/portal/link")')
