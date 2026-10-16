@@ -40,6 +40,7 @@ const plans = [
 
 export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: LandingPageProps) {
   const { language, changeLanguage, t, formatMoney } = useKovianLanguage();
+  const [billingInterval, setBillingInterval] = useState<"month" | "year">("month");
   const [market, setMarket] = useState<MarketConfig>(() => {
     try {
       const saved = window.localStorage.getItem("kovian-market-country");
@@ -175,14 +176,15 @@ export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: Lan
     </section>
 
     <section className="marketing-pricing" id="planos">
-      <div className="marketing-section-heading"><p className="marketing-kicker">{t("PLANOS KOVIAN", "KOVIAN PLANS")}</p><h2>{t("Um plano para cada fase do negócio.", "A plan for every stage of your business.")}</h2><p>{t("Preços mensais por região. A moeda exibida depende da localização estimada e pode ser ajustada manualmente.", "Monthly regional pricing. Displayed currency follows estimated location and can be changed manually.")}</p></div>
+      <div className="marketing-section-heading"><p className="marketing-kicker">{t("PLANOS KOVIAN", "KOVIAN PLANS")}</p><h2>{t("Um plano para cada fase do negócio.", "A plan for every stage of your business.")}</h2><p>{t("Preços por região, com opção mensal ou anual. A moeda exibida depende da localização estimada e pode ser ajustada manualmente.", "Regional monthly or annual pricing. Displayed currency follows estimated location and can be changed manually.")}</p></div>
+      <div role="group" aria-label={t("Periodicidade de cobrança", "Billing interval")} style={{ display: "flex", justifyContent: "center", gap: 8, margin: "20px 0" }}><button type="button" className={billingInterval === "month" ? "marketing-button" : "marketing-button marketing-button-light"} aria-pressed={billingInterval === "month"} onClick={() => setBillingInterval("month")}>{t("Mensal", "Monthly")}</button><button type="button" className={billingInterval === "year" ? "marketing-button" : "marketing-button marketing-button-light"} aria-pressed={billingInterval === "year"} onClick={() => setBillingInterval("year")}>{t("Anual", "Annual")}</button></div>
       <div className="marketing-plan-grid">{plans.map(plan => <article className={plan.featured ? "marketing-plan marketing-plan-featured" : "marketing-plan"} key={plan.code}>
         {plan.featured && <span className="marketing-plan-badge">{t("Bom equilíbrio", "Great balance")}</span>}
-        <h3>{plan.name}</h3><p>{t(plan.note, planNoteTranslations[plan.note] ?? plan.note)}</p><div className="marketing-price"><strong>{formatMoney(market.prices[plan.code as keyof typeof market.prices], market.currency)}</strong><small>{t("por mês", "per month")}</small></div>
+        <h3>{plan.name}</h3><p>{t(plan.note, planNoteTranslations[plan.note] ?? plan.note)}</p><div className="marketing-price"><strong>{formatMoney((billingInterval === "year" ? market.annualPrices : market.prices)[plan.code as keyof typeof market.prices], market.currency)}</strong><small>{billingInterval === "year" ? t("por ano, cobrança anual", "per year, billed annually") : t("por mês", "per month")}</small></div>
         <ul>{plan.features.map(feature => <li key={feature}><Check size={15}/>{t(feature, planFeatureTranslations[feature] ?? feature)}</li>)}</ul>
         <button className={plan.featured ? "marketing-button" : "marketing-button marketing-button-light"} onClick={() => choosePlan(plan.code)}>{canSubscribe ? t("Escolher " + plan.name, "Choose " + plan.name) : t("Experimentar antes", "Try before subscribing")} <ArrowRight size={16}/></button>
       </article>)}</div>
-      {!canSubscribe && <p className="marketing-plan-note">{t("A seleção de plano nesta versão abre a demonstração. Os valores são referências comerciais e ainda precisam ser cadastrados como preços por moeda no Stripe.", "Selecting a plan in this version opens the demo. These are proposed prices and must still be configured as currency-specific Stripe Prices.")}</p>}
+      {!canSubscribe && <p className="marketing-plan-note">{t("A seleção de plano nesta versão abre a demonstração. Os valores são referências comerciais; o checkout e a assinatura ainda dependem da integração com o Stripe.", "Selecting a plan in this version opens the demo. These are proposed prices; checkout and subscriptions still depend on the Stripe integration.")}</p>}
       {canSubscribe && <p className="marketing-plan-note">{t("O botão encaminha para autenticação OIDC. A criação de usuário depende do cadastro habilitado no provedor, e o checkout só pode começar depois que existir um workspace autorizado.", "This button redirects to OIDC sign-in. User creation depends on provider registration settings, and checkout can begin only after an authorized workspace exists.")}</p>}
     </section>
 
