@@ -37,5 +37,8 @@ class SecurityConfigCorsTest {
         assertThrows(IllegalArgumentException.class, () -> securityConfig.apiCorsConfigurationSource("*"));
         assertThrows(IllegalArgumentException.class, () -> securityConfig.apiCorsConfigurationSource("http://app.example.com"));
         assertThrows(IllegalArgumentException.class, () -> securityConfig.apiCorsConfigurationSource("https://app.example.com/path"));
+        assertThrows(IllegalArgumentException.class, () -> securityConfig.apiCorsConfigurationSource("https://user@app.example.com"));
+        assertThrows(IllegalArgumentException.class, () -> securityConfig.apiCorsConfigurationSource("https://app.example.com?next=other"));
+        assertThrows(IllegalArgumentException.class, () -> securityConfig.apiCorsConfigurationSource("https://app.example.com#fragment"));
     }
 }
