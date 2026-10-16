@@ -1395,3 +1395,98 @@ export async function fetchTenantLogo(tenantSlug: string, options: ApiClientOpti
 export async function deleteTenantLogo(tenantSlug: string, options: ApiClientOptions): Promise<void> {
   await tenantLogoRequest(tenantSlug, options, "DELETE");
 }
+
+
+/** Tenant-scoped appointment API. All authorization is enforced by the server. */
+export type KovianBookingStatus = "PENDING" | "CONFIRMED" | "COMPLETED" | "CANCELLED" | "NO_SHOW";
+export type KovianBooking = {
+  id: string;
+  customerId: string;
+  customerName: string;
+  serviceId: string;
+  serviceName: string;
+  startsAt: string;
+  endsAt: string;
+  status: KovianBookingStatus;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+export type CreateKovianBooking = {
+  customerId: string;
+  serviceId: string;
+  startsAt: string;
+  idempotencyKey: string;
+  notes?: string | null;
+};
+export type KovianBookingQuery = {
+  from?: string;
+  to?: string;
+  status?: KovianBookingStatus;
+  customerId?: string;
+  limit?: number;
+  offset?: number;
+};
+
+export function listKovianBookings(
+  tenantSlug: string,
+  options: ApiClientOptions,
+  query: KovianBookingQuery = {},
+): Promise<KovianBooking[]> {
+  const limit = query.limit ?? 100;
+  const offset = query.offset ?? 0;
+  if (!Number.isInteger(limit) || limit < 1 || limit > 100
+      || !Number.isInteger(offset) || offset < 0 || offset > 10_000) {
+    throw new Error("Booking pagination is invalid.");
+  }
+  for (const value of [query.from, query.to]) {
+    if (value !== undefined && (!Number.isFinite(Date.parse(value)) || !value.includes("T"))) {
+      throw new Error("Booking date filters must be ISO-8601 instants.");
+    }
+  }
+  if (query.from && query.to && Date.parse(query.to) <= Date.parse(query.from)) {
+    throw new Error("Booking end filter must be after its start.");
+  }
+  if (query.customerId !== undefined && (!query.customerId.trim() || query.customerId.length > 200)) {
+    throw new Error("Booking customer ID is invalid.");
+  }
+  return requestJson(withQuery(tenantPath(tenantSlug, "/bookings"), {
+    from: query.from, to: query.to, status: query.status, customerId: query.customerId,
+    limit, offset,
+  }), options);
+}
+
+export function createKovianBooking(
+  tenantSlug: string,
+  input: CreateKovianBooking,
+  options: ApiClientOptions,
+): Promise<KovianBooking> {
+  if (!input.customerId.trim() || input.customerId.length > 200
+      || !input.serviceId.trim() || input.serviceId.length > 200
+      || !Number.isFinite(Date.parse(input.startsAt)) || !input.startsAt.includes("T")
+      || !input.idempotencyKey.trim() || input.idempotencyKey.length > 160
+      || (input.notes?.length ?? 0) > 10_000) {
+    throw new Error("Booking details or idempotency key are invalid.");
+  }
+  return requestJson(tenantPath(tenantSlug, "/bookings"), {
+    ...options, method: "POST", body: {
+      ...input, customerId: input.customerId.trim(), serviceId: input.serviceId.trim(),
+      idempotencyKey: input.idempotencyKey.trim(), notes: input.notes?.trim() || null,
+    },
+  });
+}
+
+export function updateKovianBookingStatus(
+  tenantSlug: string,
+  bookingId: string,
+  status: Exclude<KovianBookingStatus, "PENDING">,
+  options: ApiClientOptions,
+): Promise<KovianBooking> {
+  if (!bookingId.trim() || bookingId.length > 200
+      || !["CONFIRMED", "COMPLETED", "CANCELLED", "NO_SHOW"].includes(status)) {
+    throw new Error("Booking ID or status is invalid.");
+  }
+  return requestJson(tenantPath(tenantSlug, `/bookings/${encodeURIComponent(bookingId)}/status`), {
+    ...options, method: "PATCH", body: { status },
+  });
+}
