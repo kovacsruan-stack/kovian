@@ -7,6 +7,16 @@ import org.junit.jupiter.api.Test;
 
 class BillingUrlPolicyTest {
     @Test
+    void rejectsMissingOrUnsafeConfiguredOrigins() {
+        assertThrows(IllegalArgumentException.class, () -> new BillingUrlPolicy(null));
+        assertThrows(IllegalArgumentException.class, () -> new BillingUrlPolicy("  "));
+        assertThrows(IllegalArgumentException.class, () -> new BillingUrlPolicy("https://kovian.app/path"));
+        assertThrows(IllegalArgumentException.class, () -> new BillingUrlPolicy("http://kovian.app"));
+        assertThrows(IllegalArgumentException.class, () -> new BillingUrlPolicy("https://user@kovian.app"));
+        assertThrows(IllegalArgumentException.class, () -> new BillingUrlPolicy("https://kovian.app?next=evil.example"));
+    }
+
+    @Test
     void acceptsOnlyConfiguredReturnOriginsAndCleanPaths() {
         BillingUrlPolicy policy = new BillingUrlPolicy("https://kovian.app, https://staging.kovian.app");
         assertEquals("https://kovian.app/billing/success",
