@@ -103,7 +103,7 @@ public class StripeBillingController {
         form.put("subscription_data[metadata][plan_code]", plan);
         if (StringUtils.hasText(customer)) form.put("customer", customer);
         else if (StringUtils.hasText(input.email())) form.put("customer_email", input.email().trim());
-        JsonNode session = postForm("/v1/checkout/sessions", form);
+        JsonNode session = postForm("/v1/checkout/sessions", form, input.idempotencyKey().trim());
         String url = text(session, "url");
         jdbc.update("INSERT INTO tenant_billing_accounts (tenant_id,stripe_price_id,plan_code,currency,billing_interval,subscription_status,updated_at) VALUES (?,?,?,?,?,'incomplete',now()) ON CONFLICT (tenant_id) DO UPDATE SET stripe_price_id=EXCLUDED.stripe_price_id,plan_code=EXCLUDED.plan_code,currency=EXCLUDED.currency,billing_interval=EXCLUDED.billing_interval,updated_at=now()",
             membership.tenantId(), priceId, plan, currency, interval);
@@ -195,9 +195,13 @@ public class StripeBillingController {
     }
 
     private JsonNode postForm(String path, Map<String, String> fields) {
+        return postForm(path, fields, null);
+    }
+
+    private JsonNode postForm(String path, Map<String, String> fields, String idempotencyKey) {
         String body = fields.entrySet().stream().map(e -> java.net.URLEncoder.encode(e.getKey(), StandardCharsets.UTF_8) + "=" + java.net.URLEncoder.encode(e.getValue(), StandardCharsets.UTF_8)).collect(java.util.stream.Collectors.joining("&"));
         try {
-            JsonNode response = stripe.post().uri(path).headers(h -> { h.setBasicAuth(secretKey, ""); h.setContentType(org.springframework.http.MediaType.APPLICATION_FORM_URLENCODED); }).body(body).retrieve().body(JsonNode.class);
+            JsonNode response = stripe.post().uri(path).headers(h -> { h.setBasicAuth(secretKey, ""); h.setContentType(org.springframework.http.MediaType.APPLICATION_FORM_URLENCODED); if (StringUtils.hasText(idempotencyKey)) h.set("Idempotency-Key", idempotencyKey); }).body(body).retrieve().body(JsonNode.class);
             if (response == null) throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Empty response from billing provider.");
             return response;
         } catch (RestClientResponseException e) {
