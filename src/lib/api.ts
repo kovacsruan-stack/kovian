@@ -1614,3 +1614,68 @@ export function updateTenantPaymentSettings(
     ...options, method: "PUT", body: input,
   });
 }
+
+
+export type MakeupCreditEntry = {
+  id: string;
+  customerId: string;
+  bookingId: string | null;
+  entryType: "GRANT" | "REDEMPTION" | "RESTORE" | "ADJUSTMENT" | "EXPIRY";
+  direction: -1 | 1;
+  quantity: number;
+  reason: string;
+  idempotencyKey: string;
+  actorMembershipId: string;
+  createdAt: string;
+};
+
+export type MakeupCreditLedger = {
+  balance: number;
+  entries: MakeupCreditEntry[];
+  limit: number;
+  offset: number;
+};
+
+export function listMakeupCredits(
+  tenantSlug: string, customerId: string, options: ApiClientOptions, limit = 100, offset = 0,
+): Promise<MakeupCreditLedger> {
+  if (!/^[0-9a-f-]{36}$/i.test(customerId)) throw new Error("Customer ID must be a UUID.");
+  if (!Number.isInteger(limit) || limit < 1 || limit > 200 || !Number.isInteger(offset) || offset < 0 || offset > 10000) {
+    throw new Error("Invalid make-up credit pagination.");
+  }
+  return requestJson(withQuery(
+    tenantPath(tenantSlug, "/customers/" + encodeURIComponent(customerId) + "/makeup-credits"),
+    { limit, offset },
+  ), options);
+}
+
+export function grantMakeupCredits(
+  tenantSlug: string, customerId: string, input: { quantity: number; reason: string; idempotencyKey: string },
+  options: ApiClientOptions,
+): Promise<MakeupCreditEntry> {
+  const reason = input.reason.trim();
+  if (!Number.isInteger(input.quantity) || input.quantity < 1 || input.quantity > 1000
+      || reason.length < 2 || reason.length > 240
+      || !/^[A-Za-z0-9._:-]{16,160}$/.test(input.idempotencyKey)) {
+    throw new Error("Invalid make-up credit grant.");
+  }
+  if (!/^[0-9a-f-]{36}$/i.test(customerId)) throw new Error("Customer ID must be a UUID.");
+  return requestJson(tenantPath(tenantSlug,
+    "/customers/" + encodeURIComponent(customerId) + "/makeup-credits/grants"), {
+    ...options, method: "POST", body: { ...input, reason },
+  });
+}
+
+export function redeemMakeupCredit(
+  tenantSlug: string, customerId: string,
+  input: { bookingId: string; idempotencyKey: string }, options: ApiClientOptions,
+): Promise<MakeupCreditEntry> {
+  if (!/^[0-9a-f-]{36}$/i.test(customerId) || !/^[0-9a-f-]{36}$/i.test(input.bookingId)
+      || !/^[A-Za-z0-9._:-]{16,160}$/.test(input.idempotencyKey)) {
+    throw new Error("Invalid make-up credit redemption.");
+  }
+  return requestJson(tenantPath(tenantSlug,
+    "/customers/" + encodeURIComponent(customerId) + "/makeup-credits/redemptions"), {
+    ...options, method: "POST", body: input,
+  });
+}
