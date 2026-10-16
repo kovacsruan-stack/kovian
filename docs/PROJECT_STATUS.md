@@ -795,3 +795,11 @@ This entry supersedes older statements above that said the frontend build and co
 - Known blockers: frontend pricing selection is not wired to authenticated Checkout; webhook route currently includes a tenant-slug path segment; webhook event claim/state update needs transactional hardening and out-of-order event handling; application entitlements are not yet enforced from subscription status; Stripe tax behavior is unspecified and tax collection is not enabled.
 - The Stripe account has 3 products and 24 active recurring prices across BRL/EUR/USD/CAD and monthly/annual intervals. This is a live catalog, but live checkout remains disabled by default in the API configuration.
 - Branch remains sync/google-studio-ui-updates-20261015 and PR #27 remains unmerged. No main changes or deployment were made.
+
+
+## Stripe implementation follow-up — current branch head dd5f1391
+
+- Added a default-off live billing guard and a strict currency/recurrence check on server-resolved Stripe Prices.
+- Webhook event IDs are claimed with PostgreSQL ON CONFLICT DO NOTHING and the event handler is transactional so failed database updates roll back the claim.
+- GitHub Actions for earlier head c5746c36 completed with failures in all four workflows; their log download endpoint returned 404, so root causes could not be confirmed. No workflow run was returned for the latest code head during this inspection.
+- Do not infer build/test success from source-contract additions. The current Stripe controller and Flyway migration still require Maven compilation and PostgreSQL migration/integration tests.
