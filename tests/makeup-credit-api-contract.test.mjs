@@ -31,7 +31,7 @@ test('make-up credits are an immutable tenant-scoped service ledger, not financi
   assert.match(migrationV6, /uq_makeup_credit_booking_restore/);
   assert.match(migrationV6, /status IS DISTINCT FROM 'CONFIRMED'/);
   assert.match(migrationV6, /status IS DISTINCT FROM 'CANCELLED'/);
-  assert.match(controller, /A make-up credit can only be redeemed for a completed booking of this customer/);
+  assert.match(controller, /A make-up credit can only be redeemed for a confirmed booking of this customer/);
 });
 
 test('typed client validates and exposes tenant-scoped credit ledger, grant and redemption calls', () => {
@@ -52,7 +52,7 @@ test('authorization and pagination boundaries have executable API unit tests', (
 
 
 test('make-up credits are connected to the authenticated workspace UI without demo fallback', () => {
-  assert.match(panel, /listMakeupCredits\(tenantSlug, id, apiOptions\)/);
+  assert.match(panel, /listMakeupCredits\(tenantSlug, id, apiOptions);
   assert.match(panel, /grantMakeupCredits\(tenantSlug, customerId/);
   assert.match(panel, /redeemMakeupCredit\(tenantSlug, customerId/);
   assert.match(panel, /status: "CONFIRMED"/);
