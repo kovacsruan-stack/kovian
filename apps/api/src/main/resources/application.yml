@@ -26,6 +26,9 @@ kovian:
   security:
     issuer-uri: ${KOVIAN_OIDC_ISSUER_URI:}
     audience: ${KOVIAN_API_AUDIENCE:kovian-api}
+    cors:
+      # Comma-separated exact frontend origins; leave empty to deny browser origins.
+      allowed-origins: ${KOVIAN_CORS_ALLOWED_ORIGINS:}
   billing:
     stripe:
       secret-key: ${STRIPE_SECRET_KEY:}
