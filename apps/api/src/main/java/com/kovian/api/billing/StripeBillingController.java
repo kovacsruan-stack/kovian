@@ -258,6 +258,10 @@ public class StripeBillingController {
         if (stripeSecretKey == null || stripeSecretKey.isBlank()) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Stripe billing is not configured.");
         }
+        // This branch is deliberately sandbox-only; live keys must never start checkout here.
+        if (!stripeSecretKey.startsWith("sk_test_") && !stripeSecretKey.startsWith("rk_test_")) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Only Stripe test-mode keys are accepted by this build.");
+        }
     }
 
     private URI validatedAppUri() {
