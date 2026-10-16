@@ -1042,8 +1042,8 @@ This entry supersedes older statements above that said the frontend build and co
 
 ## Progress reference reconciliation — 2026-10-16
 
-- The current working product-completion reference is **35% (provisional)**, maintained for continuity after the earlier 35% → 34% documentation discrepancy.
-- The previous weighted breakdown in `docs/PRODUCT_ROADMAP.md` sums to 34%; it is explicitly labeled stale and must not be presented as a recalculated justification for 35%.
+- The current weighted product-completion estimate is **39% (provisional)** after a documented reassessment of the customer portal area.
+- The former 35% reference and 34% weighted breakdown are superseded. `docs/PRODUCT_ROADMAP.md` now assigns the portal area 25% delivery against its 20% weight (5 weighted percentage points), because source code exists for invitations, OIDC linking, profile, booking/credit reads and revocation. This remains provisional because the build, automated tests, database migrations and end-to-end flow have not been executed in this session.
 - No production-readiness claim follows from this estimate. Reassess each weighted area with current implementation and execution evidence before changing the reference.
-- Recent changes harden customer-portal invitation locking/rotation and one-time redemption, make identity revocation also revoke outstanding invitation links transactionally, and add a composite index for tenant/customer booking history ordered newest-first. Source-contract checks cover these contracts, but they have not been executed locally in this session; migration V10 has not been applied to a database in this session.
+- Recent changes harden customer-portal invitation locking/rotation and one-time redemption, make identity revocation also revoke outstanding invitation links transactionally, and add a composite index for tenant/customer booking history ordered newest-first. Eleven source-contract tests are present in `tests/customer-portal-contract.test.mjs`; they have not been executed in this session, and migration V10 has not been applied to a database.
 - GitHub Actions remains blocked by account spending limits; no merge to `main`, deployment, or live billing activation was performed.
