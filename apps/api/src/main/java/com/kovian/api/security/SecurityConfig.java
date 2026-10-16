@@ -19,7 +19,8 @@ public class SecurityConfig {
     @Bean
     SecurityFilterChain apiSecurityFilterChain(
             HttpSecurity http,
-            @Value("${kovian.security.issuer-uri:}") String issuerUri
+            @Value("${kovian.security.issuer-uri:}") String issuerUri,
+            @Value("${kovian.security.audience:kovian-api}") String expectedAudience
     ) throws Exception {
         http
             .csrf(csrf -> csrf.disable())
@@ -35,7 +36,6 @@ public class SecurityConfig {
             });
 
         if (issuerUri != null && !issuerUri.isBlank()) {
-            String expectedAudience = System.getProperty("kovian.security.audience", "kovian-api");
             NimbusJwtDecoder decoder = NimbusJwtDecoder.withIssuerLocation(issuerUri).build();
             OAuth2TokenValidator<Jwt> issuerAndTime = JwtValidators.createDefaultWithIssuer(issuerUri);
             OAuth2TokenValidator<Jwt> audience = new JwtClaimValidator<List<String>>(
