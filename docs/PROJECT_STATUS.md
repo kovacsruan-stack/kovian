@@ -1052,7 +1052,7 @@ This entry supersedes older statements above that said the frontend build and co
 ## Customer portal throttling and UX increment — 2026-10-16
 
 - Added Flyway V11 for a durable PostgreSQL fixed-window rate-limit bucket keyed by an action and SHA-256 digest; raw OIDC subjects/customer identifiers are not stored in the bucket key.
-- Portal invitation creation is limited to 20 per staff identity/workspace per hour and 3 per customer per hour. Portal link attempts are limited to 10 per OIDC issuer/subject per 15-minute window. PostgreSQL upserts serialize increments across API instances; excess attempts return HTTP 429.
+- Portal invitation creation is limited to 20 per staff identity/workspace per hour and 3 per customer per hour. Portal link attempts are limited to 10 per OIDC issuer/subject per 15-minute window. PostgreSQL upserts serialize increments across API instances; a dedicated `CustomerPortalRateLimiter` commits each counter in a `REQUIRES_NEW` transaction so failed invite/link business transactions cannot roll back the abuse counters. Excess attempts return HTTP 429.
 - Improved the customer portal history: credit grant/redemption/restore types are localized in Portuguese/English, appointment start and end are both shown, and pending status is localized.
 - Added source-contract assertions for the migration, limits, atomic counter behavior, and UI labels. A separate static cross-file consistency pass checked 17 implementation/documentation invariants successfully; this is not execution of the Node suite. V11 has not been applied to PostgreSQL and Java/TypeScript builds remain unverified.
 - Product completion remains **39% provisional** pending executable validation. PR #27 remains open; no merge, deployment, or live billing activation.
