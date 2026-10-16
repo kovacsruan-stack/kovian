@@ -6,10 +6,10 @@
  */
 export function createSecureIdempotencyKey(): string {
   const cryptoProvider = typeof crypto === "undefined" ? undefined : crypto;
-  if (typeof cryptoProvider?.randomUUID === "function") {
+  if (cryptoProvider && typeof cryptoProvider.randomUUID === "function") {
     return cryptoProvider.randomUUID();
   }
-  if (typeof cryptoProvider?.getRandomValues !== "function") {
+  if (!cryptoProvider || typeof cryptoProvider.getRandomValues !== "function") {
     throw new Error("Este navegador não oferece geração segura de chaves. Abra o Kovian em uma conexão segura.");
   }
 
