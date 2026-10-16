@@ -76,6 +76,43 @@ const writeDemo = (key: string, value: unknown) => {
   }
 };
 
+
+const demoMessageTranslations: Record<string, string> = {
+  "Informe o nome do cliente.": "Enter the customer name.",
+  "Já existe um cliente ativo com esse e-mail.": "An active customer already uses this email.",
+  "Já existe um cliente ativo com esse telefone.": "An active customer already uses this phone number.",
+  "Cliente adicionado aos dados demonstrativos.": "Customer added to demo data.",
+  "Selecione um cliente ativo antes de criar um agendamento.": "Select an active customer before creating an appointment.",
+  "Selecione um serviço ativo antes de criar um agendamento.": "Select an active service before creating an appointment.",
+  "Informe uma data futura ou de hoje e um horário válido que ainda não passou.": "Choose today or a future date and a valid time that has not passed.",
+  "Esse horário se sobrepõe a outro compromisso considerando a duração dos serviços. Escolha outro horário.": "This time overlaps another appointment based on service duration. Choose another time.",
+  "Agendamento demonstrativo criado sem sobreposição de horário.": "Demo appointment created without a scheduling conflict.",
+  "Informe um valor maior que zero.": "Enter an amount greater than zero.",
+  "Lançamento salvo apenas na demonstração local; não houve movimentação bancária.": "Entry saved only in the local demo; no bank transaction occurred.",
+  "Informe nome, duração entre 5 e 1440 minutos e preço válido.": "Enter a name, a duration between 5 and 1,440 minutes, and a valid price.",
+  "Já existe um serviço com esse nome. Use um nome diferente.": "A service with this name already exists. Choose a different name.",
+  "Serviço adicionado aos dados demonstrativos. Nenhuma alteração foi enviada ao servidor.": "Service added to demo data. No changes were sent to the server.",
+  "Selecione um cliente válido para o contrato.": "Select a valid customer for the contract.",
+  "Informe o nome do plano e um valor válido.": "Enter the plan name and a valid amount.",
+  "A data final não pode ser anterior ao início do contrato.": "The end date cannot be earlier than the contract start date.",
+  "Contrato demonstrativo criado. Nenhuma cobrança foi lançada no Financeiro.": "Demo contract created. No charge was added to Finance.",
+  "Informe título da turma e capacidade entre 1 e 500 vagas.": "Enter a session title and a capacity between 1 and 500.",
+  "Turma / sessão em grupo criada com sucesso.": "Group session created successfully.",
+  "Cliente arquivado. O histórico de agendamentos e contratos foi preservado.": "Customer archived. Appointment and contract history was preserved.",
+  "O nome do cliente não pode ficar em branco.": "The customer name cannot be blank.",
+  "Dados do cliente atualizados com sucesso.": "Customer details updated successfully.",
+  "Informe nome, duração válida (mín. 5 min) e preço válido.": "Enter a name, a valid duration (at least 5 minutes), and a valid price.",
+  "Serviço atualizado com sucesso no catálogo local.": "Service updated successfully in the local catalog.",
+  "Esse horário se sobrepõe a outro compromisso existente. Escolha outro horário.": "This time overlaps an existing appointment. Choose another time.",
+  "Agendamento atualizado com sucesso.": "Appointment updated successfully.",
+  "Agendamentos concluídos ou cancelados são estados finais nesta demonstração.": "Completed or cancelled appointments are final states in this demo.",
+  "Contrato cancelado é um estado final nesta demonstração; crie um novo contrato para reativar o cliente.": "A cancelled contract is final in this demo; create a new contract to reactivate the customer.",
+  "Backup JSON exportado. Guarde o arquivo em local seguro; ele contém dados deste workspace de demonstração.": "JSON backup exported. Store it securely; it contains data from this demo workspace.",
+  "Backup importado com sucesso para este navegador. Os dados não foram enviados ao servidor.": "Backup imported into this browser. No data was sent to the server.",
+  "Todos os clientes demonstrativos já estão inscritos ou na lista de espera.": "All demo customers are already enrolled or on the waitlist.",
+  "Não há inscrições pendentes de presença nesta sessão.": "There are no pending check-ins for this session.",
+};
+
 const navigation = [
   { label: "Visão geral", icon: LayoutDashboard },
   { label: "Clientes", icon: Users },
@@ -636,7 +673,7 @@ export function DemoDashboard() {
           {notice && (
             <div className="notice" role="status">
               <CheckCircle2 size={17} />
-              <span>{notice}</span>
+              <span>{t(notice, demoMessageTranslations[notice] ?? notice)}</span>
               <button aria-label={t("Dispensar aviso", "Dismiss notice")} onClick={() => setNotice("")}><X size={15} /></button>
             </div>
           )}
