@@ -26,6 +26,9 @@ kovian:
   security:
     issuer-uri: ${KOVIAN_OIDC_ISSUER_URI:}
     audience: ${KOVIAN_API_AUDIENCE:kovian-api}
+  public-region:
+    # Enable only behind an ingress that overwrites CF-IPCountry or x-vercel-ip-country.
+    trust-proxy-headers: ${KOVIAN_GEOIP_TRUST_PROXY_HEADERS:false}
 
 management:
   endpoints:
