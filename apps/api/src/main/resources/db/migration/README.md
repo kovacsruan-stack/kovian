@@ -14,3 +14,5 @@
 - V9 retires duplicate outstanding invitations and enforces at most one unconsumed, unrevoked invitation per tenant/customer. Validate the cleanup against representative legacy data before rollout.
 - V10 replaces the tenant/customer-only booking index with a composite index ordered by tenant, customer, start time descending and booking ID descending, matching the portal's recent-booking query.
 - Apply all migrations against a disposable PostgreSQL database and verify Flyway validation plus the portal invitation/revocation and booking-history queries before production rollout. Source-contract tests do not replace database execution.
+
+- V11 creates a bounded-per-identity fixed-window rate-limit bucket table for customer portal invitation and OIDC-link attempts. Bucket keys are stored as SHA-256 digests; the controller applies limits atomically with PostgreSQL upserts. Apply and exercise the migration in disposable PostgreSQL before rollout.
