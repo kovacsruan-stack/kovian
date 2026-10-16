@@ -7,12 +7,12 @@ const authGate = readFileSync(new URL("../src/AuthGate.tsx", import.meta.url), "
 const publicBooking = readFileSync(new URL("../src/PublicBookingPage.tsx", import.meta.url), "utf8");
 
 test("shared idempotency generator prefers browser crypto.randomUUID", () => {
-  assert.match(helper, /cryptoProvider\?\.randomUUID/);
+  assert.match(helper, /cryptoProvider && typeof cryptoProvider\.randomUUID/);
   assert.match(helper, /return cryptoProvider\.randomUUID\(\)/);
 });
 
 test("shared idempotency generator uses cryptographic bytes and RFC 4122 UUID bits as fallback", () => {
-  assert.match(helper, /cryptoProvider\?\.getRandomValues/);
+  assert.match(helper, /!cryptoProvider \|\| typeof cryptoProvider\.getRandomValues/);
   assert.match(helper, /getRandomValues\(new Uint8Array\(16\)\)/);
   assert.match(helper, /bytes\[6\].*0x40/);
   assert.match(helper, /bytes\[8\].*0x80/);
