@@ -300,8 +300,8 @@ public class StripeBillingController {
         if (tenantId == null || !PLAN_PRICES.containsKey(planCode) || subscriptionId == null || subscriptionId.isBlank()) return;
         String customerId = extractId(subscription.path("customer"));
         String status = normalizeSubscriptionStatus(subscription.path("status").asText(""));
-        Timestamp periodStart = timestampFromEpoch(subscription.path("current_period_start"));
-        Timestamp periodEnd = timestampFromEpoch(subscription.path("current_period_end"));
+        Timestamp periodStart = timestampFromEpoch(periodField(subscription, "current_period_start"));
+        Timestamp periodEnd = timestampFromEpoch(periodField(subscription, "current_period_end"));
         Timestamp cancelledAt = timestampFromEpoch(subscription.path("canceled_at"));
         jdbc.update("""
             INSERT INTO kovian_platform_subscriptions
@@ -332,7 +332,7 @@ public class StripeBillingController {
             UPDATE kovian_platform_subscriptions
                SET status = ?, cancelled_at = CASE WHEN ? = 'CANCELED' THEN now() ELSE cancelled_at END,
                    last_stripe_event_created = ?, updated_at = now()
-             WHERE stripe_subscription_id = ? AND ? >= last_stripe_event_created
+             WHERE stripe_subscription_id = ? AND ? >= last_stripe_event_created AND status <> 'CANCELED'
             """, status, status, eventCreated, subscriptionId, eventCreated);
     }
 
@@ -392,6 +392,12 @@ public class StripeBillingController {
     private static String invoiceSubscriptionId(JsonNode invoice) {
         String direct = extractId(invoice.path("subscription"));
         return direct != null ? direct : extractId(invoice.path("parent").path("subscription_details").path("subscription"));
+    }
+
+    private static JsonNode periodField(JsonNode subscription, String field) {
+        JsonNode topLevel = subscription.path(field);
+        if (!topLevel.isMissingNode() && !topLevel.isNull()) return topLevel;
+        return subscription.path("items").path("data").path(0).path(field);
     }
 
     private static Timestamp timestampFromEpoch(JsonNode node) {
