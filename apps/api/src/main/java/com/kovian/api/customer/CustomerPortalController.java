@@ -127,6 +127,12 @@ public class CustomerPortalController {
              WHERE tenant_id = ? AND customer_id = ? AND revoked_at IS NULL
             """, membership.tenantId(), customerId);
         if (changed == 0) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Active customer portal identity not found.");
+        // Revoke any outstanding links in the same transaction as identity access removal.
+        // This is defensive against legacy or inconsistent invitation state.
+        jdbc.update("""
+            UPDATE customer_portal_invitations SET revoked_at = now()
+             WHERE tenant_id = ? AND customer_id = ? AND consumed_at IS NULL AND revoked_at IS NULL
+            """, membership.tenantId(), customerId);
         recordEvent(membership.tenantId(), customerId, "REVOKED", jwtAuthentication());
     }
 
