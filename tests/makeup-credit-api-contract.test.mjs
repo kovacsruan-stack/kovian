@@ -44,6 +44,7 @@ test('typed client validates and exposes tenant-scoped credit ledger, grant and 
   assert.match(client, /Invalid make-up credit pagination/);
   assert.match(client, /Invalid make-up credit grant/);
   assert.match(client, /Invalid make-up credit redemption/);
+  assert.match(client, /Invalid make-up credit restoration/);
 });
 
 test('authorization and pagination boundaries have executable API unit tests', () => {
@@ -59,6 +60,7 @@ test('make-up credits are connected to the authenticated workspace UI without de
   assert.match(panel, /grantMakeupCredits\(tenantSlug, customerId/);
   assert.match(panel, /redeemMakeupCredit\(tenantSlug, customerId/);
   assert.match(panel, /status: "CONFIRMED"/);
+  assert.match(panel, /Date.parse\(booking.startsAt\) > Date.now\(\)/);
   assert.match(panel, /restoreMakeupCredit\(tenantSlug, customerId/);
   assert.match(panel, /restorableBookings/);
   assert.match(panel, /Motivo da devolução/);
