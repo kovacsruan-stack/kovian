@@ -1,0 +1,211 @@
+package com.kovian.api.billing;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.kovian.api.tenant.TenantAccessService;
+import com.kovian.api.tenant.TenantAccessService.TenantMembership;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.util.StringUtils;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
+import org.springframework.web.server.ResponseStatusException;
+
+/** Tenant-scoped Stripe Billing endpoints. The webhook, not the browser, is authoritative for subscription state. */
+@RestController
+@RequestMapping("/api/tenants/{tenantSlug}/billing")
+public class StripeBillingController {
+    private final TenantAccessService tenantAccess;
+    private final JdbcTemplate jdbc;
+    private final RestClient stripe;
+    private final ObjectMapper mapper;
+    private final String secretKey;
+    private final String webhookSecret;
+    private final String successUrl;
+    private final String cancelUrl;
+    private final String portalReturnUrl;
+
+    public StripeBillingController(TenantAccessService tenantAccess, JdbcTemplate jdbc, ObjectMapper mapper,
+        @Value("${kovian.billing.stripe.secret-key:}") String secretKey,
+        @Value("${kovian.billing.stripe.webhook-secret:}") String webhookSecret,
+        @Value("${kovian.billing.stripe.success-url}") String successUrl,
+        @Value("${kovian.billing.stripe.cancel-url}") String cancelUrl,
+        @Value("${kovian.billing.stripe.portal-return-url}") String portalReturnUrl,
+        @Value("${kovian.billing.stripe.api-base-url:https://api.stripe.com}") String apiBaseUrl) {
+        this.tenantAccess = tenantAccess;
+        this.jdbc = jdbc;
+        this.mapper = mapper;
+        this.secretKey = secretKey;
+        this.webhookSecret = webhookSecret;
+        this.successUrl = httpsUrl(successUrl);
+        this.cancelUrl = httpsUrl(cancelUrl);
+        this.portalReturnUrl = httpsUrl(portalReturnUrl);
+        this.stripe = RestClient.builder().baseUrl(apiBaseUrl).defaultHeader("User-Agent", "KOVIAN-SaaS/1.0").build();
+    }
+
+    @PostMapping("/checkout")
+    public CheckoutResponse checkout(@PathVariable String tenantSlug, @Valid @RequestBody CheckoutRequest input) {
+        requireStripe();
+        TenantMembership membership = membership(tenantSlug);
+        requireBillingRole(membership);
+        String plan = input.plan().toUpperCase(Locale.ROOT);
+        String currency = input.currency().toUpperCase(Locale.ROOT);
+        String interval = input.interval();
+        if (!List.of("STARTER", "PRO", "BUSINESS").contains(plan) || !List.of("BRL", "EUR", "USD", "CAD").contains(currency))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported plan or currency.");
+        String lookupPlan = plan.equals("PRO") ? "professional" : plan.toLowerCase(Locale.ROOT);
+        String lookupKey = "kovian_" + lookupPlan + "_" + currency.toLowerCase(Locale.ROOT) + "_" + interval;
+        JsonNode price = getPrice(lookupKey);
+        String priceId = text(price, "id");
+        String customer = jdbc.query("SELECT stripe_customer_id FROM tenant_billing_accounts WHERE tenant_id = ?",
+            rs -> rs.next() ? rs.getString(1) : null, membership.tenantId());
+        var form = new java.util.LinkedHashMap<String, String>();
+        form.put("mode", "subscription");
+        form.put("line_items[0][price]", priceId);
+        form.put("line_items[0][quantity]", "1");
+        form.put("success_url", successUrl + (successUrl.contains("?") ? "&" : "?") + "session_id={CHECKOUT_SESSION_ID}");
+        form.put("cancel_url", cancelUrl);
+        form.put("client_reference_id", membership.tenantId().toString());
+        form.put("metadata[tenant_id]", membership.tenantId().toString());
+        form.put("metadata[plan_code]", plan);
+        form.put("metadata[currency]", currency);
+        form.put("metadata[billing_interval]", interval);
+        form.put("subscription_data[metadata][tenant_id]", membership.tenantId().toString());
+        form.put("subscription_data[metadata][plan_code]", plan);
+        if (StringUtils.hasText(customer)) form.put("customer", customer);
+        else if (StringUtils.hasText(input.email())) form.put("customer_email", input.email().trim());
+        JsonNode session = postForm("/v1/checkout/sessions", form);
+        String url = text(session, "url");
+        jdbc.update("INSERT INTO tenant_billing_accounts (tenant_id,stripe_price_id,plan_code,currency,billing_interval,subscription_status,updated_at) VALUES (?,?,?,?,?,'incomplete',now()) ON CONFLICT (tenant_id) DO UPDATE SET stripe_price_id=EXCLUDED.stripe_price_id,plan_code=EXCLUDED.plan_code,currency=EXCLUDED.currency,billing_interval=EXCLUDED.billing_interval,updated_at=now()",
+            membership.tenantId(), priceId, plan, currency, interval);
+        return new CheckoutResponse(url);
+    }
+
+    @PostMapping("/portal")
+    public PortalResponse portal(@PathVariable String tenantSlug) {
+        requireStripe();
+        TenantMembership membership = membership(tenantSlug);
+        requireBillingRole(membership);
+        String customer = jdbc.query("SELECT stripe_customer_id FROM tenant_billing_accounts WHERE tenant_id = ?",
+            rs -> rs.next() ? rs.getString(1) : null, membership.tenantId());
+        if (!StringUtils.hasText(customer)) throw new ResponseStatusException(HttpStatus.CONFLICT, "No Stripe customer exists for this workspace yet.");
+        return new PortalResponse(text(postForm("/v1/billing_portal/sessions", Map.of("customer", customer, "return_url", portalReturnUrl)), "url"));
+    }
+
+    @PostMapping("/webhook")
+    public Map<String, String> webhook(HttpServletRequest request, @RequestHeader(name = "Stripe-Signature", required = false) String signature) throws IOException {
+        if (!StringUtils.hasText(webhookSecret)) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Billing webhook is not configured.");
+        byte[] payload = request.getInputStream().readNBytes(1_000_001);
+        if (payload.length > 1_000_000) throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE, "Webhook payload is too large.");
+        if (!verifySignature(payload, signature, webhookSecret)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid webhook signature.");
+        JsonNode event;
+        try { event = mapper.readTree(payload); } catch (IOException e) { throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid webhook JSON."); }
+        String id = text(event, "id");
+        String type = text(event, "type");
+        Integer exists = jdbc.query("SELECT 1 FROM stripe_webhook_events WHERE event_id = ?", rs -> rs.next() ? 1 : 0, id);
+        if (exists == 1) return Map.of("status", "already_processed");
+        JsonNode object = event.path("data").path("object");
+        if (type.equals("checkout.session.completed") || type.equals("checkout.session.async_payment_succeeded")) {
+            String tenantText = object.path("metadata").path("tenant_id").asText(object.path("client_reference_id").asText(""));
+            try {
+                UUID tenantId = UUID.fromString(tenantText);
+                jdbc.update("UPDATE tenant_billing_accounts SET stripe_customer_id=COALESCE(?,stripe_customer_id),stripe_subscription_id=COALESCE(?,stripe_subscription_id),updated_at=now() WHERE tenant_id=?",
+                    expandableId(object.path("customer")), expandableId(object.path("subscription")), tenantId);
+            } catch (IllegalArgumentException ignored) { /* Ignore events not created for a known KOVIAN tenant. */ }
+        } else if (type.startsWith("customer.subscription.")) {
+            String subscriptionId = text(object, "id");
+            String status = object.path("status").asText("incomplete");
+            long periodEnd = object.path("current_period_end").asLong(0);
+            jdbc.update("UPDATE tenant_billing_accounts SET stripe_customer_id=COALESCE(?,stripe_customer_id),stripe_subscription_id=?,subscription_status=?,current_period_end=CASE WHEN ? > 0 THEN to_timestamp(?) ELSE current_period_end END,cancel_at_period_end=?,stripe_price_id=COALESCE(?,stripe_price_id),updated_at=now() WHERE stripe_subscription_id=? OR stripe_customer_id=?",
+                expandableId(object.path("customer")), subscriptionId, status, periodEnd, periodEnd, object.path("cancel_at_period_end").asBoolean(false),
+                object.path("items").path("data").path(0).path("price").path("id").asText(null), subscriptionId, expandableId(object.path("customer")));
+        } else if (type.equals("invoice.payment_failed") || type.equals("invoice.paid")) {
+            String subscriptionId = expandableId(object.path("subscription"));
+            if (subscriptionId != null) jdbc.update("UPDATE tenant_billing_accounts SET subscription_status=?,updated_at=now() WHERE stripe_subscription_id=?",
+                type.equals("invoice.paid") ? "active" : "past_due", subscriptionId);
+        }
+        try { jdbc.update("INSERT INTO stripe_webhook_events(event_id,event_type) VALUES (?,?)", id, type); }
+        catch (org.springframework.dao.DuplicateKeyException duplicate) { return Map.of("status", "already_processed"); }
+        return Map.of("status", "processed");
+    }
+
+    private JsonNode getPrice(String key) {
+        try {
+            JsonNode response = stripe.get().uri(uri -> uri.path("/v1/prices").queryParam("lookup_keys[]", key).queryParam("active", true).build())
+                .headers(h -> h.setBasicAuth(secretKey, "")).retrieve().body(JsonNode.class);
+            JsonNode data = response == null ? null : response.path("data");
+            if (data == null || !data.isArray() || data.size() != 1 || !key.equals(data.get(0).path("lookup_key").asText())
+                || !data.get(0).path("active").asBoolean(false) || !"recurring".equals(data.get(0).path("type").asText()))
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "The configured regional price is missing or ambiguous.");
+            return data.get(0);
+        } catch (RestClientResponseException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Billing provider could not resolve the price.");
+        }
+    }
+
+    private JsonNode postForm(String path, Map<String, String> fields) {
+        String body = fields.entrySet().stream().map(e -> java.net.URLEncoder.encode(e.getKey(), StandardCharsets.UTF_8) + "=" + java.net.URLEncoder.encode(e.getValue(), StandardCharsets.UTF_8)).collect(java.util.stream.Collectors.joining("&"));
+        try {
+            JsonNode response = stripe.post().uri(path).headers(h -> { h.setBasicAuth(secretKey, ""); h.setContentType(org.springframework.http.MediaType.APPLICATION_FORM_URLENCODED); }).body(body).retrieve().body(JsonNode.class);
+            if (response == null) throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Empty response from billing provider.");
+            return response;
+        } catch (RestClientResponseException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Billing provider could not complete the request.");
+        }
+    }
+
+    private TenantMembership membership(String slug) {
+        var auth = SecurityContextHolder.getContext().getAuthentication();
+        if (!(auth instanceof JwtAuthenticationToken jwt)) throw new AccessDeniedException("Validated bearer identity is required.");
+        return tenantAccess.resolveActiveMembership(jwt, slug);
+    }
+    private static void requireBillingRole(TenantMembership m) { if (!List.of("OWNER","ADMIN").contains(m.role())) throw new AccessDeniedException("Only workspace owners or admins can manage billing."); }
+    private void requireStripe() { if (!StringUtils.hasText(secretKey) || !secretKey.startsWith("sk_")) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Billing is not configured."); }
+    private static String text(JsonNode node, String field) { String value = node == null ? null : node.path(field).asText(null); if (!StringUtils.hasText(value)) throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Billing provider response was incomplete."); return value; }
+    private static String expandableId(JsonNode node) { if (node == null || node.isNull()) return null; return node.isTextual() ? node.asText() : node.path("id").asText(null); }
+    private static String httpsUrl(String value) { try { java.net.URI u = java.net.URI.create(value); if (!"https".equalsIgnoreCase(u.getScheme()) || u.getHost() == null || u.getUserInfo() != null || u.getFragment() != null) throw new IllegalArgumentException(); return u.toString(); } catch (RuntimeException e) { throw new IllegalArgumentException("Billing URLs must be absolute HTTPS URLs without credentials or fragments."); } }
+
+    private static boolean verifySignature(byte[] payload, String header, String secret) {
+        if (!StringUtils.hasText(header)) return false;
+        String timestamp = null; List<String> signatures = new ArrayList<>();
+        for (String part : header.split(",")) { String[] pair = part.split("=", 2); if (pair.length != 2) continue; if (pair[0].equals("t")) timestamp = pair[1]; if (pair[0].equals("v1")) signatures.add(pair[1]); }
+        if (timestamp == null || signatures.isEmpty()) return false;
+        long epoch; try { epoch = Long.parseLong(timestamp); } catch (NumberFormatException e) { return false; }
+        if (Math.abs(Instant.now().getEpochSecond() - epoch) > 300) return false;
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256"); mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            byte[] prefix = (timestamp + ".").getBytes(StandardCharsets.UTF_8); byte[] message = new byte[prefix.length + payload.length];
+            System.arraycopy(prefix,0,message,0,prefix.length); System.arraycopy(payload,0,message,prefix.length,payload.length);
+            String expected = java.util.HexFormat.of().formatHex(mac.doFinal(message));
+            for (String signature : signatures) if (MessageDigest.isEqual(expected.getBytes(StandardCharsets.US_ASCII), signature.getBytes(StandardCharsets.US_ASCII))) return true;
+            return false;
+        } catch (Exception e) { return false; }
+    }
+
+    public record CheckoutRequest(@NotBlank @Pattern(regexp="(?i)STARTER|PRO|BUSINESS") String plan,
+        @NotBlank @Pattern(regexp="(?i)BRL|EUR|USD|CAD") String currency,
+        @NotBlank @Pattern(regexp="month|year") String interval, @Email String email) {}
+    public record CheckoutResponse(String url) {}
+    public record PortalResponse(String url) {}
+}
