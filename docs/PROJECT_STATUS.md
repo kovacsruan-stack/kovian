@@ -657,7 +657,7 @@ O console usa agora os parâmetros da API para pesquisar e filtrar eventos no wo
 - Added regression contract assertions for default language, safe persistence, cross-component synchronization, locale formatters, and visible English labels.
 - Validation actually executed against the current branch file contents in an isolated Node.js test workspace: `node --test tests/demo-dashboard-features.test.mjs` passed **11/11** tests. These are source-contract tests, not a TypeScript build, browser test, or production integration test.
 - **Internationalization is not yet complete.** English coverage still needs to be carried through all dashboard modules and forms, customer/professional/booking status values, validation and API error messages, empty/loading states, the landing page, and every authenticated workflow. Some notices currently use the language active when the notice is created. Responsive QA with longer English strings remains pending.
-- The production TypeScript/Vite build, full CI workflows, browser-based responsive tests, and live OIDC/API integration were not executed in this batch. No merge to `main` was performed.
+- At the time this entry was written, the production TypeScript/Vite build, full CI workflows, browser-based responsive tests, and live OIDC/API integration had not yet been executed in this batch. The later CI update below supersedes the build/CI status. No merge to `main` was performed.
 
 ## Branch audit correction — repository evidence — 2026-10-16
 
@@ -669,3 +669,13 @@ The following is the verified state of the GitHub branch during the latest audit
 - A root `package-lock.json` was added. The generated lockfile uses lockfile version 3; `npm ci --ignore-scripts --no-audit --no-fund` succeeded in a clean temporary package workspace, and `npm audit --omit=dev --audit-level=high` reported zero production dependency vulnerabilities at the time of the run.
 - The root Docker build and application CI now use `npm ci` instead of unconstrained `npm install`, and `package.json` exposes `npm test` and `npm run check` scripts.
 - A targeted TypeScript check using the installed dependencies passed for `src/App.tsx`, `src/PublicBookingPage.tsx`, `src/lib/i18n.ts`, and `src/lib/demo-domain.ts`. It did not include `AuthGate.tsx` or the full Vite application graph. The 11-test Node source-contract suite passed in the isolated validation workspace. Full root `npm run build`, API Maven verification, browser E2E, and the latest GitHub Actions result remain unverified in this batch.
+
+
+## Latest CI verification — 2026-10-16
+
+- Latest branch head observed: `c948ea7c9126c73d1b7a371fbea7f2110c4a90b6`.
+- `KOVIAN Control Plane CI`, `Validate KOVIAN Control Plane`, and `KOVIAN Platform Validation`: completed successfully.
+- `Kovian Application CI`: frontend typecheck/production build passed; Node contract tests passed **25/25**; production dependency audit found **0 vulnerabilities**; API compile/unit tests passed; frontend deployment image built successfully. The API deployment image build was still in progress at the last status check.
+- Separate universal contract test: **8 passed, 0 failed, 23 TODOs**. The TODOs remain implementation gaps and are not treated as passing feature coverage.
+- The prior failed frontend CI was on an intermediate commit with an extra duplicate JSX closing suffix in `src/AuthGate.tsx`; that suffix was removed before the latest successful frontend typecheck/build.
+- Browser-based responsive/E2E testing, real PostgreSQL integration tests, OIDC provider integration, production booking transactions, backup/restore drills, and production security acceptance remain outstanding.
