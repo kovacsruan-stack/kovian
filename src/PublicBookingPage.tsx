@@ -173,7 +173,7 @@ export function PublicBookingPage({ tenantSlug }: { tenantSlug: string }) {
         status: "HELD",
       };
       setHold(mockHold);
-      setNotice("Horário reservado temporariamente por 5 minutos. Confirme antes do vencimento para concluir.");
+      setNotice("MODO DEMONSTRAÇÃO: este horário é fictício e não bloqueia a agenda real.");
       setSubmitting(false);
       return;
     }
@@ -186,7 +186,7 @@ export function PublicBookingPage({ tenantSlug }: { tenantSlug: string }) {
       });
       if (!response.ok) throw await responseError(response);
       const result = await response.json() as Hold;
-      setHold(result); setNotice("Horário reservado temporariamente. Confirme antes do vencimento para concluir o agendamento.");
+      setHold(result); setNotice("Horário reservado temporariamente no sistema. Confirme antes do vencimento para concluir o agendamento.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Não foi possível reservar esse horário."); }
     finally { setSubmitting(false); }
   };
@@ -195,10 +195,10 @@ export function PublicBookingPage({ tenantSlug }: { tenantSlug: string }) {
     if (!hold) return;
     setSubmitting(true); setError("");
     if (!apiBase) {
-      const code = `KOV-${Math.floor(1000 + Math.random() * 9000)}`;
+      const code = `DEMO-${Math.floor(1000 + Math.random() * 9000)}`;
       setConfirmedBookingId(code);
       setHold(null);
-      setNotice("Agendamento confirmado com sucesso.");
+      setNotice("DEMONSTRAÇÃO: confirmação fictícia salva apenas neste navegador. Nenhum agendamento real foi criado.");
       try {
         const raw = localStorage.getItem("kovian-demo-bookings");
         const existing = raw ? JSON.parse(raw) : [];
@@ -235,7 +235,7 @@ export function PublicBookingPage({ tenantSlug }: { tenantSlug: string }) {
     if (!apiBase) {
       setHold(null);
       setSelectedSlot(null);
-      setNotice("Reserva temporária cancelada. O horário foi liberado para outras pessoas.");
+      setNotice("Reserva fictícia da demonstração cancelada. Nenhum horário real foi liberado.");
       setSubmitting(false);
       return;
     }
