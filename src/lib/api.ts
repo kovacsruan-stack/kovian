@@ -1729,7 +1729,7 @@ export type CustomerPortalLink = {
   email: string;
 };
 
-function customerPortalPath(tenantSlug: string, resource: "me" | "bookings" | "makeup-credits"): string {
+function customerPortalPath(tenantSlug: string, resource: "me" | "bookings" | "makeup-credits" | "payments"): string {
   if (!/^[a-z0-9](?:[a-z0-9-]{0,78}[a-z0-9])?$/i.test(tenantSlug)) {
     throw new Error("Workspace do portal inválido.");
   }
@@ -1746,6 +1746,25 @@ export function listCustomerPortalBookings(tenantSlug: string, options: ApiClien
 
 export function listCustomerPortalCredits(tenantSlug: string, options: ApiClientOptions): Promise<CustomerPortalCreditLedger> {
   return requestJson(customerPortalPath(tenantSlug, "makeup-credits"), options);
+}
+
+
+export type CustomerPortalPayment = {
+  id: string;
+  providerCode: string;
+  amountMinor: number;
+  currency: string;
+  status: string;
+  description: string;
+  dueAt: string | null;
+  paidAt: string | null;
+  createdAt: string;
+};
+
+export function listCustomerPortalPayments(
+  tenantSlug: string, options: ApiClientOptions,
+): Promise<CustomerPortalPayment[]> {
+  return requestJson(customerPortalPath(tenantSlug, "payments"), options);
 }
 
 export function linkCustomerPortalIdentity(invitationToken: string, options: ApiClientOptions): Promise<CustomerPortalLink> {
