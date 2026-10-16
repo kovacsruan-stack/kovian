@@ -68,7 +68,7 @@ export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: Lan
       setMarket(detected);
       try {
         if (!window.localStorage.getItem("kovian-market-country") && !window.localStorage.getItem("kovian-language")) {
-          changeLocale(localeForMarket(detected.country));
+          changeLocale(detected.language === "pt" ? "pt-BR" : localeForMarket(detected.country));
         }
       } catch { /* Automatic locale remains session-only if storage is blocked. */ }
     });
@@ -92,7 +92,9 @@ export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: Lan
   };
 
   const choosePlan = (code: string) => {
-    if (canSubscribe && onSignIn) onSignIn(code);
+    // Only BRL plans have a configured subscription checkout. Never route an EUR/USD/CAD
+    // display price into the BRL-only billing API, even when OIDC is available.
+    if (canSubscribe && onSignIn && market.currency === "BRL") onSignIn(code);
     else window.location.assign("/demo");
   };
 
@@ -189,10 +191,10 @@ export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: Lan
         {plan.featured && <span className="marketing-plan-badge">{t("Bom equilíbrio", "Great balance")}</span>}
         <h3>{plan.name}</h3><p>{t(plan.note, planNoteTranslations[plan.note] ?? plan.note)}</p><div className="marketing-price"><strong>{formatMoney((billingInterval === "year" ? market.annualPrices : market.prices)[plan.code as keyof typeof market.prices], market.currency)}</strong><small>{billingInterval === "year" ? t("por ano, cobrança anual", "per year, billed annually") : t("por mês", "per month")}</small></div>
         <ul>{plan.features.map(feature => <li key={feature}><Check size={15}/>{t(feature, planFeatureTranslations[feature] ?? feature)}</li>)}</ul>
-        <button className={plan.featured ? "marketing-button" : "marketing-button marketing-button-light"} onClick={() => choosePlan(plan.code)}>{canSubscribe ? t("Escolher " + plan.name, "Choose " + plan.name) : t("Experimentar antes", "Try before subscribing")} <ArrowRight size={16}/></button>
+        <button className={plan.featured ? "marketing-button" : "marketing-button marketing-button-light"} onClick={() => choosePlan(plan.code)}>{canSubscribe && market.currency === "BRL" ? t("Escolher " + plan.name, "Choose " + plan.name) : t("Experimentar antes", "Try before subscribing")} <ArrowRight size={16}/></button>
       </article>)}</div>
-      {!canSubscribe && <p className="marketing-plan-note">{t("A seleção de plano nesta versão abre a demonstração. Os valores são referências comerciais; o checkout e a assinatura ainda dependem da integração com o Stripe.", "Selecting a plan in this version opens the demo. These are proposed prices; checkout and subscriptions still depend on the Stripe integration.")}</p>}
-      {canSubscribe && <p className="marketing-plan-note">{t("O botão encaminha para autenticação OIDC. A criação de usuário depende do cadastro habilitado no provedor, e o checkout só pode começar depois que existir um workspace autorizado.", "This button redirects to OIDC sign-in. User creation depends on provider registration settings, and checkout can begin only after an authorized workspace exists.")}</p>}
+      {(!canSubscribe || market.currency !== "BRL") && <p className="marketing-plan-note">{market.currency !== "BRL" ? t("Os valores em EUR, USD e CAD são propostas comerciais. A contratação internacional ainda não está habilitada; escolha um plano em reais para contratar ou experimente a demonstração.", "EUR, USD and CAD prices are commercial proposals only. International checkout is not enabled yet; choose a BRL plan to subscribe or try the demo.") : t("A seleção de plano nesta versão abre a demonstração. Os valores são referências comerciais; o checkout e a assinatura ainda dependem da integração com o Stripe.", "Selecting a plan in this version opens the demo. These are proposed prices; checkout and subscriptions still depend on the Stripe integration.")}</p>}
+      {canSubscribe && market.currency === "BRL" && <p className="marketing-plan-note">{t("O botão encaminha para autenticação OIDC. A criação de usuário depende do cadastro habilitado no provedor, e o checkout só pode começar depois que existir um workspace autorizado.", "This button redirects to OIDC sign-in. User creation depends on provider registration settings, and checkout can begin only after an authorized workspace exists.")}</p>}
     </section>
 
     <section className="marketing-final-cta"><div><p className="marketing-kicker">{t("PRÓXIMO PASSO", "NEXT STEP")}</p><h2>{t("Veja como o Kovian funciona no dia a dia.", "See how Kovian works day to day.")}</h2><p>{t("Explore os módulos de demonstração antes de decidir qual pacote faz sentido.", "Explore the demo modules before deciding which plan fits your needs.")}</p></div><button type="button" className="marketing-button" onClick={() => navigateTo("/demo")}>{t("Abrir demonstração", "Open demo")} <ArrowRight size={17}/></button></section>
