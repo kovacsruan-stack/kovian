@@ -167,6 +167,7 @@ export function CustomerPaymentsPanel({ tenantSlug, role, customers, apiOptions 
       <span>{loading ? "Carregando…" : settings ? settings.provider + " · " + settings.currency : "API indisponível"}</span>
     </div>
     <p className="live-help-note">Modo manual para o piloto: registre valores a receber e confirme o recebimento só depois de conferir o dinheiro fora do KOVIAN. Não processa cartão, Pix, boleto ou recorrência.</p>
+    <p className="live-help-note">Este registro ainda não gera documento contábil nem lançamento no livro-razão. Evite duplicar a mesma cobrança no módulo contábil.</p>
     {error && <p className="live-error" role="alert">{error}</p>}
     {notice && <p className="live-success" role="status">{notice}</p>}
     {loading ? <p role="status">Carregando cobranças…</p> : !settings ? <p>Configuração de pagamento indisponível. Verifique a API e a migração V12.</p> : <>
