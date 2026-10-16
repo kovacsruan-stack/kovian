@@ -116,3 +116,7 @@ test("annual and monthly landing prices are selectable without changing the regi
   assert.match(landing, /billed annually/);
   assert.match(landing, /setBillingInterval\("year"\)/);
 });
+
+test("geo-detected market preserves an explicit supported browser language", () => {
+  assert.match(market, /browserLocale\\.startsWith\\("pt"\\) \\? "pt" : browserLocale\\.startsWith\\("en"\\) \\? "en" : market\\.language/);
+});
