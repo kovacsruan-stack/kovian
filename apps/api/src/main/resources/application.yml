@@ -1,0 +1,63 @@
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+
+spring:
+  application:
+    name: kovian-api
+  datasource:
+    url: ${KOVIAN_DATABASE_URL:jdbc:postgresql://localhost:5432/kovian}
+    username: ${KOVIAN_DATABASE_USERNAME:kovian}
+    password: ${KOVIAN_DATABASE_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+kovian:
+  security:
+    issuer-uri: ${KOVIAN_OIDC_ISSUER_URI:}
+    audience: ${KOVIAN_API_AUDIENCE:kovian-api}
+    cors:
+      # Comma-separated exact frontend origins; leave empty to deny browser origins.
+      allowed-origins: ${KOVIAN_CORS_ALLOWED_ORIGINS:}
+  billing:
+    stripe:
+      secret-key: ${STRIPE_SECRET_KEY:}
+      allow-live-checkout: ${KOVIAN_STRIPE_LIVE_BILLING_ENABLED:false}
+      webhook-secret: ${STRIPE_WEBHOOK_SECRET:}
+      success-url: ${KOVIAN_BILLING_SUCCESS_URL:https://kovian.app/billing/success}
+      cancel-url: ${KOVIAN_BILLING_CANCEL_URL:https://kovian.app/pricing}
+      portal-return-url: ${KOVIAN_BILLING_PORTAL_RETURN_URL:https://kovian.app/settings/billing}
+      api-base-url: https://api.stripe.com
+      allowed-return-origins: ${KOVIAN_BILLING_ALLOWED_RETURN_ORIGINS:https://kovian.app}
+  public-region:
+    # Enable only behind an ingress that overwrites CF-IPCountry or x-vercel-ip-country.
+    trust-proxy-headers: ${KOVIAN_GEOIP_TRUST_PROXY_HEADERS:false}
+  api-docs:
+    # OpenAPI and Swagger UI remain off unless explicitly enabled per environment.
+    enabled: ${KOVIAN_API_DOCS_ENABLED:false}
+
+springdoc:
+  api-docs:
+    enabled: ${KOVIAN_API_DOCS_ENABLED:false}
+  swagger-ui:
+    enabled: ${KOVIAN_API_DOCS_ENABLED:false}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true

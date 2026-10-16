@@ -1,0 +1,115 @@
+package com.kovian.api.security;
+
+import java.net.URI;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpHeaders;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtClaimValidator;
+import org.springframework.security.oauth2.jwt.JwtValidators;
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+import org.springframework.security.web.SecurityFilterChain;
+
+@Configuration
+public class SecurityConfig {
+    @Bean
+    SecurityFilterChain apiSecurityFilterChain(
+            HttpSecurity http,
+            CorsConfigurationSource corsConfigurationSource,
+            @Value("${kovian.security.issuer-uri:}") String issuerUri,
+            @Value("${kovian.security.audience:kovian-api}") String expectedAudience,
+            @Value("${kovian.api-docs.enabled:false}") boolean apiDocsEnabled
+    ) throws Exception {
+        boolean oidcConfigured = issuerUri != null && !issuerUri.isBlank()
+            && expectedAudience != null && !expectedAudience.isBlank();
+
+        http
+            .cors(cors -> cors.configurationSource(corsConfigurationSource))
+            .csrf(csrf -> csrf.disable())
+            .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .authorizeHttpRequests(authorize -> {
+                authorize.requestMatchers("/api/health", "/api/health/ready", "/api/public/region", "/api/tenants/*/billing/webhook", "/actuator/health", "/actuator/health/**").permitAll();
+                if (apiDocsEnabled) {
+                    authorize.requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll();
+                }
+                if (!oidcConfigured) {
+                    // Fail closed until a real OIDC issuer is configured.
+                    authorize.anyRequest().denyAll();
+                } else {
+                    authorize.anyRequest().authenticated();
+                }
+            });
+
+        if (oidcConfigured) {
+            NimbusJwtDecoder decoder = NimbusJwtDecoder.withIssuerLocation(issuerUri).build();
+            OAuth2TokenValidator<Jwt> issuerAndTime = JwtValidators.createDefaultWithIssuer(issuerUri);
+            OAuth2TokenValidator<Jwt> audience = new JwtClaimValidator<List<String>>(
+                "aud", values -> values != null && values.contains(expectedAudience)
+            );
+            decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(issuerAndTime, audience));
+            http.oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt.decoder(decoder)));
+        }
+        return http.build();
+    }
+    
+    @Bean
+    CorsConfigurationSource apiCorsConfigurationSource(
+            @Value("${kovian.security.cors.allowed-origins:}") String configuredOrigins
+    ) {
+        List<String> origins = configuredOrigins == null || configuredOrigins.isBlank()
+            ? List.of()
+            : Arrays.stream(configuredOrigins.split(",", -1))
+                .map(String::trim)
+                .filter(origin -> !origin.isEmpty())
+                .distinct()
+                .peek(SecurityConfig::validateOrigin)
+                .toList();
+
+        CorsConfiguration configuration = new CorsConfiguration();
+        configuration.setAllowedOrigins(origins);
+        configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+        configuration.setAllowedHeaders(List.of(
+            HttpHeaders.AUTHORIZATION, HttpHeaders.CONTENT_TYPE, HttpHeaders.ACCEPT,
+            "Idempotency-Key", "X-Request-Id"
+        ));
+        configuration.setExposedHeaders(List.of("X-Request-Id"));
+        configuration.setAllowCredentials(false);
+        configuration.setMaxAge(600L);
+
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/api/**", configuration);
+        return source;
+    }
+
+    private static void validateOrigin(String origin) {
+        final URI uri;
+        try {
+            uri = URI.create(origin);
+        } catch (IllegalArgumentException error) {
+            throw new IllegalArgumentException("Invalid Kovian CORS origin: " + origin, error);
+        }
+        String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
+        String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase(Locale.ROOT);
+        boolean localHttp = scheme.equals("http")
+            && (host.equals("localhost") || host.equals("127.0.0.1") || host.equals("[::1]"));
+        if ((!scheme.equals("https") && !localHttp) || host.isBlank()
+                || uri.getRawUserInfo() != null || uri.getRawQuery() != null
+                || uri.getRawFragment() != null
+                || (uri.getRawPath() != null && !uri.getRawPath().isEmpty())) {
+            throw new IllegalArgumentException(
+                "Kovian CORS origins must be HTTPS origins (HTTP is limited to localhost): " + origin
+            );
+        }
+    }
+}

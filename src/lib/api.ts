@@ -326,6 +326,8 @@ export type ApiClientOptions = {
   baseUrl?: string;
   accessToken: string;
   signal?: AbortSignal;
+  /** Request timeout in milliseconds. Defaults to 20 seconds. */
+  timeoutMs?: number;
 };
 
 const configuredBaseUrl = import.meta.env.VITE_KOVIAN_API_BASE_URL ?? "";
@@ -354,6 +356,9 @@ function normalizedBaseUrl(baseUrl?: string): string {
     throw new Error(
       "Kovian API URL must use HTTP(S) and cannot contain credentials, query parameters or a fragment.",
     );
+  }
+  if (!import.meta.env.DEV && parsed.protocol !== "https:") {
+    throw new Error("Production Kovian builds require an HTTPS API endpoint.");
   }
   if (
     typeof window !== "undefined" &&
@@ -385,17 +390,26 @@ async function requestJson<T>(
   // programmer/configuration errors are not mislabeled as connectivity failures.
   const headers = authorizationHeaders(options.accessToken, hasBody);
   let response: Response;
+  const timeoutMs = options.timeoutMs ?? 20_000;
+  if (!Number.isFinite(timeoutMs) || timeoutMs < 1 || timeoutMs > 120_000) {
+    throw new Error("Kovian API timeout must be between 1 and 120000 milliseconds.");
+  }
+  const timeoutSignal = AbortSignal.timeout(timeoutMs);
+  const signal = options.signal ? AbortSignal.any([options.signal, timeoutSignal]) : timeoutSignal;
   try {
     response = await fetch(`${baseUrl}${path}`, {
       method: options.method ?? "GET",
       headers,
       body: hasBody ? JSON.stringify(options.body) : undefined,
-      signal: options.signal,
+      signal,
       credentials: "omit",
       redirect: "error",
     });
   } catch (error) {
-    if (error instanceof DOMException && error.name === "AbortError") throw error;
+    if (error instanceof DOMException && error.name === "AbortError" && options.signal?.aborted) throw error;
+    if (error instanceof DOMException && error.name === "TimeoutError") {
+      throw new KovianApiError("The Kovian API request timed out. Please retry.", 0);
+    }
     throw new KovianApiError(
       "Unable to reach the Kovian API. No demo-data fallback was used.",
       0,
@@ -584,11 +598,34 @@ export type CreateBooking = {
   customerId: string;
   serviceId: string;
   startsAt: string;
-  endsAt: string;
   notes?: string | null;
-  idempotencyKey?: string | null;
-  resourceIds?: string[] | null;
+  idempotencyKey: string;
+  /** Resource assignment is currently rejected until the API persists it atomically. */
+  resourceIds?: string[];
 };
+
+export type MonthlyBookingSummary = {
+  customerId: string;
+  customerName: string;
+  scheduledCount: number;
+  completedCount: number;
+  absentCount: number;
+  cancelledCount: number;
+  upcomingCount: number;
+};
+
+export function getMonthlyBookingSummary(
+  tenantSlug: string,
+  options: ApiClientOptions,
+  from: string,
+  to: string,
+): Promise<MonthlyBookingSummary[]> {
+  if (!from.trim() || !to.trim() || !Number.isFinite(Date.parse(from)) ||
+      !Number.isFinite(Date.parse(to)) || Date.parse(to) <= Date.parse(from)) {
+    throw new Error("A valid, increasing monthly summary date range is required.");
+  }
+  return requestJson(withQuery(tenantPath(tenantSlug, "/bookings/monthly-summary"), { from, to }), options);
+}
 
 export function listBookings(
   tenantSlug: string,
@@ -603,10 +640,20 @@ export function createBooking(
   input: CreateBooking,
   options: ApiClientOptions,
 ): Promise<Booking> {
+  if (input.resourceIds?.length) {
+    throw new Error("Resource bookings are unavailable until the API can persist assignments atomically.");
+  }
+  const request = {
+    customerId: input.customerId,
+    serviceId: input.serviceId,
+    startsAt: input.startsAt,
+    notes: input.notes,
+    idempotencyKey: input.idempotencyKey,
+  };
   return requestJson(tenantPath(tenantSlug, "/bookings"), {
     ...options,
     method: "POST",
-    body: input,
+    body: request,
   });
 }
 
@@ -990,6 +1037,20 @@ export function updatePublicBookingSettings(
 }
 export type AvailableSlot = { startsAt: string; endsAt: string; resourceId: string | null };
 
+function isValidCalendarDate(value: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(0);
+  date.setUTCHours(0, 0, 0, 0);
+  date.setUTCFullYear(year, month - 1, day);
+  return date.getUTCFullYear() === year
+    && date.getUTCMonth() === month - 1
+    && date.getUTCDate() === day;
+}
+
 export function getAvailableSlots(
   tenantSlug: string,
   date: string,
@@ -997,9 +1058,18 @@ export function getAvailableSlots(
   options: ApiClientOptions,
   resourceId?: string,
 ): Promise<AvailableSlot[]> {
-  const query = new URLSearchParams({ date, serviceId });
-  if (resourceId) query.set("resourceId", resourceId);
-  return requestJson("/api/tenants/" + encodeURIComponent(tenantSlug) + "/availability/slots?" + query.toString(), {
+  if (!isValidCalendarDate(date)) {
+    throw new Error("Availability date must be a real calendar date in YYYY-MM-DD format.");
+  }
+  if (!serviceId.trim() || serviceId.length > 200) {
+    throw new Error("A valid service ID is required to check availability.");
+  }
+  if (resourceId !== undefined && (!resourceId.trim() || resourceId.length > 200)) {
+    throw new Error("A valid resource ID is required when filtering availability.");
+  }
+  const query = new URLSearchParams({ date, serviceId: serviceId.trim() });
+  if (resourceId) query.set("resourceId", resourceId.trim());
+  return requestJson(tenantPath(tenantSlug, "/availability/slots?" + query.toString()), {
     ...options, method: "GET",
   });
 }
@@ -1317,12 +1387,21 @@ async function tenantLogoRequest(
     body.append("file", file);
   }
   let response: Response;
+  const timeoutMs = options.timeoutMs ?? 20_000;
+  if (!Number.isFinite(timeoutMs) || timeoutMs < 1 || timeoutMs > 120_000) {
+    throw new Error("Kovian API timeout must be between 1 and 120000 milliseconds.");
+  }
+  const timeoutSignal = AbortSignal.timeout(timeoutMs);
+  const signal = options.signal ? AbortSignal.any([options.signal, timeoutSignal]) : timeoutSignal;
   try {
     response = await fetch(`${baseUrl}${tenantPath(tenantSlug, "/branding/logo")}`, {
-      method, headers, body, signal: options.signal, credentials: "omit", redirect: "error",
+      method, headers, body, signal, credentials: "omit", redirect: "error",
     });
   } catch (cause) {
-    if (cause instanceof DOMException && cause.name === "AbortError") throw cause;
+    if (cause instanceof DOMException && cause.name === "AbortError" && options.signal?.aborted) throw cause;
+    if (cause instanceof DOMException && cause.name === "TimeoutError") {
+      throw new KovianApiError("The Kovian API request timed out. Please retry.", 0);
+    }
     throw new KovianApiError("Unable to reach the Kovian API. No demo-data fallback was used.", 0);
   }
   if (!response.ok) {
@@ -1348,4 +1427,475 @@ export async function fetchTenantLogo(tenantSlug: string, options: ApiClientOpti
 }
 export async function deleteTenantLogo(tenantSlug: string, options: ApiClientOptions): Promise<void> {
   await tenantLogoRequest(tenantSlug, options, "DELETE");
+}
+
+
+/** Tenant-scoped appointment API. All authorization is enforced by the server. */
+export type KovianBookingStatus = "PENDING" | "CONFIRMED" | "COMPLETED" | "CANCELLED" | "NO_SHOW";
+export type KovianBooking = {
+  id: string;
+  customerId: string;
+  customerName: string;
+  serviceId: string;
+  serviceName: string;
+  startsAt: string;
+  endsAt: string;
+  status: KovianBookingStatus;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+export type CreateKovianBooking = {
+  customerId: string;
+  serviceId: string;
+  startsAt: string;
+  idempotencyKey: string;
+  notes?: string | null;
+};
+export type KovianBookingQuery = {
+  from?: string;
+  to?: string;
+  status?: KovianBookingStatus;
+  customerId?: string;
+  limit?: number;
+  offset?: number;
+};
+
+export function listKovianBookings(
+  tenantSlug: string,
+  options: ApiClientOptions,
+  query: KovianBookingQuery = {},
+): Promise<KovianBooking[]> {
+  const limit = query.limit ?? 100;
+  const offset = query.offset ?? 0;
+  if (!Number.isInteger(limit) || limit < 1 || limit > 100
+      || !Number.isInteger(offset) || offset < 0 || offset > 10_000) {
+    throw new Error("Booking pagination is invalid.");
+  }
+  for (const value of [query.from, query.to]) {
+    if (value !== undefined && (!Number.isFinite(Date.parse(value)) || !value.includes("T"))) {
+      throw new Error("Booking date filters must be ISO-8601 instants.");
+    }
+  }
+  if (query.from && query.to && Date.parse(query.to) <= Date.parse(query.from)) {
+    throw new Error("Booking end filter must be after its start.");
+  }
+  if (query.customerId !== undefined && (!query.customerId.trim() || query.customerId.length > 200)) {
+    throw new Error("Booking customer ID is invalid.");
+  }
+  return requestJson(withQuery(tenantPath(tenantSlug, "/bookings"), {
+    from: query.from, to: query.to, status: query.status, customerId: query.customerId,
+    limit, offset,
+  }), options);
+}
+
+export function createKovianBooking(
+  tenantSlug: string,
+  input: CreateKovianBooking,
+  options: ApiClientOptions,
+): Promise<KovianBooking> {
+  if (!input.customerId.trim() || input.customerId.length > 200
+      || !input.serviceId.trim() || input.serviceId.length > 200
+      || !Number.isFinite(Date.parse(input.startsAt)) || !input.startsAt.includes("T")
+      || !input.idempotencyKey.trim() || input.idempotencyKey.length > 160
+      || (input.notes?.length ?? 0) > 10_000) {
+    throw new Error("Booking details or idempotency key are invalid.");
+  }
+  return requestJson(tenantPath(tenantSlug, "/bookings"), {
+    ...options, method: "POST", body: {
+      ...input, customerId: input.customerId.trim(), serviceId: input.serviceId.trim(),
+      idempotencyKey: input.idempotencyKey.trim(), notes: input.notes?.trim() || null,
+    },
+  });
+}
+
+export function updateKovianBookingStatus(
+  tenantSlug: string,
+  bookingId: string,
+  status: Exclude<KovianBookingStatus, "PENDING">,
+  options: ApiClientOptions,
+): Promise<KovianBooking> {
+  if (!bookingId.trim() || bookingId.length > 200
+      || !["CONFIRMED", "COMPLETED", "CANCELLED", "NO_SHOW"].includes(status)) {
+    throw new Error("Booking ID or status is invalid.");
+  }
+  return requestJson(tenantPath(tenantSlug, `/bookings/${encodeURIComponent(bookingId)}/status`), {
+    ...options, method: "PATCH", body: { status },
+  });
+}
+
+
+export type KovianMonthlyBookingSummary = {
+  customerId: string;
+  customerName: string;
+  scheduledCount: number;
+  completedCount: number;
+  absentCount: number;
+  cancelledCount: number;
+  upcomingCount: number;
+};
+
+export function getKovianMonthlyBookingSummary(
+  tenantSlug: string,
+  from: string,
+  to: string,
+  options: ApiClientOptions,
+): Promise<KovianMonthlyBookingSummary[]> {
+  if (!Number.isFinite(Date.parse(from)) || !from.includes("T")
+      || !Number.isFinite(Date.parse(to)) || !to.includes("T")
+      || Date.parse(to) <= Date.parse(from)
+      || Date.parse(to) - Date.parse(from) > 32 * 24 * 60 * 60 * 1000) {
+    throw new Error("Monthly summary requires a valid ISO-8601 range of at most 32 days.");
+  }
+  return requestJson(withQuery(tenantPath(tenantSlug, "/bookings/monthly-summary"), { from, to }), options);
+}
+
+export type CreateStripeCheckout = {
+  plan: "STARTER" | "PRO" | "BUSINESS";
+  currency: "BRL" | "EUR" | "USD" | "CAD";
+  interval: "month" | "year";
+  email?: string;
+  idempotencyKey: string;
+};
+export type StripeCheckoutSession = { url: string };
+
+/** Creates a tenant-scoped Stripe checkout session; the backend applies provider idempotency. */
+export function createStripeCheckout(
+  tenantSlug: string,
+  options: ApiClientOptions,
+  input: CreateStripeCheckout,
+): Promise<StripeCheckoutSession> {
+  const key = input.idempotencyKey.trim();
+  if (key.length < 16 || key.length > 255 || !/^[A-Za-z0-9_-]+$/.test(key)) {
+    throw new Error("A chave de idempotência deve ter entre 16 e 255 caracteres válidos.");
+  }
+  return requestJson(tenantPath(tenantSlug, "/billing/checkout"), {
+    ...options,
+    method: "POST",
+    body: { ...input, idempotencyKey: key, email: input.email?.trim() || undefined },
+  });
+}
+
+
+export type TenantPaymentProvider = "NONE" | "STRIPE_CONNECT" | "MERCADO_PAGO" | "ASAAS" | "PAGARME" | "MANUAL";
+export type TenantPaymentSettings = {
+  provider: TenantPaymentProvider;
+  countryCode: "BR" | "PT" | "US" | "CA";
+  currency: "BRL" | "EUR" | "USD" | "CAD";
+  connectionStatus: "NOT_CONNECTED" | "PENDING_ONBOARDING" | "CONNECTED" | "RESTRICTED" | "DISCONNECTED";
+  providerAccountId: string | null;
+  chargesEnabled: boolean;
+  recurringEnabled: boolean;
+  pixEnabled: boolean;
+  boletoEnabled: boolean;
+  updatedAt: string | null;
+};
+export type UpdateTenantPaymentSettings = {
+  provider: TenantPaymentProvider;
+  countryCode: TenantPaymentSettings["countryCode"];
+  currency: TenantPaymentSettings["currency"];
+};
+
+/** Reads the workspace's provider preference; does not expose provider secrets. */
+export function getTenantPaymentSettings(
+  tenantSlug: string,
+  options: ApiClientOptions,
+): Promise<TenantPaymentSettings> {
+  return requestJson(tenantPath(tenantSlug, "/payment-settings"), options);
+}
+
+/**
+ * Saves provider preference and region. Online providers remain pending until verified onboarding;
+ * MANUAL enables only staff-recorded offline charge/receipt entries.
+ */
+export function updateTenantPaymentSettings(
+  tenantSlug: string,
+  options: ApiClientOptions,
+  input: UpdateTenantPaymentSettings,
+): Promise<TenantPaymentSettings> {
+  if (!["NONE", "STRIPE_CONNECT", "MERCADO_PAGO", "ASAAS", "PAGARME", "MANUAL"].includes(input.provider)) {
+    throw new Error("Provedor de pagamento inválido.");
+  }
+  if (!["BR", "PT", "US", "CA"].includes(input.countryCode)) {
+    throw new Error("País não habilitado para configuração de pagamentos.");
+  }
+  if (!["BRL", "EUR", "USD", "CAD"].includes(input.currency)) {
+    throw new Error("Moeda de cobrança inválida.");
+  }
+  return requestJson(tenantPath(tenantSlug, "/payment-settings"), {
+    ...options, method: "PUT", body: input,
+  });
+}
+
+
+export type MakeupCreditEntry = {
+  id: string;
+  customerId: string;
+  bookingId: string | null;
+  entryType: "GRANT" | "REDEMPTION" | "RESTORE" | "ADJUSTMENT" | "EXPIRY";
+  direction: -1 | 1;
+  quantity: number;
+  reason: string;
+  idempotencyKey: string;
+  actorMembershipId: string;
+  createdAt: string;
+};
+
+export type MakeupCreditLedger = {
+  balance: number;
+  entries: MakeupCreditEntry[];
+  limit: number;
+  offset: number;
+};
+
+export function listMakeupCredits(
+  tenantSlug: string, customerId: string, options: ApiClientOptions, limit = 100, offset = 0,
+): Promise<MakeupCreditLedger> {
+  if (!/^[0-9a-f-]{36}$/i.test(customerId)) throw new Error("Customer ID must be a UUID.");
+  if (!Number.isInteger(limit) || limit < 1 || limit > 200 || !Number.isInteger(offset) || offset < 0 || offset > 10000) {
+    throw new Error("Invalid make-up credit pagination.");
+  }
+  return requestJson(withQuery(
+    tenantPath(tenantSlug, "/customers/" + encodeURIComponent(customerId) + "/makeup-credits"),
+    { limit, offset },
+  ), options);
+}
+
+export function grantMakeupCredits(
+  tenantSlug: string, customerId: string, input: { quantity: number; reason: string; idempotencyKey: string },
+  options: ApiClientOptions,
+): Promise<MakeupCreditEntry> {
+  const reason = input.reason.trim();
+  if (!Number.isInteger(input.quantity) || input.quantity < 1 || input.quantity > 1000
+      || reason.length < 2 || reason.length > 240
+      || !/^[A-Za-z0-9._:-]{16,160}$/.test(input.idempotencyKey)) {
+    throw new Error("Invalid make-up credit grant.");
+  }
+  if (!/^[0-9a-f-]{36}$/i.test(customerId)) throw new Error("Customer ID must be a UUID.");
+  return requestJson(tenantPath(tenantSlug,
+    "/customers/" + encodeURIComponent(customerId) + "/makeup-credits/grants"), {
+    ...options, method: "POST", body: { ...input, reason },
+  });
+}
+
+export function redeemMakeupCredit(
+  tenantSlug: string, customerId: string,
+  input: { bookingId: string; idempotencyKey: string }, options: ApiClientOptions,
+): Promise<MakeupCreditEntry> {
+  if (!/^[0-9a-f-]{36}$/i.test(customerId) || !/^[0-9a-f-]{36}$/i.test(input.bookingId)
+      || !/^[A-Za-z0-9._:-]{16,160}$/.test(input.idempotencyKey)) {
+    throw new Error("Invalid make-up credit redemption.");
+  }
+  return requestJson(tenantPath(tenantSlug,
+    "/customers/" + encodeURIComponent(customerId) + "/makeup-credits/redemptions"), {
+    ...options, method: "POST", body: input,
+  });
+}
+
+export function restoreMakeupCredit(
+  tenantSlug: string, customerId: string,
+  input: { bookingId: string; reason: string; idempotencyKey: string }, options: ApiClientOptions,
+): Promise<MakeupCreditEntry> {
+  const reason = input.reason.trim();
+  if (!/^[0-9a-f-]{36}$/i.test(customerId) || !/^[0-9a-f-]{36}$/i.test(input.bookingId)
+      || reason.length < 2 || reason.length > 240
+      || !/^[A-Za-z0-9._:-]{16,160}$/.test(input.idempotencyKey)) {
+    throw new Error("Invalid make-up credit restoration.");
+  }
+  return requestJson(tenantPath(tenantSlug,
+    "/customers/" + encodeURIComponent(customerId) + "/makeup-credits/restores"), {
+    ...options, method: "POST", body: { ...input, reason },
+  });
+}
+
+
+export type CustomerPortalProfile = {
+  tenantId: string;
+  tenantSlug: string;
+  customerId: string;
+  fullName: string;
+  email: string;
+};
+export type CustomerPortalBooking = {
+  id: string;
+  serviceName: string;
+  startsAt: string;
+  endsAt: string;
+  status: string;
+};
+export type CustomerPortalCreditEntry = {
+  id: string;
+  type: string;
+  direction: number;
+  quantity: number;
+  reason: string | null;
+  createdAt: string;
+};
+export type CustomerPortalCreditLedger = {
+  balance: number;
+  entries: CustomerPortalCreditEntry[];
+};
+export type CustomerPortalLink = {
+  tenantId: string;
+  customerId: string;
+  email: string;
+};
+
+function customerPortalPath(tenantSlug: string, resource: "me" | "bookings" | "makeup-credits" | "payments"): string {
+  if (!/^[a-z0-9](?:[a-z0-9-]{0,78}[a-z0-9])?$/i.test(tenantSlug)) {
+    throw new Error("Workspace do portal inválido.");
+  }
+  return `/api/portal/${encodeURIComponent(tenantSlug)}/${resource}`;
+}
+
+export function getCustomerPortalMe(tenantSlug: string, options: ApiClientOptions): Promise<CustomerPortalProfile> {
+  return requestJson(customerPortalPath(tenantSlug, "me"), options);
+}
+
+export function listCustomerPortalBookings(tenantSlug: string, options: ApiClientOptions): Promise<CustomerPortalBooking[]> {
+  return requestJson(customerPortalPath(tenantSlug, "bookings"), options);
+}
+
+export function listCustomerPortalCredits(tenantSlug: string, options: ApiClientOptions): Promise<CustomerPortalCreditLedger> {
+  return requestJson(customerPortalPath(tenantSlug, "makeup-credits"), options);
+}
+
+
+export type CustomerPortalPayment = {
+  id: string;
+  providerCode: string;
+  amountMinor: number;
+  currency: string;
+  status: string;
+  description: string;
+  dueAt: string | null;
+  paidAt: string | null;
+  createdAt: string;
+};
+
+export function listCustomerPortalPayments(
+  tenantSlug: string, options: ApiClientOptions,
+): Promise<CustomerPortalPayment[]> {
+  return requestJson(customerPortalPath(tenantSlug, "payments"), options);
+}
+
+export function linkCustomerPortalIdentity(invitationToken: string, options: ApiClientOptions): Promise<CustomerPortalLink> {
+  const token = invitationToken.trim();
+  if (!/^[A-Za-z0-9_-]{32,128}$/.test(token)) throw new Error("Código de convite inválido.");
+  return requestJson("/api/portal/link", { ...options, method: "POST", body: { invitationToken: token } });
+}
+
+
+export type CustomerPortalInvitation = {
+  invitationToken: string;
+  email: string;
+  expiresAt: string;
+};
+
+export function createCustomerPortalInvitation(
+  tenantSlug: string,
+  customerId: string,
+  options: ApiClientOptions,
+): Promise<CustomerPortalInvitation> {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(customerId)) {
+    throw new Error("Identificador de cliente inválido.");
+  }
+  return requestJson(
+    tenantPath(tenantSlug, `/customers/${encodeURIComponent(customerId)}/portal-invitations`),
+    { ...options, method: "POST", body: {} },
+  );
+}
+
+export function revokeCustomerPortalIdentity(
+  tenantSlug: string,
+  customerId: string,
+  options: ApiClientOptions,
+): Promise<void> {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(customerId)) {
+    throw new Error("Identificador de cliente inválido.");
+  }
+  return requestJson(
+    tenantPath(tenantSlug, `/customers/${encodeURIComponent(customerId)}/portal-identity`),
+    { ...options, method: "DELETE" },
+  );
+}
+
+
+export type CustomerPaymentChargeStatus =
+  | "PENDING" | "REQUIRES_ACTION" | "AUTHORIZED" | "PAID" | "FAILED"
+  | "CANCELLED" | "REFUNDED" | "PARTIALLY_REFUNDED" | "OVERDUE";
+export type CustomerPaymentCharge = {
+  id: string;
+  customerId: string;
+  providerCode: string;
+  amountMinor: number;
+  currency: string;
+  status: CustomerPaymentChargeStatus;
+  description: string;
+  dueAt: string | null;
+  paidAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+function customerPaymentsPath(tenantSlug: string): string {
+  return tenantPath(tenantSlug, "/customer-payments/charges");
+}
+
+function validPaymentIdempotencyKey(value: string): boolean {
+  return /^[A-Za-z0-9._:-]{16,160}$/.test(value);
+}
+
+export function listCustomerPaymentCharges(
+  tenantSlug: string,
+  options: ApiClientOptions,
+  query: { customerId?: string; status?: CustomerPaymentChargeStatus; limit?: number; offset?: number } = {},
+): Promise<CustomerPaymentCharge[]> {
+  const limit = query.limit ?? 100;
+  const offset = query.offset ?? 0;
+  if (!Number.isInteger(limit) || limit < 1 || limit > 200
+      || !Number.isInteger(offset) || offset < 0 || offset > 10_000) {
+    throw new Error("Invalid customer payment pagination.");
+  }
+  if (query.customerId && !/^[0-9a-f-]{36}$/i.test(query.customerId)) {
+    throw new Error("Customer ID must be a UUID.");
+  }
+  const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+  if (query.customerId) params.set("customerId", query.customerId);
+  if (query.status) params.set("status", query.status);
+  return requestJson(customerPaymentsPath(tenantSlug) + "?" + params.toString(), options);
+}
+
+export function createManualCustomerCharge(
+  tenantSlug: string,
+  input: { customerId: string; amountMinor: number; description: string; dueAt?: string | null; idempotencyKey: string },
+  options: ApiClientOptions,
+): Promise<CustomerPaymentCharge> {
+  const description = input.description.trim();
+  if (!/^[0-9a-f-]{36}$/i.test(input.customerId)
+      || !Number.isSafeInteger(input.amountMinor) || input.amountMinor < 1 || input.amountMinor > 1_000_000_000
+      || !description || description.length > 500
+      || (input.dueAt !== undefined && input.dueAt !== null && !Number.isFinite(Date.parse(input.dueAt)))
+      || !validPaymentIdempotencyKey(input.idempotencyKey)) {
+    throw new Error("Confira cliente, valor, descrição, vencimento e chave da cobrança.");
+  }
+  return requestJson(customerPaymentsPath(tenantSlug), {
+    ...options, method: "POST", body: { ...input, description, dueAt: input.dueAt || null },
+  });
+}
+
+export function recordManualCustomerPayment(
+  tenantSlug: string,
+  chargeId: string,
+  input: { idempotencyKey: string; reference?: string | null },
+  options: ApiClientOptions,
+): Promise<CustomerPaymentCharge> {
+  if (!/^[0-9a-f-]{36}$/i.test(chargeId) || !validPaymentIdempotencyKey(input.idempotencyKey)
+      || (input.reference?.length ?? 0) > 500) {
+    throw new Error("Confira a cobrança, a referência e a chave do recebimento.");
+  }
+  return requestJson(tenantPath(tenantSlug,
+    "/customer-payments/charges/" + encodeURIComponent(chargeId) + "/manual-payment"), {
+    ...options, method: "POST", body: { ...input, reference: input.reference?.trim() || null },
+  });
 }

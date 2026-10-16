@@ -1,531 +1,214 @@
-import { useEffect, useState, type FormEvent } from "react";
-import { ArrowLeft, CalendarDays, CheckCircle2, Clock3, CreditCard, LogOut, Phone, Plus, Search, ShieldCheck, User, XCircle } from "lucide-react";
-import { KovianLogo } from "./components/KovianLogo";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { LogOut, ShieldCheck } from "lucide-react";
+import { useKovianLanguage } from "./lib/i18n";
+import {
+  getCustomerPortalMe,
+  listCustomerPortalBookings,
+  listCustomerPortalCredits,
+  listCustomerPortalPayments,
+  linkCustomerPortalIdentity,
+  KovianApiError,
+  type ApiClientOptions,
+  type CustomerPortalBooking,
+  type CustomerPortalCreditLedger,
+  type CustomerPortalPayment,
+  type CustomerPortalProfile,
+} from "./lib/api";
 
-type Booking = {
-  id: number;
-  customer: string;
-  service: string;
-  date: string;
-  time: string;
-  status: "Confirmado" | "Aguardando" | "Concluído" | "Cancelado";
+type Props = {
+  tenantSlug: string;
+  accessToken?: string;
+  onSignIn: (invitationToken: string) => void;
+  onSignOut: () => void;
 };
 
-type Membership = {
-  id: number;
-  customer: string;
-  plan: string;
-  interval: "Semanal" | "Mensal" | "Trimestral" | "Anual";
-  price: number;
-  startDate: string;
-  endDate: string;
-  status: "Ativo" | "Congelado" | "Cancelado";
-};
+function invitationFromFragment(): string {
+  if (typeof window === "undefined") return "";
+  if (window.location.hash.startsWith("#invite=")) {
+    try { return decodeURIComponent(window.location.hash.slice("#invite=".length)).trim(); }
+    catch { return ""; }
+  }
+  try { return window.sessionStorage.getItem("kovian:portal-invitation-token") ?? ""; }
+  catch { return ""; }
+}
 
-type Customer = {
-  id: number;
-  name: string;
-  email: string;
-  phone: string;
-  status: "Ativo" | "Lead" | "Arquivado";
-};
+export function CustomerPortalPage({ tenantSlug, accessToken, onSignIn, onSignOut }: Props) {
+  const { language, changeLanguage, t, locale } = useKovianLanguage();
+  const [invitationToken, setInvitationToken] = useState(invitationFromFragment);
+  const [profile, setProfile] = useState<CustomerPortalProfile | null>(null);
+  const [bookings, setBookings] = useState<CustomerPortalBooking[]>([]);
+  const [credits, setCredits] = useState<CustomerPortalCreditLedger | null>(null);
+  const [payments, setPayments] = useState<CustomerPortalPayment[]>([]);
+  const [linkRequired, setLinkRequired] = useState(false);
+  const [loading, setLoading] = useState(Boolean(accessToken));
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const options = useMemo<ApiClientOptions | null>(() => accessToken ? { accessToken } : null, [accessToken]);
 
-type CustomerPortalPageProps = {
-  onNavigate: (path: string) => void;
-};
-
-export function CustomerPortalPage({ onNavigate }: CustomerPortalPageProps) {
-  const [searchInput, setSearchInput] = useState("");
-  const [activeCustomer, setActiveCustomer] = useState<Customer | null>(() => {
+  const refresh = useCallback(async () => {
+    if (!options) return;
+    setLoading(true);
+    setError("");
     try {
-      const stored = sessionStorage.getItem("kovian_portal_customer");
-      return stored ? JSON.parse(stored) : null;
-    } catch {
-      return null;
-    }
-  });
-  const [bookings, setBookings] = useState<Booking[]>(() => {
-    try {
-      const stored = localStorage.getItem("kovian-demo-bookings");
-      return stored ? JSON.parse(stored) : [];
-    } catch {
-      return [];
-    }
-  });
-  const [memberships, setMemberships] = useState<Membership[]>(() => {
-    try {
-      const stored = localStorage.getItem("kovian-demo-memberships");
-      return stored ? JSON.parse(stored) : [];
-    } catch {
-      return [];
-    }
-  });
-  const [customers, setCustomers] = useState<Customer[]>(() => {
-    try {
-      const stored = localStorage.getItem("kovian-demo-customers");
-      return stored ? JSON.parse(stored) : [];
-    } catch {
-      return [];
-    }
-  });
-  const [feedbackNotice, setFeedbackNotice] = useState("");
-  const [activeTab, setActiveTab] = useState<"bookings" | "memberships">("bookings");
-
-  const normalizePhone = (num: string) => num.replace(/\D/g, "");
-
-  const handleLookup = (e?: FormEvent) => {
-    if (e) e.preventDefault();
-    const query = searchInput.trim().toLowerCase();
-    const queryDigits = normalizePhone(query);
-
-    if (!query) {
-      setFeedbackNotice("Digite seu telefone, e-mail ou código de agendamento.");
-      return;
-    }
-
-    // Check if query matches a customer directly
-    const foundCustomer = customers.find((c) => {
-      const matchesName = c.name.toLowerCase().includes(query);
-      const matchesEmail = c.email.toLowerCase() === query;
-      const matchesPhone = queryDigits.length >= 8 && normalizePhone(c.phone).includes(queryDigits);
-      return matchesName || matchesEmail || matchesPhone;
-    });
-
-    if (foundCustomer) {
-      setActiveCustomer(foundCustomer);
-      try {
-        sessionStorage.setItem("kovian_portal_customer", JSON.stringify(foundCustomer));
-      } catch {
-        /* storage fallback */
+      const currentProfile = await getCustomerPortalMe(tenantSlug, options);
+      const [currentBookings, currentCredits, currentPayments] = await Promise.all([
+        listCustomerPortalBookings(tenantSlug, options),
+        listCustomerPortalCredits(tenantSlug, options),
+        listCustomerPortalPayments(tenantSlug, options),
+      ]);
+      setProfile(currentProfile);
+      setBookings(currentBookings);
+      setCredits(currentCredits);
+      setPayments(currentPayments);
+      setLinkRequired(false);
+    } catch (cause) {
+      setProfile(null);
+      setBookings([]);
+      setCredits(null);
+      setPayments([]);
+      if (cause instanceof KovianApiError && cause.status === 404) {
+        setLinkRequired(true);
+      } else {
+        setLinkRequired(false);
+        setError(cause instanceof Error ? cause.message : t("Não foi possível carregar o portal.", "Could not load the customer portal."));
       }
-      setFeedbackNotice(`Bem-vindo(a), ${foundCustomer.name}! Seus dados foram carregados.`);
-      return;
+    } finally {
+      setLoading(false);
     }
+  }, [options, tenantSlug, t]);
 
-    // Check if query matches a booking directly
-    const foundBooking = bookings.find((b) =>
-      b.customer.toLowerCase().includes(query) ||
-      `kov-${b.id}`.toLowerCase() === query ||
-      String(b.id) === query
-    );
+  useEffect(() => { void refresh(); }, [refresh]);
 
-    if (foundBooking) {
-      const syntheticCustomer: Customer = {
-        id: foundBooking.id,
-        name: foundBooking.customer,
-        email: "",
-        phone: "",
-        status: "Ativo",
-      };
-      setActiveCustomer(syntheticCustomer);
-      try {
-        sessionStorage.setItem("kovian_portal_customer", JSON.stringify(syntheticCustomer));
-      } catch {
-        /* storage fallback */
-      }
-      setFeedbackNotice(`Agendamento localizado para ${foundBooking.customer}.`);
-      return;
-    }
-
-    setFeedbackNotice("Não encontramos nenhum cliente ou agendamento com essas informações. Verifique o número digitado.");
-  };
-
-  const handleSelectQuick = (customer: Customer) => {
-    setActiveCustomer(customer);
+  const submitLink = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const token = invitationToken.trim();
+    if (!token || saving) return;
+    if (!options) { onSignIn(token); return; }
+    setSaving(true);
+    setError("");
     try {
-      sessionStorage.setItem("kovian_portal_customer", JSON.stringify(customer));
-    } catch {
-      /* storage fallback */
+      await linkCustomerPortalIdentity(token, options);
+      setInvitationToken("");
+      try { window.sessionStorage.removeItem("kovian:portal-invitation-token"); } catch { /* Ignore optional token cleanup errors. */ }
+      window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
+      await refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : t("Convite inválido, expirado ou já utilizado.", "The invitation is invalid, expired, or already used."));
+    } finally {
+      setSaving(false);
     }
-    setFeedbackNotice(`Conectado como ${customer.name}.`);
   };
 
-  const handleLogout = () => {
-    setActiveCustomer(null);
-    try {
-      sessionStorage.removeItem("kovian_portal_customer");
-    } catch {
-      /* storage fallback */
-    }
-    setFeedbackNotice("Você saiu da Área do Cliente.");
-  };
+  const formatDate = (value: string) => new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
+  const formatPaymentAmount = (amountMinor: number, currency: string) =>
+    new Intl.NumberFormat(locale, { style: "currency", currency }).format(amountMinor / 100);
+  const paymentStatusLabel = (providerCode: string, status: string) => providerCode === "MANUAL" && status === "PAID"
+    ? t("Recebido (registrado manualmente)", "Received (recorded manually)")
+    : ({ PENDING: t("Pendente", "Pending"), PAID: t("Recebido", "Paid"), OVERDUE: t("Vencido", "Overdue"), CANCELLED: t("Cancelado", "Cancelled"), FAILED: t("Falhou", "Failed") } as Record<string, string>)[status] ?? status;
+  const statusLabel = (status: string) => ({
+    CONFIRMED: t("Confirmado", "Confirmed"),
+    COMPLETED: t("Realizado", "Completed"),
+    CANCELLED: t("Cancelado", "Cancelled"),
+    NO_SHOW: t("Não compareceu", "No-show"),
+    PENDING: t("Pendente", "Pending"),
+  } as Record<string, string>)[status] ?? status;
 
-  const handleCancelBooking = (bookingId: number) => {
-    const target = bookings.find((b) => b.id === bookingId);
-    if (!target) return;
+  const creditTypeLabel = (type: string) => ({
+    GRANT: t("Crédito concedido", "Credit granted"),
+    REDEEM: t("Crédito utilizado", "Credit used"),
+    RESTORE: t("Crédito restaurado", "Credit restored"),
+    ADJUSTMENT: t("Ajuste de crédito", "Credit adjustment"),
+  } as Record<string, string>)[type] ?? type;
 
-    if (target.status === "Concluído" || target.status === "Cancelado") {
-      setFeedbackNotice("Esse agendamento já foi finalizado ou cancelado.");
-      return;
-    }
+  return <main className="auth-shell">
+    <section className="auth-card" style={{ width: "min(100%, 760px)", maxHeight: "calc(100vh - 32px)", overflowY: "auto" }}>
+      <header style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+        <span className="auth-mark"><ShieldCheck size={22}/></span>
+        <label style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+          <span aria-hidden="true">🌐</span>
+          <select aria-label={t("Idioma", "Language")} value={language} onChange={event => changeLanguage(event.target.value as "pt" | "en")}>
+            <option value="pt">Português</option><option value="en">English</option>
+          </select>
+        </label>
+      </header>
+      <p className="auth-eyebrow">KOVIAN · {t("PORTAL DO CLIENTE", "CUSTOMER PORTAL")}</p>
+      <h1>{profile ? t("Olá, {{name}}", "Hello, {{name}}").replace("{{name}}", profile.fullName) : t("Acesse seus serviços", "Access your services")}</h1>
+      <p>{t("Consulte seus agendamentos e créditos de reposição vinculados com segurança ao seu cadastro.", "View appointments and make-up credits securely linked to your customer profile.")}</p>
 
-    const updated = bookings.map((b) =>
-      b.id === bookingId ? { ...b, status: "Cancelado" as const } : b
-    );
-    setBookings(updated);
-    try {
-      localStorage.setItem("kovian-demo-bookings", JSON.stringify(updated));
-    } catch {
-      /* storage fallback */
-    }
-    setFeedbackNotice(`Agendamento de ${target.service} cancelado. O horário foi liberado.`);
-  };
+      {!accessToken && <form onSubmit={submitLink} style={{ display: "grid", gap: 12 }}>
+        <label>{t("Código de convite", "Invitation code")}
+          <input autoComplete="one-time-code" value={invitationToken} onChange={event => setInvitationToken(event.target.value)} maxLength={128} required />
+        </label>
+        <button className="primary-button auth-primary" disabled={saving || !invitationToken.trim()} type="submit">
+          {t("Entrar com segurança e vincular", "Sign in securely and link account")}
+        </button>
+      </form>}
 
-  const myBookings = activeCustomer
-    ? bookings.filter((b) => b.customer.toLowerCase() === activeCustomer.name.toLowerCase())
-    : [];
+      {accessToken && linkRequired && <form onSubmit={submitLink} style={{ display: "grid", gap: 12 }}>
+        <p>{t("Esta conta ainda não está vinculada a um cliente neste workspace. Use o código enviado pelo seu profissional.", "This account is not linked to a customer in this workspace yet. Enter the invitation code sent by your service provider.")}</p>
+        <label>{t("Código de convite", "Invitation code")}
+          <input autoComplete="one-time-code" value={invitationToken} onChange={event => setInvitationToken(event.target.value)} maxLength={128} required />
+        </label>
+        <button className="primary-button auth-primary" disabled={saving || !invitationToken.trim()} type="submit">
+          {saving ? t("Vinculando…", "Linking…") : t("Vincular minha conta", "Link my account")}
+        </button>
+      </form>}
 
-  const myMemberships = activeCustomer
-    ? memberships.filter((m) => m.customer.toLowerCase() === activeCustomer.name.toLowerCase())
-    : [];
+      {loading && <p role="status">{t("Carregando seus dados…", "Loading your data…")}</p>}
+      {error && <p role="alert" className="auth-error">{error}</p>}
 
-  return (
-    <main className="auth-shell">
-      <section className="auth-card" style={{ maxWidth: "680px", width: "100%" }}>
-        {/* Header bar */}
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "16px" }}>
-          <button
-            type="button"
-            className="secondary-button"
-            style={{ fontSize: "11px", padding: "6px 10px", display: "inline-flex", alignItems: "center", gap: "6px" }}
-            onClick={() => onNavigate("/")}
-          >
-            <ArrowLeft size={14} /> Início
-          </button>
-          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-            <button
-              type="button"
-              className="secondary-button"
-              style={{ fontSize: "11px", padding: "6px 10px" }}
-              onClick={() => onNavigate("/login")}
-            >
-              Acesso da Empresa
-            </button>
-            <button
-              type="button"
-              className="primary-button"
-              style={{ fontSize: "11px", padding: "6px 12px" }}
-              onClick={() => onNavigate("/book/minha-empresa")}
-            >
-              <Plus size={14} /> Novo Agendamento
-            </button>
-          </div>
+      {profile && !loading && <>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 12, margin: "20px 0" }}>
+          <article className="auth-card" style={{ padding: 14, boxShadow: "none" }}>
+            <strong>{t("Créditos disponíveis", "Available credits")}</strong>
+            <p style={{ fontSize: 28, margin: "8px 0" }}>{credits?.balance ?? 0}</p>
+            <span>{t("créditos de reposição", "make-up credits")}</span>
+          </article>
+          <article className="auth-card" style={{ padding: 14, boxShadow: "none" }}>
+            <strong>{t("Próximos passos", "Next steps")}</strong>
+            <p>{t("Para cancelar ou reagendar, entre em contato com seu profissional.", "Contact your service provider to cancel or reschedule.")}</p>
+          </article>
         </div>
 
-        <p className="auth-eyebrow">PORTAL DO CLIENTE</p>
-        <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "8px" }}>
-          <KovianLogo size={28} />
-          <h1 style={{ fontSize: "26px", margin: 0 }}>Área do Cliente</h1>
-        </div>
-        <p style={{ fontSize: "13px", color: "#667085", lineHeight: "1.5", margin: "0 0 20px" }}>
-          Acompanhe seus horários agendados, confira os serviços contratados e gerencie suas presenças com facilidade.
-        </p>
+        <h2>{t("Agendamentos", "Appointments")}</h2>
+        {bookings.length === 0
+          ? <p>{t("Nenhum agendamento encontrado.", "No appointments found.")}</p>
+          : <ul style={{ display: "grid", gap: 10, padding: 0, listStyle: "none" }}>
+            {bookings.map((booking: CustomerPortalBooking) => <li key={booking.id} style={{ border: "1px solid #e2e5ec", borderRadius: 12, padding: 12 }}>
+              <strong>{booking.serviceName}</strong>
+              <div>{t("Início:", "Starts:")} {formatDate(booking.startsAt)}</div>
+                <div>{t("Término:", "Ends:")} {formatDate(booking.endsAt)}</div>
+                <div>{statusLabel(booking.status)}</div>
+            </li>)}
+          </ul>}
 
-        {feedbackNotice && (
-          <div
-            className="notice"
-            style={{
-              marginBottom: "16px",
-              background: feedbackNotice.includes("cancelado") || feedbackNotice.includes("Não encontramos") ? "#fff5f5" : "#f0fbf5",
-              color: feedbackNotice.includes("cancelado") || feedbackNotice.includes("Não encontramos") ? "#b42318" : "#2d7a54",
-              border: `1px solid ${feedbackNotice.includes("cancelado") || feedbackNotice.includes("Não encontramos") ? "#fedf89" : "#d1fadf"}`,
-            }}
-          >
-            <CheckCircle2 size={16} />
-            <span>{feedbackNotice}</span>
-          </div>
-        )}
+        <h2>{t("Cobranças e pagamentos", "Charges and payments")}</h2>
+        <p>{t("Este histórico pode incluir recebimentos registrados manualmente pelo estabelecimento. Pagamentos online ainda não estão disponíveis neste portal; combine a forma de pagamento com o estabelecimento.", "This history may include payments recorded manually by the business. Online payments are not available in this portal yet; contact the business for payment instructions.")}</p>
+        {payments.length === 0
+          ? <p>{t("Nenhuma cobrança registrada.", "No charges recorded.")}</p>
+          : <ul style={{ display: "grid", gap: 8, padding: 0, listStyle: "none" }}>
+            {payments.map(payment => <li key={payment.id} style={{ border: "1px solid #e2e5ec", borderRadius: 12, padding: 12 }}>
+              <strong>{payment.description}</strong>
+              <div>{formatPaymentAmount(payment.amountMinor, payment.currency)} · {paymentStatusLabel(payment.providerCode, payment.status)}</div>
+              <div>{t("Vencimento:", "Due:")} {payment.dueAt ? formatDate(payment.dueAt) : "—"}</div>
+              {payment.paidAt && <div>{t("Recebido em:", "Received:")} {formatDate(payment.paidAt)}</div>}
+            </li>)}
+          </ul>}
 
-        {!activeCustomer ? (
-          <div>
-            {/* Search form for customer login */}
-            <form onSubmit={handleLookup} style={{ display: "grid", gap: "12px", background: "#f8f9fc", padding: "18px", borderRadius: "14px", border: "1px solid #e3e6ef", marginBottom: "20px" }}>
-              <label style={{ fontSize: "12px", fontWeight: 700, color: "#344054" }}>
-                Identifique-se para ver seus agendamentos:
-              </label>
-              <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-                <input
-                  type="text"
-                  value={searchInput}
-                  onChange={(e) => setSearchInput(e.target.value)}
-                  placeholder="Seu celular (WhatsApp), e-mail ou código"
-                  style={{
-                    flex: 1,
-                    minWidth: "220px",
-                    padding: "10px 14px",
-                    borderRadius: "8px",
-                    border: "1px solid #d0d5dd",
-                    fontSize: "13px",
-                    background: "#fff",
-                  }}
-                />
-                <button
-                  type="submit"
-                  className="primary-button"
-                  style={{ minHeight: "42px", padding: "0 18px", fontSize: "12px" }}
-                >
-                  <Search size={15} /> Acessar meus horários
-                </button>
-              </div>
-              <small style={{ fontSize: "11px", color: "#667085" }}>
-                Você pode usar o mesmo número de celular ou e-mail informado no momento do agendamento.
-              </small>
-            </form>
+        <h2>{t("Histórico de créditos", "Credit history")}</h2>
+        {!credits || credits.entries.length === 0
+          ? <p>{t("Nenhum crédito registrado.", "No credits recorded.")}</p>
+          : <ul style={{ display: "grid", gap: 8, padding: 0, listStyle: "none" }}>
+            {credits.entries.map(entry => <li key={entry.id} style={{ borderBottom: "1px solid #e2e5ec", padding: "8px 0" }}>
+              <strong>{entry.direction > 0 ? "+" : "−"}{entry.quantity} · {creditTypeLabel(entry.type)}</strong>
+              <div>{entry.reason || t("Sem observação", "No note")} · {formatDate(entry.createdAt)}</div>
+            </li>)}
+          </ul>}
+      </>}
 
-            {/* Quick-test helper chips */}
-            {customers.length > 0 && (
-              <div style={{ marginTop: "12px", padding: "14px", borderRadius: "12px", background: "#fff", border: "1px solid #eaecf0" }}>
-                <span style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#667085", marginBottom: "8px" }}>
-                  Acesso rápido para demonstração (clientes cadastrados no sistema):
-                </span>
-                <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-                  {customers.slice(0, 4).map((c) => (
-                    <button
-                      key={c.id}
-                      type="button"
-                      className="secondary-button"
-                      onClick={() => handleSelectQuick(c)}
-                      style={{ fontSize: "11px", padding: "6px 12px", display: "inline-flex", alignItems: "center", gap: "6px" }}
-                    >
-                      <User size={13} /> {c.name} ({c.phone || c.email})
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        ) : (
-          <div>
-            {/* Active customer identity card */}
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                padding: "16px 20px",
-                background: "#f0edff",
-                border: "1px solid #d8d0fd",
-                borderRadius: "14px",
-                marginBottom: "20px",
-              }}
-            >
-              <div>
-                <strong style={{ fontSize: "16px", color: "#4c38d4", display: "block" }}>
-                  {activeCustomer.name}
-                </strong>
-                <span style={{ fontSize: "12px", color: "#6556d8" }}>
-                  {activeCustomer.phone ? `📱 ${activeCustomer.phone}` : ""} {activeCustomer.email ? ` · ✉️ ${activeCustomer.email}` : ""}
-                </span>
-              </div>
-              <button
-                type="button"
-                className="secondary-button"
-                onClick={handleLogout}
-                style={{ fontSize: "11px", padding: "6px 10px", display: "inline-flex", alignItems: "center", gap: "5px" }}
-              >
-                <LogOut size={13} /> Sair
-              </button>
-            </div>
-
-            {/* Navigation Tabs */}
-            <div style={{ display: "flex", gap: "8px", borderBottom: "1px solid #e4e7ec", marginBottom: "16px" }}>
-              <button
-                type="button"
-                onClick={() => setActiveTab("bookings")}
-                style={{
-                  border: 0,
-                  borderBottom: activeTab === "bookings" ? "2px solid #6b5ce7" : "2px solid transparent",
-                  padding: "10px 14px",
-                  background: "transparent",
-                  color: activeTab === "bookings" ? "#6b5ce7" : "#667085",
-                  fontWeight: activeTab === "bookings" ? 700 : 500,
-                  fontSize: "13px",
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "6px",
-                }}
-              >
-                <CalendarDays size={16} /> Meus Agendamentos ({myBookings.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab("memberships")}
-                style={{
-                  border: 0,
-                  borderBottom: activeTab === "memberships" ? "2px solid #6b5ce7" : "2px solid transparent",
-                  padding: "10px 14px",
-                  background: "transparent",
-                  color: activeTab === "memberships" ? "#6b5ce7" : "#667085",
-                  fontWeight: activeTab === "memberships" ? 700 : 500,
-                  fontSize: "13px",
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "6px",
-                }}
-              >
-                <CreditCard size={16} /> Planos e Contratos ({myMemberships.length})
-              </button>
-            </div>
-
-            {/* Tab: Bookings */}
-            {activeTab === "bookings" && (
-              <div>
-                {myBookings.length === 0 ? (
-                  <div className="empty-state" style={{ background: "#f9fafb", borderRadius: "12px", padding: "30px 20px" }}>
-                    <CalendarDays size={32} color="#98a2b3" style={{ margin: "0 auto 10px" }} />
-                    <strong style={{ display: "block", color: "#344054", fontSize: "14px" }}>
-                      Nenhum agendamento encontrado
-                    </strong>
-                    <p style={{ margin: "6px 0 16px", color: "#667085", fontSize: "12px" }}>
-                      Você ainda não possui horários marcados com esta empresa.
-                    </p>
-                    <button
-                      type="button"
-                      className="primary-button"
-                      style={{ margin: "0 auto", fontSize: "12px" }}
-                      onClick={() => onNavigate("/book/minha-empresa")}
-                    >
-                      Agendar agora
-                    </button>
-                  </div>
-                ) : (
-                  <div style={{ display: "grid", gap: "10px" }}>
-                    {myBookings.map((b) => (
-                      <div
-                        key={b.id}
-                        style={{
-                          padding: "16px",
-                          borderRadius: "12px",
-                          border: "1px solid #eaecf0",
-                          background: b.status === "Cancelado" ? "#fbfbfe" : "#ffffff",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "space-between",
-                          gap: "14px",
-                          opacity: b.status === "Cancelado" ? 0.7 : 1,
-                        }}
-                      >
-                        <div>
-                          <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "4px" }}>
-                            <strong style={{ fontSize: "14px", color: "#1d2939" }}>{b.service}</strong>
-                            <span
-                              className={`booking-status ${
-                                b.status === "Confirmado"
-                                  ? "confirmed"
-                                  : b.status === "Concluído"
-                                  ? "in-progress"
-                                  : b.status === "Cancelado"
-                                  ? "cancelled"
-                                  : "waiting"
-                              }`}
-                            >
-                              {b.status}
-                            </span>
-                          </div>
-                          <div style={{ display: "flex", alignItems: "center", gap: "12px", fontSize: "12px", color: "#667085" }}>
-                            <span style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
-                              <CalendarDays size={13} /> {b.date}
-                            </span>
-                            <span style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
-                              <Clock3 size={13} /> {b.time}
-                            </span>
-                            <span style={{ fontSize: "10px", color: "#98a2b3" }}>Cód: #{b.id}</span>
-                          </div>
-                        </div>
-
-                        {b.status !== "Cancelado" && b.status !== "Concluído" && (
-                          <button
-                            type="button"
-                            className="secondary-button"
-                            onClick={() => handleCancelBooking(b.id)}
-                            style={{
-                              fontSize: "11px",
-                              color: "#b42318",
-                              borderColor: "#fecdca",
-                              background: "#fff",
-                              padding: "6px 10px",
-                            }}
-                          >
-                            <XCircle size={14} /> Cancelar horário
-                          </button>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Tab: Memberships */}
-            {activeTab === "memberships" && (
-              <div>
-                {myMemberships.length === 0 ? (
-                  <div className="empty-state" style={{ background: "#f9fafb", borderRadius: "12px", padding: "30px 20px" }}>
-                    <CreditCard size={32} color="#98a2b3" style={{ margin: "0 auto 10px" }} />
-                    <strong style={{ display: "block", color: "#344054", fontSize: "14px" }}>
-                      Nenhum plano ativo
-                    </strong>
-                    <p style={{ margin: "6px 0 0", color: "#667085", fontSize: "12px" }}>
-                      Você não possui contratos recorrentes ou planos cadastrados no momento.
-                    </p>
-                  </div>
-                ) : (
-                  <div style={{ display: "grid", gap: "10px" }}>
-                    {myMemberships.map((m) => (
-                      <div
-                        key={m.id}
-                        style={{
-                          padding: "16px",
-                          borderRadius: "12px",
-                          border: "1px solid #eaecf0",
-                          background: "#ffffff",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "space-between",
-                          gap: "14px",
-                        }}
-                      >
-                        <div>
-                          <strong style={{ fontSize: "14px", color: "#1d2939", display: "block", marginBottom: "4px" }}>
-                            {m.plan}
-                          </strong>
-                          <span style={{ fontSize: "12px", color: "#667085" }}>
-                            Recorrência: {m.interval} · Início: {m.startDate} {m.endDate ? `· Término: ${m.endDate}` : ""}
-                          </span>
-                        </div>
-                        <div style={{ textAlign: "right" }}>
-                          <strong style={{ fontSize: "15px", color: "#1d2939", display: "block" }}>
-                            R$ {m.price.toFixed(2).replace(".", ",")}
-                          </strong>
-                          <span
-                            style={{
-                              display: "inline-block",
-                              padding: "3px 8px",
-                              borderRadius: "6px",
-                              fontSize: "10px",
-                              fontWeight: 700,
-                              background: m.status === "Ativo" ? "#ecfdf3" : "#fef3f2",
-                              color: m.status === "Ativo" ? "#027a48" : "#b42318",
-                            }}
-                          >
-                            {m.status}
-                          </span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        )}
-
-        <footer style={{ marginTop: "24px", paddingTop: "16px", borderTop: "1px solid #f2f4f7", fontSize: "11px", color: "#98a2b3", textAlign: "center" }}>
-          KOVIAN Portal do Cliente · Seus dados ficam protegidos no workspace do estabelecimento.
-        </footer>
-      </section>
-    </main>
-  );
+      {accessToken && <button type="button" className="secondary-button" onClick={onSignOut} style={{ marginTop: 16 }}>
+        <LogOut size={15}/> {t("Sair", "Sign out")}
+      </button>}
+    </section>
+  </main>;
 }

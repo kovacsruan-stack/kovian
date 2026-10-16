@@ -27,14 +27,18 @@ O **Kovian** foi reescrito como uma aplicação web moderna em **React + TypeScr
    - **Busca Rápida**: Modal de busca local com atalho de teclado `⌘ K` / `Ctrl+K`.
 
 3. **Página de Agendamento Público (Self-Service Client Booking)**:
-   - Agendamento autônomo pelo cliente com seleção de serviço, data e horário livre
-   - Reserva temporária com temporizador de contagem regressiva (hold timer)
-   - Confirmação de agendamento com emissão de código único
-   - Integração direta com a agenda do painel
+   - Fluxo visual para seleção de serviço, data, horário e dados do cliente
+   - Com API configurada, consulta disponibilidade e envia a reserva/confirmacão ao servidor
+   - Sem API configurada, funciona apenas como demonstração local: horários e códigos são fictícios e não bloqueiam a agenda real
+   - A persistência local do modo demo não é compartilhada entre dispositivos
 
 4. **Autenticação & Multi-Workspace**:
    - Suporte a OIDC com Authorization Code + PKCE
    - Modo de demonstração local integrado com persistência no navegador
+
+## Estado de produção
+
+O build do frontend e o container podem ser validados no CI, mas isso não significa que o SaaS esteja homologado para clientes reais. Antes de usar em produção, configure e teste a API, PostgreSQL, OIDC, provisionamento de workspace, isolamento entre empresas, persistência compartilhada, TLS/HSTS no proxy externo, backups/restore e testes reais de navegador. Consulte `docs/PROJECT_STATUS.md` para os bloqueios conhecidos. Não use o modo de demonstração como agenda operacional.
 
 ## Como Executar
 
@@ -62,3 +66,8 @@ npm run build
 ```bash
 npm run lint
 ```
+
+
+## Preços regionais e idioma
+
+A landing page possui tabelas de preços propostas para Brasil (BRL), Europa (EUR), Estados Unidos (USD) e Canadá (CAD), com cobrança mensal/anual e seleção de idioma/região. Os valores em EUR, USD e CAD são apenas propostas: o checkout de assinatura continua habilitado apenas para BRL. Consulte [a documentação de preços regionais e detecção confiável de país](docs/REGIONAL_PRICING.md) antes de configurar o ambiente de produção.

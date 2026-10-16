@@ -8,92 +8,42 @@ on:
     - cron: "17 5 * * *"
 permissions:
   contents: read
-  actions: read
 concurrency:
   group: kovian-control-plane-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   validate:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Validate control-plane files
-        run: |
-          set -euo pipefail
-          for file in README.md docs/ECOSYSTEM_ARCHITECTURE.md registry/products.yaml registry/repositories.yaml registry/integrations.yaml registry/capabilities.yaml registry/contracts.yaml registry/factory.yaml registry/identity.yaml registry/analytics.yaml registry/operations.yaml registry/release.yaml registry/constitution.yaml registry/intelligence.yaml registry/agents.yaml registry/knowledge.yaml registry/research.yaml registry/evaluation.yaml registry/simulation.yaml registry/proactive.yaml registry/computer-use.yaml registry/digital-twin.yaml registry/security.yaml registry/ai-governance.yaml registry/feature-flags.yaml registry/billing.yaml registry/chaos.yaml contracts/README.md governance/DECISIONS.md roadmap/ECOSYSTEM_COMPLETION.md; do test -f "$file"; done
-      - name: Validate registry references and contract bindings
-        run: |
-          set -euo pipefail
-          grep -q "kovacsruan-stack/kovi-ai" registry/repositories.yaml
-          grep -q "kovacsruan-stack/kovian-fitness" registry/repositories.yaml
-          grep -q "kovacsruan-stack/kovian-finance" registry/repositories.yaml
-          grep -q "id: kovi-fitness" registry/integrations.yaml
-          grep -q "id: kovi-finance" registry/integrations.yaml
-          grep -q "id: github" registry/integrations.yaml
-          grep -q "id: vercel" registry/integrations.yaml
-          grep -q "id: supabase" registry/integrations.yaml
-          grep -q "fitness-domain-tool-v1.1" registry/contracts.yaml
-          grep -q "finance-domain-tool-v1.4" registry/contracts.yaml
-          grep -q "github-tool-surface-v2" registry/contracts.yaml
-          grep -q "execution-control:" registry/capabilities.yaml
-          grep -q "autonomous-development:" registry/capabilities.yaml
-          grep -q "kovi-autonomous-development-v1" registry/contracts.yaml
-          grep -q "kovi-autonomous-development" registry/integrations.yaml
-          grep -q "KOVIAN Constitution" registry/constitution.yaml
-          grep -q "tool-governance:" registry/capabilities.yaml
-      - name: Validate Ruby scripts
-        run: ruby -c scripts/validate_registry.rb && ruby -c scripts/release_readiness.rb && ruby -c scripts/validate_platform_foundations.rb && ruby -c scripts/factory_compose.rb
-      - name: Test governance runtime
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate canonical product contracts
+        run: node scripts/validate-platform-contracts.mjs
+      - name: Run JavaScript regression tests
+        run: node --test tests/demo-dashboard-features.test.mjs tests/api-foundation-contract.test.mjs tests/autonomous-project-contract.test.mjs tests/product-definition-contract.test.mjs tests/kovian-universal-platform-contract.test.mjs
+      - name: Run Python governance tests
         run: python3 -m unittest discover -s tests -p "test_*.py"
-      - name: Validate Python scripts
-        run: python3 -m py_compile scripts/sync_repository_health.py scripts/sync_ci_health.py scripts/generate_release_matrix.py scripts/validate_analytics_event.py scripts/factory_compose.py scripts/generate_release_attestation.py scripts/verify_release_attestation.py
-      - name: Validate registry structure
-        run: ruby scripts/validate_registry.rb
-      - name: Validate platform foundations
-        run: ruby scripts/validate_platform_foundations.rb
-      - name: Validate release readiness
-        run: ruby scripts/release_readiness.rb
-      - name: Smoke-test Factory composition
-        run: ruby scripts/factory_compose.rb fitness-starter > /tmp/factory-manifest.json
-      - name: Validate analytics event contract
+      - name: Validate tracked JSON files
         run: |
-          printf '%s\n' '{"event_id":"ci-1","event_type":"ci.validation","subject_id":"ci-subject","tenant_id":"ci-tenant","occurred_at":"2026-09-20T12:00:00Z","source":"kovian-ci","schema_version":"kovian.event.v1"}' | python3 scripts/validate_analytics_event.py
-      - name: Generate observed release matrix
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: python3 scripts/generate_release_matrix.py
-      - name: Generate unsigned release attestation
-        run: python3 scripts/generate_release_attestation.py
-      - name: Upload release evidence
-        uses: actions/upload-artifact@v4
-        with:
-          name: kovian-release-attestation
-          path: artifacts/release-attestation.json
-          retention-days: 365
-      - name: Upload release matrix
-        uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: kovian-release-matrix
-          path: artifacts/release-matrix.json
-          retention-days: 14
-      - name: Validate release attestation
-        run: |
-          set -euo pipefail
-          test -f scripts/generate_release_attestation.py
-          test -f scripts/verify_release_attestation.py
-          python3 -m py_compile scripts/generate_release_attestation.py scripts/verify_release_attestation.py
-      - name: Validate governance contract IDs
-        run: |
-          set -euo pipefail
-          ruby -e 'require "yaml"; d=YAML.load_file("registry/contracts.yaml")["contracts"]; abort "invalid contract entry" unless d.all? { |x| x.is_a?(Hash) && x.key?("id") }; abort "duplicate contract ids" unless d.map { |x| x["id"] }.uniq.size == d.size'
-      - name: Validate integration IDs
-        run: |
-          set -euo pipefail
-          ruby -e 'require "yaml"; d=YAML.load_file("registry/integrations.yaml")["integrations"]; abort "invalid integration entry" unless d.all? { |x| x.is_a?(Hash) && x.key?("id") }; abort "duplicate integration ids" unless d.map { |x| x["id"] }.uniq.size == d.size'
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          files = [Path("metadata.json")]
+          files += list(Path("products").rglob("*.json"))
+          files += list(Path("contracts").rglob("*.json"))
+          files += list(Path("registry").rglob("*.json"))
+          for path in files:
+              json.loads(path.read_text(encoding="utf-8"))
+          print(f"Validated {len(files)} JSON files")
+          PY
       - name: Secret pattern scan
         shell: bash
         run: |
@@ -102,45 +52,3 @@ jobs:
             echo 'Potential credential material detected in tracked text.'
             exit 1
           fi
-      - name: Validate YAML syntax
-        run: |
-          ruby -e 'require "yaml"; Dir["registry/*.yaml"].each { |p| YAML.load_file(p, aliases: true) }'
-  repository-health:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Sync repository health
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: python3 scripts/sync_repository_health.py
-      - name: Upload repository health snapshot
-        uses: actions/upload-artifact@v4
-        with:
-          name: kovian-repository-health
-          path: artifacts/repository-health.json
-          retention-days: 14
-  ci-health:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      actions: read
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Sync CI health
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: python3 scripts/sync_ci_health.py
-      - name: Upload CI health snapshot
-        uses: actions/upload-artifact@v4
-        with:
-          name: kovian-ci-health
-          path: artifacts/ci-health.json
-          retention-days: 14

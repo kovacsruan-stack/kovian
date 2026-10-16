@@ -1,6 +1,33 @@
 # Kovian Project Status
 
-Updated: 2026-10-13
+Updated: 2026-10-16
+
+## Latest GitHub-only pricing hardening — 2026-10-16
+
+- Guarded plan selection so only BRL prices can enter the current subscription/OIDC handoff; EUR, USD and CAD remain display-only proposals and route to the demo.
+- Updated the plan CTA and explanatory notice to communicate that international checkout is not enabled.
+- Automatic geo-based language selection now preserves Portuguese browser preference when the detected market is outside Brazil.
+- The document `lang` attribute follows the active locale for assistive technology and browser language semantics.
+- Centralized cryptographic idempotency key generation for authenticated operations and public booking; uses `crypto.randomUUID()` or a cryptographically random RFC 4122 v4 fallback and fails closed without secure randomness. Added contract coverage to the root CI test list.
+- Added API unit tests for trusted country-header handling (disabled-by-default behavior, Cloudflare precedence, and Vercel fallback).
+- GitHub Actions runs for the latest batch head ended in failure before exposing job steps; workflow logs were unavailable through the GitHub integration, so the cause remains unclassified. Do not interpret these runs as successful validation or assume they prove a code failure.
+- Added source-contract assertions for the checkout guard and document language, and documented regional pricing/trusted-edge requirements in `docs/REGIONAL_PRICING.md`.
+- These are source changes committed to the PR branch. Treat them as validated only after the resulting GitHub Actions runs complete; no live checkout, merge, or deployment was performed.
+
+## Verification note for PR #27
+- Previous isolated frontend checks were reported as passing, but the latest GitHub Actions runs for the branch failed. The booking contract test contained literal escaped newline characters that broke JavaScript parsing; that test has now been corrected in a follow-up commit.
+- A new workflow run must confirm the correction. Do not treat the project as green until frontend tests/build, Maven API verification, image builds and platform governance checks all pass on the same head commit.
+- Source-level contract tests do not establish production deployment, end-to-end browser behavior, live OIDC/payment integration, or complete backend/tenant-isolation readiness.
+
+## Historical branch audit — 2026-10-16, code commit 1561f7e (superseded by later updates above)
+
+This section supersedes older status statements below when they conflict with the current PR #27 branch.
+
+- The branch contains `apps/api/src/main/java/com/kovian/api/booking/BookingController.java`, tenant-scoped booking list/create/status/monthly-summary endpoints, and schema migrations V1–V4. The API is not absent. The implemented booking conflict check is workspace-wide and does not yet support independent professional/resource calendars; see `docs/BOOKING_API.md`.
+- The four latest observed Actions workflows for code commit `1561f7e` all failed. Their job logs and step summaries were unavailable through GitHub (the log endpoints returned 404), so the CI failure causes remain unclassified.
+- The seven Node suites listed by `package.json` were run with `node --test` in an isolated snapshot assembled from this branch: 56 passed, 0 failed, 0 skipped, and 23 explicit TODOs. Test assertions were corrected to scope provider-account validation to the request DTO and to match the current regional monthly/annual price rendering. This does not establish Java compilation, PostgreSQL integration, full web build, Docker builds, or browser QA for `1561f7e`.
+- The universal platform contract still has 23 explicit TODO tests; these represent unimplemented capabilities, not passing coverage. English localization remains partial.
+- PR #27 remains open and unmerged. Do not infer production readiness from source-contract tests or earlier commit results.
 
 ## Product direction
 Kovian is one generic white-label multi-tenant SaaS for service businesses. FitHub is the starting skeleton. The existing Kovian Fitness, Gestão and Finance capabilities converge into one application with shared CRM, scheduling, services, contracts, team, finance, reports and integrations. Kovi AI is embedded across the product. Workout construction, physical assessments, nutrition and exercise-specific tracking are excluded from the shared product.
@@ -607,3 +634,437 @@ O console usa agora os parâmetros da API para pesquisar e filtrar eventos no wo
 - Added a regression test confirming the Vite development HTTPS option remains explicitly opt-in, reads certificate material from environment-provided paths, keeps the existing HTTP default when unset, and does not embed private-key/certificate file names or contents in source.
 - Validation after the change: OIDC/config tests 6/6 passed; full Node suite 93/93 passed; web TypeScript typecheck passed; staged and unstaged `git diff --check` passed.
 - This is configuration regression coverage only. Windows root trust, iPhone trust, consistent HTTPS across Vite/Keycloak/API, live mobile login, durable administrator/database, and backup/restore verification remain outstanding. No services were restarted and no container, commit, push, or deployment was changed.
+
+## Engineering batch — UI/UX re-engineering, quality audit and feature completion (2026-10-15)
+
+- Code and architecture audit: established a clear baseline distinguishing the upstream GitHub monorepo (`apps/api` Spring Boot + PostgreSQL + Keycloak) from the AI Studio Vite workspace (`/src`, `/index.html`, `/contracts`, `/registry`, `/docs`). Created `apps/web/src` path alignment to satisfy monorepo contract imports.
+- Re-engineered `src/App.tsx` (Demo Dashboard):
+  - Multi-view Agenda: added Day timeline view, Week overview grid, and List view with instant date navigator (`Hoje`, `<`, `>`).
+  - Status and service filtering across appointments (`Confirmado`, `Aguardando`, `Concluído`, `Cancelado`, `Ausente/Falta`).
+  - Conflict detection: enforced individual service durations and slot overlap prevention.
+  - Group sessions (turmas): added creation modal (`Nova turma`), capacity enforcement, waitlist overflow, and attendance check-in.
+  - CRM & Customers: added customer detail drawer showing booking history and memberships, client editing modal, and archive restoration (`Restaurar cliente`).
+  - Service catalog: added service editing modal (name, category, duration, price) and active/inactive toggle.
+  - Financial ledger: added period filters (`Hoje`, `Semana`, `Mês`, `Todos`), type filters (`Receita`, `Despesa`), and dynamic balance recalculation.
+  - Contract management: added status filtering (`Ativo`, `Congelado`, `Cancelado`) and customer link.
+- Design System & UX in `src/styles.css`:
+  - Enforced `tabular-nums` (`font-variant-numeric: tabular-nums`) across all metrics, currencies, and timestamps.
+  - Implemented segmented controls (`.segmented-control`, `.segmented-tab`) replacing static badges.
+  - Implemented responsive timeline cards and week calendar columns.
+  - Fixed mobile touch targets (>= 44px) and avoided table overflows.
+- Public Booking (`src/PublicBookingPage.tsx`):
+  - Added explicit notice when API base URL is unset, while providing seamless local demo preview that writes confirmed bookings directly to demo storage for instant cross-module verification.
+- Metadata alignment: synced `metadata.json` name and description with `index.html`.
+- Verification:
+  - TypeScript lint (`tsc --noEmit`): PASSED (0 errors).
+  - Production build (`vite build`): PASSED (1,586 modules).
+  - Contract & unit tests (`node --test`): 24/24 PASSED (100% pass rate on workspace suite).
+  - Platform contract validator (`validate-platform-contracts.mjs`): PASSED (2 canonical products, 5 contracts, 28 modules).
+- No production deployment, external database mutation, or unauthorized git push was performed.
+
+
+
+## Update de engenharia — 2026-10-16 (hardening de frontend e agendamento)
+
+- Agendamento público: o modo sem API continua sendo uma demonstração local, mas agora é identificado diretamente no cabeçalho e no rodapé. Confirmações locais usam o prefixo `DEMO-` e explicam que não criam uma reserva real nem bloqueiam a agenda de um estabelecimento.
+- Resiliência de rede: as chamadas autenticadas do cliente tipado de API e o upload/download de logotipo agora têm timeout padrão de 20 segundos (configurável entre 1 ms e 120 s). Os fluxos de consulta e submissão do agendamento público têm timeout de 15 segundos; cancelamento iniciado pelo usuário continua sendo respeitado.
+- Segurança HTTP: a configuração Nginx adiciona Content Security Policy, proteção contra framing, `X-Content-Type-Options`, política de referência e `Permissions-Policy`. O build da imagem também executa `nginx -t`.
+- Regressão: foram adicionados testes de contrato para os avisos de demonstração, timeouts do cliente de API e cabeçalhos HTTP.
+- API: a branch contém a fundação Spring Boot 3.4/Java 21, endpoint público de health, configuração JWT/OIDC fail-closed, resolução de membership por issuer/subject/tenant e migrações Flyway iniciais. Foram adicionados endpoints tenant-scoped para listar/criar/atualizar clientes e listar/criar/atualizar serviços, com autorização por papel e validação de entrada. O CI do commit `34dad09` passou em `mvn verify`; isso confirma compilação e testes unitários do escopo atual, mas não substitui integração com PostgreSQL real.
+- Limites do backend: provisionamento de usuários/workspaces, agenda/booking API, equipe, financeiro, branding e outros endpoints consumidos pelo frontend ainda não estão implementados; a API não é full-stack completa.
+- CI: o workflow de aplicação passou a compilar/testar a API com Maven e construir sua imagem, além da validação existente do frontend.
+- Validação: o CI da branch executou os testes de contrato selecionados, o build TypeScript/Vite, a auditoria de dependências de produção, testes de governança e build de imagem em rodadas anteriores; para o commit atual, as execuções do commit `34dad09` concluíram com sucesso: build/typecheck web, testes selecionados, auditoria de dependências de produção, contratos/governança, `mvn verify` da API e builds das imagens web/API. A suíte universal terminou sem falhas, mantendo 23 funcionalidades futuras como TODO explícito.
+- Limites mantidos: o modo demo ainda usa dados locais; a API real, persistência compartilhada, isolamento de tenants em produção, autenticação OIDC real e QA de navegador/dispositivos ainda exigem homologação. HSTS deve ser configurado no terminador TLS externo após HTTPS real estar ativo. A suíte de contrato universal foi reabilitada com caminhos corrigidos para o frontend canônico. Vinte e três verificações de funcionalidades ainda não implementadas foram convertidas em TODO explícitos (não em testes aprovados); elas continuam como backlog visível e bloqueiam a declaração de completude desses módulos.
+
+## Internationalization implementation batch — 2026-10-16
+
+- Added `src/lib/i18n.ts` as a shared React hook for Portuguese/English preference, same-tab and cross-tab synchronization, safe localStorage access, and locale-aware currency, number, date, and date-time formatting. Brazilian Portuguese remains the default.
+- Connected the demo dashboard and public booking page to the shared language state. The dashboard overview/navigation subtitles now have English variants and use locale-aware currency/date formatting. The public booking flow has English translations for its principal form, confirmation, hold, and footer UI.
+- Added language selectors to the production setup error screen and authenticated workspace header, and translated the main setup/access actions.
+- Added regression contract assertions for default language, safe persistence, cross-component synchronization, locale formatters, and visible English labels.
+- Validation actually executed against the current branch file contents in an isolated Node.js test workspace: `node --test tests/demo-dashboard-features.test.mjs` passed **11/11** tests. These are source-contract tests, not a TypeScript build, browser test, or production integration test.
+- **Internationalization is not yet complete.** English coverage still needs to be carried through all dashboard modules and forms, customer/professional/booking status values, validation and API error messages, empty/loading states, the landing page, and every authenticated workflow. Some notices currently use the language active when the notice is created. Responsive QA with longer English strings remains pending.
+- At the time this entry was written, the production TypeScript/Vite build, full CI workflows, browser-based responsive tests, and live OIDC/API integration had not yet been executed in this batch. The later CI update below supersedes the build/CI status. No merge to `main` was performed.
+
+## Branch audit correction — repository evidence — 2026-10-16
+
+The following is the verified state of the GitHub branch during the latest audit and takes precedence over older historical notes in this long-running status log:
+
+- The canonical Vite frontend in this branch is at the repository root (`src/`, root `package.json`, root `Dockerfile`). The `apps/api` directory contains a Spring Boot 3.4.5 / Java 21 project with `CustomerController`, `ServiceController`, JWT/OIDC security configuration, tenant membership resolution, health/readiness endpoints, and Flyway dependencies.
+- The checked migration directory currently exposes only `V1__tenant_crm_scheduling_foundation.sql` and `V2__external_identity_binding.sql`. Older notes in this document mentioning Flyway V3–V9 or broader PostgreSQL integration test counts were not corroborated by the current GitHub branch files in this audit and must not be treated as evidence for this branch.
+- No `BookingController.java` was found at the expected `apps/api/src/main/java/com/kovian/api/booking/BookingController.java` path. The current public booking UI calls services, branding, slots, holds, confirm, and cancel endpoints, so the production booking flow remains blocked until those server endpoints and transactional concurrency/idempotency guarantees are implemented and tested.
+- A root `package-lock.json` was added. The generated lockfile uses lockfile version 3; `npm ci --ignore-scripts --no-audit --no-fund` succeeded in a clean temporary package workspace, and `npm audit --omit=dev --audit-level=high` reported zero production dependency vulnerabilities at the time of the run.
+- The root Docker build and application CI now use `npm ci` instead of unconstrained `npm install`, and `package.json` exposes `npm test` and `npm run check` scripts.
+- A targeted TypeScript check using the installed dependencies passed for `src/App.tsx`, `src/PublicBookingPage.tsx`, `src/lib/i18n.ts`, and `src/lib/demo-domain.ts`. It did not include `AuthGate.tsx` or the full Vite application graph. The 11-test Node source-contract suite passed in the isolated validation workspace. Full root `npm run build`, API Maven verification, browser E2E, and the latest GitHub Actions result remain unverified in this batch.
+
+
+## Latest CI verification — 2026-10-16
+
+- Latest code-validation head observed: `c948ea7c9126c73d1b7a371fbea7f2110c4a90b6`; a later documentation-only commit updated this status log.
+- `KOVIAN Control Plane CI`, `Validate KOVIAN Control Plane`, and `KOVIAN Platform Validation`: completed successfully.
+- `Kovian Application CI`: frontend typecheck/production build passed; Node contract tests passed **25/25**; production dependency audit found **0 vulnerabilities**; API compile/unit tests passed; frontend deployment image built successfully. The web and API deployment image builds both completed successfully.
+- Separate universal contract test: **8 passed, 0 failed, 23 TODOs**. The TODOs remain implementation gaps and are not treated as passing feature coverage.
+- The prior failed frontend CI was on an intermediate commit with an extra duplicate JSX closing suffix in `src/AuthGate.tsx`; that suffix was removed before the latest successful frontend typecheck/build.
+- Browser-based responsive/E2E testing, real PostgreSQL integration tests, OIDC provider integration, production booking transactions, backup/restore drills, and production security acceptance remain outstanding.
+
+
+## Engineering update — 2026-10-16 (security and scheduling validation)
+
+- The API client now rejects invalid calendar dates (including normalized impossible dates such as February 30) and blank/oversized service or resource identifiers before issuing availability queries.
+- Production frontend builds now require HTTPS for the API endpoint. Development builds can still use HTTP for local development; an HTTPS page cannot call an HTTP API.
+- Production OIDC configuration now requires HTTPS for the issuer, API, and redirect URLs even when someone opens a production build over HTTP. Existing same-origin redirect validation remains in place.
+- The API security configuration now fails closed if either the OIDC issuer **or the expected audience** is absent/blank; it does not activate authenticated API routes with an empty audience.
+- Added source-contract regression assertions for the above guards and corrected a Portuguese OIDC configuration validation message.
+- **Validation limit:** the repository was edited through GitHub's file API in this batch. A local TypeScript/Vite build, Node test suite, Maven tests, browser E2E, and live OIDC flow were **not executed** here. The new source-contract assertions are not evidence that compilation or runtime behavior passed.
+- Public booking is still not production-ready: the branch audit has not found the booking controller and transactional server-side hold/confirm/cancel endpoints required by the frontend. Do not use demo bookings as live bookings.
+- No merge to `main`, production deployment, live payment, or real-data migration was performed.
+
+- Public booking now generates its hold idempotency key with a UUIDv4-shaped value using `crypto.getRandomValues` when `crypto.randomUUID` is unavailable on private-LAN HTTP origins. It never falls back to `Math.random`; if secure random generation is unavailable, the operation fails clearly rather than sending a weak key.
+
+## Latest continuation batch — 2026-10-16 — verified local build
+
+This entry supersedes older statements above that said the frontend build and complete root contract suite had not been run in the current continuation batch.
+
+- Expanded the English UI coverage in the demo dashboard: primary navigation/actions, customer and appointment labels, filters, status values, country choices, table headings, workflow notices, and empty states now use translations where mapped.
+- Expanded public booking translations to cover known local demo notices and fallback demo service names/descriptions. The UI continues to clearly distinguish local demo reservations from server-confirmed bookings.
+- Replaced the landing page's independent `localStorage` language state with the shared `useKovianLanguage` hook. This gives the landing page the same safe persistence and same-tab/cross-tab language synchronization as the dashboard and booking flow. Plan descriptions/features and plan prices now format for the selected locale.
+- Added locale-aware formatting to the authenticated workspace's dates, numeric values, and ledger decimal separators. The default remains `pt-BR`; English uses `en-US` formatting.
+- Added hosted-checkout redirect validation: only HTTPS URLs from the configured Mercado Pago domain family are accepted, and URLs with credentials, nonstandard ports, or fragments are rejected before navigation.
+- Hardened OIDC URL validation: production builds require HTTPS for issuer/API/redirects even if served over HTTP, and redirect/logout URLs are rejected if they contain credentials, query parameters, or fragments.
+- Extended regression source-contract assertions for the English UI, language persistence, locale formatting, checkout URL validation, production HTTPS requirements, and OIDC redirect validation.
+- Implemented/retained the public booking idempotency-key helper using cryptographic randomness (`crypto.getRandomValues` fallback); weak `Math.random` keys are not used for server hold idempotency.
+- **Validation executed in the isolated workspace with current branch files:** the four configured Node test files passed **25/25** tests, and `npm run build` completed successfully (TypeScript project build plus Vite production bundle). These results are from the isolated workspace assembled from the current branch files, not from a browser E2E run.
+- The GitHub Actions results for the latest commit after this batch have not yet been confirmed. Browser/mobile responsiveness, real PostgreSQL integration, live OIDC provider flow, production checkout flow, and production booking transactions remain unverified.
+- English coverage is still **partial**, not complete: some live module labels, API-originated errors, dynamic notices, and all responsive states still need systematic review. The product must not be declared production-ready until server-side booking, tenant isolation, payment integrity, backups/recovery, and production acceptance are proven.
+- No merge to `main` or production deployment was performed.
+
+
+## Engineering continuation — 2026-10-16 — booking retry safety and validation
+
+- Public booking hold requests now retain the same cryptographically generated idempotency key when retrying an identical payload after a timeout/network error. The request fingerprint includes the tenant slug and booking details; changing the tenant or payload generates a fresh key. The cached key is cleared after the server successfully creates a hold.
+- Added source-contract assertions for retry key reuse, tenant scoping, and key reset after success.
+- Removed a redundant duplicate production HTTPS guard from OIDC configuration validation; the remaining guard preserves the fail-closed production requirement.
+- Reassembled the current branch frontend files in an isolated validation workspace and ran the configured root Node test suite: **25 passed, 0 failed**. `npm run build` passed (TypeScript project build and Vite production bundle, 1,586 modules).
+- GitHub Actions for the latest code commits currently report failure across the four workflows. The job-log endpoint returned unavailable logs, so the cause could not be established from the available run metadata. Do not treat the local build/tests as a substitute for green CI.
+- Not verified: browser/mobile E2E, real PostgreSQL integration against the current branch, live OIDC provider, transactional production booking endpoints, payment execution, deployment, and recovery drills. No merge to `main` or production deployment was performed.
+## Engineering continuation — contract coverage and validation alignment (2026-10-16)
+
+- `npm test` now runs the universal-platform contract suite as part of the standard test command, rather than requiring a separate invocation.
+- Updated the OIDC fail-closed contract assertion to match the current `oidcConfigured` guard, and added a regression check for the V2 external-identity migration: issuer/subject must be paired and unique.
+- Validation in the isolated workspace after synchronizing the affected current files: `npm test` passed **35 tests, 0 failures, 23 TODOs** (58 total); `npm run build` passed (TypeScript + Vite).
+- The 23 TODOs remain explicitly unimplemented contract items and are not counted as passed coverage. GitHub Actions runs for the updated branch still report failure; the connector could not retrieve their job logs, so the failing step is not asserted or marked resolved.
+- Branch remains isolated in PR #27; no merge to `main` and no production deployment performed.
+## CI follow-up — 2026-10-16
+
+- The platform-validation workflow now enables npm's lockfile-based cache, installs with `npm ci`, and runs `npm test` after the production build. The CI path now exercises the same 5-file Node test command as local `npm test`, including the universal platform contract and OIDC/tenant boundary assertions.
+- Revalidation in the isolated workspace using the current branch lockfile: `npm ci --no-audit --no-fund` succeeded; `npm run check` succeeded; TypeScript and Vite build succeeded; tests reported 35 passing, 0 failing and 23 TODOs out of 58 total.
+- This does not prove GitHub Actions is green: workflow results after the latest commit must be inspected, and other workflows may have separate failures. The 23 TODO contracts, live Java/PostgreSQL/OIDC integration, browser E2E and production readiness remain open.
+## API hardening follow-up — 2026-10-16
+
+- Customer write authorization now uses an explicit allowlist (`OWNER`, `ADMIN`, `MANAGER`, `STAFF`) and denies unknown/future roles by default, instead of denying only `VIEWER`.
+- Service update requests now require a non-null price, and service currency uppercasing uses `Locale.ROOT` for locale-independent normalization.
+- Added regression contracts for both changes. Current isolated verification after syncing the changed Java files and tests: `npm run check` passed; **37 tests passed, 0 failed, 23 TODOs** (60 total), and TypeScript/Vite production build passed.
+- The workspace does not have Java/Maven or Docker installed, so Spring Boot compilation, API unit tests, and container builds were not executed locally. GitHub Actions job logs remain unavailable through the connector; hosted CI is still not confirmed green.
+
+
+## International pricing and localization — 2026-10-16
+
+- Added a market-specific launch price book to the landing page: Brazil in BRL, Europe in EUR, United States in USD, and Canada in CAD. Prices are fixed regional amounts rather than live currency conversions.
+- Added a pricing-region selector and automatic market resolution. The site requests country-only hints from `/api/public/region`, falls back to the browser locale, and allows the visitor to override the market. Language remains manually selectable and Portuguese browser locales stay Portuguese even when the currency is EUR.
+- Added a public API endpoint that reads Cloudflare/Vercel country headers only when `KOVIAN_GEOIP_TRUST_PROXY_HEADERS=true`. Keep this disabled unless the trusted ingress overwrites those headers. No raw IP is persisted or sent to a third-party geolocation service.
+- Added regression contracts for currency tables, country resolution, manual override, and the trusted-proxy gate. Isolated validation after syncing the current branch source: TypeScript/Vite production build passed; 41 tests passed, 0 failed, and 23 TODOs remain (64 tests total).
+- The isolated workspace emitted a Vite chunk-size advisory for the main JavaScript bundle (>500 kB). Build succeeded; code splitting remains a performance follow-up.
+- **Billing caveat:** these changes localize the marketing display only. They do not yet prove that checkout charges the displayed regional amount. Each plan/currency must be configured with a server-side provider price ID and verified through checkout, invoices, renewals, and webhooks before live billing.
+- See `docs/INTERNATIONAL_PRICING.md` for the price matrix, geo-header trust requirements, and release gates. No merge to `main` or production deployment was performed.
+
+
+### CI status after international pricing changes — 2026-10-16
+
+- The isolated workspace validation passed after syncing current source: TypeScript/Vite production build succeeded; 41 tests passed, 0 failed, and 23 TODOs remain.
+- GitHub Actions for commit `8d0c83b1d18c0c247a2da882fcd2b70e0e67433b` reported failures in `KOVIAN Control Plane CI`, `KOVIAN Platform Validation`, `Validate KOVIAN Control Plane`, and `Kovian Application CI`. The connector exposed job conclusions but not step logs, so root causes have not been confirmed. Do not treat hosted CI as green.
+- Java/Spring compilation and integration against a running API, trusted ingress headers, payment-provider regional prices, and browser E2E have not been validated in this batch.
+
+## Pricing regional e localization — 2026-10-16
+
+- A página pública do KOVIAN usa três planos com tabelas de preço independentes por mercado, sem converter o preço brasileiro pela taxa de câmbio em tempo real:
+  - Brasil: Starter R$ 49,90/mês; Pro R$ 99,90/mês; Business R$ 199,90/mês.
+  - Europa: Starter € 14,90/mês; Pro € 29,90/mês; Business € 59,90/mês.
+  - Estados Unidos: Starter US$ 17,90/mês; Pro US$ 34,90/mês; Business US$ 69,90/mês.
+  - Canadá: Starter CA$ 24,90/mês; Pro CA$ 44,90/mês; Business CA$ 89,90/mês.
+- Esses valores são preços de lançamento sugeridos, não preços já cadastrados no Stripe nem confirmação de disposição a pagar. A comparação pública de referência consultada em 2026 inclui SimplyBook.me (US$ 13,90 a US$ 59,90/mês na cobrança mensal) e Calendly (US$ 10 e US$ 16 por usuário/mês na cobrança anual). Os planos não são equivalentes; revalidar recursos, impostos, taxas, concorrentes e conversão antes de lançar.
+- A região é inferida pelo endpoint público `/api/public/region`, consumindo somente código de país fornecido pelo proxy de borda confiável (Cloudflare `CF-IPCountry` ou Vercel `x-vercel-ip-country`). O backend não lê nem persiste o IP. O recurso permanece desabilitado por padrão; defina `KOVIAN_GEOIP_TRUST_PROXY_HEADERS=true` apenas quando o proxy escolhido sobrescrever/remover cabeçalhos de país enviados pelo visitante. Nunca habilitar essa opção atrás de um proxy que não seja confiável.
+- O idioma inicial agora considera o idioma do navegador se não houver preferência salva. A localização de país seleciona a tabela de preços e o idioma regional padrão; o visitante ainda pode alterar região e idioma manualmente. A escolha manual da região fica guardada no navegador.
+- Os preços exibidos na landing page ainda são referências comerciais. Antes de cobrar, cadastrar Prices separados no Stripe para cada combinação plano/moeda e validar Checkout, impostos, cancelamento, reembolso e webhooks em sandbox. A tela atual informa explicitamente essa limitação.
+- Verificação isolada após as mudanças de localização: `npm run check` passou; TypeScript/Vite build passou; Node: 44 testes aprovados, 0 falhas e 23 contratos marcados TODO. O build ainda emite aviso de bundle JavaScript acima de 500 kB. Não foi executado browser QA nem validação real de proxy de geolocalização.
+
+
+## Engineering continuation — international pricing review — 2026-10-16
+
+- Extended the centralized regional market configuration in src/lib/market.ts with annual display-price proposals for BRL, EUR, USD and CAD, while preserving the existing monthly prices consumed by the landing page.
+- Added an annual regional pricing matrix and explicit competitor benchmarks to docs/INTERNATIONAL_PRICING.md. Official pages checked: Acuity Scheduling (US$ 20/34/61 monthly and US$ 16/27/49 per month billed annually), Square Appointments Canada (CA$ 0/35/85 per location), and Fresha (US$ 19.95 independent or US$ 14.95 per bookable team member monthly). These are directional comparisons with different billing units and feature bundles.
+- Added a regression source-contract test for the annual price books. The current landing page still displays monthly prices only; annual billing selector, Stripe Price ID mapping, backend checkout and webhook lifecycle remain unimplemented in the inspected branch.
+- Re-inspected PR #27 changed files and the target branch. The expected Stripe controller, Stripe dependency in apps/api/pom.xml and V3 billing migration were not present in the branch at this inspection. Do not assume Stripe integration has been implemented or that subscription payments work.
+- The GitHub connector did not return workflow runs for the latest commit at inspection time. No local build, Node tests, Maven tests, browser E2E or database integration tests were executed in this continuation batch; the new source-contract test is not evidence of a passing build.
+- PR #27 remains open and unmerged. No changes were made to main and no deployment or real charges were performed.
+
+
+## Stripe Billing foundation — 2026-10-16
+
+- Added tenant-scoped Stripe Checkout and Customer Portal endpoints, server-side Price lookup-key resolution, a subscription status endpoint, signature verification for Stripe webhooks, and a Flyway V3 migration for tenant billing state and webhook event IDs.
+- Added an explicit safety guard: KOVIAN_STRIPE_LIVE_BILLING_ENABLED defaults to false; the API rejects live-secret checkout unless that flag is deliberately enabled. Use test-mode credentials while validating. No subscriptions or charges were created.
+- Added monthly/annual selection to the landing-page regional price display for BRL, EUR, USD and CAD.
+- Added source-contract tests for billing boundaries and annual pricing. These tests have not been executed in this environment. No Maven compilation, database migration, webhook replay test, browser E2E, or live checkout test has been performed for this batch.
+- Known blockers: frontend pricing selection is not wired to authenticated Checkout; webhook route currently includes a tenant-slug path segment; webhook event claim/state update needs transactional hardening and out-of-order event handling; application entitlements are not yet enforced from subscription status; Stripe tax behavior is unspecified and tax collection is not enabled.
+- The Stripe account has 3 products and 24 active recurring prices across BRL/EUR/USD/CAD and monthly/annual intervals. This is a live catalog, but live checkout remains disabled by default in the API configuration.
+- Branch remains sync/google-studio-ui-updates-20261015 and PR #27 remains unmerged. No main changes or deployment were made.
+
+
+## Stripe implementation follow-up — current branch head dd5f1391
+
+- Added a default-off live billing guard and a strict currency/recurrence check on server-resolved Stripe Prices.
+- Webhook event IDs are claimed with PostgreSQL ON CONFLICT DO NOTHING and the event handler is transactional so failed database updates roll back the claim.
+- GitHub Actions for earlier head c5746c36 completed with failures in all four workflows; their log download endpoint returned 404, so root causes could not be confirmed. No workflow run was returned for the latest code head during this inspection.
+- Do not infer build/test success from source-contract additions. The current Stripe controller and Flyway migration still require Maven compilation and PostgreSQL migration/integration tests.
+
+
+## Stripe webhook hardening — 2026-10-16
+
+- Fixed an event-ordering gap in `StripeBillingController`: subscription lifecycle events now first resolve the workspace from the `tenant_id` metadata written when creating the Stripe subscription, and fall back to known subscription/customer IDs for older subscriptions. This avoids silently losing a subscription update when Stripe delivers `customer.subscription.*` before `checkout.session.completed`.
+- Added source-contract assertions for the metadata association and tenant-scoped update, and updated `docs/STRIPE_BILLING.md` to reflect the mitigation and remaining limits.
+- **Validation status:** source files were updated through GitHub's Contents API. Maven compilation, PostgreSQL-backed webhook integration tests, and Node test execution were not run in this batch. No workflow runs were returned for the current branch head at inspection time; CI is therefore **not verified**.
+- Remaining billing risks: stale/out-of-order events can still overwrite newer state; automated reconciliation and checkout creation idempotency are absent; subscription entitlements are not enforced across product features; landing-page plan buttons do not start authenticated checkout.
+- PR #27 remains open and unmerged. No production deployment, live billing activation, or real charge was performed.
+
+
+## Product specification — configurable service-business workflows — 2026-10-16
+
+- Added `docs/PRODUCT_VISION_VERTICALS.md` to define the target workflow for personal trainers: client management, recurring appointments, monthly attendance ledger, absences, make-up credits with per-plan expiry, contracts, invoices, payments and a secure client portal.
+- The specification generalizes the same multi-tenant core to salons, clinics and other appointment-based businesses through configurable terminology, presets, capabilities and cancellation policies—not separate codebases.
+- Added acceptance scenarios, role boundaries, target domain entities and staged delivery order. The document explicitly distinguishes product requirements from implemented/verified functionality.
+- This batch changed product documentation only. It did not implement the described workflows in the application, run tests, merge PR #27, deploy, or activate billing.
+
+
+## Booking API foundation — 2026-10-16
+
+- Added `BookingController` using the existing tenant-scoped `bookings` table from V1: list bookings with date/status/customer filters, create bookings from active customers and services, and transition booking status.
+- Creation derives end time from the service duration, serializes writes on the tenant row before checking overlaps, and supports tenant-scoped idempotency keys. Reusing a key with a different booking payload returns a conflict. Status transitions are conditional to prevent reopening terminal bookings.
+- Added typed frontend API operations for listing, creating and changing booking status, plus source-contract tests and included the new test file in `npm test`.
+- Security boundary: every endpoint resolves an active membership from the validated OIDC identity and tenant slug; writes are restricted to OWNER/ADMIN/MANAGER/STAFF. Queries are tenant-scoped.
+- **Validation limitation:** these files were committed through GitHub's Contents API. TypeScript build, Node tests, Java/Maven compilation, PostgreSQL migration/integration tests, and browser E2E were not executed in this batch. Treat this as an implementation draft until CI and runtime tests pass.
+- **Known gaps:** this is an operational staff API, not the complete client portal. Per-plan cancellation windows, attendance history separate from booking status, make-up credit ledger and expiry, contracts, invoices, client-to-profile identity binding and client self-service cancellation/payment are still pending. Overlap locking is per tenant and may serialize unrelated booking writes; later replace it with a tested resource-aware concurrency strategy if needed.
+- No merge to `main`, production deployment, live billing activation, or real charges were performed.
+
+
+### Booking reporting extension — 2026-10-16
+
+- Extended the booking API with a tenant-scoped monthly summary endpoint. It groups appointments by client for a caller-supplied ISO-8601 interval (maximum 32 days) and reports scheduled, completed, absent/no-show, cancelled and upcoming counts.
+- Added a typed frontend API helper for the summary and expanded source-contract assertions.
+- The report range is supplied as instants by the caller; the UI must calculate month boundaries in the tenant's configured time zone. No calendar UI or client portal has been connected to this API yet.
+- Current branch head at this note: `26e9a185947c9ca620a30afb1907db31c9815556`. No workflow run or combined status was returned for that commit during inspection, so CI remains unverified. No local Node/TypeScript/Maven/PostgreSQL/browser tests were run in this batch.
+
+
+## Engineering update — 2026-10-16 (booking API hardening and test repair)
+
+- Added tenant-scoped booking API endpoints for listing, creating, status transitions and per-customer monthly summaries; creation validates active tenant-local customers/services, computes end time from service duration, rejects overlaps, and supports tenant-scoped idempotent retries.
+- Added typed frontend API helpers and a booking contract test. The first version of that test had malformed literal newline escapes; the test file has been corrected, and the new GitHub Actions run must still be checked before claiming validation success.
+- Added `docs/BOOKING_API.md` documenting routes, role permissions, lifecycle transitions, concurrency strategy and known gaps.
+- Important limitation: overlap checking is currently workspace-wide, not per professional/resource. Recurrence, staff/resource assignment, make-up credits, cancellation policy, contract/invoice integration, notifications and customer self-service remain unimplemented.
+- No merge, deployment, or live billing activation was performed.
+
+
+## Engineering update — 2026-10-16 (booking contract alignment)
+
+- Aligned the typed booking request with the backend: the client no longer supplies an end time (the API calculates it from service duration), and the idempotency key is now required by the TypeScript contract.
+- Added a typed monthly summary response and `getMonthlyBookingSummary` client helper, including a basic increasing date-range validation.
+- Reworked the booking source-contract test to match the actual exported API function names and verify the client/server request contract, summary helper, tenant scoping, active customer/service checks and idempotency.
+- The prior Actions run failed on the branch and its log download was unavailable through the connector. The latest commit has not been independently built or tested in this environment; the updated test and client must be confirmed by a fresh CI run.
+- The current booking conflict policy remains workspace-wide. Resource-aware conflicts, frontend booking screens, attendance credits and payment/contract linkage remain outstanding.
+
+## Engineering continuation — booking contract alignment — 2026-10-16
+
+- The booking backend controller and V1 schema are present in this branch. The controller exposes tenant-scoped list/create/status-change/monthly-summary endpoints, requires active workspace membership, limits writes to OWNER/ADMIN/MANAGER/STAFF, calculates end time from service duration, checks active customer/service, serializes creates per tenant, and rejects conflicting idempotency-key reuse.
+- Corrected `tests/booking-api-contract.test.mjs` to assert the actual exported frontend names (`listKovianBookings`, `createKovianBooking`, `updateKovianBookingStatus`, `getKovianMonthlyBookingSummary`) and the real `CreateKovianBooking` DTO. The test also checks tenant-scoped schema references and booking idempotency uniqueness.
+- `docs/BOOKING_API.md` documents current endpoint behavior and explicitly records workspace-wide overlap detection and other scheduling limitations.
+- Validation caveat: GitHub Actions workflow runs and commit status checks were not returned for the latest head after these edits. No local runner is available through this GitHub-only editing session, so these newest changes are **not yet verified by executing the test suite or Maven build**.
+- Remaining booking risks: no staff/resource-aware availability, no PostgreSQL integration/concurrency acceptance test for this controller, and no UI-to-authenticated-API end-to-end proof. No real billing, merge, or production deployment.
+
+## Additional hardening batch — 2026-10-16
+
+- Tightened the monthly booking summary limit to compare the actual duration against exactly 32×24 hours. The earlier `Duration.toDays() > 32` check could admit ranges longer than the documented limit.
+- Added a typed `createStripeCheckout` client matching the current backend's tenant-scoped `/billing/checkout` request contract.
+- Checkout creation now requires a stable idempotency key and forwards it to Stripe using the provider's `Idempotency-Key` header. Added a source-contract assertion and documented retry behavior.
+- These changes are source edits only. The current head has not been validated by a confirmed GitHub Actions run, Maven verification, live Stripe test-mode session, or PostgreSQL integration test. No real payment was initiated.
+
+## CI follow-up — 2026-10-16
+
+- GitHub Actions now reports failed checks for the latest observed head `1b0109e70012ed32c8cd52eb96bf6172f59b54e0` (web build/contracts, API verify, container build, platform/governance and integrity/control-plane checks). The job logs/annotations were not retrievable through the connected GitHub interface, so the exact failure causes are not confirmed.
+- The checkout DTO was corrected after the preceding run to include the required idempotency key; a new CI run for the newest head is still needed to establish whether that correction resolves the API compilation failure.
+- Do not treat any of these edits as tested or production-ready until a fresh run is green and the failing checks are diagnosed. No merge, deployment, or live charge.
+
+
+## Payment-provider foundation — 2026-10-16
+
+- Added Flyway V4 with tenant-scoped provider preferences, a provider-neutral customer charge ledger, recurring customer subscription records, and provider webhook event deduplication. Customer references use composite tenant/customer foreign keys.
+- Added GET/PUT tenant payment settings API. Only OWNER/ADMIN can change the selected provider, country and currency. Selecting an online provider resets connection status to PENDING_ONBOARDING and disables charge/recurring/Pix/boleto capabilities; the API does not accept client-supplied provider account IDs or store provider credentials.
+- Added typed frontend API helpers for reading/updating provider settings and a regression contract test in the existing test suite.
+- Added docs/PAYMENT_PROVIDERS.md separating KOVIAN's own Stripe SaaS subscription from each tenant's customer charges and documenting provider candidates, security requirements, and rollout gates.
+- Providers listed for future integration: Stripe Connect, Mercado Pago, Asaas and Pagar.me. **None of these tenant-customer charge integrations is implemented or connected yet.** Stripe Checkout/Portal currently concerns KOVIAN workspace subscriptions only.
+- Validation limitation: GitHub's contents API was used for edits because the available cloud shell could not clone the repository (GitHub authentication was unavailable). The new migration, Java controller, TypeScript helpers and tests have not been compiled/executed in this batch. GitHub Actions was triggered on the current head but all four jobs failed within about two seconds before any steps were recorded; the connector could not retrieve annotations/logs, so the cause is not confirmed. Treat CI as failing, not as a test result. Do not enable live billing or treat this batch as production-ready.
+- No merge to main and no production deployment.
+
+
+- Added a Pagamentos entry to the dashboard demo. The selector for Stripe Connect, Mercado Pago, Asaas and Pagar.me is explicitly marked DEMO, saves only a local preference and states that no provider is connected and no real charge can be made. This is not the authenticated production settings screen and does not call the backend API.
+- Expanded the booking API contract suite with a guard test for the demo-only provider selector and corrected the Stripe DTO regex to span annotations split across lines.
+
+## CI and booking-contract update — 2026-10-16 (verified via GitHub API)
+
+- Current PR head observed during this update: `6b7c3aa8a6c410b2c2b3e0fff2dc9bdeaf75e923`; PR #27 remains open and unmerged.
+- The booking contract test was corrected in commit `c537803891334559a696749498f09e414a17980b`: the payment-provider guard now scopes the `providerAccountId` assertion to the request DTO rather than the controller's complete source. The current test on the branch includes this narrower assertion.
+- The supplied local isolated-run report says the targeted booking contract passed 8/8. This is an isolated source-contract run, not evidence of Maven, PostgreSQL, browser, or full production integration.
+- Seven Node test files are listed in `package.json`. The broader isolated snapshot run was reported to have additional failures, some suspected to be caused by missing fixtures in the assembled snapshot. Until each test is re-run with its complete declared inputs, those failures must remain unclassified rather than assumed to be product defects or dismissed as snapshot artifacts.
+- Current hosted CI re-runs on head `6b7c3aa8a6c410b2c2b3e0fff2dc9bdeaf75e923` all failed across four workflows. The connector returned each job as completed/failure, but no step summaries; downloading each job log returned GitHub `BlobNotFound` (404). Therefore the root cause is still **unknown**. Do not claim the workflows failed in code steps, and do not claim the CI is green.
+- The connected GitHub repository metadata reports pull and push permission. The previous local checkout failure is therefore not evidence that the GitHub connection lacks write access; it indicates a distinct local credential/checkout-path problem.
+- Keep Portuguese (Brazil) as the product's default language; current `src/lib/i18n.ts` persists `pt`/`en`, syncs within the page and across tabs, and exposes locale formatters. The repository's tests show language support is still partial, with scattered inline translation dictionaries and screens that still need review. Do not mark internationalization complete.
+- Backend evidence: `BookingController.java` and Flyway migrations V1–V4 are present on the current branch. Booking writes are tenant-scoped and serialized using a tenant-row lock, but conflict checks remain workspace-wide rather than professional/resource-aware. PostgreSQL-backed verification is still required for transaction and concurrency correctness.
+- No merge to `main`, deployment, or live billing activation has occurred in this update.
+
+
+## Product implementation continuation — make-up credit ledger
+
+- Added Flyway V5 for an append-only tenant/customer make-up credit ledger, with typed grant/redemption events, idempotency, actor membership, safe tenant-scoped references, and a uniqueness rule allowing at most one redemption per completed booking.
+- Added staff API endpoints to list the derived balance/history, grant credits with a required reason, and redeem one credit only against a completed booking for the same customer. Customer-row locking serializes grants/redemptions; the API rejects insufficient balance and mismatched idempotency replays. Credits remain a service entitlement and are separate from all financial ledgers.
+- Added typed frontend API helpers, role/pagination unit tests, an automated source-contract test wired into \`npm test\`, and endpoint documentation in \`docs/BOOKING_API.md\`.
+- The grant is deliberately manual: the API does not assume that every cancelled booking qualifies, because cancellation timing/policy is not yet configurable. Expiry, package entitlements, automatic cancellation-policy grants, client-portal access, and authenticated UI screens remain outstanding.
+- Changes were made only on \`sync/google-studio-ui-updates-20261015\`; no merge to \`main\`, deployment, or live payment activation.
+- Validation status for this increment: pending GitHub Actions after the latest branch commit. The GitHub connector does not provide a runnable shell here, and earlier job logs for this branch returned GitHub BlobNotFound (404); do not claim tests/build or migration execution passed until new workflow evidence is available.
+
+## CI revalidation and make-up credit ledger — 2026-10-16
+
+- Latest PR head checked: `fe70a08a312de60dd27cb1b46f6bca7d47a58262`; PR #27 is still open and unmerged.
+- The branch now contains `tests/makeup-credit-api-contract.test.mjs` and a V5 migration/API for a make-up credit ledger, documented as append-only and separate from financial accounting. This addition has no confirmed full CI or runtime integration result yet.
+- The four workflows on the latest inspected head `fe70a08a312de60dd27cb1b46f6bca7d47a58262` again concluded `failure`. Every corresponding job has an empty step list, and downloading each job log returns `BlobNotFound` (404). The same pattern occurs in the application workflow's API, web, container, and platform jobs, as well as the three governance/validation workflows.
+- Because unrelated job environments all fail before any recorded step, do not attribute the failure to the Java compiler, npm tests, Docker build, or application code without logs. The remaining likely fault domain is workflow dispatch/runner execution/log artifact availability, but this is a hypothesis and requires a GitHub Actions administrator view or direct run details to confirm.
+- A retry of the preceding four workflows was requested through the GitHub integration; the new attempts still failed without exposing steps/logs.
+- No repository permission change is currently indicated: GitHub repository metadata reports `push: true`, and Contents API commits are landing on this branch. The failed local clone/checkout remains a separate local authentication/workspace issue.
+- The browser has partial English localization in the centralized hook and selected components, but the current app still contains many hard-coded Portuguese labels and localized lookup maps rather than a complete message catalogue. This area remains in progress.
+- No merge, deployment, or production billing activation occurred.
+
+
+### Make-up credit operator UI — 2026-10-16
+
+- Added an authenticated workspace panel to consult a customer's real ledger, grant credits with a reason, and redeem one credit against an eligible completed booking. VIEWER sees the history but not mutation controls; the API remains authoritative for roles and business rules.
+- UI data comes only from the tenant-scoped API; failed requests are shown as errors without demo fallback. Cancellation never grants credits automatically.
+- Source-level contract assertions were extended for the UI wiring. TypeScript compilation, runtime API/UI integration, and browser validation remain unverified because GitHub Actions cannot start while the account spending limit is blocked.
+
+
+## Product roadmap and current delivery estimate — 2026-10-16
+
+- Added `docs/PRODUCT_ROADMAP.md` with weighted, evidence-based milestones for the trainer pilot, client portal, business finance/payments, white label/localization, Kovi AI, and operational quality. It explicitly does not count scaffolds or documentation as implemented product capability.
+- Current weighted estimate: **34% product completion**, not production readiness. The scoring and per-area assumptions are defined in the roadmap; update only when a workflow is implemented and supported by validation evidence.
+- Correction to earlier status notes: the authenticated makeup-credit operator panel is present in `src/MakeupCreditsPanel.tsx` and rendered from `src/AuthGate.tsx`; it is not a client self-service portal. The redemption is currently limited to completed bookings, so applying a credit while scheduling a future make-up booking remains a product gap.
+- Current GitHub Actions limitation is confirmed as the account spending limit. Workflows do not provide usable validation until that limit is resolved; no claim is made that the latest frontend build, backend tests, or database migration were executed successfully.
+- Latest edits remain on `sync/google-studio-ui-updates-20261015`. No merge, deployment, or live payment activation was performed.
+
+## Internationalization regression guards — 2026-10-16
+
+- Added source-contract regression checks for the centralized `pt`/`en` language hook: safe preference persistence, cross-tab synchronization, locale-aware number/date formatting, and accessible language selectors on both landing and authenticated workspace.
+- Added source-contract checks for English public-booking copy, explicit demo-only messaging, cryptographically strong idempotency generation, and responsive text/slot layout safeguards.
+- These are static source-contract tests, not browser interaction tests; they do not prove that every label, form field, validation error, or screen is translated. Full English coverage remains pending.
+- This test-only increment does not alter application component files. Await fresh CI evidence before calling the checks green.
+
+## i18n test assertion adjustment — 2026-10-16
+
+- Relaxed one source-contract assertion so it checks the authenticated language control's accessible label without assuming the `<select>` and `aria-label` appear contiguously in the JSX source. The assertion still requires the literal localized aria label and the controlled language value/onChange behavior.
+- This is a source-text test robustness change only. No local runtime execution was performed for the updated assertion; verify through a complete test run after the GitHub Actions account spending-limit block is resolved.
+
+
+### Appointment-bound make-up credit use — 2026-10-16
+
+- Corrected redemption so one credit is reserved only for a confirmed appointment belonging to the same customer. PostgreSQL validates that invariant as well as tenant/customer scope.
+- Added a RESTORE event and endpoint for staff to return a credit after its appointment is cancelled, with a required reason, idempotency, one restoration maximum, and database checks for a prior redemption. Cancellation does not automatically issue or restore credits; staff must apply the business policy.
+- Updated the operator UI to select confirmed appointments for reservation and eligible cancelled appointments for a reasoned restore. The source-contract test and a viewer authorization unit test were extended.
+- Static review only: test sources and SQL migration were inspected, but no Node/JUnit test, TypeScript build, Java build or PostgreSQL migration was executed. Actions remains unavailable due to the account spending limit.
+- Product completion remains **34% estimated** until executable validation confirms this vertical slice.
+
+
+### Credit reservation/recovery completion pass — 2026-10-16
+
+- V6 now restricts redemption to future CONFIRMED bookings, limits each redemption/restoration to one unit, and checks at database level that RESTORE refers to a cancelled booking with a matching redemption. It also enforces at most one restore per booking.
+- The operator UI can reserve credits against future appointments and submit a reasoned manual restore for an eligible cancelled appointment. Retries with identical operation inputs reuse their idempotency key; changed inputs get a fresh key.
+- Added/updated Java authorization and Node source-contract assertions, API client helper, API/roadmap/acceptance documentation.
+- A static cross-file consistency review passed 16/16 source assertions. This is not execution of the Node/JUnit suite, TypeScript/Java compilation, PostgreSQL migration, or browser E2E.
+- Project estimate remains **34%** under the weighted criteria in `docs/PRODUCT_ROADMAP.md`; this increment will count toward completion after executable validation.
+- Next product blockers remain configurable cancellation/expiry rules, packages/contracts, client account linking and portal, payment reconciliation, and a real acceptance run. GitHub Actions remains blocked by the account spending limit.
+
+## Make-up credit panel localization — 2026-10-16
+
+- Localized the authenticated make-up-credit operator panel using the shared `useKovianLanguage` hook rather than creating a separate page per language. Major labels, grant/redeem/restore actions, empty/loading states, record statuses, reason placeholders, quantities and timestamps now use Portuguese/English strings or locale-aware formatters.
+- Added a source-contract assertion for the localized panel and locale-aware timestamps. The test has not been executed because GitHub Actions is blocked by the account spending limit, and no isolated local runner is attached to this GitHub integration session.
+- This closes the main visible English gap for the makeup-credit operator panel only; it does not complete localization across all modules or API error messages.
+
+## Independent parallel audit — customer portal and full-stack gates — 2026-10-16
+
+### Current repository state
+- PR #27 is open and unmerged. Audited head when this entry was prepared: `682222c1d7cafc699af847d43a011783751e9d86`. Continue to verify the head before every subsequent edit because the Codex process is committing concurrently.
+- The portal slice is present in the remote branch: `V7__customer_portal_identity.sql`, `CustomerPortalController.java`, `tests/customer-portal-contract.test.mjs`, and the Node test is included in `package.json`'s `npm test` command. No claim is made that these files compile or that V7 has been applied to a database.
+
+### Customer portal source-review findings
+- Positive: invitation tokens are generated with `SecureRandom`, only their SHA-256 digest is persisted, expiry is 72 hours, link redemption requires a verified email claim, the identity link uses issuer + subject, portal queries derive the customer ID from the active identity, and invitation/link/revoke actions are recorded.
+- High-priority gap: the invitation endpoint returns the plaintext invitation token in its HTTP response. There is no verified email delivery channel configured, so token delivery and handling are still an operator responsibility. Do not emit tokens to logs or analytics; when integrating email, deliver one time over a verified channel and make the issuance endpoint return an invitation ID/expiry rather than a raw token.
+- High-priority gap: no portal rate limiting is visible on token redemption, and no explicit rate-limiting dependency/configuration was found in the inspected source. Apply limits at ingress and/or application level to both invite creation and token attempts.
+- Medium-priority gap: V7 does not show a partial unique index for one unconsumed/unrevoked invitation per customer. The current handler revokes outstanding invitations before inserting, but concurrent invite requests should be protected by a database invariant and tested.
+- Medium-priority gap: the identity audit table records a lifecycle event but has no separate event IDempotency key; this is not necessarily a defect for every use case, but retry/recovery semantics should be designed explicitly.
+- The static contract test has regex patterns with heavy escaping around SQL/Java source text. Those assertions must be executed; source inspection alone does not prove they match as intended. No runtime validation was available in this review.
+- The customer portal React UI has not been found in the changed tree; the backend endpoints are not yet a complete client self-service journey.
+
+### Additional backend risk register from source review
+1. Stripe outbound requests do not set explicit connect/read timeouts on the inspected `RestClient`. Add bounded timeouts and tests for timeout-to-502/504 behavior.
+2. Stripe return URL validation requires HTTPS and rejects user-info/fragments but does not restrict allowed hostnames and accepts query strings. Define approved origins and permitted query behavior.
+3. Stripe webhook IDs are deduplicated transactionally, but no stale-event ordering/reconciliation guard was observed. An older event can potentially overwrite newer subscription state; exercise out-of-order webhook sequences in integration tests.
+4. Booking overlap prevention locks the tenant row and checks conflicts workspace-wide. This prevents concurrent overlap at workspace scale but is over-restrictive for independent resources/professionals; implement resource-aware conflict rules before real multi-professional deployment.
+5. The inspected `apps/api/pom.xml` does not declare Testcontainers. Ensure the integration suite uses a disposable PostgreSQL database in CI rather than conditionally skipping DB coverage.
+6. Customer/payment-provider configuration is not equivalent to a live provider integration: onboarding, signed provider webhooks, refunds, reconciliation and server-enforced entitlements remain unproven/not complete.
+7. Operational readiness remains unverified: browser E2E, ingress TLS/HSTS, rate limiting, monitoring/alerts, backup-and-restore drills, deployment strategy and rollback.
+
+### CI and validation status
+- GitHub Actions continued to fail on recent commits without a recorded step list; log downloads returned `BlobNotFound` (404). The project status records a GitHub Actions account-spending-limit block. Do not infer a code failure or a pass from those runs.
+- No local shell/test runtime is exposed by the GitHub connector in this work session. This batch is a remote source audit, not an executable test run. Frontend build, Node suite, Maven tests, PostgreSQL migrations, concurrency tests and browser E2E remain pending executable validation.
+- The latest estimated product completion remains **34%** according to `docs/PRODUCT_ROADMAP.md`; do not increase it for an unvalidated portal scaffold.
+- No merge, deployment or live payment activation occurred.
+
+
+## Incremental hardening batch — 2026-10-16
+
+- Booking creation now normalizes start timestamps to PostgreSQL microsecond precision before idempotency comparison, overlap checks and persistence. This avoids a false HTTP 409 when a client retries the same booking with a timestamp containing extra nanosecond precision.
+- Booking idempotency keys are constrained to 16–160 ASCII letters, digits, underscores or hyphens at the DTO validation boundary.
+- Stripe subscription webhook fallback no longer updates billing accounts with a broad `subscription_id OR customer_id` predicate. It prefers the exact subscription ID and falls back to a customer only when that account has no subscription ID, preventing a mismatched event from touching multiple tenant rows.
+- Added source-contract assertions for timestamp normalization, booking key validation, webhook transactionality/signature freshness, and single-row billing fallback behavior.
+- These are remote source edits. **The Node suite, Maven tests, PostgreSQL integration/concurrency tests, production build and browser E2E were not executed in this batch.** GitHub Actions results must be checked on the resulting head before considering this validated.
+- PR #27 remains open and unmerged. No production deployment or live payment activation occurred.
+
+
+## Portal invitation concurrency hardening — 2026-10-16
+
+- Added Flyway V9 to enforce at most one outstanding customer-portal invitation per tenant/customer with a partial unique index.
+- Before creating the index, V9 revokes older duplicate outstanding invitations and keeps the newest by `created_at`/ID, reducing migration failure risk if earlier code created duplicates.
+- Extended `tests/customer-portal-contract.test.mjs` with source-contract checks for the migration cleanup and unique index.
+- GitHub Actions has no remaining account credits. This work continued through the GitHub repository API without relying on Actions. No Node test, Maven test, TypeScript build, PostgreSQL migration, or browser E2E was executed; the new migration still requires validation against a disposable PostgreSQL database.
+- The estimate in this historical entry was **34%**; it is superseded by the **35% provisional reference** documented in the reconciliation section below. PR #27 remains open; no merge, deployment, or live billing activation.
+
+
+## Progress reference reconciliation — 2026-10-16
+
+- The current weighted product-completion estimate is **39% (provisional)** after a documented reassessment of the customer portal area.
+- The former 35% reference and 34% weighted breakdown are superseded. `docs/PRODUCT_ROADMAP.md` now assigns the portal area 25% delivery against its 20% weight (5 weighted percentage points), because source code exists for invitations, OIDC linking, profile, booking/credit reads and revocation. This remains provisional because the build, automated tests, database migrations and end-to-end flow have not been executed in this session.
+- No production-readiness claim follows from this estimate. Reassess each weighted area with current implementation and execution evidence before changing the reference.
+- Recent changes harden customer-portal invitation locking/rotation and one-time redemption, make identity revocation also revoke outstanding invitation links transactionally, and add a composite index for tenant/customer booking history ordered newest-first. Thirteen source-contract tests are present in `tests/customer-portal-contract.test.mjs`; they have not been executed in this session, and migration V10 has not been applied to a database.
+- GitHub Actions remains blocked by account spending limits; no merge to `main`, deployment, or live billing activation was performed.
+
+
+## Customer portal throttling and UX increment — 2026-10-16
+
+- Added Flyway V11 for a durable PostgreSQL fixed-window rate-limit bucket keyed by an action and SHA-256 digest; raw OIDC subjects/customer identifiers are not stored in the bucket key.
+- Portal invitation creation is limited to 20 per staff identity/workspace per hour and 3 per customer per hour. Portal link attempts are limited to 10 per OIDC issuer/subject per 15-minute window. PostgreSQL upserts serialize increments across API instances; a dedicated `CustomerPortalRateLimiter` commits each counter in a `REQUIRES_NEW` transaction so failed invite/link business transactions cannot roll back the abuse counters. Excess attempts return HTTP 429. The V11 timestamp index supports bounded cleanup of up to 100 buckets older than two days per accepted request.
+- Improved the customer portal history: credit grant/redemption/restore types are localized in Portuguese/English, appointment start and end are both shown, and pending status is localized.
+- Added source-contract assertions for the migration, limits, atomic counter behavior, and UI labels. A separate static cross-file consistency pass checked 17 implementation/documentation invariants successfully; this is not execution of the Node suite. V11 has not been applied to PostgreSQL and Java/TypeScript builds remain unverified.
+- Product completion remains **39% provisional** pending executable validation. PR #27 remains open; no merge, deployment, or live billing activation.
