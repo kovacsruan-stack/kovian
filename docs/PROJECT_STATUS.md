@@ -1019,3 +1019,13 @@ This entry supersedes older statements above that said the frontend build and co
 - No local shell/test runtime is exposed by the GitHub connector in this work session. This batch is a remote source audit, not an executable test run. Frontend build, Node suite, Maven tests, PostgreSQL migrations, concurrency tests and browser E2E remain pending executable validation.
 - The latest estimated product completion remains **34%** according to `docs/PRODUCT_ROADMAP.md`; do not increase it for an unvalidated portal scaffold.
 - No merge, deployment or live payment activation occurred.
+
+
+## Incremental hardening batch — 2026-10-16
+
+- Booking creation now normalizes start timestamps to PostgreSQL microsecond precision before idempotency comparison, overlap checks and persistence. This avoids a false HTTP 409 when a client retries the same booking with a timestamp containing extra nanosecond precision.
+- Booking idempotency keys are constrained to 16–160 ASCII letters, digits, underscores or hyphens at the DTO validation boundary.
+- Stripe subscription webhook fallback no longer updates billing accounts with a broad `subscription_id OR customer_id` predicate. It prefers the exact subscription ID and falls back to a customer only when that account has no subscription ID, preventing a mismatched event from touching multiple tenant rows.
+- Added source-contract assertions for timestamp normalization, booking key validation, webhook transactionality/signature freshness, and single-row billing fallback behavior.
+- These are remote source edits. **The Node suite, Maven tests, PostgreSQL integration/concurrency tests, production build and browser E2E were not executed in this batch.** GitHub Actions results must be checked on the resulting head before considering this validated.
+- PR #27 remains open and unmerged. No production deployment or live payment activation occurred.
