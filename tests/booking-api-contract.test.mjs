@@ -53,3 +53,12 @@ test("booking schema has tenant-scoped customer/service references and idempoten
   assert.match(schema, /UNIQUE \(tenant_id, idempotency_key\)/);
   assert.match(schema, /CHECK \(ends_at > starts_at\)/);
 });
+
+test("Stripe checkout requires a stable idempotency key in the client and forwards it to Stripe", () => {
+  const billing = readFileSync(new URL("../apps/api/src/main/java/com/kovian/api/billing/StripeBillingController.java", import.meta.url), "utf8");
+  assert.match(api, /export function createStripeCheckout\(/);
+  assert.match(api, /tenantPath\(tenantSlug, "\/billing\/checkout"\)/);
+  assert.match(billing, /input\.idempotencyKey\(\)\.trim\(\)/);
+  assert.match(billing, /h\.set\("Idempotency-Key", idempotencyKey\)/);
+  assert.match(billing, /@NotBlank @jakarta\.validation\.constraints\.Size\(max=255\) String idempotencyKey/);
+});
