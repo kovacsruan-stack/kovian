@@ -96,7 +96,8 @@ const landingCode = readFileSync(new URL("../src/LandingPage.tsx", import.meta.u
 
 test("Language preference defaults to Brazilian Portuguese and safely persists English selection", () => {
   assert.match(i18nCode, /localStorage\.getItem\(STORAGE_KEY\) === "en" \? "en" : "pt"/);
-  assert.match(i18nCode, /localStorage\.setItem\(STORAGE_KEY, next\)/);
+  assert.match(i18nCode, /next === "en" \? "en" : "pt"/);
+  assert.match(i18nCode, /localStorage\.setItem\(STORAGE_KEY, normalized\)/);
   assert.match(i18nCode, /catch \{[\s\S]*?Keep the current session usable even if the preference cannot be persisted/);
   assert.match(i18nCode, /window\.addEventListener\("storage", synchronize\)/);
   assert.match(i18nCode, /window\.dispatchEvent\(new Event\(LANGUAGE_EVENT\)\)/);
