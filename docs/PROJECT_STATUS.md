@@ -737,3 +737,9 @@ This entry supersedes older statements above that said the frontend build and co
 - The platform-validation workflow now enables npm's lockfile-based cache, installs with `npm ci`, and runs `npm test` after the production build. The CI path now exercises the same 5-file Node test command as local `npm test`, including the universal platform contract and OIDC/tenant boundary assertions.
 - Revalidation in the isolated workspace using the current branch lockfile: `npm ci --no-audit --no-fund` succeeded; `npm run check` succeeded; TypeScript and Vite build succeeded; tests reported 35 passing, 0 failing and 23 TODOs out of 58 total.
 - This does not prove GitHub Actions is green: workflow results after the latest commit must be inspected, and other workflows may have separate failures. The 23 TODO contracts, live Java/PostgreSQL/OIDC integration, browser E2E and production readiness remain open.
+## API hardening follow-up — 2026-10-16
+
+- Customer write authorization now uses an explicit allowlist (`OWNER`, `ADMIN`, `MANAGER`, `STAFF`) and denies unknown/future roles by default, instead of denying only `VIEWER`.
+- Service update requests now require a non-null price, and service currency uppercasing uses `Locale.ROOT` for locale-independent normalization.
+- Added regression contracts for both changes. Current isolated verification after syncing the changed Java files and tests: `npm run check` passed; **37 tests passed, 0 failed, 23 TODOs** (60 total), and TypeScript/Vite production build passed.
+- The workspace does not have Java/Maven or Docker installed, so Spring Boot compilation, API unit tests, and container builds were not executed locally. GitHub Actions job logs remain unavailable through the connector; hosted CI is still not confirmed green.
