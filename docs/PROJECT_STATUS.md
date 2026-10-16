@@ -983,3 +983,9 @@ This entry supersedes older statements above that said the frontend build and co
 - A static cross-file consistency review passed 16/16 source assertions. This is not execution of the Node/JUnit suite, TypeScript/Java compilation, PostgreSQL migration, or browser E2E.
 - Project estimate remains **34%** under the weighted criteria in `docs/PRODUCT_ROADMAP.md`; this increment will count toward completion after executable validation.
 - Next product blockers remain configurable cancellation/expiry rules, packages/contracts, client account linking and portal, payment reconciliation, and a real acceptance run. GitHub Actions remains blocked by the account spending limit.
+
+## Make-up credit panel localization — 2026-10-16
+
+- Localized the authenticated make-up-credit operator panel using the shared `useKovianLanguage` hook rather than creating a separate page per language. Major labels, grant/redeem/restore actions, empty/loading states, record statuses, reason placeholders, quantities and timestamps now use Portuguese/English strings or locale-aware formatters.
+- Added a source-contract assertion for the localized panel and locale-aware timestamps. The test has not been executed because GitHub Actions is blocked by the account spending limit, and no isolated local runner is attached to this GitHub integration session.
+- This closes the main visible English gap for the makeup-credit operator panel only; it does not complete localization across all modules or API error messages.
