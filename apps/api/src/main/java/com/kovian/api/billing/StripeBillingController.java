@@ -170,6 +170,7 @@ public class StripeBillingController {
                 updated_at = now()
             WHERE kovian_platform_subscriptions.status NOT IN ('ACTIVE', 'TRIALING', 'PAST_DUE', 'UNPAID', 'PAUSED')
               AND (kovian_platform_subscriptions.status <> 'PENDING'
+                   OR kovian_platform_subscriptions.checkout_idempotency_key IS NULL
                    OR kovian_platform_subscriptions.checkout_idempotency_key = EXCLUDED.checkout_idempotency_key)
             """, membership.tenantId(), input.planCode(), PLAN_PRICES.get(input.planCode()), input.idempotencyKey());
         if (reserved == 0) {
