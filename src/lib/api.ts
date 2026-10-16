@@ -1036,7 +1036,7 @@ export function getAvailableSlots(
   }
   const query = new URLSearchParams({ date, serviceId: serviceId.trim() });
   if (resourceId) query.set("resourceId", resourceId.trim());
-  return requestJson("/api/tenants/" + encodeURIComponent(tenantSlug) + "/availability/slots?" + query.toString(), {
+  return requestJson(tenantPath(tenantSlug, "/availability/slots?" + query.toString()), {
     ...options, method: "GET",
   });
 }
