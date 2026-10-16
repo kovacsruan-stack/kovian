@@ -11,7 +11,6 @@ import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.Base64;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -71,6 +70,7 @@ public class CustomerPortalController {
                 (tenant_id, customer_id, token_digest, email_snapshot, expires_at)
             VALUES (?, ?, ?, ?, ?)
             """, membership.tenantId(), customerId, digest, email, expiresAt);
+        recordEvent(membership.tenantId(), customerId, "INVITED", jwtAuthentication());
         return new InvitationView(token, email, expiresAt.toString());
     }
 
@@ -90,7 +90,7 @@ public class CustomerPortalController {
              WHERE i.token_digest = ? AND i.consumed_at IS NULL AND i.revoked_at IS NULL
                AND i.expires_at > now() AND t.status = 'ACTIVE' AND c.status = 'ACTIVE'
                AND lower(i.email_snapshot) = ? AND lower(c.email) = ?
-             FOR UPDATE OF i
+             FOR UPDATE OF i, c
             """, (rs, row) -> new InvitationRecord(
                 rs.getObject("tenant_id", UUID.class), rs.getObject("customer_id", UUID.class),
                 rs.getString("email_snapshot")), digest, email, email);
@@ -112,8 +112,22 @@ public class CustomerPortalController {
              WHERE token_digest = ? AND consumed_at IS NULL AND revoked_at IS NULL AND expires_at > now()
             """, digest);
         if (consumed != 1) throw new ResponseStatusException(HttpStatus.GONE, "The invitation has already been used.");
+        recordEvent(invitation.tenantId(), invitation.customerId(), "LINKED", authentication);
         return new LinkedCustomerView(invitation.tenantId().toString(), invitation.customerId().toString(),
             invitation.emailSnapshot());
+    }
+
+    @DeleteMapping("/api/tenants/{tenantSlug}/customers/{customerId}/portal-identity")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional
+    public void revoke(@PathVariable String tenantSlug, @PathVariable UUID customerId) {
+        TenantMembership membership = staffMembership(tenantSlug);
+        int changed = jdbc.update("""
+            UPDATE customer_portal_identities SET revoked_at = now()
+             WHERE tenant_id = ? AND customer_id = ? AND revoked_at IS NULL
+            """, membership.tenantId(), customerId);
+        if (changed == 0) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Active customer portal identity not found.");
+        recordEvent(membership.tenantId(), customerId, "REVOKED", jwtAuthentication());
     }
 
     @GetMapping("/api/portal/{tenantSlug}/me")
@@ -168,6 +182,14 @@ public class CustomerPortalController {
                 rs.getString("reason"), rs.getTimestamp("created_at").toInstant().toString()),
             tenantId, customerId);
         return new PortalCreditLedger(balance == null ? 0 : balance, entries);
+    }
+
+    private void recordEvent(UUID tenantId, UUID customerId, String eventType, JwtAuthenticationToken actor) {
+        jdbc.update("""
+            INSERT INTO customer_portal_identity_events
+                (tenant_id, customer_id, event_type, actor_issuer, actor_subject)
+            VALUES (?, ?, ?, ?, ?)
+            """, tenantId, customerId, eventType, issuer(actor), actor.getToken().getSubject());
     }
 
     private TenantMembership staffMembership(String tenantSlug) {
