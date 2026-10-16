@@ -120,7 +120,7 @@ test("Language changes synchronize components and use locale-aware formatters", 
   assert.match(landingCode, /useKovianLanguage/);
   assert.doesNotMatch(landingCode, /localStorage\.setItem\("kovian-language"/);
   assert.match(landingCode, /planFeatureTranslations/);
-  assert.match(landingCode, /market\.prices\[plan\.code as keyof typeof market\.prices\]/);
+  assert.match(landingCode, /\(billingInterval === "year" \? market\.annualPrices : market\.prices\)\[plan\.code as keyof typeof market\.prices\]/);
   assert.match(landingCode, /market\.currency/);
   assert.match(appCode, /localizedDemoValue/);
   assert.match(appCode, /No customers match the current filters/);
