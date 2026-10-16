@@ -40,3 +40,10 @@ The API now stores replacement-session credits as an append-only, tenant-scoped 
 Grants, redemptions and restorations serialize on the tenant-scoped customer row. The server derives balance from signed ledger entries, rejects insufficient balance, stores the actor membership, and rejects an idempotency key reused with a different payload. A unique partial index prevents a booking from consuming multiple credits. A staff member may append one RESTORE event, with a reason, only after the reserved appointment becomes CANCELLED; the database rejects restorations without a matching redemption or duplicate restorations. Booking consumption is limited to a future confirmed appointment.
 
 The cancellation policy is intentionally not inferred: cancelling a booking does not automatically grant or restore a credit. Staff must decide whether cancellation qualifies and provide a reason for each manual grant or restore. The RESTORE action is manual and does not decide whether the cancellation qualifies under business policy. Credit expiry, policy automation, contract/package entitlements, and customer portal access remain future work. The workspace now has an authenticated operator UI for balance/history, grants, reservation against future confirmed bookings, and manual restoration after cancellation; it is not connected to end-customer identities or self-service. Verify the Flyway migration and API tests in GitHub Actions before treating the endpoint as production-ready.
+
+
+## Request precision and retry contract
+
+- Booking idempotency keys must contain 16–160 ASCII letters, digits, underscores, or hyphens. The API rejects malformed keys at request validation rather than accepting arbitrary client strings.
+- Booking start timestamps are normalized to PostgreSQL's microsecond precision before conflict checks and persistence. This makes a retry with the same timestamp/key stable even if the client serialized additional nanosecond precision.
+- The API returns the original booking only when the normalized start, customer, service, and cleaned notes match the original request. Reusing a key for different request data returns HTTP 409.
