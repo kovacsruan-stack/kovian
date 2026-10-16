@@ -122,5 +122,9 @@ test("Language changes synchronize components and use locale-aware formatters", 
   assert.match(authGateCode, /url\.username/);
   assert.match(authGateCode, /url\.password/);
   assert.match(authGateCode, /host\.endsWith\(\x60\.\$\{domain\}\x60\)/);
+  assert.match(authGateCode, /formatExactLedgerAmount\(value: string, currency: string, locale = "pt-BR"\)/);
+  assert.match(authGateCode, /toLocaleString\(locale/);
+  assert.match(authGateCode, /new Intl\.NumberFormat\(locale/);
+  assert.match(authGateCode, /localizedLiveValue/);
   assert.match(authGateCode, /value={language} onChange={event => changeLanguage/);
 });
