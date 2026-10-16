@@ -121,7 +121,7 @@ function validateConfig(value: LiveConfig): string | null {
     if (!['https:', 'http:'].includes(api.protocol) || !api.hostname || api.username || api.password || api.search || api.hash) return "A URL da API deve ser absoluta e não pode conter credenciais, query ou fragmento.";
     if (window.location.protocol === "https:" && (issuer.protocol !== "https:" || api.protocol !== "https:" || redirect.protocol !== "https:" || logout.protocol !== "https:")) return "Em produção HTTPS, o provedor, a API e os redirects também precisam usar HTTPS.";
     if (redirect.origin !== window.location.origin || logout.origin !== window.location.origin) return "Os redirects OIDC devem permanecer na origem atual do aplicativo.";
-    if (!value.clientId || value.clientId.length > 200) return "O client ID OIDC ? obrigatório e deve ter até 200 caracteres.";
+    if (!value.clientId || value.clientId.length > 200) return "O client ID OIDC é obrigatório e deve ter até 200 caracteres.";
     return null;
   } catch { return "Configure URLs absolutas válidas para autoridade OIDC, API e redirects."; }
 }
