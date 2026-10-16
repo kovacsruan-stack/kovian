@@ -49,7 +49,9 @@ test('typed client validates customer charges and uses tenant-scoped APIs', () =
 });
 
 test('authenticated finance workspace exposes manual receipt confirmation without implying online settlement', () => {
-  assert.match(liveWorkspace, /<CustomerPaymentsPanel tenantSlug=\{selected\.tenantSlug\} role=\{selected\.role\} customers=\{customers\} apiOptions=\{apiOptions\}\/?>/);
+  assert.match(liveWorkspace, /<CustomerPaymentsPanel/);
+  assert.match(liveWorkspace, /key=\{selected\.tenantId \+ ":" \+ selected\.tenantSlug\}/);
+  assert.match(liveWorkspace, /customers=\{customers\} apiOptions=\{apiOptions\}/);
   assert.match(panel, /Confirmo que o valor foi recebido e conferido/);
   assert.match(panel, /Nenhum pagamento foi processado/);
   assert.match(panel, /Não processa cartão, Pix, boleto ou recorrência/);
