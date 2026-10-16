@@ -326,6 +326,8 @@ export type ApiClientOptions = {
   baseUrl?: string;
   accessToken: string;
   signal?: AbortSignal;
+  /** Request timeout in milliseconds. Defaults to 20 seconds. */
+  timeoutMs?: number;
 };
 
 const configuredBaseUrl = import.meta.env.VITE_KOVIAN_API_BASE_URL ?? "";
@@ -385,17 +387,26 @@ async function requestJson<T>(
   // programmer/configuration errors are not mislabeled as connectivity failures.
   const headers = authorizationHeaders(options.accessToken, hasBody);
   let response: Response;
+  const timeoutMs = options.timeoutMs ?? 20_000;
+  if (!Number.isFinite(timeoutMs) || timeoutMs < 1 || timeoutMs > 120_000) {
+    throw new Error("Kovian API timeout must be between 1 and 120000 milliseconds.");
+  }
+  const timeoutSignal = AbortSignal.timeout(timeoutMs);
+  const signal = options.signal ? AbortSignal.any([options.signal, timeoutSignal]) : timeoutSignal;
   try {
     response = await fetch(`${baseUrl}${path}`, {
       method: options.method ?? "GET",
       headers,
       body: hasBody ? JSON.stringify(options.body) : undefined,
-      signal: options.signal,
+      signal,
       credentials: "omit",
       redirect: "error",
     });
   } catch (error) {
-    if (error instanceof DOMException && error.name === "AbortError") throw error;
+    if (error instanceof DOMException && error.name === "AbortError" && options.signal?.aborted) throw error;
+    if (error instanceof DOMException && error.name === "TimeoutError") {
+      throw new KovianApiError("The Kovian API request timed out. Please retry.", 0);
+    }
     throw new KovianApiError(
       "Unable to reach the Kovian API. No demo-data fallback was used.",
       0,
