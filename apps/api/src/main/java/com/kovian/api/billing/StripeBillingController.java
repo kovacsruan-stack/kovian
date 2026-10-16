@@ -31,6 +31,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.transaction.annotation.Transactional;
 
 /** Tenant-scoped Stripe Billing endpoints. The webhook, not the browser, is authoritative for subscription state. */
 @RestController
@@ -127,6 +128,7 @@ public class StripeBillingController {
     }
 
     @PostMapping("/webhook")
+    @Transactional
     public Map<String, String> webhook(HttpServletRequest request, @RequestHeader(name = "Stripe-Signature", required = false) String signature) throws IOException {
         if (!StringUtils.hasText(webhookSecret)) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Billing webhook is not configured.");
         byte[] payload = request.getInputStream().readNBytes(1_000_001);
@@ -136,8 +138,8 @@ public class StripeBillingController {
         try { event = mapper.readTree(payload); } catch (IOException e) { throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid webhook JSON."); }
         String id = text(event, "id");
         String type = text(event, "type");
-        Integer exists = jdbc.query("SELECT 1 FROM stripe_webhook_events WHERE event_id = ?", rs -> rs.next() ? 1 : 0, id);
-        if (exists == 1) return Map.of("status", "already_processed");
+        int claimed = jdbc.update("INSERT INTO stripe_webhook_events(event_id,event_type) VALUES (?,?) ON CONFLICT (event_id) DO NOTHING", id, type);
+        if (claimed == 0) return Map.of("status", "already_processed");
         JsonNode object = event.path("data").path("object");
         if (type.equals("checkout.session.completed") || type.equals("checkout.session.async_payment_succeeded")) {
             String tenantText = object.path("metadata").path("tenant_id").asText(object.path("client_reference_id").asText(""));
@@ -158,8 +160,6 @@ public class StripeBillingController {
             if (subscriptionId != null) jdbc.update("UPDATE tenant_billing_accounts SET subscription_status=?,updated_at=now() WHERE stripe_subscription_id=?",
                 type.equals("invoice.paid") ? "active" : "past_due", subscriptionId);
         }
-        try { jdbc.update("INSERT INTO stripe_webhook_events(event_id,event_type) VALUES (?,?)", id, type); }
-        catch (org.springframework.dao.DuplicateKeyException duplicate) { return Map.of("status", "already_processed"); }
         return Map.of("status", "processed");
     }
 
