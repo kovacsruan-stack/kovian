@@ -13,6 +13,7 @@ CREATE TABLE kovian_platform_subscriptions (
     stripe_subscription_id VARCHAR(255) UNIQUE,
     checkout_session_id VARCHAR(255),
     checkout_idempotency_key VARCHAR(200),
+    last_stripe_event_created BIGINT NOT NULL DEFAULT 0,
     status VARCHAR(24) NOT NULL DEFAULT 'PENDING'
         CHECK (status IN ('PENDING', 'TRIALING', 'ACTIVE', 'PAST_DUE', 'UNPAID', 'CANCELED', 'INCOMPLETE', 'INCOMPLETE_EXPIRED', 'PAUSED')),
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
