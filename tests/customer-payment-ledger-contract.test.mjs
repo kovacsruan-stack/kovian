@@ -1,0 +1,37 @@
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+const controller = readFileSync(new URL('../apps/api/src/main/java/com/kovian/api/billing/CustomerPaymentController.java', import.meta.url), 'utf8');
+const settings = readFileSync(new URL('../apps/api/src/main/java/com/kovian/api/billing/TenantPaymentSettingsController.java', import.meta.url), 'utf8');
+const migration = readFileSync(new URL('../apps/api/src/main/resources/db/migration/V12__customer_payment_audit_events.sql', import.meta.url), 'utf8');
+
+test('manual customer charges require staff role and explicit manual provider configuration', () => {
+  assert.match(controller, /STAFF_ROLES = List\.of\("OWNER", "ADMIN", "MANAGER", "STAFF"\)/);
+  assert.match(controller, /settings\.provider\(\)\.equals\("MANUAL"\)/);
+  assert.match(controller, /settings\.chargesEnabled\(\)/);
+  assert.match(settings, /provider\.equals\("MANUAL"\) \? "CONNECTED" : "PENDING_ONBOARDING"/);
+  assert.match(settings, /boolean manualChargesEnabled = provider\.equals\("MANUAL"\)/);
+});
+
+test('charge reads and mutations always scope records to the resolved tenant', () => {
+  assert.match(controller, /WHERE tenant_id = \?\s+AND \(\?::uuid IS NULL OR customer_id = \?\)/);
+  assert.match(controller, /WHERE tenant_id = \? AND idempotency_key = \?/);
+  assert.match(controller, /WHERE tenant_id = \? AND id = \?/);
+  assert.match(controller, /SELECT EXISTS \(SELECT 1 FROM customers WHERE tenant_id = \? AND id = \? AND status = 'ACTIVE'\)/);
+});
+
+test('manual settlement locks the charge, rejects online charges, and is idempotent', () => {
+  assert.match(controller, /FOR UPDATE/);
+  assert.match(controller, /!charge\.providerCode\(\)\.equals\("MANUAL"\)/);
+  assert.match(controller, /status IN \('PENDING', 'OVERDUE'\)/);
+  assert.match(controller, /findEvent\(membership\.tenantId\(\), idempotencyKey\)/);
+  assert.match(controller, /INSERT INTO customer_payment_events/);
+});
+
+test('audit events are tenant linked, deduplicated, and immutable in PostgreSQL', () => {
+  assert.match(migration, /UNIQUE \(tenant_id, idempotency_key\)/);
+  assert.match(migration, /FOREIGN KEY \(tenant_id, charge_id\)[\s\S]*REFERENCES customer_payment_charges\(tenant_id, id\)/);
+  assert.match(migration, /FOREIGN KEY \(tenant_id, actor_membership_id\)[\s\S]*REFERENCES tenant_memberships\(tenant_id, id\)/);
+  assert.match(migration, /BEFORE UPDATE OR DELETE ON customer_payment_events/);
+});
