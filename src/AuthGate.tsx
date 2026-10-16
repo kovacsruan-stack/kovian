@@ -122,6 +122,21 @@ function consumeRedirectCallback(manager: UserManager): Promise<User> {
   return redirectCallbackPromise;
 }
 
+// StrictMode may replay the callback effect. Consume the saved portal return target once
+// so a second callback continuation cannot replace the restored route with "/".
+let consumedPortalReturnPath: string | undefined;
+function consumePortalReturnPath(): string {
+  if (consumedPortalReturnPath !== undefined) return consumedPortalReturnPath;
+  let path = "";
+  try {
+    const saved = window.sessionStorage.getItem("kovian:portal-return-path") ?? "";
+    if (customerPortalSlugFromPath(saved)) path = saved;
+    window.sessionStorage.removeItem("kovian:portal-return-path");
+  } catch { /* The return target is optional; authentication remains valid. */ }
+  consumedPortalReturnPath = path;
+  return path;
+}
+
 function validateConfig(value: LiveConfig): string | null {
   try {
     const issuer = new URL(value.authority);
@@ -670,12 +685,7 @@ function LiveWorkspace({
         }
         if (window.location.pathname === "/auth/callback" || (callbackParams.has("code") && callbackParams.has("state"))) {
           const callbackUser = await consumeRedirectCallback(manager);
-          let portalReturnPath = "";
-          try {
-            const savedPath = window.sessionStorage.getItem("kovian:portal-return-path") ?? "";
-            if (customerPortalSlugFromPath(savedPath)) portalReturnPath = savedPath;
-            window.sessionStorage.removeItem("kovian:portal-return-path");
-          } catch { /* A portal return path is optional; authentication remains valid. */ }
+          const portalReturnPath = consumePortalReturnPath();
           const callbackDestination = portalReturnPath || (window.location.pathname === "/auth/callback" ? "/" : `${window.location.pathname}${window.location.hash}`);
           window.history.replaceState({}, document.title, callbackDestination);
           if (portalReturnPath) window.dispatchEvent(new Event("popstate"));
@@ -1185,6 +1195,7 @@ function LiveWorkspace({
 
   const signIn = async (portalInvitationToken?: string) => {
     setError("");
+    consumedPortalReturnPath = undefined;
     if (portalSlug) {
       try {
         window.sessionStorage.setItem("kovian:portal-return-path", `/portal/${portalSlug}`);
