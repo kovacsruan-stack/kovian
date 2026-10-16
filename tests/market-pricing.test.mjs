@@ -100,6 +100,13 @@ test("Stripe billing uses tenant-scoped authorization, server-side lookup keys a
   assert.match(billing, /verifySignature\(payload, signature, webhookSecret\)/);
   assert.match(billing, /Math\.abs\(Instant\.now\(\)\.getEpochSecond\(\) - epoch\) > 300/);
   assert.match(billing, /stripe_webhook_events/);
+  assert.match(billing, /stripe_subscription_event_created_at < \\?/g);
+  assert.match(billing, /stripe_subscription_event_created_at=\\?,updated_at=now\\(\\) WHERE stripe_subscription_id=\\? AND stripe_subscription_event_created_at < \\?/);
+  assert.match(billing, /stripe_subscription_event_created_at=\\?,updated_at=now\\(\\) WHERE stripe_customer_id=\\? AND stripe_subscription_id IS NULL AND stripe_subscription_event_created_at < \\?/);
+  assert.match(billing, /stripe_invoice_event_created_at < \\?/);
+  const billingOrderingMigration = readFileSync(new URL("../apps/api/src/main/resources/db/migration/V8__order_billing_webhook_state.sql", import.meta.url), "utf8");
+  assert.match(billingOrderingMigration, /stripe_subscription_event_created_at BIGINT NOT NULL DEFAULT 0/);
+  assert.match(billingOrderingMigration, /stripe_invoice_event_created_at BIGINT NOT NULL DEFAULT 0/);
   assert.match(billing, /@Transactional/);
   assert.match(billing, /ON CONFLICT \(event_id\) DO NOTHING/);
   assert.ok(billing.includes("Subscription events can arrive before checkout.session.completed"));
