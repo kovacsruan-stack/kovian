@@ -26,7 +26,7 @@ import org.springframework.web.server.ResponseStatusException;
 @RestController
 @RequestMapping("/api/tenants/{tenantSlug}/customers/{customerId}/makeup-credits")
 public class MakeupCreditController {
-    private static final String REDEMPTION_REASON = "Make-up session completed";
+    private static final String REDEMPTION_REASON = "Make-up appointment reserved";
     private final JdbcTemplate jdbc;
     private final TenantAccessService tenantAccess;
 
@@ -113,7 +113,7 @@ public class MakeupCreditController {
     }
 
     /**
-     * Redeems exactly one credit for a completed booking of the same customer.
+     * Reserves exactly one credit for a confirmed make-up booking of the same customer.
      * The customer row lock serializes redemptions and grants so concurrent
      * requests cannot overspend the ledger balance.
      */
@@ -138,14 +138,14 @@ public class MakeupCreditController {
 
         List<BookingOwner> bookings = jdbc.query("""
             SELECT id, customer_id FROM bookings
-             WHERE tenant_id = ? AND id = ? AND customer_id = ? AND status = 'COMPLETED'
+             WHERE tenant_id = ? AND id = ? AND customer_id = ? AND status = 'CONFIRMED'
              FOR UPDATE
             """, (rs, row) -> new BookingOwner(
                 rs.getObject("id", UUID.class), rs.getObject("customer_id", UUID.class)),
             membership.tenantId(), request.bookingId(), customerId);
         if (bookings.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
-                "A make-up credit can only be redeemed for a completed booking of this customer.");
+                "A make-up credit can only be redeemed for a confirmed booking of this customer.");
         }
 
         Long balance = jdbc.queryForObject("""
@@ -182,6 +182,80 @@ public class MakeupCreditController {
         return getEntry(membership.tenantId(), eventId);
     }
 
+
+    /**
+     * Restores a previously redeemed credit for a cancelled booking only when
+     * staff confirm that the cancellation policy permits it. The database
+     * enforces at most one restoration for the appointment.
+     */
+    @PostMapping("/restores")
+    @Transactional
+    public CreditEntry restore(
+            @PathVariable String tenantSlug,
+            @PathVariable UUID customerId,
+            @Valid @RequestBody RestoreRequest request) {
+        TenantMembership membership = membership(tenantSlug);
+        requireStaff(membership);
+        requireCustomer(membership.tenantId(), customerId, true);
+        String reason = request.reason().trim();
+        String idempotencyKey = request.idempotencyKey().trim();
+        CreditEntry replay = findByIdempotencyKey(membership.tenantId(), idempotencyKey);
+        if (replay != null) {
+            if (!sameRestoration(replay, customerId, request.bookingId(), reason)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Idempotency key was already used for a different credit event.");
+            }
+            return replay;
+        }
+
+        List<BookingOwner> bookings = jdbc.query("""
+            SELECT id, customer_id FROM bookings
+             WHERE tenant_id = ? AND id = ? AND customer_id = ? AND status = 'CANCELLED'
+             FOR UPDATE
+            """, (rs, row) -> new BookingOwner(
+                rs.getObject("id", UUID.class), rs.getObject("customer_id", UUID.class)),
+            membership.tenantId(), request.bookingId(), customerId);
+        if (bookings.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "A credit can only be restored for a cancelled booking of this customer.");
+        }
+
+        Boolean redeemed = jdbc.queryForObject("""
+            SELECT EXISTS (
+                SELECT 1 FROM customer_makeup_credit_entries
+                 WHERE tenant_id = ? AND customer_id = ? AND booking_id = ?
+                   AND entry_type = 'REDEMPTION'
+            )
+            """, Boolean.class, membership.tenantId(), customerId, request.bookingId());
+        if (!Boolean.TRUE.equals(redeemed)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "This cancelled booking has no make-up credit redemption to restore.");
+        }
+
+        UUID eventId = UUID.randomUUID();
+        try {
+            int inserted = jdbc.update("""
+                INSERT INTO customer_makeup_credit_entries
+                    (id, tenant_id, customer_id, booking_id, entry_type, direction,
+                     quantity, reason, idempotency_key, actor_membership_id)
+                VALUES (?, ?, ?, ?, 'RESTORE', 1, 1, ?, ?, ?)
+                ON CONFLICT (tenant_id, idempotency_key) DO NOTHING
+                """, eventId, membership.tenantId(), customerId, request.bookingId(),
+                reason, idempotencyKey, actorMembershipId(membership.tenantId()));
+            if (inserted == 0) {
+                CreditEntry raced = findByIdempotencyKey(membership.tenantId(), idempotencyKey);
+                if (raced == null || !sameRestoration(raced, customerId, request.bookingId(), reason)) {
+                    throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "Idempotency key was already used for a different credit event.");
+                }
+                return raced;
+            }
+        } catch (DataIntegrityViolationException ex) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "This booking already has a restored make-up credit.");
+        }
+        return getEntry(membership.tenantId(), eventId);
+    }
 
     private UUID actorMembershipId(UUID tenantId) {
         JwtAuthenticationToken jwt = (JwtAuthenticationToken) SecurityContextHolder.getContext().getAuthentication();
@@ -261,6 +335,12 @@ public class MakeupCreditController {
             && entry.quantity() == 1 && entry.direction() == -1;
     }
 
+    private static boolean sameRestoration(CreditEntry entry, UUID customerId, UUID bookingId, String reason) {
+        return entry.customerId().equals(customerId) && entry.bookingId() != null
+            && entry.bookingId().equals(bookingId) && entry.entryType().equals("RESTORE")
+            && entry.quantity() == 1 && entry.direction() == 1 && entry.reason().equals(reason);
+    }
+
     private record BookingOwner(UUID id, UUID customerId) {}
 
     public record GrantRequest(
@@ -272,6 +352,13 @@ public class MakeupCreditController {
 
     public record RedeemRequest(
         @NotNull UUID bookingId,
+        @NotBlank @Size(min = 16, max = 160)
+        @Pattern(regexp = "[A-Za-z0-9._:-]{16,160}") String idempotencyKey
+    ) {}
+
+    public record RestoreRequest(
+        @NotNull UUID bookingId,
+        @NotBlank @Size(min = 2, max = 240) String reason,
         @NotBlank @Size(min = 16, max = 160)
         @Pattern(regexp = "[A-Za-z0-9._:-]{16,160}") String idempotencyKey
     ) {}
