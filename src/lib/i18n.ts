@@ -41,6 +41,10 @@ export function useKovianLanguage() {
   const language = languageForLocale(locale);
 
   useEffect(() => {
+    if (typeof document !== "undefined") document.documentElement.lang = locale;
+  }, [locale]);
+
+  useEffect(() => {
     const synchronize = () => setLocale(readStoredLocale());
     window.addEventListener(LANGUAGE_EVENT, synchronize);
     window.addEventListener("storage", synchronize);
