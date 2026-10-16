@@ -119,6 +119,27 @@ export function MakeupCreditsPanel({ tenantSlug, role, customers, apiOptions }: 
     }
   }
 
+  async function restore() {
+    if (!selectedCustomer || !restoreBookingId || restoreReason.trim().length < 2) return;
+    setSaving(true);
+    setMessage("");
+    try {
+      await restoreMakeupCredit(tenantSlug, customerId, {
+        bookingId: restoreBookingId,
+        reason: restoreReason,
+        idempotencyKey: idempotencyKey(),
+      }, apiOptions);
+      setRestoreBookingId("");
+      setRestoreReason("");
+      await refresh(customerId);
+      setMessage("Crédito restaurado com motivo e responsável no histórico.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Não foi possível restaurar o crédito.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   return (
     <section className="live-panel" data-module="customers" aria-labelledby="makeup-credits-title">
       <div className="live-panel-title"><h2 id="makeup-credits-title">Créditos de reposição</h2><span>{ledger ? `${ledger.balance} disponível(is)` : "Saldo do cliente"}</span></div>
@@ -141,9 +162,9 @@ export function MakeupCreditsPanel({ tenantSlug, role, customers, apiOptions }: 
             <button type="submit" disabled={saving || loading || reason.trim().length < 2}>Conceder créditos</button>
           </form>}
           {canMutate && <div className="live-inline-form">
-            <label>Aula concluída para usar um crédito
+            <label>Aula confirmada para usar um crédito
               <select value={bookingId} onChange={(event) => setBookingId(event.target.value)}>
-                <option value="">Selecione uma aula concluída</option>
+                <option value="">Selecione uma aula confirmada</option>
                 {availableBookings.map((booking) => <option key={booking.id} value={booking.id}>{booking.serviceName} · {new Date(booking.startsAt).toLocaleString()}</option>)}
               </select>
             </label>
