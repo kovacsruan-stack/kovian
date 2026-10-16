@@ -143,7 +143,7 @@ test('staff can issue a one-time invitation from an active customer record witho
   assert.ok(api.includes('export function createCustomerPortalInvitation'));
   assert.ok(api.includes('export function revokeCustomerPortalIdentity'));
   assert.ok(authGate.includes('createCustomerPortalInvitation(selected.tenantSlug, customer.id, apiOptions)'));
-  assert.ok(authGate.includes('item.status==="ACTIVE"&&<button'));
+  assert.ok(authGate.includes('item.status==="ACTIVE"&&selected&&["OWNER","ADMIN","MANAGER","STAFF"].includes(selected.role)'));
   assert.ok(authGate.includes('!item.email'));
   assert.ok(authGate.includes('#invite='));
   assert.ok(authGate.includes('role="dialog"'));
