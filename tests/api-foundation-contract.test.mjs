@@ -87,6 +87,7 @@ test("service updates reject a missing price and currency normalization is local
 test("KOVIAN platform billing uses Stripe Billing and never accepts arbitrary client Price IDs", () => {
   assert.ok(stripePom.includes('<groupId>com.stripe</groupId><artifactId>stripe-java</artifactId><version>33.4.0</version>'));
   assert.ok(stripeBilling.includes('new StripeClient(stripeSecretKey)'));
+  assert.ok(stripeBilling.includes('import com.stripe.param.checkout.SessionCreateParams;'));
   assert.ok(stripeBilling.includes('SessionCreateParams.Mode.SUBSCRIPTION'));
   assert.ok(stripeBilling.includes('Map<String, String> priceIds'));
   assert.ok(stripeBilling.includes('STARTER|PRO|BUSINESS'));
