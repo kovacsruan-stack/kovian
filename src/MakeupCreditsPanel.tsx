@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useKovianLanguage } from "./lib/i18n";
 import {
   grantMakeupCredits,
   listKovianBookings,
@@ -24,6 +25,7 @@ function idempotencyKey(): string {
 }
 
 export function MakeupCreditsPanel({ tenantSlug, role, customers, apiOptions }: Props) {
+  const { t, formatDateTime, formatNumber } = useKovianLanguage();
   const [customerId, setCustomerId] = useState("");
   const [ledger, setLedger] = useState<MakeupCreditLedger | null>(null);
   const [confirmedBookings, setConfirmedBookings] = useState<KovianBooking[]>([]);
@@ -155,50 +157,50 @@ export function MakeupCreditsPanel({ tenantSlug, role, customers, apiOptions }: 
 
   return (
     <section className="live-panel" data-module="customers" aria-labelledby="makeup-credits-title">
-      <div className="live-panel-title"><h2 id="makeup-credits-title">Créditos de reposição</h2><span>{ledger ? `${ledger.balance} disponível(is)` : "Saldo do cliente"}</span></div>
-      <p className="live-help-note">Concessões, usos e devoluções ficam no histórico. O uso reserva o crédito em uma aula confirmada; cancelamentos exigem decisão manual conforme a política do negócio.</p>
-      <label>Cliente
+      <div className="live-panel-title"><h2 id="makeup-credits-title">{t("Créditos de reposição", "Make-up credits")}</h2><span>{ledger ? t(`${formatNumber(ledger.balance)} disponível(is)`, `${formatNumber(ledger.balance)} available`) : t("Saldo do cliente", "Customer balance")}</span></div>
+      <p className="live-help-note">{t("Concessões, usos e devoluções ficam no histórico. O uso reserva o crédito em uma aula confirmada; cancelamentos exigem decisão manual conforme a política do negócio.", "Grants, uses, and restorations are recorded in the ledger. A credit is reserved for a confirmed appointment; cancellations require a manual decision under the business policy.")}</p>
+      <label>{t("Cliente", "Customer")}
         <select value={customerId} onChange={(event) => setCustomerId(event.target.value)}>
-          <option value="">Selecione um cliente</option>
+          <option value="">{t("Selecione um cliente", "Select a customer")}</option>
           {customers.filter((customer) => customer.status !== "ARCHIVED").map((customer) =>
             <option key={customer.id} value={customer.id}>{customer.fullName}</option>,
           )}
         </select>
       </label>
-      {loading && <p role="status">Carregando saldo e aulas elegíveis…</p>}
+      {loading && <p role="status">{t("Carregando saldo e aulas elegíveis…", "Loading balance and eligible appointments…")}</p>}
       {message && <p role="status">{message}</p>}
       {selectedCustomer && (
         <>
           {canMutate && <form className="live-inline-form" onSubmit={(event) => void submitGrant(event)}>
-            <label>Quantidade<input type="number" min={1} max={1000} step={1} required value={quantity} onChange={(event) => setQuantity(Number(event.target.value))}/></label>
-            <label>Motivo da concessão<input required minLength={2} maxLength={240} value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Ex.: reposição autorizada"/></label>
-            <button type="submit" disabled={saving || loading || reason.trim().length < 2}>Conceder créditos</button>
+            <label>{t("Quantidade", "Quantity")}<input type="number" min={1} max={1000} step={1} required value={quantity} onChange={(event) => setQuantity(Number(event.target.value))}/></label>
+            <label>{t("Motivo da concessão", "Reason for grant")}<input required minLength={2} maxLength={240} value={reason} onChange={(event) => setReason(event.target.value)} placeholder={t("Ex.: reposição autorizada", "E.g. approved make-up session")}/></label>
+            <button type="submit" disabled={saving || loading || reason.trim().length < 2}>{t("Conceder créditos", "Grant credits")}</button>
           </form>}
           {canMutate && <div className="live-inline-form">
-            <label>Aula confirmada para usar um crédito
+            <label>{t("Aula confirmada para usar um crédito", "Confirmed appointment to redeem one credit")}
               <select value={bookingId} onChange={(event) => setBookingId(event.target.value)}>
-                <option value="">Selecione uma aula confirmada</option>
-                {availableBookings.map((booking) => <option key={booking.id} value={booking.id}>{booking.serviceName} · {new Date(booking.startsAt).toLocaleString()}</option>)}
+                <option value="">{t("Selecione uma aula confirmada", "Select a confirmed appointment")}</option>
+                {availableBookings.map((booking) => <option key={booking.id} value={booking.id}>{booking.serviceName} · {formatDateTime(booking.startsAt)}</option>)}
               </select>
             </label>
-            <button type="button" disabled={saving || loading || !bookingId || !ledger || ledger.balance < 1} onClick={() => void redeem()}>Aplicar 1 crédito</button>
+            <button type="button" disabled={saving || loading || !bookingId || !ledger || ledger.balance < 1} onClick={() => void redeem()}>{t("Aplicar 1 crédito", "Redeem 1 credit")}</button>
           </div>}
           {canMutate && restorableBookings.length > 0 && <div className="live-inline-form">
-            <label>Aula cancelada com crédito usado
+            <label>{t("Aula cancelada com crédito usado", "Cancelled appointment with a redeemed credit")}
               <select value={restoreBookingId} onChange={(event) => setRestoreBookingId(event.target.value)}>
-                <option value="">Selecione uma aula cancelada</option>
+                <option value="">{t("Selecione uma aula cancelada", "Select a cancelled appointment")}</option>
                 {restorableBookings.map((booking) => <option key={booking.id} value={booking.id}>{booking.serviceName} · {new Date(booking.startsAt).toLocaleString()}</option>)}
               </select>
             </label>
-            <label>Motivo da devolução<input required minLength={2} maxLength={240} value={restoreReason} onChange={(event) => setRestoreReason(event.target.value)} placeholder="Ex.: cancelamento dentro do prazo"/></label>
-            <button type="button" disabled={saving || loading || !restoreBookingId || restoreReason.trim().length < 2} onClick={() => void restore()}>Restaurar crédito</button>
+            <label>{t("Motivo da devolução", "Reason for restoration")}<input required minLength={2} maxLength={240} value={restoreReason} onChange={(event) => setRestoreReason(event.target.value)} placeholder={t("Ex.: cancelamento dentro do prazo", "E.g. cancellation within policy")}/></label>
+            <button type="button" disabled={saving || loading || !restoreBookingId || restoreReason.trim().length < 2} onClick={() => void restore()}>{t("Restaurar crédito", "Restore credit")}</button>
           </div>}
           {ledger && <ul className="live-list">
             {ledger.entries.map((entry) => <li key={entry.id}>
-              <div><strong>{entry.entryType === "REDEMPTION" ? "Reservado" : entry.entryType === "RESTORE" ? "Restaurado" : entry.direction > 0 ? "Concedido" : "Ajuste"}</strong><small>{entry.reason} · {new Date(entry.createdAt).toLocaleString()}</small></div>
-              <span>{entry.direction > 0 ? "+" : "−"}{entry.quantity}</span>
+              <div><strong>{entry.entryType === "REDEMPTION" ? t("Reservado", "Redeemed") : entry.entryType === "RESTORE" ? t("Restaurado", "Restored") : entry.direction > 0 ? t("Concedido", "Granted") : t("Ajuste", "Adjustment")}</strong><small>{entry.reason} · {formatDateTime(entry.createdAt)}</small></div>
+              <span>{entry.direction > 0 ? "+" : "−"}{formatNumber(entry.quantity)}</span>
             </li>)}
-            {ledger.entries.length === 0 && <li><span>Nenhum movimento registrado.</span></li>}
+            {ledger.entries.length === 0 && <li><span>{t("Nenhum movimento registrado.", "No ledger entries yet.")}</span></li>}
           </ul>}
         </>
       )}
