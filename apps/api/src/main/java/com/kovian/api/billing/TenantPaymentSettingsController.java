@@ -4,13 +4,11 @@ import com.kovian.api.tenant.TenantAccessService;
 import com.kovian.api.tenant.TenantAccessService.TenantMembership;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
-import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 import jakarta.validation.Valid;
@@ -65,6 +63,17 @@ public class TenantPaymentSettingsController {
         // Brazil-first release policy. Other regions can be enabled after provider availability/legal review.
         if (!country.equals("BR") && !List.of("PT", "US", "CA").contains(country)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This country is not enabled for payment configuration yet.");
+        }
+        String expectedCurrency = switch (country) {
+            case "BR" -> "BRL";
+            case "PT" -> "EUR";
+            case "US" -> "USD";
+            case "CA" -> "CAD";
+            default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported country.");
+        };
+        if (!currency.equals(expectedCurrency)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                "Currency must match the workspace country: " + expectedCurrency + ".");
         }
         if (provider.equals("MERCADO_PAGO") && !List.of("BR", "PT").contains(country)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mercado Pago is not enabled for the selected country in this release.");
