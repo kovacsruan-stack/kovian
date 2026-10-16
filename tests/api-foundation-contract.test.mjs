@@ -89,7 +89,11 @@ test("KOVIAN platform billing uses Stripe Billing and never accepts arbitrary cl
   assert.ok(stripeBilling.includes('new StripeClient(stripeSecretKey)'));
   assert.ok(stripeBilling.includes('SessionCreateParams.Mode.SUBSCRIPTION'));
   assert.ok(stripeBilling.includes('Map<String, String> priceIds'));
-  assert.ok(stripeBilling.includes('STARTER_MONTHLY|STARTER_ANNUAL|PRO_MONTHLY|PRO_ANNUAL|BUSINESS_MONTHLY|BUSINESS_ANNUAL'));
+  assert.ok(stripeBilling.includes('STARTER|PRO|BUSINESS'));
+  assert.ok(stripeBilling.includes('/api/tenants/{tenantSlug}/saas-billing/checkout'));
+  assert.ok(stripeBilling.includes('record CheckoutResponse(String subscriptionId, String planCode, String checkoutUrl, String status)'));
+  assert.ok(stripeBilling.includes('record SaasSubscription('));
+  assert.ok(stripeBilling.includes('record SaasPlan('));
   assert.ok(!stripeBilling.includes('input.priceId()'));
   assert.ok(stripeBilling.includes('setIdempotencyKey'));
   assert.ok(stripeBilling.includes('startsWith("sk_test_")'));
