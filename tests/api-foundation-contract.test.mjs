@@ -11,6 +11,7 @@ const application = read("../apps/api/src/main/resources/application.yml");
 const schema = read("../apps/api/src/main/resources/db/migration/V1__tenant_crm_scheduling_foundation.sql");
 const identityMigration = read("../apps/api/src/main/resources/db/migration/V2__external_identity_binding.sql");
 const apiClient = read("../src/lib/api.ts");
+const workspaces = read("../apps/api/src/main/java/com/kovian/api/tenant/TenantWorkspaceController.java");
 
 test("API fails closed when OIDC issuer is absent", () => {
   assert.match(security, /boolean oidcConfigured = issuerUri != null && !issuerUri\.isBlank\(\)/);
@@ -78,4 +79,16 @@ test("customer write access fails closed for unknown roles instead of denying on
 test("service updates reject a missing price and currency normalization is locale-independent", () => {
   assert.match(services, /@NotNull @DecimalMin\("0\.00"\) BigDecimal price,[\s\S]*?@NotBlank @Pattern\(regexp = "\[A-Za-z\]\{3\}"\) String currency,[\s\S]*?boolean active/);
   assert.equal((services.match(/toUpperCase\(java\.util\.Locale\.ROOT\)/g) || []).length, 2);
+});
+
+
+test("workspace discovery is scoped to the validated identity and active memberships", () => {
+  assert.match(apiClient, /export function listWorkspaces\(/);
+  assert.match(workspaces, /@GetMapping\("\/workspaces"\)/);
+  assert.match(workspaces, /u\.identity_issuer = \?/);
+  assert.match(workspaces, /u\.external_subject = \?/);
+  assert.match(workspaces, /u\.status = 'ACTIVE'/);
+  assert.match(workspaces, /m\.status = 'ACTIVE'/);
+  assert.match(workspaces, /t\.status = 'ACTIVE'/);
+  assert.doesNotMatch(workspaces, /@RequestParam|@PathVariable/);
 });
