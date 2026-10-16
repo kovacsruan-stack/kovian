@@ -81,6 +81,8 @@ public class StripeBillingController {
         String lookupPlan = plan.equals("PRO") ? "professional" : plan.toLowerCase(Locale.ROOT);
         String lookupKey = "kovian_" + lookupPlan + "_" + currency.toLowerCase(Locale.ROOT) + "_" + interval;
         JsonNode price = getPrice(lookupKey);
+        if (!currency.equalsIgnoreCase(price.path("currency").asText()) || !interval.equals(price.path("recurring").path("interval").asText()))
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "The configured regional price does not match the requested currency and interval.");
         String priceId = text(price, "id");
         String existingStatus = jdbc.query("SELECT subscription_status FROM tenant_billing_accounts WHERE tenant_id = ?", rs -> rs.next() ? rs.getString(1) : null, membership.tenantId());
         if (existingStatus != null && List.of("active", "trialing", "past_due", "unpaid").contains(existingStatus)) throw new ResponseStatusException(HttpStatus.CONFLICT, "This workspace already has a subscription. Use the billing portal to manage it.");
