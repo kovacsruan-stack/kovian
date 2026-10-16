@@ -1,6 +1,11 @@
 # Kovian Project Status
 
-Updated: 2026-10-13
+Updated: 2026-10-16
+
+## Verification note for PR #27
+- Latest isolated frontend verification on branch `sync/google-studio-ui-updates-20261015`: `npm test` passed (25 tests, 0 failures) and `npm run build` passed (TypeScript + Vite production bundle).
+- These checks cover the repository's configured frontend contract tests and production compilation only. They do not establish successful production deployment, end-to-end browser behavior, live OIDC/payment integration, or complete backend/tenant-isolation readiness.
+- GitHub Actions runs observed for this PR branch were failing at the time of this note; investigate their individual job output before treating CI as green.
 
 ## Product direction
 Kovian is one generic white-label multi-tenant SaaS for service businesses. FitHub is the starting skeleton. The existing Kovian Fitness, Gestão and Finance capabilities converge into one application with shared CRM, scheduling, services, contracts, team, finance, reports and integrations. Kovi AI is embedded across the product. Workout construction, physical assessments, nutrition and exercise-specific tracking are excluded from the shared product.
