@@ -189,7 +189,7 @@ export function MakeupCreditsPanel({ tenantSlug, role, customers, apiOptions }: 
             <label>{t("Aula cancelada com crédito usado", "Cancelled appointment with a redeemed credit")}
               <select value={restoreBookingId} onChange={(event) => setRestoreBookingId(event.target.value)}>
                 <option value="">{t("Selecione uma aula cancelada", "Select a cancelled appointment")}</option>
-                {restorableBookings.map((booking) => <option key={booking.id} value={booking.id}>{booking.serviceName} · {new Date(booking.startsAt).toLocaleString()}</option>)}
+                {restorableBookings.map((booking) => <option key={booking.id} value={booking.id}>{booking.serviceName} · {formatDateTime(booking.startsAt)}</option>)}
               </select>
             </label>
             <label>{t("Motivo da devolução", "Reason for restoration")}<input required minLength={2} maxLength={240} value={restoreReason} onChange={(event) => setRestoreReason(event.target.value)} placeholder={t("Ex.: cancelamento dentro do prazo", "E.g. cancellation within policy")}/></label>
