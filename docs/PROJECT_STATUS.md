@@ -673,9 +673,9 @@ The following is the verified state of the GitHub branch during the latest audit
 
 ## Latest CI verification — 2026-10-16
 
-- Latest branch head observed: `c948ea7c9126c73d1b7a371fbea7f2110c4a90b6`.
+- Latest code-validation head observed: `c948ea7c9126c73d1b7a371fbea7f2110c4a90b6`; a later documentation-only commit updated this status log.
 - `KOVIAN Control Plane CI`, `Validate KOVIAN Control Plane`, and `KOVIAN Platform Validation`: completed successfully.
-- `Kovian Application CI`: frontend typecheck/production build passed; Node contract tests passed **25/25**; production dependency audit found **0 vulnerabilities**; API compile/unit tests passed; frontend deployment image built successfully. The API deployment image build was still in progress at the last status check.
+- `Kovian Application CI`: frontend typecheck/production build passed; Node contract tests passed **25/25**; production dependency audit found **0 vulnerabilities**; API compile/unit tests passed; frontend deployment image built successfully. The web and API deployment image builds both completed successfully.
 - Separate universal contract test: **8 passed, 0 failed, 23 TODOs**. The TODOs remain implementation gaps and are not treated as passing feature coverage.
 - The prior failed frontend CI was on an intermediate commit with an extra duplicate JSX closing suffix in `src/AuthGate.tsx`; that suffix was removed before the latest successful frontend typecheck/build.
 - Browser-based responsive/E2E testing, real PostgreSQL integration tests, OIDC provider integration, production booking transactions, backup/restore drills, and production security acceptance remain outstanding.
