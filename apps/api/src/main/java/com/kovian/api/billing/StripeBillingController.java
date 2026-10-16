@@ -41,6 +41,7 @@ public class StripeBillingController {
     private final RestClient stripe;
     private final ObjectMapper mapper;
     private final String secretKey;
+    private final boolean allowLiveCheckout;
     private final String webhookSecret;
     private final String successUrl;
     private final String cancelUrl;
@@ -48,6 +49,7 @@ public class StripeBillingController {
 
     public StripeBillingController(TenantAccessService tenantAccess, JdbcTemplate jdbc, ObjectMapper mapper,
         @Value("${kovian.billing.stripe.secret-key:}") String secretKey,
+        @Value("${kovian.billing.stripe.allow-live-checkout:false}") boolean allowLiveCheckout,
         @Value("${kovian.billing.stripe.webhook-secret:}") String webhookSecret,
         @Value("${kovian.billing.stripe.success-url}") String successUrl,
         @Value("${kovian.billing.stripe.cancel-url}") String cancelUrl,
@@ -57,6 +59,7 @@ public class StripeBillingController {
         this.jdbc = jdbc;
         this.mapper = mapper;
         this.secretKey = secretKey;
+        this.allowLiveCheckout = allowLiveCheckout;
         this.webhookSecret = webhookSecret;
         this.successUrl = httpsUrl(successUrl);
         this.cancelUrl = httpsUrl(cancelUrl);
@@ -193,7 +196,7 @@ public class StripeBillingController {
         return tenantAccess.resolveActiveMembership(jwt, slug);
     }
     private static void requireBillingRole(TenantMembership m) { if (!List.of("OWNER","ADMIN").contains(m.role())) throw new AccessDeniedException("Only workspace owners or admins can manage billing."); }
-    private void requireStripe() { if (!StringUtils.hasText(secretKey) || !secretKey.startsWith("sk_")) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Billing is not configured."); }
+    private void requireStripe() { if (!StringUtils.hasText(secretKey) || !secretKey.startsWith("sk_")) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Billing is not configured."); if (secretKey.startsWith("sk_live_") && !allowLiveCheckout) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Live billing is disabled until production release approval."); }
     private static String text(JsonNode node, String field) { String value = node == null ? null : node.path(field).asText(null); if (!StringUtils.hasText(value)) throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Billing provider response was incomplete."); return value; }
     private static String expandableId(JsonNode node) { if (node == null || node.isNull()) return null; return node.isTextual() ? node.asText() : node.path("id").asText(null); }
     private static String httpsUrl(String value) { try { java.net.URI u = java.net.URI.create(value); if (!"https".equalsIgnoreCase(u.getScheme()) || u.getHost() == null || u.getUserInfo() != null || u.getFragment() != null) throw new IllegalArgumentException(); return u.toString(); } catch (RuntimeException e) { throw new IllegalArgumentException("Billing URLs must be absolute HTTPS URLs without credentials or fragments."); } }
