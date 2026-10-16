@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type CSSProperties } from 
 import { CalendarDays, CheckCircle2, Clock3, LoaderCircle, ShieldCheck, ArrowLeft } from "lucide-react";
 import "./public-booking.css";
 import { useKovianLanguage } from "./lib/i18n";
+import { createSecureIdempotencyKey } from "./lib/secure-id";
 
 type PublicService = { id: string; name: string; description: string | null; durationMinutes: number; price: number; currency: string };
 type PublicSlot = { startsAt: string; endsAt: string; resourceId: string | null };
@@ -9,18 +10,6 @@ type Hold = { holdId: string; confirmationToken: string; expiresAt: string; stat
 type PublicBranding = { businessName: string; shortName: string; accentColor: string; logoAvailable: boolean };
 type ApiError = { message?: string; error?: string; detail?: string };
 const apiBase = (import.meta.env.VITE_KOVIAN_API_BASE_URL ?? "").trim().replace(/\/+$/, "");
-
-function createPublicBookingIdempotencyKey(): string {
-  if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
-  if (typeof crypto.getRandomValues !== "function") {
-    throw new Error("Este navegador não oferece geração segura de chaves. Abra o Kovian em uma conexão segura.");
-  }
-  const bytes = crypto.getRandomValues(new Uint8Array(16));
-  bytes[6] = (bytes[6] & 0x0f) | 0x40;
-  bytes[8] = (bytes[8] & 0x3f) | 0x80;
-  const hex = Array.from(bytes, value => value.toString(16).padStart(2, "0")).join("");
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
-}
 
 const demoServiceTranslations: Record<string, string> = {
   "Consultoria inicial": "Initial consultation",
@@ -227,7 +216,7 @@ export function PublicBookingPage({ tenantSlug }: { tenantSlug: string }) {
     };
     const fingerprint = JSON.stringify({ tenantSlug, ...bookingRequest });
     if (!holdRequestKey.current || holdRequestKey.current.fingerprint !== fingerprint) {
-      holdRequestKey.current = { fingerprint, key: createPublicBookingIdempotencyKey() };
+      holdRequestKey.current = { fingerprint, key: createSecureIdempotencyKey() };
     }
     try {
       const response = await fetch(`${apiBase}/api/public/booking/${encodeURIComponent(tenantSlug)}/holds`, {
