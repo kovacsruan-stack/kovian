@@ -6,12 +6,14 @@ const api = readFileSync(new URL("../src/lib/api.ts", import.meta.url), "utf8");
 const controller = readFileSync(new URL("../apps/api/src/main/java/com/kovian/api/booking/BookingController.java", import.meta.url), "utf8");
 const schema = readFileSync(new URL("../apps/api/src/main/resources/db/migration/V1__tenant_crm_scheduling_foundation.sql", import.meta.url), "utf8");
 
-test("typed web API exposes booking list, create and status operations", () => {
+test("typed web API exposes booking list, create, status and summary operations", () => {
   assert.match(api, /function listBookings\(/);
   assert.match(api, /function createBooking\(/);
   assert.match(api, /function updateBookingStatus\(/);
+  assert.match(api, /function getMonthlyBookingSummary\(/);
   assert.match(api, /tenantPath\(tenantSlug, "\/bookings"\)/);
   assert.match(api, /\/bookings\/\$\{encodeURIComponent\(bookingId\)\}\/status/);
+  assert.match(api, /\/bookings\/monthly-summary/);
 });
 
 test("booking controller authorizes active workspace membership and scopes queries by tenant", () => {
@@ -34,9 +36,10 @@ test("booking creation validates active clients and services, overlap and idempo
   assert.match(controller, /endsAt = input\.startsAt\(\)\.plusSeconds\(duration\.longValue\(\) \* 60L\)/);
 });
 
-test("booking request contract agrees on required fields and does not accept client-controlled end time", () => {
+test("booking client contract matches backend request fields", () => {
   assert.match(controller, /record CreateBookingRequest\([\s\S]*?UUID customerId, @NotNull UUID serviceId, @NotNull Instant startsAt,[\s\S]*?String idempotencyKey/);
-  assert.match(api, /export type CreateBooking = \{[\s\S]*?customerId: string;[\s\S]*?serviceId: string;[\s\S]*?startsAt: string;[\s\S]*?endsAt: string;/);
+  assert.match(api, /export type CreateBooking = \{[\s\S]*?customerId: string;[\s\S]*?serviceId: string;[\s\S]*?startsAt: string;[\s\S]*?idempotencyKey: string;/);
+  assert.doesNotMatch(api.match(/export type CreateBooking = \{[\s\S]*?\};/)?.[0] ?? "", /endsAt|resourceIds/);
 });
 
 test("booking lifecycle schema has tenant-scoped foreign keys and unique idempotency", () => {
