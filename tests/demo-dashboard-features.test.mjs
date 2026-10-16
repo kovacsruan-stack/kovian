@@ -127,4 +127,6 @@ test("Language changes synchronize components and use locale-aware formatters", 
   assert.match(authGateCode, /new Intl\.NumberFormat\(locale/);
   assert.match(authGateCode, /localizedLiveValue/);
   assert.match(authGateCode, /value={language} onChange={event => changeLanguage/);
+  assert.match(authGateCode, /!isDevelopmentBuild && \(issuer\.protocol !== "https:"/);
+  assert.match(authGateCode, /Em builds de produção, a autoridade OIDC, a API e os redirects precisam usar HTTPS/);
 });
