@@ -1583,21 +1583,21 @@ export function DemoDashboard() {
                   <label>
                     País do cliente
                     <select value={form.countryCode} onChange={e => setForm({ ...form, countryCode: e.target.value })}>
-                      <option value="BR">Brasil (+55)</option>
-                      <option value="PT">Portugal (+351)</option>
-                      <option value="US">Estados Unidos (+1)</option>
-                      <option value="CA">Canadá (+1)</option>
-                      <option value="GB">Reino Unido (+44)</option>
-                      <option value="IE">Irlanda (+353)</option>
-                      <option value="ES">Espanha (+34)</option>
-                      <option value="FR">França (+33)</option>
-                      <option value="DE">Alemanha (+49)</option>
-                      <option value="IT">Itália (+39)</option>
-                      <option value="AR">Argentina (+54)</option>
-                      <option value="CL">Chile (+56)</option>
-                      <option value="MX">México (+52)</option>
-                      <option value="AU">Austrália (+61)</option>
-                      <option value="OTHER">Outro país</option>
+                      <option value="BR">{t("Brasil (+55)", "Brazil (+55)")}</option>
+                      <option value="PT">{t("Portugal (+351)", "Portugal (+351)")}</option>
+                      <option value="US">{t("Estados Unidos (+1)", "United States (+1)")}</option>
+                      <option value="CA">{t("Canadá (+1)", "Canada (+1)")}</option>
+                      <option value="GB">{t("Reino Unido (+44)", "United Kingdom (+44)")}</option>
+                      <option value="IE">{t("Irlanda (+353)", "Ireland (+353)")}</option>
+                      <option value="ES">{t("Espanha (+34)", "Spain (+34)")}</option>
+                      <option value="FR">{t("França (+33)", "France (+33)")}</option>
+                      <option value="DE">{t("Alemanha (+49)", "Germany (+49)")}</option>
+                      <option value="IT">{t("Itália (+39)", "Italy (+39)")}</option>
+                      <option value="AR">{t("Argentina (+54)", "Argentina (+54)")}</option>
+                      <option value="CL">{t("Chile (+56)", "Chile (+56)")}</option>
+                      <option value="MX">{t("México (+52)", "Mexico (+52)")}</option>
+                      <option value="AU">{t("Austrália (+61)", "Australia (+61)")}</option>
+                      <option value="OTHER">{t("Outro país", "Other country")}</option>
                     </select>
                   </label>
                   <label>
@@ -1805,10 +1805,10 @@ export function DemoDashboard() {
                     value={editingCustomer.countryCode}
                     onChange={e => setEditingCustomer({ ...editingCustomer, countryCode: e.target.value })}
                   >
-                    <option value="BR">Brasil (+55)</option>
-                    <option value="PT">Portugal (+351)</option>
-                    <option value="US">Estados Unidos (+1)</option>
-                    <option value="OTHER">Outro país</option>
+                    <option value="BR">{t("Brasil (+55)", "Brazil (+55)")}</option>
+                    <option value="PT">{t("Portugal (+351)", "Portugal (+351)")}</option>
+                    <option value="US">{t("Estados Unidos (+1)", "United States (+1)")}</option>
+                    <option value="OTHER">{t("Outro país", "Other country")}</option>
                   </select>
                 </label>
                 <label>
@@ -2008,7 +2008,7 @@ export function DemoDashboard() {
                     <div key={b.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 10px", borderBottom: "1px solid #f0f1f5", fontSize: "11px" }}>
                       <div>
                         <strong>{b.service}</strong>
-                        <small style={{ display: "block", color: "#858b9b" }}>{new Date(b.date + "T12:00:00").toLocaleDateString(locale)} às {b.time}</small>
+                        <small style={{ display: "block", color: "#858b9b" }}>{new Date(b.date + "T12:00:00").toLocaleDateString(locale)} {t("às", "at")} {b.time}</small>
                       </div>
                       <span className={`booking-status ${b.status === "Confirmado" ? "confirmed" : "waiting"}`}>{localizedDemoValue(b.status)}</span>
                     </div>
