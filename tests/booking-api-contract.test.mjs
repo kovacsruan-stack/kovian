@@ -81,7 +81,10 @@ test("tenant payment provider settings are tenant-scoped and never self-assert a
   assert.match(settingsController, /case "US" -> "USD"/);
   assert.match(settingsController, /case "CA" -> "CAD"/);
   assert.match(settingsController, /charges_enabled=FALSE,recurring_enabled=FALSE,pix_enabled=FALSE,boleto_enabled=FALSE/);
-  assert.doesNotMatch(settingsController, /@RequestParam.*providerAccountId|record UpdatePaymentSettings\([\s\S]*providerAccountId/);
+  assert.doesNotMatch(settingsController, /@RequestParam[^\n]*providerAccountId/);
+  const updateDto = settingsController.match(/record UpdatePaymentSettings\(([\s\S]*?)\)\s*\{\}/)?.[1] ?? "";
+  assert.ok(updateDto, "payment settings request DTO must be present");
+  assert.doesNotMatch(updateDto, /\bproviderAccountId\b/);
   assert.match(migration, /CREATE TABLE tenant_payment_settings/);
   assert.match(migration, /CHECK \(country_code IN \('BR','PT','US','CA'\)\)/);
   assert.match(migration, /country_code = 'BR' AND currency = 'BRL'/);
