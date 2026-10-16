@@ -2,9 +2,9 @@ package com.kovian.api.tenant;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -19,6 +19,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
+import org.mockito.ArgumentCaptor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -58,10 +59,13 @@ class TenantWorkspaceControllerTest {
             .thenReturn(List.of(expected));
 
         assertEquals(List.of(expected), controller.listWorkspaces());
-        verify(jdbc).query(contains("u.identity_issuer = ?"), any(RowMapper.class), eq(ISSUER), eq(SUBJECT));
-        verify(jdbc).query(contains("u.status = 'ACTIVE'"), any(RowMapper.class), eq(ISSUER), eq(SUBJECT));
-        verify(jdbc).query(contains("m.status = 'ACTIVE'"), any(RowMapper.class), eq(ISSUER), eq(SUBJECT));
-        verify(jdbc).query(contains("t.status = 'ACTIVE'"), any(RowMapper.class), eq(ISSUER), eq(SUBJECT));
+        ArgumentCaptor<String> sql = ArgumentCaptor.forClass(String.class);
+        verify(jdbc).query(sql.capture(), any(RowMapper.class), eq(ISSUER), eq(SUBJECT));
+        assertTrue(sql.getValue().contains("u.identity_issuer = ?"));
+        assertTrue(sql.getValue().contains("u.external_subject = ?"));
+        assertTrue(sql.getValue().contains("u.status = 'ACTIVE'"));
+        assertTrue(sql.getValue().contains("m.status = 'ACTIVE'"));
+        assertTrue(sql.getValue().contains("t.status = 'ACTIVE'"));
     }
 
     @Test
