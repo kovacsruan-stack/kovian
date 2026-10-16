@@ -65,3 +65,10 @@ test("geo detection only consumes country-level trusted edge metadata and never 
   assert.doesNotMatch(market, /ipify|ipinfo\.io|ip-api\.com/);
   assert.match(controller, /trustProxyHeaders/);
 });
+
+test("regional selector labels follow the selected UI language", () => {
+  assert.match(landing, /t\("Brasil · BRL", "Brazil · BRL"\)/);
+  assert.match(landing, /t\("Europa · EUR", "Europe · EUR"\)/);
+  assert.match(landing, /t\("Estados Unidos · USD", "United States · USD"\)/);
+  assert.match(landing, /t\("Canadá · CAD", "Canada · CAD"\)/);
+});
