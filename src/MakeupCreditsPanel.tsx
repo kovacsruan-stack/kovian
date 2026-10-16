@@ -170,7 +170,17 @@ export function MakeupCreditsPanel({ tenantSlug, role, customers, apiOptions }: 
             </label>
             <button type="button" disabled={saving || loading || !bookingId || !ledger || ledger.balance < 1} onClick={() => void redeem()}>Aplicar 1 crédito</button>
           </div>}
-          {canMutate && restorableBookings.length > 0 && <div className="live-inline-form">\n            <label>Aula cancelada com crédito usado\n              <select value={restoreBookingId} onChange={(event) => setRestoreBookingId(event.target.value)}>\n                <option value="">Selecione uma aula cancelada</option>\n                {restorableBookings.map((booking) => <option key={booking.id} value={booking.id}>{booking.serviceName} · {new Date(booking.startsAt).toLocaleString()}</option>)}\n              </select>\n            </label>\n            <label>Motivo da devolução<input required minLength={2} maxLength={240} value={restoreReason} onChange={(event) => setRestoreReason(event.target.value)} placeholder="Ex.: cancelamento dentro do prazo"/></label>\n            <button type="button" disabled={saving || loading || !restoreBookingId || restoreReason.trim().length < 2} onClick={() => void restore()}>Restaurar crédito</button>\n          </div>}\n          {ledger && <ul className="live-list">
+          {canMutate && restorableBookings.length > 0 && <div className="live-inline-form">
+            <label>Aula cancelada com crédito usado
+              <select value={restoreBookingId} onChange={(event) => setRestoreBookingId(event.target.value)}>
+                <option value="">Selecione uma aula cancelada</option>
+                {restorableBookings.map((booking) => <option key={booking.id} value={booking.id}>{booking.serviceName} · {new Date(booking.startsAt).toLocaleString()}</option>)}
+              </select>
+            </label>
+            <label>Motivo da devolução<input required minLength={2} maxLength={240} value={restoreReason} onChange={(event) => setRestoreReason(event.target.value)} placeholder="Ex.: cancelamento dentro do prazo"/></label>
+            <button type="button" disabled={saving || loading || !restoreBookingId || restoreReason.trim().length < 2} onClick={() => void restore()}>Restaurar crédito</button>
+          </div>}
+          {ledger && <ul className="live-list">
             {ledger.entries.map((entry) => <li key={entry.id}>
               <div><strong>{entry.entryType === "REDEMPTION" ? "Reservado" : entry.entryType === "RESTORE" ? "Restaurado" : entry.direction > 0 ? "Concedido" : "Ajuste"}</strong><small>{entry.reason} · {new Date(entry.createdAt).toLocaleString()}</small></div>
               <span>{entry.direction > 0 ? "+" : "−"}{entry.quantity}</span>
