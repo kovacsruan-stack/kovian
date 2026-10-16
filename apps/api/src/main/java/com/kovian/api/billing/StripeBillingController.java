@@ -156,7 +156,7 @@ public class StripeBillingController {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "A checkout is already pending for this workspace. Retry it with the original idempotency key.");
         }
 
-        jdbc.update("""
+        int reserved = jdbc.update("""
             INSERT INTO kovian_platform_subscriptions
                 (tenant_id, plan_key, price_amount, currency, billing_interval, checkout_idempotency_key, status)
             VALUES (?, ?, ?, 'BRL', 'month', ?, 'PENDING')
@@ -172,6 +172,9 @@ public class StripeBillingController {
               AND (kovian_platform_subscriptions.status <> 'PENDING'
                    OR kovian_platform_subscriptions.checkout_idempotency_key = EXCLUDED.checkout_idempotency_key)
             """, membership.tenantId(), input.planCode(), PLAN_PRICES.get(input.planCode()), input.idempotencyKey());
+        if (reserved == 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "A checkout is already pending for this workspace. Retry it with the original idempotency key.");
+        }
         UUID localSubscriptionId = jdbc.queryForObject(
             "SELECT id FROM kovian_platform_subscriptions WHERE tenant_id = ? AND checkout_idempotency_key = ?",
             UUID.class, membership.tenantId(), input.idempotencyKey());
@@ -249,18 +252,19 @@ public class StripeBillingController {
         if (inserted == 0) return ResponseEntity.ok().build();
 
         JsonNode object = root.path("data").path("object");
+        long eventCreated = Math.max(0L, root.path("created").asLong(0L));
         switch (eventType) {
-            case "checkout.session.completed" -> handleCheckoutCompleted(object);
+            case "checkout.session.completed" -> handleCheckoutCompleted(object, eventCreated);
             case "customer.subscription.created", "customer.subscription.updated", "customer.subscription.deleted" ->
-                handleSubscriptionChanged(object);
-            case "invoice.paid" -> updateStatusBySubscription(extractId(object.path("subscription")), "ACTIVE");
-            case "invoice.payment_failed" -> updateStatusBySubscription(extractId(object.path("subscription")), "PAST_DUE");
+                handleSubscriptionChanged(object, eventCreated);
+            case "invoice.paid" -> updateStatusBySubscription(invoiceSubscriptionId(object), "ACTIVE", eventCreated);
+            case "invoice.payment_failed" -> updateStatusBySubscription(invoiceSubscriptionId(object), "PAST_DUE", eventCreated);
             default -> { /* Unknown signed event types are recorded and safely ignored. */ }
         }
         return ResponseEntity.ok().build();
     }
 
-    private void handleCheckoutCompleted(JsonNode session) {
+    private void handleCheckoutCompleted(JsonNode session, long eventCreated) {
         UUID tenantId = uuidOrNull(session.path("metadata").path("tenant_id").asText(null));
         String planCode = session.path("metadata").path("plan_key").asText("");
         if (tenantId == null || !PLAN_PRICES.containsKey(planCode)) return;
@@ -270,8 +274,8 @@ public class StripeBillingController {
         jdbc.update("""
             INSERT INTO kovian_platform_subscriptions
                 (tenant_id, plan_key, price_amount, currency, billing_interval, stripe_customer_id,
-                 stripe_subscription_id, checkout_session_id, status)
-            VALUES (?, ?, ?, 'BRL', 'month', ?, ?, ?, 'PENDING')
+                 stripe_subscription_id, checkout_session_id, status, last_stripe_event_created)
+            VALUES (?, ?, ?, 'BRL', 'month', ?, ?, ?, 'PENDING', ?)
             ON CONFLICT (tenant_id) DO UPDATE SET
                 plan_key = EXCLUDED.plan_key,
                 price_amount = EXCLUDED.price_amount,
@@ -283,11 +287,13 @@ public class StripeBillingController {
                 status = CASE
                     WHEN kovian_platform_subscriptions.status IN ('ACTIVE', 'TRIALING', 'PAST_DUE', 'UNPAID', 'CANCELED', 'PAUSED')
                     THEN kovian_platform_subscriptions.status ELSE 'PENDING' END,
+                last_stripe_event_created = EXCLUDED.last_stripe_event_created,
                 updated_at = now()
-            """, tenantId, planCode, PLAN_PRICES.get(planCode), customerId, subscriptionId, sessionId);
+            WHERE EXCLUDED.last_stripe_event_created >= kovian_platform_subscriptions.last_stripe_event_created
+            """, tenantId, planCode, PLAN_PRICES.get(planCode), customerId, subscriptionId, sessionId, eventCreated);
     }
 
-    private void handleSubscriptionChanged(JsonNode subscription) {
+    private void handleSubscriptionChanged(JsonNode subscription, long eventCreated) {
         UUID tenantId = uuidOrNull(subscription.path("metadata").path("tenant_id").asText(null));
         String planCode = subscription.path("metadata").path("plan_key").asText("");
         String subscriptionId = subscription.path("id").asText(null);
@@ -300,8 +306,8 @@ public class StripeBillingController {
         jdbc.update("""
             INSERT INTO kovian_platform_subscriptions
                 (tenant_id, plan_key, price_amount, currency, billing_interval, stripe_customer_id,
-                 stripe_subscription_id, status, current_period_start, current_period_end, cancelled_at)
-            VALUES (?, ?, ?, 'BRL', 'month', ?, ?, ?, ?, ?, ?)
+                 stripe_subscription_id, status, current_period_start, current_period_end, cancelled_at, last_stripe_event_created)
+            VALUES (?, ?, ?, 'BRL', 'month', ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT (tenant_id) DO UPDATE SET
                 plan_key = EXCLUDED.plan_key,
                 price_amount = EXCLUDED.price_amount,
@@ -313,18 +319,21 @@ public class StripeBillingController {
                 current_period_start = EXCLUDED.current_period_start,
                 current_period_end = EXCLUDED.current_period_end,
                 cancelled_at = EXCLUDED.cancelled_at,
+                last_stripe_event_created = EXCLUDED.last_stripe_event_created,
                 updated_at = now()
+            WHERE EXCLUDED.last_stripe_event_created >= kovian_platform_subscriptions.last_stripe_event_created
             """, tenantId, planCode, PLAN_PRICES.get(planCode), customerId, subscriptionId, status,
-            periodStart, periodEnd, cancelledAt);
+            periodStart, periodEnd, cancelledAt, eventCreated);
     }
 
-    private void updateStatusBySubscription(String subscriptionId, String status) {
+    private void updateStatusBySubscription(String subscriptionId, String status, long eventCreated) {
         if (subscriptionId == null || subscriptionId.isBlank()) return;
         jdbc.update("""
             UPDATE kovian_platform_subscriptions
-               SET status = ?, cancelled_at = CASE WHEN ? = 'CANCELED' THEN now() ELSE cancelled_at END, updated_at = now()
-             WHERE stripe_subscription_id = ?
-            """, status, status, subscriptionId);
+               SET status = ?, cancelled_at = CASE WHEN ? = 'CANCELED' THEN now() ELSE cancelled_at END,
+                   last_stripe_event_created = ?, updated_at = now()
+             WHERE stripe_subscription_id = ? AND ? >= last_stripe_event_created
+            """, status, status, eventCreated, subscriptionId, eventCreated);
     }
 
     private TenantMembership membership(String tenantSlug) {
@@ -378,6 +387,11 @@ public class StripeBillingController {
             case "paused" -> "PAUSED";
             default -> "INCOMPLETE";
         };
+    }
+
+    private static String invoiceSubscriptionId(JsonNode invoice) {
+        String direct = extractId(invoice.path("subscription"));
+        return direct != null ? direct : extractId(invoice.path("parent").path("subscription_details").path("subscription"));
     }
 
     private static Timestamp timestampFromEpoch(JsonNode node) {
