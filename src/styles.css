@@ -455,3 +455,52 @@ td small{display:block;color:#667085;font-size:9px;margin-top:5px}
 .marketing-shell :is(.marketing-lead, .marketing-plan > p, .marketing-plan li, .marketing-plan-note, .marketing-footer > span, .marketing-footer > a:last-child) {
   color: #667085;
 }
+
+
+/* Small-screen layout refinements: prioritize content and prevent clipped controls. */
+@media (max-width: 700px) {
+  .topbar { height: auto; min-height: 62px; flex-wrap: wrap; padding-top: 8px; padding-bottom: 8px; }
+  .top-actions { min-width: 0; flex: 0 1 auto; flex-wrap: nowrap; gap: 5px; }
+  .top-actions > .secondary-button { display: none; }
+  .live-form-pair { grid-template-columns: minmax(0, 1fr); }
+  .live-panel-title { align-items: flex-start; flex-wrap: wrap; }
+  .live-title-actions { min-width: 0; flex-wrap: wrap; }
+  .live-list li { align-items: flex-start; flex-wrap: wrap; }
+  .live-record { grid-template-columns: minmax(0, 1fr); }
+  .live-record > .secondary-button { justify-self: start; }
+  .live-actions { gap: 8px; }
+  .live-actions > label { margin-right: auto; }
+  .live-inline-form select[multiple] { min-height: 132px; }
+  .modal-backdrop { overscroll-behavior-y: contain; }
+  .marketing-nav-actions { flex-wrap: wrap; justify-content: flex-end; }
+}
+
+@media (max-width: 420px) {
+  .topbar { padding-left: 10px; padding-right: 10px; gap: 5px; }
+  .breadcrumbs { min-width: 0; overflow: hidden; }
+  .breadcrumbs strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .top-actions { gap: 2px; }
+  .top-actions > label { font-size: 12px !important; }
+  .top-actions select { max-width: 88px; }
+  .content { padding-left: 10px; padding-right: 10px; }
+  .stat-card { padding: 12px 10px; }
+  .stat-value { font-size: 20px; white-space: normal; overflow-wrap: anywhere; }
+  .panel { padding: 14px; }
+  .booking { align-items: flex-start; flex-wrap: wrap; }
+  .booking-status { margin-left: 42px; }
+  .live-content { width: calc(100% - 20px); }
+  .live-panel { padding: 14px; }
+  .live-module-nav { grid-template-columns: minmax(0, 1fr); }
+  .live-module-nav button { min-height: 44px; }
+  .live-actions { align-items: stretch; }
+  .live-actions button { min-height: 42px; }
+  .live-modal-backdrop { padding: 8px; }
+  .live-modal { max-height: calc(100dvh - 16px); padding: 16px; }
+  .marketing-nav { padding-left: 12px; padding-right: 12px; }
+  .marketing-nav nav { justify-content: space-between; gap: 8px; }
+  .marketing-nav nav a { font-size: 12px; }
+  .marketing-nav-actions { justify-content: space-between; width: 100%; }
+  .marketing-nav-actions select { max-width: 130px; }
+  .marketing-product-main { padding-left: 9px; padding-right: 9px; }
+  .marketing-product-body { grid-template-columns: 34px minmax(0, 1fr); }
+}
