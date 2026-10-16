@@ -878,3 +878,14 @@ This entry supersedes older statements above that said the frontend build and co
 - GitHub Actions now reports failed checks for the latest observed head `1b0109e70012ed32c8cd52eb96bf6172f59b54e0` (web build/contracts, API verify, container build, platform/governance and integrity/control-plane checks). The job logs/annotations were not retrievable through the connected GitHub interface, so the exact failure causes are not confirmed.
 - The checkout DTO was corrected after the preceding run to include the required idempotency key; a new CI run for the newest head is still needed to establish whether that correction resolves the API compilation failure.
 - Do not treat any of these edits as tested or production-ready until a fresh run is green and the failing checks are diagnosed. No merge, deployment, or live charge.
+
+
+## Payment-provider foundation — 2026-10-16
+
+- Added Flyway V4 with tenant-scoped provider preferences, a provider-neutral customer charge ledger, recurring customer subscription records, and provider webhook event deduplication. Customer references use composite tenant/customer foreign keys.
+- Added GET/PUT tenant payment settings API. Only OWNER/ADMIN can change the selected provider, country and currency. Selecting an online provider resets connection status to PENDING_ONBOARDING and disables charge/recurring/Pix/boleto capabilities; the API does not accept client-supplied provider account IDs or store provider credentials.
+- Added typed frontend API helpers for reading/updating provider settings and a regression contract test in the existing test suite.
+- Added docs/PAYMENT_PROVIDERS.md separating KOVIAN's own Stripe SaaS subscription from each tenant's customer charges and documenting provider candidates, security requirements, and rollout gates.
+- Providers listed for future integration: Stripe Connect, Mercado Pago, Asaas and Pagar.me. **None of these tenant-customer charge integrations is implemented or connected yet.** Stripe Checkout/Portal currently concerns KOVIAN workspace subscriptions only.
+- Validation limitation: GitHub's contents API was used for edits because the available cloud shell could not clone the repository (GitHub authentication was unavailable). The new migration, Java controller, TypeScript helpers and tests have not been compiled/executed in this batch. The current branch head has no confirmed workflow run/status yet. Do not enable live billing or treat this batch as production-ready.
+- No merge to main and no production deployment.
