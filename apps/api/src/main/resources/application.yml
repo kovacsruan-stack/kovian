@@ -29,6 +29,7 @@ kovian:
   billing:
     stripe:
       secret-key: ${STRIPE_SECRET_KEY:}
+      allow-live-checkout: ${KOVIAN_STRIPE_LIVE_BILLING_ENABLED:false}
       webhook-secret: ${STRIPE_WEBHOOK_SECRET:}
       success-url: ${KOVIAN_BILLING_SUCCESS_URL:https://kovian.app/billing/success}
       cancel-url: ${KOVIAN_BILLING_CANCEL_URL:https://kovian.app/pricing}
