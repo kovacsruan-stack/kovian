@@ -35,3 +35,17 @@ CREATE INDEX idx_makeup_credit_customer_history
 
 COMMENT ON TABLE customer_makeup_credit_entries IS
     'Append-only, tenant-scoped service entitlement ledger. Entries are not money and never affect the financial ledger.';
+
+
+CREATE FUNCTION reject_customer_makeup_credit_mutation()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    RAISE EXCEPTION 'Make-up credit ledger entries are immutable; append a compensating event instead.';
+END;
+$$;
+
+CREATE TRIGGER trg_customer_makeup_credit_entries_immutable
+    BEFORE UPDATE OR DELETE ON customer_makeup_credit_entries
+    FOR EACH ROW EXECUTE FUNCTION reject_customer_makeup_credit_mutation();
