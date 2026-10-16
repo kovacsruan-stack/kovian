@@ -68,3 +68,14 @@ test("OIDC identity binding is complete, paired and unique before tenant members
   assert.match(identityMigration, /CREATE UNIQUE INDEX uq_users_external_identity/);
   assert.match(identityMigration, /ON users\(identity_issuer, external_subject\)/);
 });
+
+
+test("customer write access fails closed for unknown roles instead of denying only VIEWER", () => {
+  assert.match(customers, /!List\.of\("OWNER", "ADMIN", "MANAGER", "STAFF"\)\.contains\(membership\.role\(\)\)/);
+  assert.match(customers, /not allowed to modify customers/);
+});
+
+test("service updates reject a missing price and currency normalization is locale-independent", () => {
+  assert.match(services, /@NotNull @DecimalMin\("0\.00"\) BigDecimal price,[\s\S]*?@NotBlank @Pattern\(regexp = "\[A-Za-z\]\{3\}"\) String currency,[\s\S]*?boolean active/);
+  assert.equal((services.match(/toUpperCase\(java\.util\.Locale\.ROOT\)/g) || []).length, 2);
+});
