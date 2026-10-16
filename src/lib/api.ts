@@ -1563,3 +1563,54 @@ export function createStripeCheckout(
     body: { ...input, idempotencyKey: key, email: input.email?.trim() || undefined },
   });
 }
+
+
+export type TenantPaymentProvider = "NONE" | "STRIPE_CONNECT" | "MERCADO_PAGO" | "ASAAS" | "PAGARME" | "MANUAL";
+export type TenantPaymentSettings = {
+  provider: TenantPaymentProvider;
+  countryCode: "BR" | "PT" | "US" | "CA";
+  currency: "BRL" | "EUR" | "USD" | "CAD";
+  connectionStatus: "NOT_CONNECTED" | "PENDING_ONBOARDING" | "CONNECTED" | "RESTRICTED" | "DISCONNECTED";
+  providerAccountId: string | null;
+  chargesEnabled: boolean;
+  recurringEnabled: boolean;
+  pixEnabled: boolean;
+  boletoEnabled: boolean;
+  updatedAt: string | null;
+};
+export type UpdateTenantPaymentSettings = {
+  provider: TenantPaymentProvider;
+  countryCode: TenantPaymentSettings["countryCode"];
+  currency: TenantPaymentSettings["currency"];
+};
+
+/** Reads the workspace's provider preference; does not expose provider secrets. */
+export function getTenantPaymentSettings(
+  tenantSlug: string,
+  options: ApiClientOptions,
+): Promise<TenantPaymentSettings> {
+  return requestJson(tenantPath(tenantSlug, "/payment-settings"), options);
+}
+
+/**
+ * Saves only provider preference and region. The backend deliberately leaves the
+ * provider pending until a verified provider onboarding flow is completed.
+ */
+export function updateTenantPaymentSettings(
+  tenantSlug: string,
+  options: ApiClientOptions,
+  input: UpdateTenantPaymentSettings,
+): Promise<TenantPaymentSettings> {
+  if (!["NONE", "STRIPE_CONNECT", "MERCADO_PAGO", "ASAAS", "PAGARME", "MANUAL"].includes(input.provider)) {
+    throw new Error("Provedor de pagamento inválido.");
+  }
+  if (!["BR", "PT", "US", "CA"].includes(input.countryCode)) {
+    throw new Error("País não habilitado para configuração de pagamentos.");
+  }
+  if (!["BRL", "EUR", "USD", "CAD"].includes(input.currency)) {
+    throw new Error("Moeda de cobrança inválida.");
+  }
+  return requestJson(tenantPath(tenantSlug, "/payment-settings"), {
+    ...options, method: "PUT", body: input,
+  });
+}
