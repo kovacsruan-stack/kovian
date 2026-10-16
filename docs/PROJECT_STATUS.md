@@ -959,3 +959,8 @@ This entry supersedes older statements above that said the frontend build and co
 - Added source-contract checks for English public-booking copy, explicit demo-only messaging, cryptographically strong idempotency generation, and responsive text/slot layout safeguards.
 - These are static source-contract tests, not browser interaction tests; they do not prove that every label, form field, validation error, or screen is translated. Full English coverage remains pending.
 - This test-only increment does not alter application component files. Await fresh CI evidence before calling the checks green.
+
+## i18n test assertion adjustment — 2026-10-16
+
+- Relaxed one source-contract assertion so it checks the authenticated language control's accessible label without assuming the `<select>` and `aria-label` appear contiguously in the JSX source. The assertion still requires the literal localized aria label and the controlled language value/onChange behavior.
+- This is a source-text test robustness change only. No local runtime execution was performed for the updated assertion; verify through a complete test run after the GitHub Actions account spending-limit block is resolved.
