@@ -8,7 +8,7 @@ import com.stripe.StripeClient;
 import com.stripe.exception.StripeException;
 import com.stripe.model.Event;
 import com.stripe.model.checkout.Session;
-import com.stripe.model.checkout.SessionCreateParams;
+import com.stripe.param.checkout.SessionCreateParams;
 import com.stripe.net.RequestOptions;
 import com.stripe.net.Webhook;
 import jakarta.validation.Valid;
