@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { LogOut, ShieldCheck } from "lucide-react";
 import { useKovianLanguage } from "./lib/i18n";
 import {
@@ -21,8 +21,12 @@ type Props = {
 };
 
 function invitationFromFragment(): string {
-  if (typeof window === "undefined" || !window.location.hash.startsWith("#invite=")) return "";
-  try { return decodeURIComponent(window.location.hash.slice("#invite=".length)).trim(); }
+  if (typeof window === "undefined") return "";
+  if (window.location.hash.startsWith("#invite=")) {
+    try { return decodeURIComponent(window.location.hash.slice("#invite=".length)).trim(); }
+    catch { return ""; }
+  }
+  try { return window.sessionStorage.getItem("kovian:portal-invitation-token") ?? ""; }
   catch { return ""; }
 }
 
@@ -69,7 +73,7 @@ export function CustomerPortalPage({ tenantSlug, accessToken, onSignIn, onSignOu
 
   useEffect(() => { void refresh(); }, [refresh]);
 
-  const submitLink = async (event: React.FormEvent<HTMLFormElement>) => {
+  const submitLink = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const token = invitationToken.trim();
     if (!token || saving) return;
@@ -79,6 +83,7 @@ export function CustomerPortalPage({ tenantSlug, accessToken, onSignIn, onSignOu
     try {
       await linkCustomerPortalIdentity(token, options);
       setInvitationToken("");
+      try { window.sessionStorage.removeItem("kovian:portal-invitation-token"); } catch { /* Ignore optional token cleanup errors. */ }
       window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
       await refresh();
     } catch (cause) {
