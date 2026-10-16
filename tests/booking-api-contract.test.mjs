@@ -63,6 +63,8 @@ test("Stripe checkout requires a stable idempotency key in the client and forwar
   assert.match(api, /tenantPath\(tenantSlug, "\/billing\/checkout"\)/);
   assert.match(billing, /input\.idempotencyKey\(\)\.trim\(\)/);
   assert.match(billing, /h\.set\("Idempotency-Key", idempotencyKey\)/);
+  assert.match(billing, /@PostMapping\("\/webhook"\)\s*@Transactional\s*public Map<String, String> webhook/);
+  assert.match(billing, /Math\.abs\(Instant\.now\(\)\.getEpochSecond\(\) - epoch\) > 300/);
   assert.match(billing, /@NotBlank @jakarta\.validation\.constraints\.Size\(min=16, max=255\)[\s\S]*?String idempotencyKey/);
 });
 
