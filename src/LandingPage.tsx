@@ -1,10 +1,33 @@
-import { useState } from "react";
+import { useKovianLanguage } from "./lib/i18n";
 import { ArrowRight, CalendarDays, Check, ChevronRight, CirclePlay, ShieldCheck, Sparkles, Users, Wallet, Zap } from "lucide-react";
 
 type LandingPageProps = {
   onSignIn?: (planCode?: string) => void;
   canSubscribe?: boolean;
   notice?: string;
+};
+
+
+const planNoteTranslations: Record<string, string> = {
+  "Para organizar o essencial": "For organizing the essentials",
+  "Para negócios em crescimento": "For growing businesses",
+  "Para operações maiores": "For larger operations",
+};
+const planFeatureTranslations: Record<string, string> = {
+  "2 pessoas na equipe": "2 team members",
+  "1 unidade": "1 location",
+  "Agenda e página pública": "Scheduling and public booking page",
+  "Histórico e relatórios básicos": "History and basic reports",
+  "5 pessoas na equipe": "5 team members",
+  "Até 2 unidades": "Up to 2 locations",
+  "Relatórios gerenciais": "Management reports",
+  "Lista de espera e automações básicas": "Waitlist and basic automations",
+  "Cota mensal de recursos de IA": "Monthly AI feature allowance",
+  "15 pessoas na equipe": "15 team members",
+  "Até 5 unidades": "Up to 5 locations",
+  "Relatórios avançados": "Advanced reports",
+  "Automações avançadas": "Advanced automations",
+  "Mais recursos de IA": "More AI features",
 };
 
 const plans = [
@@ -14,9 +37,7 @@ const plans = [
 ];
 
 export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: LandingPageProps) {
-  const [language, setLanguage] = useState<"pt" | "en">(() => localStorage.getItem("kovian-language") === "en" ? "en" : "pt");
-  const t = (pt: string, en: string) => language === "en" ? en : pt;
-  const changeLanguage = (next: "pt" | "en") => { setLanguage(next); localStorage.setItem("kovian-language", next); };
+  const { language, changeLanguage, t, formatMoney } = useKovianLanguage();
 
   const navigateTo = (path: string) => {
     if (path === "/demo") {
@@ -66,8 +87,8 @@ export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: Lan
       </div>
     )}
     <header className="marketing-nav">
-      <a className="marketing-logo" href="/" aria-label="Kovian início" onClick={(e) => { e.preventDefault(); navigateTo("/"); }}><span><ShieldCheck size={22}/></span><strong>KOVIAN</strong></a>
-      <nav aria-label="Navegação da página"><a href="#recursos">{t("Recursos", "Features")}</a><a href="#como-funciona">{t("Como funciona", "How it works")}</a><a href="#planos">{t("Planos", "Plans")}</a></nav>
+      <a className="marketing-logo" href="/" aria-label={t("Kovian início", "Kovian home")} onClick={(e) => { e.preventDefault(); navigateTo("/"); }}><span><ShieldCheck size={22}/></span><strong>KOVIAN</strong></a>
+      <nav aria-label={t("Navegação da página", "Page navigation")}><a href="#recursos">{t("Recursos", "Features")}</a><a href="#como-funciona">{t("Como funciona", "How it works")}</a><a href="#planos">{t("Planos", "Plans")}</a></nav>
       <div className="marketing-nav-actions"><label className="kovian-language-switch" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12 }}><span aria-hidden="true">🌐</span><select aria-label={t("Idioma", "Language")} value={language} onChange={event => changeLanguage(event.target.value as "pt" | "en")} style={{ minHeight: 34, borderRadius: 8, border: "1px solid #d8dce5", padding: "0 8px", background: "white", color: "#222" }}><option value="pt">Português</option><option value="en">English</option></select></label>
         <button type="button" className="marketing-login" style={{ background: "transparent", border: "0", cursor: "pointer" }} onClick={() => window.location.assign("/demo")}>{t("Ver demonstração", "View demo")}</button>
         {canSubscribe && onSignIn ? (
@@ -82,16 +103,16 @@ export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: Lan
 
     <section className="marketing-hero">
       <div className="marketing-hero-copy">
-        <p className="marketing-kicker"><Sparkles size={15}/> GESTÃO SIMPLES, OPERAÇÃO ORGANIZADA</p>
+        <p className="marketing-kicker"><Sparkles size={15}/> {t("GESTÃO SIMPLES, OPERAÇÃO ORGANIZADA", "SIMPLE MANAGEMENT, ORGANIZED OPERATIONS")}</p>
         <h1 style={{ textWrap: "balance" }}>{t("Seu negócio em ordem.", "Your business, organized.")} <em>{t("Seu tempo de volta.", "Your time, back.")}</em></h1>
         <p className="marketing-lead">{t("Organize clientes, serviços, agenda e gestão em um só lugar. Configure a identidade do seu negócio e compartilhe uma página de agendamento com seus clientes.", "Manage customers, services, scheduling, and operations in one place. Customize your business identity and share a booking page with customers.")}</p>
         <div className="marketing-hero-actions">
-          <a className="marketing-button" href="#planos">Conhecer os planos <ArrowRight size={17}/></a>
-          <button type="button" className="marketing-button marketing-button-light" onClick={() => navigateTo("/demo")}><CirclePlay size={17}/> Experimentar demonstração</button>
+          <a className="marketing-button" href="#planos">{t("Conhecer os planos", "Explore plans")} <ArrowRight size={17}/></a>
+          <button type="button" className="marketing-button marketing-button-light" onClick={() => navigateTo("/demo")}><CirclePlay size={17}/> {t("Experimentar demonstração", "Try the demo")}</button>
         </div>
-        <div className="marketing-trust"><span><Check size={15}/> Comece pelo essencial</span><span><Check size={15}/> Acompanhe seu progresso</span><span><Check size={15}/> Dados por workspace</span></div>
+        <div className="marketing-trust"><span><Check size={15}/> {t("Comece pelo essencial", "Start with the essentials")}</span><span><Check size={15}/> {t("Acompanhe seu progresso", "Track your progress")}</span><span><Check size={15}/> {t("Dados por workspace", "Workspace-scoped data")}</span></div>
       </div>
-      <div className="marketing-product" aria-label="Prévia ilustrativa do painel Kovian">
+      <div className="marketing-product" aria-label={t("Prévia ilustrativa do painel Kovian", "Illustrative Kovian dashboard preview")}>
         <div className="marketing-product-top"><div><span className="marketing-dot"/><span className="marketing-dot"/><span className="marketing-dot"/></div><small>{t("PAINEL DO NEGÓCIO", "BUSINESS DASHBOARD")}</small><span className="marketing-product-avatar">K</span></div>
         <div className="marketing-product-body">
           <aside className="marketing-product-rail"><span className="selected"><Wallet size={16}/></span><span><Users size={16}/></span><span><CalendarDays size={16}/></span><span><ActivityIcon/></span></aside>
@@ -122,15 +143,15 @@ export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: Lan
       <div className="marketing-section-heading"><p className="marketing-kicker">{t("PLANOS KOVIAN", "KOVIAN PLANS")}</p><h2>{t("Um plano para cada fase do negócio.", "A plan for every stage of your business.")}</h2><p>{t("Valores mensais propostos. A contratação só é concluída após o checkout e a confirmação do pagamento.", "Proposed monthly prices. Subscription is completed only after checkout and payment confirmation.")}</p></div>
       <div className="marketing-plan-grid">{plans.map(plan => <article className={plan.featured ? "marketing-plan marketing-plan-featured" : "marketing-plan"} key={plan.code}>
         {plan.featured && <span className="marketing-plan-badge">{t("Bom equilíbrio", "Great balance")}</span>}
-        <h3>{plan.name}</h3><p>{plan.note}</p><div className="marketing-price"><small>R$</small><strong>{plan.price.split(",")[0]}</strong><span>,{plan.price.split(",")[1]}<small>{t("/mês", "/month")}</small></span></div>
-        <ul>{plan.features.map(feature => <li key={feature}><Check size={15}/>{feature}</li>)}</ul>
-        <button className={plan.featured ? "marketing-button" : "marketing-button marketing-button-light"} onClick={() => choosePlan(plan.code)}>{canSubscribe ? "Escolher " + plan.name : "Experimentar antes"} <ArrowRight size={16}/></button>
+        <h3>{plan.name}</h3><p>{t(plan.note, planNoteTranslations[plan.note] ?? plan.note)}</p><div className="marketing-price"><strong>{formatMoney(Number(plan.price.replace(",", ".")), "BRL")}</strong><small>{t("por mês", "per month")}</small></div>
+        <ul>{plan.features.map(feature => <li key={feature}><Check size={15}/>{t(feature, planFeatureTranslations[feature] ?? feature)}</li>)}</ul>
+        <button className={plan.featured ? "marketing-button" : "marketing-button marketing-button-light"} onClick={() => choosePlan(plan.code)}>{canSubscribe ? t("Escolher " + plan.name, "Choose " + plan.name) : t("Experimentar antes", "Try before subscribing")} <ArrowRight size={16}/></button>
       </article>)}</div>
       {!canSubscribe && <p className="marketing-plan-note">{t("A seleção de plano nesta versão abre a demonstração. Para contratar, é necessário configurar autenticação, provisionamento do workspace e checkout no ambiente de produção.", "Selecting a plan in this version opens the demo. Subscriptions require production authentication, workspace provisioning, and checkout configuration.")}</p>}
       {canSubscribe && <p className="marketing-plan-note">{t("O botão encaminha para autenticação OIDC. A criação de usuário depende do cadastro habilitado no provedor, e o checkout só pode começar depois que existir um workspace autorizado.", "This button redirects to OIDC sign-in. User creation depends on provider registration settings, and checkout can begin only after an authorized workspace exists.")}</p>}
     </section>
 
-    <section className="marketing-final-cta"><div><p className="marketing-kicker">{t("PRÓXIMO PASSO", "NEXT STEP")}</p><h2>{t("Veja como o Kovian funciona no dia a dia.", "See how Kovian works day to day.")}</h2><p>{t("Explore os módulos de demonstração antes de decidir qual pacote faz sentido.", "Explore the demo modules before deciding which plan fits your needs.")}</p></div><button type="button" className="marketing-button" onClick={() => navigateTo("/demo")}>Abrir demonstração <ArrowRight size={17}/></button></section>
+    <section className="marketing-final-cta"><div><p className="marketing-kicker">{t("PRÓXIMO PASSO", "NEXT STEP")}</p><h2>{t("Veja como o Kovian funciona no dia a dia.", "See how Kovian works day to day.")}</h2><p>{t("Explore os módulos de demonstração antes de decidir qual pacote faz sentido.", "Explore the demo modules before deciding which plan fits your needs.")}</p></div><button type="button" className="marketing-button" onClick={() => navigateTo("/demo")}>{t("Abrir demonstração", "Open demo")} <ArrowRight size={17}/></button></section>
     <footer className="marketing-footer"><a className="marketing-logo" href="/"><span><ShieldCheck size={19}/></span><strong>KOVIAN</strong></a><span>{t("Gestão integrada para negócios de serviços.", "Integrated management for service businesses.")}</span><a href="#planos">{t("Ver planos", "View plans")}</a></footer>
     {notice && <p className="marketing-notice" role="status">{notice}</p>}
   </main>;
