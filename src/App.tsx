@@ -6,6 +6,7 @@ import {
   Users, Wallet, X
 } from "lucide-react";
 import { hasBookingConflict, isCsvFormulaLike, isValidFutureBookingTime, normalizePhoneDigits } from "./lib/demo-domain";
+import { useKovianLanguage } from "./lib/i18n";
 
 type Customer = { id: number; name: string; email: string; phone: string; countryCode: string; status: "Ativo" | "Lead" | "Arquivado" };
 type Booking = { id: number; customer: string; service: string; date: string; time: string; status: "Confirmado" | "Aguardando" | "Concluído" | "Cancelado" | "Ausente" };
@@ -85,9 +86,8 @@ const navigation = [
 ];
 
 export function DemoDashboard() {
-  const [language, setLanguage] = useState<"pt" | "en">(() => localStorage.getItem("kovian-language") === "en" ? "en" : "pt");
-  const t = (pt: string, en: string) => language === "en" ? en : pt;
-  const changeLanguage = (next: "pt" | "en") => { setLanguage(next); localStorage.setItem("kovian-language", next); };
+  const { language, changeLanguage, t, locale, formatMoney } = useKovianLanguage();
+  const money = (value: number) => formatMoney(value, "BRL");
   const [active, setActive] = useState("Visão geral");
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
