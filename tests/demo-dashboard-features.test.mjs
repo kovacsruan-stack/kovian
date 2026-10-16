@@ -83,6 +83,7 @@ test("Web container ships baseline CSP and browser security headers", () => {
 
 
 const i18nCode = readFileSync(new URL("../src/lib/i18n.ts", import.meta.url), "utf8");
+const authGateCode = readFileSync(new URL("../src/AuthGate.tsx", import.meta.url), "utf8");
 
 test("Language preference defaults to Brazilian Portuguese and safely persists English selection", () => {
   assert.match(i18nCode, /localStorage\.getItem\(STORAGE_KEY\) === "en" \? "en" : "pt"/);
@@ -101,4 +102,7 @@ test("Language changes synchronize components and use locale-aware formatters", 
   assert.match(publicBookingCode, /useKovianLanguage/);
   assert.match(publicBookingCode, /YOUR NEXT APPOINTMENT/);
   assert.match(publicBookingCode, /Reserve time slot/);
+  assert.match(authGateCode, /useKovianLanguage/);
+  assert.match(authGateCode, /Authenticated workspace · API data/);
+  assert.match(authGateCode, /value={language} onChange={event => changeLanguage/);
 });
