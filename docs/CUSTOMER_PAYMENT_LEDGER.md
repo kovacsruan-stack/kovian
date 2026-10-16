@@ -19,6 +19,7 @@ The API stores the configured tenant currency and never trusts a currency suppli
 - “Manual payment recorded” is a staff assertion that funds were received outside the system. It is not provider verification, bank reconciliation, or proof of transfer.
 - Do not enter card numbers, CVV, authentication codes, bank credentials, or other payment secrets in the free-text reference.
 - No customer checkout/payment page, online card/Pix/boleto processing, recurring customer billing, refunds, chargebacks, tax invoice, or webhook reconciliation is implemented by this workflow.
+- Manual charges are not yet linked to `finance_documents` or the general ledger. Do not create the same receivable in both screens without a reconciliation procedure.
 - Online providers remain pending onboarding and cannot be settled through this endpoint.
 - The current demo payments screen remains local demo state; it is not wired to these APIs.
 - Before live use, run the Flyway migration against PostgreSQL and verify backup/restore, tenant-isolation tests, and the exact business payment procedure.
