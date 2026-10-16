@@ -11,7 +11,6 @@ import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.sql.Timestamp;
-import java.time.Duration;
 import java.util.Base64;
 import java.util.List;
 import java.util.UUID;
@@ -30,10 +29,12 @@ public class CustomerPortalController {
     private static final SecureRandom RANDOM = new SecureRandom();
     private final JdbcTemplate jdbc;
     private final TenantAccessService tenantAccess;
+    private final CustomerPortalRateLimiter rateLimiter;
 
-    public CustomerPortalController(JdbcTemplate jdbc, TenantAccessService tenantAccess) {
+    public CustomerPortalController(JdbcTemplate jdbc, TenantAccessService tenantAccess, CustomerPortalRateLimiter rateLimiter) {
         this.jdbc = jdbc;
         this.tenantAccess = tenantAccess;
+        this.rateLimiter = rateLimiter;
     }
 
     @PostMapping("/api/tenants/{tenantSlug}/customers/{customerId}/portal-invitations")
@@ -42,7 +43,7 @@ public class CustomerPortalController {
     public InvitationView invite(@PathVariable String tenantSlug, @PathVariable UUID customerId) {
         TenantMembership membership = staffMembership(tenantSlug);
         JwtAuthenticationToken actor = jwtAuthentication();
-        enforceRateLimit("portal-invite-actor", membership.tenantId() + ":" + issuer(actor) + ":" + actor.getToken().getSubject(), 20, Duration.ofHours(1));
+        rateLimiter.enforce("portal-invite-actor", membership.tenantId() + ":" + issuer(actor) + ":" + actor.getToken().getSubject(), 20, java.time.Duration.ofHours(1));
         List<CustomerContact> customers = jdbc.query("""
             SELECT email FROM customers
              WHERE tenant_id = ? AND id = ? AND status = 'ACTIVE'
@@ -51,7 +52,7 @@ public class CustomerPortalController {
         if (customers.isEmpty() || customers.get(0).email() == null || customers.get(0).email().isBlank()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "An active customer with an email address is required.");
         }
-        enforceRateLimit("portal-invite-customer", membership.tenantId() + ":" + customerId, 3, Duration.ofHours(1));
+        rateLimiter.enforce("portal-invite-customer", membership.tenantId() + ":" + customerId, 3, java.time.Duration.ofHours(1));
         String email = customers.get(0).email().trim().toLowerCase(java.util.Locale.ROOT);
         Boolean alreadyLinked = jdbc.queryForObject("""
             SELECT EXISTS (SELECT 1 FROM customer_portal_identities
@@ -85,7 +86,7 @@ public class CustomerPortalController {
         JwtAuthenticationToken authentication = jwtAuthentication();
         String issuer = issuer(authentication);
         String subject = authentication.getToken().getSubject();
-        enforceRateLimit("portal-link-attempt", issuer + ":" + subject, 10, Duration.ofMinutes(15));
+        rateLimiter.enforce("portal-link-attempt", issuer + ":" + subject, 10, java.time.Duration.ofMinutes(15));
         String email = verifiedEmail(authentication);
         byte[] digest = sha256(input.invitationToken());
         List<InvitationRecord> invitations = jdbc.query("""
@@ -232,36 +233,6 @@ public class CustomerPortalController {
             throw new AccessDeniedException("A verified email claim from the configured OIDC issuer is required.");
         }
         return email.trim().toLowerCase(java.util.Locale.ROOT);
-    }
-
-    private void enforceRateLimit(String action, String identity, int maximum, Duration window) {
-        Instant now = Instant.now();
-        long windowSeconds = window.getSeconds();
-        Instant windowStart = Instant.ofEpochSecond((now.getEpochSecond() / windowSeconds) * windowSeconds);
-        byte[] bucketKey = sha256(action + "\n" + identity);
-        List<Integer> accepted = jdbc.query("""
-            INSERT INTO customer_portal_rate_limits
-                (action, bucket_key, window_started_at, request_count)
-            VALUES (?, ?, ?, 1)
-            ON CONFLICT (action, bucket_key) DO UPDATE SET
-                window_started_at = CASE
-                    WHEN customer_portal_rate_limits.window_started_at < EXCLUDED.window_started_at
-                    THEN EXCLUDED.window_started_at
-                    ELSE customer_portal_rate_limits.window_started_at
-                END,
-                request_count = CASE
-                    WHEN customer_portal_rate_limits.window_started_at < EXCLUDED.window_started_at
-                    THEN 1
-                    ELSE customer_portal_rate_limits.request_count + 1
-                END
-            WHERE customer_portal_rate_limits.window_started_at < EXCLUDED.window_started_at
-               OR customer_portal_rate_limits.request_count < ?
-            RETURNING request_count
-            """, (rs, row) -> rs.getInt("request_count"), action, bucketKey, Timestamp.from(windowStart), maximum);
-        if (accepted.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
-                "Too many customer portal attempts. Please wait before trying again.");
-        }
     }
 
     private static byte[] sha256(String value) {
