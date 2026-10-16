@@ -80,7 +80,7 @@ public class ServiceController {
                 INSERT INTO services (id, tenant_id, name, description, duration_minutes, price, currency, active)
                 VALUES (?, ?, ?, ?, ?, ?, ?, TRUE)
                 """, id, membership.tenantId(), input.name().trim(), clean(input.description()),
-                input.durationMinutes(), input.price(), input.currency().trim().toUpperCase());
+                input.durationMinutes(), input.price(), input.currency().trim().toUpperCase(java.util.Locale.ROOT));
         } catch (DataIntegrityViolationException conflict) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "A service with this name already exists in this workspace.");
         }
@@ -151,7 +151,7 @@ public class ServiceController {
         @NotBlank @Size(max = 180) String name,
         @Size(max = 10_000) String description,
         @jakarta.validation.constraints.Min(5) @jakarta.validation.constraints.Max(1440) int durationMinutes,
-        @DecimalMin("0.00") BigDecimal price,
+        @NotNull @DecimalMin("0.00") BigDecimal price,
         @NotBlank @Pattern(regexp = "[A-Za-z]{3}") String currency,
         boolean active
     ) {}
