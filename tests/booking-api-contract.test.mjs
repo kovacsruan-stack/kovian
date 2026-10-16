@@ -83,6 +83,11 @@ test("tenant payment provider settings are tenant-scoped and never self-assert a
   assert.match(settingsController, /charges_enabled=FALSE,recurring_enabled=FALSE,pix_enabled=FALSE,boleto_enabled=FALSE/);
   assert.doesNotMatch(settingsController, /@RequestParam.*providerAccountId|record UpdatePaymentSettings\([\s\S]*providerAccountId/);
   assert.match(migration, /CREATE TABLE tenant_payment_settings/);
+  assert.match(migration, /CHECK \(country_code IN \('BR','PT','US','CA'\)\)/);
+  assert.match(migration, /country_code = 'BR' AND currency = 'BRL'/);
+  assert.match(migration, /country_code = 'PT' AND currency = 'EUR'/);
+  assert.match(migration, /country_code = 'US' AND currency = 'USD'/);
+  assert.match(migration, /country_code = 'CA' AND currency = 'CAD'/);
   assert.match(migration, /CREATE TABLE customer_payment_charges/);
   assert.match(migration, /CREATE TABLE customer_recurring_subscriptions/);
   assert.match(migration, /CREATE TABLE tenant_payment_webhook_events/);
