@@ -101,7 +101,7 @@ public class ServiceController {
                    SET name = ?, description = ?, duration_minutes = ?, price = ?, currency = ?, active = ?, updated_at = now()
                  WHERE tenant_id = ? AND id = ?
                 """, input.name().trim(), clean(input.description()), input.durationMinutes(), input.price(),
-                input.currency().trim().toUpperCase(), input.active(), membership.tenantId(), serviceId);
+                input.currency().trim().toUpperCase(java.util.Locale.ROOT), input.active(), membership.tenantId(), serviceId);
             if (changed == 0) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Service not found.");
         } catch (DataIntegrityViolationException conflict) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "A service with this name already exists in this workspace.");
