@@ -141,6 +141,17 @@ test('customer portal booking history has a matching tenant-scoped ordered index
 });
 
 
+test('customer portal localizes credit events and shows complete appointment times', () => {
+  assert.match(page, /const creditTypeLabel = \(type: string\) =>/);
+  assert.match(page, /GRANT: t\("Crédito concedido", "Credit granted"\)/);
+  assert.match(page, /REDEEM: t\("Crédito utilizado", "Credit used"\)/);
+  assert.match(page, /RESTORE: t\("Crédito restaurado", "Credit restored"\)/);
+  assert.match(page, /formatDate\(booking\.startsAt\)/);
+  assert.match(page, /formatDate\(booking\.endsAt\)/);
+  assert.match(page, /PENDING: t\("Pendente", "Pending"\)/);
+});
+
+
 test('staff can issue a one-time invitation from an active customer record without logging the secret', () => {
   assert.ok(api.includes('export function createCustomerPortalInvitation'));
   assert.ok(api.includes('export function revokeCustomerPortalIdentity'));
