@@ -26,7 +26,7 @@ public class SecurityConfig {
             .csrf(csrf -> csrf.disable())
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(authorize -> {
-                authorize.requestMatchers("/api/health", "/actuator/health", "/actuator/health/**").permitAll();
+                authorize.requestMatchers("/api/health", "/api/health/ready", "/actuator/health", "/actuator/health/**").permitAll();
                 if (issuerUri == null || issuerUri.isBlank()) {
                     // Fail closed until a real OIDC issuer is configured.
                     authorize.anyRequest().denyAll();
