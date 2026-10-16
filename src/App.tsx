@@ -120,6 +120,7 @@ const navigation = [
   { label: "Financeiro", icon: Wallet },
   { label: "Serviços", icon: Activity },
   { label: "Planos e contratos", icon: CreditCard },
+  { label: "Pagamentos", icon: Wallet },
 ];
 
 export function DemoDashboard() {
@@ -137,6 +138,7 @@ export function DemoDashboard() {
   const [services, setServices] = useState<Service[]>(() => readDemo("kovian-demo-services", seedServices));
   const [memberships, setMemberships] = useState<Membership[]>(() => readDemo("kovian-demo-memberships", seedMemberships));
   const [groupSessions, setGroupSessions] = useState<GroupSession[]>(() => readDemo("kovian-demo-group-sessions", seedGroupSessions));
+  const [demoPaymentProvider, setDemoPaymentProvider] = useState<"NONE" | "STRIPE_CONNECT" | "MERCADO_PAGO" | "ASAAS" | "PAGARME">(() => readDemo("kovian-demo-payment-provider", "NONE"));
 
   // Modal and drawer states
   const [modal, setModal] = useState<"customer" | "booking" | "entry" | "membership" | "service" | "groupSession" | null>(null);
@@ -192,6 +194,7 @@ export function DemoDashboard() {
   useEffect(() => { writeDemo("kovian-demo-services", services); }, [services]);
   useEffect(() => { writeDemo("kovian-demo-memberships", memberships); }, [memberships]);
   useEffect(() => { writeDemo("kovian-demo-group-sessions", groupSessions); }, [groupSessions]);
+  useEffect(() => { writeDemo("kovian-demo-payment-provider", demoPaymentProvider); }, [demoPaymentProvider]);
   useEffect(() => { writeDemo("kovian-demo-branding", branding); }, [branding]);
 
   // Filtered queries
@@ -510,7 +513,7 @@ export function DemoDashboard() {
     setAgendaDate(nextStr);
   };
 
-  const pageTitle = language === "en" ? (({ "Visão geral": "Dashboard", "Clientes": "Customers", "Agenda": "Schedule", "Financeiro": "Finance", "Serviços": "Services", "Configurações": "Settings", "Planos e contratos": "Plans & contracts" } as Record<string, string>)[active] ?? active) : (active === "Visão geral" ? "Painel de controle" : active);
+  const pageTitle = language === "en" ? (({ "Visão geral": "Dashboard", "Clientes": "Customers", "Agenda": "Schedule", "Financeiro": "Finance", "Serviços": "Services", "Configurações": "Settings", "Planos e contratos": "Plans & contracts", "Pagamentos": "Payments" } as Record<string, string>)[active] ?? active) : (active === "Visão geral" ? "Painel de controle" : active);
   const subtitle = language === "en"
     ? (({ "Visão geral": "Key metrics, today’s schedule, and operational shortcuts.", Clientes: "Manage contacts, appointment history, and contracts.", Agenda: "Individual appointments and group sessions with conflict prevention.", Financeiro: "Local cash flow and demo income and expense entries.", Serviços: "Service catalog, individual durations, and pricing.", Configurações: "White-label customization and secure workspace backup.", "Planos e contratos": "Manage recurring plans, contracts, and validity periods." } as Record<string, string>)[active] ?? "Organize your business routine.")
     : (({ "Visão geral": "Indicadores essenciais, agenda do dia e atalhos operacionais.", Clientes: "Gestão completa de contatos, histórico de atendimentos e contratos.", Agenda: "Agendamentos individuais e turmas com prevenção contra conflitos de horário.", Financeiro: "Fluxo de caixa local, lançamentos de receitas e despesas demonstrativas.", Serviços: "Catálogo de procedimentos, durações individuais e tabela de preços.", Configurações: "Personalização white-label e backup seguro do workspace.", "Planos e contratos": "Gestão de planos recorrentes, contratos e períodos de vigência." } as Record<string, string>)[active] ?? "Organize a rotina da sua empresa.");
@@ -558,7 +561,7 @@ export function DemoDashboard() {
               onClick={() => { setActive(label); setMenuOpen(false); setQuery(""); }}
             >
               <Icon size={18} />
-              <span>{language === "en" ? ({ "Visão geral": "Overview", "Clientes": "Customers", "Agenda": "Schedule", "Financeiro": "Finance", "Serviços": "Services", "Planos e contratos": "Plans & contracts" } as Record<string, string>)[label] ?? label : label}</span>
+              <span>{language === "en" ? ({ "Visão geral": "Overview", "Clientes": "Customers", "Agenda": "Schedule", "Financeiro": "Finance", "Serviços": "Services", "Planos e contratos": "Plans & contracts", "Pagamentos": "Payments" } as Record<string, string>)[label] ?? label : label}</span>
               {label === "Agenda" && <span className="nav-count tabular-nums">{todayBookings.length}</span>}
             </button>
           ))}
@@ -1321,6 +1324,45 @@ export function DemoDashboard() {
                 {filteredEntries.length === 0 && (
                   <p className="empty-state">Nenhum lançamento encontrado para os filtros selecionados.</p>
                 )}
+              </div>
+            </section>
+          )}
+
+          {/* PAYMENT PROVIDER SETTINGS — LOCAL DEMO ONLY */}
+          {active === "Pagamentos" && (
+            <section className="panel data-panel">
+              <div className="panel-heading">
+                <div>
+                  <h2>{t("Provedor de pagamentos", "Payment provider")}</h2>
+                  <p>{t("Escolha demonstrativa para o workspace. Nenhuma conta é conectada nesta tela.", "Demo-only workspace preference. This screen does not connect an account.")}</p>
+                </div>
+                <span className="demo-tag">DEMO</span>
+              </div>
+              <div className="notice" role="note">
+                <Activity size={16} />
+                <span>{t("Esta configuração fica somente neste navegador. Não habilita cobranças reais e não substitui a conexão segura pelo servidor.", "This preference is stored only in this browser. It does not enable real charges or replace secure server-side onboarding.")}</span>
+              </div>
+              <div className="stats-grid" style={{ marginTop: 16 }}>
+                {([
+                  { id: "STRIPE_CONNECT", title: "Stripe Connect", desc: t("Conta conectada da empresa e pagamentos elegíveis.", "Connected business account and eligible payments.") },
+                  { id: "MERCADO_PAGO", title: "Mercado Pago", desc: t("Opção a avaliar para o Brasil e meios locais.", "Option to evaluate for Brazil and local methods.") },
+                  { id: "ASAAS", title: "Asaas", desc: t("Opção a avaliar para cobranças e recorrência no Brasil.", "Option to evaluate for Brazilian billing and recurring payments.") },
+                  { id: "PAGARME", title: "Pagar.me", desc: t("Alternativa brasileira sujeita a análise técnica e comercial.", "Brazilian alternative pending technical and commercial review.") },
+                ] as const).map(provider => (
+                  <article className="stat-card" key={provider.id} style={{ cursor: "pointer", border: demoPaymentProvider === provider.id ? "2px solid #6b5ce7" : undefined }}>
+                    <div className="stat-top"><strong>{provider.title}</strong><span className="stat-icon"><CreditCard size={18} /></span></div>
+                    <p style={{ minHeight: 42 }}>{provider.desc}</p>
+                    <button className={demoPaymentProvider === provider.id ? "primary-button" : "secondary-button"} onClick={() => { setDemoPaymentProvider(provider.id); setNotice(t("Preferência salva apenas na demonstração local. O provedor continua desconectado.", "Preference saved only in the local demo. The provider remains disconnected.")); }}>
+                      {demoPaymentProvider === provider.id ? t("Selecionado na demonstração", "Selected in demo") : t("Selecionar na demonstração", "Select in demo")}
+                    </button>
+                  </article>
+                ))}
+              </div>
+              <div className="panel" style={{ marginTop: 16, padding: 16 }}>
+                <h3>{t("Estado da conexão", "Connection status")}</h3>
+                <p><strong>{t("Provedor escolhido:", "Selected provider:")}</strong> {demoPaymentProvider === "NONE" ? t("Nenhum", "None") : demoPaymentProvider.replace("_", " ")}</p>
+                <p><strong>{t("Status:", "Status:")}</strong> {t("Não conectado", "Not connected")}</p>
+                <p className="muted-note">{t("Próximas etapas reais: autenticação/onboarding no provedor, armazenamento seguro de credenciais no backend, validação de webhooks e testes em sandbox. Não insira chaves secretas nesta demonstração.", "Real next steps: provider onboarding, secure backend credential storage, webhook verification, and sandbox tests. Do not enter secret keys in this demo.")}</p>
               </div>
             </section>
           )}
