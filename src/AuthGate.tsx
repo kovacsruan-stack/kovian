@@ -119,6 +119,7 @@ function validateConfig(value: LiveConfig): string | null {
     const logout = new URL(value.postLogoutRedirectUri);
     if (!['https:', 'http:'].includes(issuer.protocol) || !issuer.hostname || issuer.username || issuer.password || issuer.search || issuer.hash) return "A autoridade OIDC deve ser uma URL HTTP(S) válida, sem credenciais ou parâmetros.";
     if (!['https:', 'http:'].includes(api.protocol) || !api.hostname || api.username || api.password || api.search || api.hash) return "A URL da API deve ser absoluta e não pode conter credenciais, query ou fragmento.";
+    if (!isDevelopmentBuild && (issuer.protocol !== "https:" || api.protocol !== "https:" || redirect.protocol !== "https:" || logout.protocol !== "https:")) return "Em builds de produção, a autoridade OIDC, a API e os redirects precisam usar HTTPS.";
     if (window.location.protocol === "https:" && (issuer.protocol !== "https:" || api.protocol !== "https:" || redirect.protocol !== "https:" || logout.protocol !== "https:")) return "Em produção HTTPS, o provedor, a API e os redirects também precisam usar HTTPS.";
     if (!isDevelopmentBuild && (issuer.protocol !== "https:" || api.protocol !== "https:" || redirect.protocol !== "https:" || logout.protocol !== "https:")) return "Em builds de produção, a autoridade OIDC, a API e os redirects precisam usar HTTPS.";
     if (redirect.origin !== window.location.origin || logout.origin !== window.location.origin) return "Os redirects OIDC devem permanecer na origem atual do aplicativo.";
