@@ -13,6 +13,9 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Instant;
+import java.time.Duration;
+import java.net.http.HttpClient;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -47,6 +50,7 @@ public class StripeBillingController {
     private final String successUrl;
     private final String cancelUrl;
     private final String portalReturnUrl;
+    private final BillingUrlPolicy urlPolicy;
 
     public StripeBillingController(TenantAccessService tenantAccess, JdbcTemplate jdbc, ObjectMapper mapper,
         @Value("${kovian.billing.stripe.secret-key:}") String secretKey,
@@ -55,17 +59,26 @@ public class StripeBillingController {
         @Value("${kovian.billing.stripe.success-url}") String successUrl,
         @Value("${kovian.billing.stripe.cancel-url}") String cancelUrl,
         @Value("${kovian.billing.stripe.portal-return-url}") String portalReturnUrl,
-        @Value("${kovian.billing.stripe.api-base-url:https://api.stripe.com}") String apiBaseUrl) {
+        @Value("${kovian.billing.stripe.api-base-url:https://api.stripe.com}") String apiBaseUrl,
+        @Value("${kovian.billing.stripe.allowed-return-origins:https://kovian.app}") String allowedReturnOrigins) {
         this.tenantAccess = tenantAccess;
         this.jdbc = jdbc;
         this.mapper = mapper;
         this.secretKey = secretKey;
         this.allowLiveCheckout = allowLiveCheckout;
         this.webhookSecret = webhookSecret;
-        this.successUrl = httpsUrl(successUrl);
-        this.cancelUrl = httpsUrl(cancelUrl);
-        this.portalReturnUrl = httpsUrl(portalReturnUrl);
-        this.stripe = RestClient.builder().baseUrl(apiBaseUrl).defaultHeader("User-Agent", "KOVIAN-SaaS/1.0").build();
+        this.urlPolicy = new BillingUrlPolicy(allowedReturnOrigins);
+        this.successUrl = urlPolicy.validateReturnUrl(successUrl);
+        this.cancelUrl = urlPolicy.validateReturnUrl(cancelUrl);
+        this.portalReturnUrl = urlPolicy.validateReturnUrl(portalReturnUrl);
+        var httpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build();
+        var requestFactory = new JdkClientHttpRequestFactory(httpClient);
+        requestFactory.setReadTimeout(Duration.ofSeconds(10));
+        this.stripe = RestClient.builder()
+            .baseUrl(BillingUrlPolicy.validateStripeApiBaseUrl(apiBaseUrl).toString())
+            .requestFactory(requestFactory)
+            .defaultHeader("User-Agent", "KOVIAN-SaaS/1.0")
+            .build();
     }
 
     @PostMapping("/checkout")
@@ -218,8 +231,6 @@ public class StripeBillingController {
     private void requireStripe() { if (!StringUtils.hasText(secretKey) || !secretKey.startsWith("sk_")) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Billing is not configured."); if (secretKey.startsWith("sk_live_") && !allowLiveCheckout) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Live billing is disabled until production release approval."); }
     private static String text(JsonNode node, String field) { String value = node == null ? null : node.path(field).asText(null); if (!StringUtils.hasText(value)) throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Billing provider response was incomplete."); return value; }
     private static String expandableId(JsonNode node) { if (node == null || node.isNull()) return null; return node.isTextual() ? node.asText() : node.path("id").asText(null); }
-    private static String httpsUrl(String value) { try { java.net.URI u = java.net.URI.create(value); if (!"https".equalsIgnoreCase(u.getScheme()) || u.getHost() == null || u.getUserInfo() != null || u.getFragment() != null) throw new IllegalArgumentException(); return u.toString(); } catch (RuntimeException e) { throw new IllegalArgumentException("Billing URLs must be absolute HTTPS URLs without credentials or fragments."); } }
-
     private static boolean verifySignature(byte[] payload, String header, String secret) {
         if (!StringUtils.hasText(header)) return false;
         String timestamp = null; List<String> signatures = new ArrayList<>();
