@@ -14,7 +14,7 @@
 .negative{color:#d96b6b}
 .quick-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
 .quick-actions button,.secondary-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid #e9eaf0;border-radius:8px;background:#fff;color:#656c7b;padding:9px 12px;font-size:10px;font-weight:700}
-.quick-actions button:first-child{background:#f3f0ff;border-color:#667085;color:#6555d8}
+.quick-actions button:first-child{background:#f3f0ff;border-color:#e8e2ff;color:#6555d8}
 .data-panel{margin-bottom:18px}
 .data-panel>.panel-heading{align-items:center;margin-bottom:20px}
 .secondary-button:hover,.quick-actions button:hover{border-color:#cfc8ff;background:#f9f7ff;color:#5d4bd2}
@@ -149,7 +149,7 @@ td small{display:block;color:#667085;font-size:9px;margin-top:5px}
 .marketing-safe{display:inline-flex;align-items:center;gap:6px;color:#72798b;font-size:11px}
 .marketing-button{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:45px;padding:0 17px;border:1px solid var(--mk-purple);border-radius:10px;background:var(--mk-purple);color:#fff!important;text-decoration:none;font-size:12px;font-weight:750;cursor:pointer;transition:transform .16s ease,box-shadow .16s ease}
 .marketing-button:hover{transform:translateY(-1px);box-shadow:0 8px 22px #6558df2b}
-.marketing-button-light{border-color:#667085;background:#fff;color:#34394b!important}
+.marketing-button-light{border-color:#e2e4ec;background:#fff;color:#34394b!important}
 .marketing-hero{position:relative;display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);align-items:center;gap:clamp(32px,6vw,86px);padding:clamp(55px,8vw,105px) clamp(22px,7vw,104px) 84px;overflow:hidden;background:radial-gradient(ellipse at 85% 18%,#e8e6ff 0,transparent 36%),linear-gradient(180deg,#fbfbff,#fff)}
 .marketing-hero-copy{max-width:620px;position:relative;z-index:1}
 .marketing-kicker{display:flex;align-items:center;gap:8px;color:var(--mk-purple);font-size:10px;letter-spacing:.14em;font-weight:850;margin:0 0 18px}
@@ -200,7 +200,7 @@ td small{display:block;color:#667085;font-size:9px;margin-top:5px}
 @media(prefers-reduced-motion:reduce){.marketing-button{transition:none}.marketing-button:hover{transform:none}}
 
 /* Workspace onboarding checklist and resumable tutorial. */
-.live-onboarding{margin-bottom:16px;border-color:#667085;background:linear-gradient(135deg,#fff 0%,#fbfaff 100%)}
+.live-onboarding{margin-bottom:16px;border-color:#dcd9ff;background:linear-gradient(135deg,#fff 0%,#fbfaff 100%)}
 .live-onboarding .live-panel-title{align-items:flex-start}.live-onboarding .live-panel-title h2,.live-guide-panel .live-panel-title h2{margin:0;font-size:19px;letter-spacing:-.03em}.live-onboarding .live-panel-title .auth-eyebrow,.live-guide-panel .auth-eyebrow{margin:0 0 8px}.live-onboarding .live-panel-title>span{flex-shrink:0;padding:6px 10px;border-radius:999px;background:#f0edff;color:#5b4dcc;font-size:12px;font-weight:800}
 .live-onboarding-progress{height:7px;margin:17px 0 18px;border-radius:999px;background:#ebeaf4;overflow:hidden}.live-onboarding-progress>span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#6558df,#9c91ff);transition:width .25s ease}
 .live-onboarding-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
@@ -222,7 +222,7 @@ td small{display:block;color:#667085;font-size:9px;margin-top:5px}
 .live-workspace-create input,.live-workspace-create select,.live-business-profile input,.live-business-profile select{width:100%;min-height:42px;padding:9px 11px;border:1px solid #dfe2ec;border-radius:9px;background:#fff;color:#282d3d;font:inherit;font-size:13px}
 .live-workspace-create input:focus,.live-workspace-create select:focus,.live-business-profile input:focus,.live-business-profile select:focus{outline:2px solid #c9c3ff;outline-offset:1px;border-color:#8f83ef}
 .live-workspace-create .primary-button,.live-business-profile .primary-button{width:fit-content;min-width:210px}
-.live-business-profile{border-color:#667085}
+.live-business-profile{border-color:#e0def7}
 .live-business-profile .live-panel-title>span{color:#7065c9;font-size:11px}
 .live-business-profile .live-inline-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
 .live-business-profile .live-inline-form .primary-button{grid-column:1/-1}
@@ -457,7 +457,7 @@ td small{display:block;color:#667085;font-size:9px;margin-top:5px}
 }
 
 
-/* Small-screen layout refinements: prioritize content and prevent clipped controls. */\n@media (max-width: 700px) { .sidebar { overflow-y: auto; overscroll-behavior: contain; } }
+/* Small-screen layout refinements: prioritize content and prevent clipped controls. */
 @media (max-width: 700px) {
   .topbar { height: auto; min-height: 62px; flex-wrap: wrap; padding-top: 8px; padding-bottom: 8px; }
   .top-actions { min-width: 0; flex: 0 1 auto; flex-wrap: nowrap; gap: 5px; }
@@ -505,6 +505,9 @@ td small{display:block;color:#667085;font-size:9px;margin-top:5px}
   .marketing-product-body { grid-template-columns: 34px minmax(0, 1fr); }
 }
 
+@media (max-width: 700px) {
+  .sidebar { overflow-y: auto; overscroll-behavior: contain; }
+}
 .app-shell :is(.primary-button, .secondary-button, .quick-actions button, .select-button, .search-trigger, .text-button, .status-select, .nav-item),
 .live-shell :is(.primary-button, .secondary-button, .live-module-nav button, .live-row-actions button, .live-roster-row button) {
   font-size: 12px;
