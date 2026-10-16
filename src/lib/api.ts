@@ -1679,3 +1679,19 @@ export function redeemMakeupCredit(
     ...options, method: "POST", body: input,
   });
 }
+
+export function restoreMakeupCredit(
+  tenantSlug: string, customerId: string,
+  input: { bookingId: string; reason: string; idempotencyKey: string }, options: ApiClientOptions,
+): Promise<MakeupCreditEntry> {
+  const reason = input.reason.trim();
+  if (!/^[0-9a-f-]{36}$/i.test(customerId) || !/^[0-9a-f-]{36}$/i.test(input.bookingId)
+      || reason.length < 2 || reason.length > 240
+      || !/^[A-Za-z0-9._:-]{16,160}$/.test(input.idempotencyKey)) {
+    throw new Error("Invalid make-up credit restoration.");
+  }
+  return requestJson(tenantPath(tenantSlug,
+    "/customers/" + encodeURIComponent(customerId) + "/makeup-credits/restores"), {
+    ...options, method: "POST", body: { ...input, reason },
+  });
+}
