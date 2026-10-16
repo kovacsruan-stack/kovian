@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 
 const migration = readFileSync(new URL('../apps/api/src/main/resources/db/migration/V7__customer_portal_identity.sql', import.meta.url), 'utf8');
 const invitationGuard = readFileSync(new URL('../apps/api/src/main/resources/db/migration/V9__customer_portal_invitation_guard.sql', import.meta.url), 'utf8');
+const bookingHistoryIndex = readFileSync(new URL('../apps/api/src/main/resources/db/migration/V10__customer_portal_booking_history_index.sql', import.meta.url), 'utf8');
 const controller = readFileSync(new URL('../apps/api/src/main/java/com/kovian/api/customer/CustomerPortalController.java', import.meta.url), 'utf8');
 const page = readFileSync(new URL('../src/CustomerPortalPage.tsx', import.meta.url), 'utf8');
 const authGate = readFileSync(new URL('../src/AuthGate.tsx', import.meta.url), 'utf8');
@@ -128,6 +129,13 @@ test('revoking a portal identity also revokes outstanding invitation links atomi
   assert.ok(auditEvent > invitationRevocation);
   assert.match(revokeMethod, /WHERE tenant_id = \? AND customer_id = \? AND consumed_at IS NULL AND revoked_at IS NULL/);
   assert.match(revokeMethod, /@Transactional/);
+});
+
+
+test('customer portal booking history has a matching tenant-scoped ordered index', () => {
+  assert.match(bookingHistoryIndex, /DROP INDEX IF EXISTS idx_bookings_tenant_customer/);
+  assert.match(bookingHistoryIndex, /CREATE INDEX idx_bookings_tenant_customer_recent\s+ON bookings\(tenant_id, customer_id, starts_at DESC, id DESC\)/);
+  assert.match(controller, /WHERE b\.tenant_id = \? AND b\.customer_id = \?[\s\S]*?ORDER BY b\.starts_at DESC, b\.id DESC LIMIT 100/);
 });
 
 
