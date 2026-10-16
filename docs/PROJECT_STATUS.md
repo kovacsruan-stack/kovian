@@ -812,3 +812,11 @@ This entry supersedes older statements above that said the frontend build and co
 - **Validation status:** source files were updated through GitHub's Contents API. Maven compilation, PostgreSQL-backed webhook integration tests, and Node test execution were not run in this batch. No workflow runs were returned for the current branch head at inspection time; CI is therefore **not verified**.
 - Remaining billing risks: stale/out-of-order events can still overwrite newer state; automated reconciliation and checkout creation idempotency are absent; subscription entitlements are not enforced across product features; landing-page plan buttons do not start authenticated checkout.
 - PR #27 remains open and unmerged. No production deployment, live billing activation, or real charge was performed.
+
+
+## Product specification — configurable service-business workflows — 2026-10-16
+
+- Added `docs/PRODUCT_VISION_VERTICALS.md` to define the target workflow for personal trainers: client management, recurring appointments, monthly attendance ledger, absences, make-up credits with per-plan expiry, contracts, invoices, payments and a secure client portal.
+- The specification generalizes the same multi-tenant core to salons, clinics and other appointment-based businesses through configurable terminology, presets, capabilities and cancellation policies—not separate codebases.
+- Added acceptance scenarios, role boundaries, target domain entities and staged delivery order. The document explicitly distinguishes product requirements from implemented/verified functionality.
+- This batch changed product documentation only. It did not implement the described workflows in the application, run tests, merge PR #27, deploy, or activate billing.
