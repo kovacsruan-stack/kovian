@@ -30,8 +30,10 @@ test('make-up credits are an immutable tenant-scoped service ledger, not financi
   assert.match(migrationV6, /chk_makeup_credit_restore_has_booking/);
   assert.match(migrationV6, /uq_makeup_credit_booking_restore/);
   assert.match(migrationV6, /status IS DISTINCT FROM 'CONFIRMED'/);
+  assert.match(migrationV6, /starts_at > now\(\)/);
+  assert.match(migrationV6, /chk_makeup_credit_booking_event_quantity/);
   assert.match(migrationV6, /status IS DISTINCT FROM 'CANCELLED'/);
-  assert.match(controller, /A make-up credit can only be redeemed for a confirmed booking of this customer/);
+  assert.match(controller, /A make-up credit can only be redeemed for a future confirmed booking of this customer/);
 });
 
 test('typed client validates and exposes tenant-scoped credit ledger, grant and redemption calls', () => {
@@ -47,6 +49,7 @@ test('typed client validates and exposes tenant-scoped credit ledger, grant and 
 test('authorization and pagination boundaries have executable API unit tests', () => {
   assert.match(unitTest, /unauthenticatedRequestFailsClosedBeforeTenantResolution/);
   assert.match(unitTest, /viewerCannotGrantCredits/);
+  assert.match(unitTest, /viewerCannotRestoreCredits/);
   assert.match(unitTest, /ledgerPaginationIsBoundedBeforeDatabaseRead/);
 });
 
@@ -67,7 +70,8 @@ test('make-up credits are connected to the authenticated workspace UI without de
 
 
 test('confirmed replacement booking reserves one credit and cancelled booking can be restored once', () => {
-  assert.match(controller, /A make-up credit can only be redeemed for a confirmed booking/);
+  assert.match(controller, /A make-up credit can only be redeemed for a future confirmed booking/);
+  assert.match(controller, /starts_at > now\(\)/);
   assert.match(controller, /A credit can only be restored for a cancelled booking/);
   assert.match(migrationV6, /entry_type = 'RESTORE'/);
   assert.match(migrationV6, /entry_type = 'REDEMPTION'/);
