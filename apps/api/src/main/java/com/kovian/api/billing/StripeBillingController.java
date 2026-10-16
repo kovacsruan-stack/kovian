@@ -78,6 +78,8 @@ public class StripeBillingController {
         String lookupKey = "kovian_" + lookupPlan + "_" + currency.toLowerCase(Locale.ROOT) + "_" + interval;
         JsonNode price = getPrice(lookupKey);
         String priceId = text(price, "id");
+        String existingStatus = jdbc.query("SELECT subscription_status FROM tenant_billing_accounts WHERE tenant_id = ?", rs -> rs.next() ? rs.getString(1) : null, membership.tenantId());
+        if (List.of("active", "trialing", "past_due", "unpaid").contains(existingStatus)) throw new ResponseStatusException(HttpStatus.CONFLICT, "This workspace already has a subscription. Use the billing portal to manage it.");
         String customer = jdbc.query("SELECT stripe_customer_id FROM tenant_billing_accounts WHERE tenant_id = ?",
             rs -> rs.next() ? rs.getString(1) : null, membership.tenantId());
         var form = new java.util.LinkedHashMap<String, String>();
@@ -100,6 +102,14 @@ public class StripeBillingController {
         jdbc.update("INSERT INTO tenant_billing_accounts (tenant_id,stripe_price_id,plan_code,currency,billing_interval,subscription_status,updated_at) VALUES (?,?,?,?,?,'incomplete',now()) ON CONFLICT (tenant_id) DO UPDATE SET stripe_price_id=EXCLUDED.stripe_price_id,plan_code=EXCLUDED.plan_code,currency=EXCLUDED.currency,billing_interval=EXCLUDED.billing_interval,updated_at=now()",
             membership.tenantId(), priceId, plan, currency, interval);
         return new CheckoutResponse(url);
+    }
+
+    @GetMapping
+    public BillingStatus status(@PathVariable String tenantSlug) {
+        TenantMembership membership = membership(tenantSlug);
+        return jdbc.query("SELECT plan_code,currency,billing_interval,subscription_status,current_period_end,cancel_at_period_end FROM tenant_billing_accounts WHERE tenant_id = ?", rs -> rs.next()
+            ? new BillingStatus(rs.getString("plan_code"), rs.getString("currency"), rs.getString("billing_interval"), rs.getString("subscription_status"), rs.getTimestamp("current_period_end") == null ? null : rs.getTimestamp("current_period_end").toInstant().toString(), rs.getBoolean("cancel_at_period_end"))
+            : new BillingStatus(null, null, null, "not_subscribed", null, false), membership.tenantId());
     }
 
     @PostMapping("/portal")
@@ -158,7 +168,9 @@ public class StripeBillingController {
             if (data == null || !data.isArray() || data.size() != 1 || !key.equals(data.get(0).path("lookup_key").asText())
                 || !data.get(0).path("active").asBoolean(false) || !"recurring".equals(data.get(0).path("type").asText()))
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "The configured regional price is missing or ambiguous.");
-            return data.get(0);
+            JsonNode price = data.get(0);
+            if (!key.equals(price.path("lookup_key").asText()) || !price.path("active").asBoolean(false) || !"recurring".equals(price.path("type").asText())) throw new ResponseStatusException(HttpStatus.CONFLICT, "The configured regional price is not an active recurring price.");
+            return price;
         } catch (RestClientResponseException e) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Billing provider could not resolve the price.");
         }
@@ -207,5 +219,6 @@ public class StripeBillingController {
         @NotBlank @Pattern(regexp="(?i)BRL|EUR|USD|CAD") String currency,
         @NotBlank @Pattern(regexp="month|year") String interval, @Email String email) {}
     public record CheckoutResponse(String url) {}
+    public record BillingStatus(String plan, String currency, String interval, String status, String currentPeriodEnd, boolean cancelAtPeriodEnd) {}
     public record PortalResponse(String url) {}
 }
