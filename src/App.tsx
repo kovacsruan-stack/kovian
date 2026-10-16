@@ -474,15 +474,9 @@ export function DemoDashboard() {
   };
 
   const pageTitle = language === "en" ? (({ "Visão geral": "Dashboard", "Clientes": "Customers", "Agenda": "Schedule", "Financeiro": "Finance", "Serviços": "Services", "Configurações": "Settings", "Planos e contratos": "Plans & contracts" } as Record<string, string>)[active] ?? active) : (active === "Visão geral" ? "Painel de controle" : active);
-  const subtitle = ({
-    "Visão geral": "Indicadores essenciais, agenda do dia e atalhos operacionais.",
-    Clientes: "Gestão completa de contatos, histórico de atendimentos e contratos.",
-    Agenda: "Agendamentos individuais e turmas com prevenção contra conflitos de horário.",
-    Financeiro: "Fluxo de caixa local, lançamentos de receitas e despesas demonstrativas.",
-    Serviços: "Catálogo de procedimentos, durações individuais e tabela de preços.",
-    Configurações: "Personalização white-label e backup seguro do workspace.",
-    "Planos e contratos": "Gestão de planos recorrentes, contratos e períodos de vigência."
-  } as Record<string, string>)[active] ?? "Organize a rotina da sua empresa.";
+  const subtitle = language === "en"
+    ? (({ "Visão geral": "Key metrics, today’s schedule, and operational shortcuts.", Clientes: "Manage contacts, appointment history, and contracts.", Agenda: "Individual appointments and group sessions with conflict prevention.", Financeiro: "Local cash flow and demo income and expense entries.", Serviços: "Service catalog, individual durations, and pricing.", Configurações: "White-label customization and secure workspace backup.", "Planos e contratos": "Manage recurring plans, contracts, and validity periods." } as Record<string, string>)[active] ?? "Organize your business routine.")
+    : (({ "Visão geral": "Indicadores essenciais, agenda do dia e atalhos operacionais.", Clientes: "Gestão completa de contatos, histórico de atendimentos e contratos.", Agenda: "Agendamentos individuais e turmas com prevenção contra conflitos de horário.", Financeiro: "Fluxo de caixa local, lançamentos de receitas e despesas demonstrativas.", Serviços: "Catálogo de procedimentos, durações individuais e tabela de preços.", Configurações: "Personalização white-label e backup seguro do workspace.", "Planos e contratos": "Gestão de planos recorrentes, contratos e períodos de vigência." } as Record<string, string>)[active] ?? "Organize a rotina da sua empresa.";
 
   const newButton = active === "Serviços" ? t("Novo serviço", "New service") : "";
 
@@ -504,7 +498,7 @@ export function DemoDashboard() {
         </div>
 
         <div className="nav-caption">{t("ESPAÇO DE TRABALHO", "WORKSPACE")}</div>
-        <nav className="navigation" aria-label="Navegação principal">
+        <nav className="navigation" aria-label={t("Navegação principal", "Main navigation")}>
           {navigation.map(({ label, icon: Icon }) => (
             <button
               key={label}
@@ -519,15 +513,15 @@ export function DemoDashboard() {
         </nav>
 
         <div className="nav-caption tools-caption">{t("FERRAMENTAS", "TOOLS")}</div>
-        <nav className="navigation" aria-label="Ferramentas">
+        <nav className="navigation" aria-label={t("Ferramentas", "Tools")}>
           <button className={`nav-item ${active === "Configurações" ? "active" : ""}`} onClick={() => { setActive("Configurações"); setMenuOpen(false); }}>
-            <Settings2 size={18} /><span>Configurações</span>
+            <Settings2 size={18} /><span>{t("Configurações", "Settings")}</span>
           </button>
           <button className="nav-item" onClick={() => { window.history.pushState({}, "", "/book/minha-empresa"); window.dispatchEvent(new Event("popstate")); }}>
             <CalendarDays size={18} /><span>Página de agendamento</span><ArrowUpRight size={14} />
           </button>
           <button className="nav-item" onClick={() => { window.history.pushState({}, "", "/"); window.dispatchEvent(new Event("popstate")); }}>
-            <Command size={18} /><span>Página institucional</span>
+            <Command size={18} /><span>{t("Página institucional", "Landing page")}</span>
           </button>
         </nav>
 
@@ -535,8 +529,8 @@ export function DemoDashboard() {
         <div className="profile">
           <div className="profile-avatar">KD</div>
           <div className="profile-copy">
-            <strong>Administrador demo</strong>
-            <span>Modo seguro local</span>
+            <strong>{t("Administrador demo", "Demo administrator")}</strong>
+            <span>{t("Modo seguro local", "Local demo mode")}</span>
           </div>
         </div>
       </aside>
@@ -545,7 +539,7 @@ export function DemoDashboard() {
 
       <main className="main-area">
         <header className="topbar">
-          <button className="icon-button mobile-menu" aria-label="Abrir menu" onClick={() => setMenuOpen(true)}>
+          <button className="icon-button mobile-menu" aria-label={t("Abrir menu", "Open menu")} onClick={() => setMenuOpen(true)}>
             <Menu size={20} />
           </button>
           <div className="breadcrumbs">
@@ -562,7 +556,7 @@ export function DemoDashboard() {
             <button className="search-trigger" onClick={() => setSearchOpen(!searchOpen)} aria-label="Pesquisar">
               <Search size={16} /><span>{t("Buscar", "Search")}</span><kbd>⌘ K</kbd>
             </button>
-            <div className="top-avatar" title="Administrador local">KD</div>
+            <div className="top-avatar" title={t("Administrador local", "Local administrator")}>KD</div>
           </div>
         </header>
 
@@ -573,20 +567,20 @@ export function DemoDashboard() {
               autoFocus
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Buscar clientes, agenda, serviços, contratos ou lançamentos..."
+              placeholder={t("Buscar clientes, agenda, serviços, contratos ou lançamentos...", "Search customers, schedule, services, contracts, or entries...")}
               onKeyDown={(e) => { if (e.key === "Escape") setSearchOpen(false); }}
             />
-            <button onClick={() => { setSearchOpen(false); setQuery(""); }} aria-label="Limpar busca">
+            <button onClick={() => { setSearchOpen(false); setQuery(""); }} aria-label={t("Limpar busca", "Clear search")}>
               <X size={16} />
             </button>
-            <span>Busca local</span>
+            <span>{t("Busca local", "Local search")}</span>
           </div>
         )}
 
         <div className="content">
           <div className="welcome-row">
             <div>
-              <div className="eyebrow"><span className="status-dot" /> AMBIENTE DE DEMONSTRAÇÃO</div>
+              <div className="eyebrow"><span className="status-dot" /> {t("AMBIENTE DE DEMONSTRAÇÃO", "DEMO ENVIRONMENT")}</div>
               <h1>{pageTitle}</h1>
               <p className="subtitle">{subtitle}</p>
             </div>
@@ -637,10 +631,10 @@ export function DemoDashboard() {
             <>
               <section className="stats-grid" aria-label="Indicadores principais">
                 {[
-                  { label: "Receita recebida", value: money(revenue), delta: "Lançamentos locais", icon: Wallet, tone: "violet" },
-                  { label: "Clientes cadastrados", value: String(customers.length), delta: `${customers.filter(c => c.status === "Ativo").length} ativos`, icon: Users, tone: "blue" },
-                  { label: "Compromissos hoje", value: String(todayBookings.length), delta: `${todayBookings.filter(b => b.status === "Confirmado").length} confirmados`, icon: CalendarDays, tone: "amber" },
-                  { label: "A receber", value: money(receivable), delta: "Valores pendentes", icon: CreditCard, tone: "green" },
+                  { label: t("Receita recebida", "Revenue received"), value: money(revenue), delta: t("Lançamentos locais", "Local entries"), icon: Wallet, tone: "violet" },
+                  { label: t("Clientes cadastrados", "Customers"), value: String(customers.length), delta: `${customers.filter(c => c.status === "Ativo").length} ${t("ativos", "active")}`, icon: Users, tone: "blue" },
+                  { label: t("Compromissos hoje", "Appointments today"), value: String(todayBookings.length), delta: `${todayBookings.filter(b => b.status === "Confirmado").length} ${t("confirmados", "confirmed")}`, icon: CalendarDays, tone: "amber" },
+                  { label: t("A receber", "Receivables"), value: money(receivable), delta: t("Valores pendentes", "Pending amounts"), icon: CreditCard, tone: "green" },
                 ].map(({ label, value, delta, icon: Icon, tone }) => (
                   <article className="stat-card" key={label}>
                     <div className="stat-top">
@@ -657,26 +651,26 @@ export function DemoDashboard() {
                 <article className="panel revenue-panel">
                   <div className="panel-heading">
                     <div>
-                      <h2>Resumo financeiro</h2>
-                      <p>Valores derivados dos lançamentos locais</p>
+                      <h2>{t("Resumo financeiro", "Financial summary")}</h2>
+                      <p>{t("Valores derivados dos lançamentos locais", "Values derived from local entries")}</p>
                     </div>
                     <span className="demo-tag">DEMO</span>
                   </div>
                   <div className="finance-summary">
                     <div>
-                      <span>Entradas recebidas</span>
+                      <span>{t("Entradas recebidas", "Income received")}</span>
                       <strong className="positive tabular-nums">{money(revenue)}</strong>
                     </div>
                     <div>
-                      <span>Despesas pagas</span>
+                      <span>{t("Despesas pagas", "Expenses paid")}</span>
                       <strong className="negative tabular-nums">{money(expenses)}</strong>
                     </div>
                     <div>
-                      <span>Saldo demonstrativo</span>
+                      <span>{t("Saldo demonstrativo", "Demo balance")}</span>
                       <strong className="tabular-nums">{money(revenue - expenses)}</strong>
                     </div>
                   </div>
-                  <div className="chart-caption">Este saldo não representa saldo bancário ou contabilidade oficial.</div>
+                  <div className="chart-caption">{t("Este saldo não representa saldo bancário ou contabilidade oficial.", "This balance is not a bank balance or official accounting record.")}</div>
                   <div className="quick-actions">
                     <button onClick={() => openModal("entry")}><ArrowDownLeft size={16} /> Registrar receita/despesa</button>
                     <button onClick={() => setActive("Financeiro")}>Ver lançamentos <ArrowUpRight size={15} /></button>
@@ -686,14 +680,14 @@ export function DemoDashboard() {
                 <article className="panel agenda-panel">
                   <div className="panel-heading">
                     <div>
-                      <h2>Agenda de hoje</h2>
-                      <p>Próximos compromissos locais</p>
+                      <h2>{t("Agenda de hoje", "Today’s schedule")}</h2>
+                      <p>{t("Próximos compromissos locais", "Upcoming local appointments")}</p>
                     </div>
                     <button className="text-button" onClick={() => setActive("Agenda")}>Ver agenda completa <ArrowUpRight size={15} /></button>
                   </div>
                   <div className="agenda-date">
                     <CalendarDays size={16} />
-                    <span>{new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" })}</span>
+                    <span>{new Date().toLocaleDateString(locale, { weekday: "long", day: "2-digit", month: "long" })}</span>
                     <span className="agenda-total tabular-nums">{todayBookings.length} compromissos</span>
                   </div>
                   <div className="booking-list">
@@ -711,7 +705,7 @@ export function DemoDashboard() {
                       </div>
                     ))}
                     {todayBookings.length === 0 && (
-                      <p className="empty-state">Nenhum compromisso para hoje. Crie um agendamento para começar.</p>
+                      <p className="empty-state">{t("Nenhum compromisso para hoje. Crie um agendamento para começar.", "No appointments today. Create an appointment to get started.")}</p>
                     )}
                   </div>
                 </article>
@@ -721,8 +715,8 @@ export function DemoDashboard() {
                 <article className="panel activity-panel">
                   <div className="panel-heading">
                     <div>
-                      <h2>Atividade recente</h2>
-                      <p>Resumo do ambiente local</p>
+                      <h2>{t("Atividade recente", "Recent activity")}</h2>
+                      <p>{t("Resumo do ambiente local", "Local workspace summary")}</p>
                     </div>
                   </div>
                   <div className="activity-row">
@@ -751,8 +745,8 @@ export function DemoDashboard() {
                 <article className="panel getting-started">
                   <div className="getting-icon"><Sparkles size={20} /></div>
                   <div className="getting-copy">
-                    <span className="eyebrow">ARQUITETURA & VISÃO</span>
-                    <h2>Um só lugar para o seu negócio.</h2>
+                    <span className="eyebrow">{t("ARQUITETURA & VISÃO", "ARCHITECTURE & VISION")}</span>
+                    <h2>{t("Um só lugar para o seu negócio.", "One place for your business.")}</h2>
                     <p>Esta base interativa valida fluxos genéricos. A API tenant-scoped já começou; ainda falta ligar a interface à autenticação OIDC real, persistência no servidor e ferramentas autorizadas do Kovi AI.</p>
                   </div>
                 </article>
