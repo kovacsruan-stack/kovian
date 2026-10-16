@@ -43,5 +43,15 @@ class BillingUrlPolicyTest {
             () -> BillingUrlPolicy.validateStripeApiBaseUrl("http://api.stripe.com"));
         assertThrows(IllegalArgumentException.class,
             () -> BillingUrlPolicy.validateStripeApiBaseUrl("https://api.stripe.com/private"));
+        assertThrows(IllegalArgumentException.class,
+            () -> BillingUrlPolicy.validateStripeApiBaseUrl("https://api.stripe.com:444"));
+        assertThrows(IllegalArgumentException.class,
+            () -> BillingUrlPolicy.validateStripeApiBaseUrl("https://user@api.stripe.com"));
+        assertThrows(IllegalArgumentException.class,
+            () -> BillingUrlPolicy.validateStripeApiBaseUrl("https://api.stripe.com?target=evil.example"));
+        assertThrows(IllegalArgumentException.class,
+            () -> BillingUrlPolicy.validateStripeApiBaseUrl("https://api.stripe.com#fragment"));
+        assertThrows(IllegalArgumentException.class,
+            () -> BillingUrlPolicy.validateStripeApiBaseUrl(null));
     }
 }
