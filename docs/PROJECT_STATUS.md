@@ -973,3 +973,13 @@ This entry supersedes older statements above that said the frontend build and co
 - Updated the operator UI to select confirmed appointments for reservation and eligible cancelled appointments for a reasoned restore. The source-contract test and a viewer authorization unit test were extended.
 - Static review only: test sources and SQL migration were inspected, but no Node/JUnit test, TypeScript build, Java build or PostgreSQL migration was executed. Actions remains unavailable due to the account spending limit.
 - Product completion remains **34% estimated** until executable validation confirms this vertical slice.
+
+
+### Credit reservation/recovery completion pass — 2026-10-16
+
+- V6 now restricts redemption to future CONFIRMED bookings, limits each redemption/restoration to one unit, and checks at database level that RESTORE refers to a cancelled booking with a matching redemption. It also enforces at most one restore per booking.
+- The operator UI can reserve credits against future appointments and submit a reasoned manual restore for an eligible cancelled appointment. Retries with identical operation inputs reuse their idempotency key; changed inputs get a fresh key.
+- Added/updated Java authorization and Node source-contract assertions, API client helper, API/roadmap/acceptance documentation.
+- A static cross-file consistency review passed 16/16 source assertions. This is not execution of the Node/JUnit suite, TypeScript/Java compilation, PostgreSQL migration, or browser E2E.
+- Project estimate remains **34%** under the weighted criteria in `docs/PRODUCT_ROADMAP.md`; this increment will count toward completion after executable validation.
+- Next product blockers remain configurable cancellation/expiry rules, packages/contracts, client account linking and portal, payment reconciliation, and a real acceptance run. GitHub Actions remains blocked by the account spending limit.
