@@ -78,6 +78,47 @@ public class BookingController {
             status, status, customerId, customerId, limit, offset);
     }
 
+    @GetMapping("/monthly-summary")
+    public List<MonthlyBookingSummary> monthlySummary(
+        @PathVariable String tenantSlug,
+        @RequestParam String from,
+        @RequestParam String to
+    ) {
+        TenantMembership membership = membership(tenantSlug);
+        Instant start;
+        Instant end;
+        try {
+            start = Instant.parse(from);
+            end = Instant.parse(to);
+        } catch (RuntimeException invalid) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Summary bounds must be ISO-8601 instants.");
+        }
+        if (!end.isAfter(start) || java.time.Duration.between(start, end).toDays() > 32) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Summary range must be positive and no longer than 32 days.");
+        }
+        return jdbc.query("""
+            SELECT b.customer_id, c.full_name AS customer_name,
+                   COUNT(*) AS scheduled_count,
+                   COUNT(*) FILTER (WHERE b.status = 'COMPLETED') AS completed_count,
+                   COUNT(*) FILTER (WHERE b.status = 'NO_SHOW') AS absent_count,
+                   COUNT(*) FILTER (WHERE b.status = 'CANCELLED') AS cancelled_count,
+                   COUNT(*) FILTER (WHERE b.status IN ('PENDING', 'CONFIRMED')) AS upcoming_count
+              FROM bookings b
+              JOIN customers c ON c.tenant_id = b.tenant_id AND c.id = b.customer_id
+             WHERE b.tenant_id = ? AND b.starts_at >= ? AND b.starts_at < ?
+             GROUP BY b.customer_id, c.full_name
+             ORDER BY c.full_name, b.customer_id
+            """, (rs, row) -> new MonthlyBookingSummary(
+                rs.getObject("customer_id", UUID.class).toString(),
+                rs.getString("customer_name"),
+                rs.getLong("scheduled_count"),
+                rs.getLong("completed_count"),
+                rs.getLong("absent_count"),
+                rs.getLong("cancelled_count"),
+                rs.getLong("upcoming_count")
+            ), membership.tenantId(), start, end);
+    }
+
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
@@ -237,6 +278,8 @@ public class BookingController {
     public record BookingView(String id, String customerId, String customerName, String serviceId,
         String serviceName, String startsAt, String endsAt, String status, String notes,
         String createdAt, String updatedAt) {}
+    public record MonthlyBookingSummary(String customerId, String customerName, long scheduledCount,
+        long completedCount, long absentCount, long cancelledCount, long upcomingCount) {}
     public record CreateBookingRequest(
         @NotNull UUID customerId, @NotNull UUID serviceId, @NotNull Instant startsAt,
         @NotBlank @Size(max = 160) String idempotencyKey, @Size(max = 10_000) String notes
