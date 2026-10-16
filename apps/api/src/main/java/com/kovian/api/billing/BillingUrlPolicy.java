@@ -36,7 +36,7 @@ public final class BillingUrlPolicy {
             throw new IllegalArgumentException("Billing return URL path is invalid.");
         }
         // Reject ambiguous backslashes and control characters before the URL is handed to a browser.
-        if (value.indexOf('\\\\') >= 0 || value.chars().anyMatch(Character::isISOControl)) {
+        if (value.indexOf('\\') >= 0 || value.chars().anyMatch(Character::isISOControl)) {
             throw new IllegalArgumentException("Billing return URL contains invalid characters.");
         }
         return uri.toASCIIString();
