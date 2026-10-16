@@ -84,17 +84,22 @@ public class TenantPaymentSettingsController {
         if (provider.equals("PAGARME") && !country.equals("BR")) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Pagar.me is available only for Brazilian workspaces in this release.");
         }
-        String status = provider.equals("NONE") ? "NOT_CONNECTED" : "PENDING_ONBOARDING";
+        // Manual mode enables only staff-recorded offline charges. Online providers remain
+        // disabled until their own verified onboarding and webhook flows are implemented.
+        String status = provider.equals("NONE") ? "NOT_CONNECTED"
+            : provider.equals("MANUAL") ? "CONNECTED" : "PENDING_ONBOARDING";
+        boolean manualChargesEnabled = provider.equals("MANUAL");
         jdbc.update("""
             INSERT INTO tenant_payment_settings
                 (tenant_id,provider_code,country_code,currency,connection_status,provider_account_id,
                  charges_enabled,recurring_enabled,pix_enabled,boleto_enabled,updated_at)
-            VALUES (?,?,?,?,?,NULL,FALSE,FALSE,FALSE,FALSE,now())
+            VALUES (?,?,?,?,?,NULL,?,FALSE,FALSE,FALSE,now())
             ON CONFLICT (tenant_id) DO UPDATE SET
                 provider_code=EXCLUDED.provider_code,country_code=EXCLUDED.country_code,currency=EXCLUDED.currency,
                 connection_status=EXCLUDED.connection_status,provider_account_id=NULL,
-                charges_enabled=FALSE,recurring_enabled=FALSE,pix_enabled=FALSE,boleto_enabled=FALSE,updated_at=now()
-            """, membership.tenantId(), provider, country, currency, status);
+                charges_enabled=EXCLUDED.charges_enabled,recurring_enabled=FALSE,
+                pix_enabled=FALSE,boleto_enabled=FALSE,updated_at=now()
+            """, membership.tenantId(), provider, country, currency, status, manualChargesEnabled);
         return get(tenantSlug);
     }
 
