@@ -872,3 +872,9 @@ This entry supersedes older statements above that said the frontend build and co
 - Added a typed `createStripeCheckout` client matching the current backend's tenant-scoped `/billing/checkout` request contract.
 - Checkout creation now requires a stable idempotency key and forwards it to Stripe using the provider's `Idempotency-Key` header. Added a source-contract assertion and documented retry behavior.
 - These changes are source edits only. The current head has not been validated by a confirmed GitHub Actions run, Maven verification, live Stripe test-mode session, or PostgreSQL integration test. No real payment was initiated.
+
+## CI follow-up — 2026-10-16
+
+- GitHub Actions now reports failed checks for the latest observed head `1b0109e70012ed32c8cd52eb96bf6172f59b54e0` (web build/contracts, API verify, container build, platform/governance and integrity/control-plane checks). The job logs/annotations were not retrievable through the connected GitHub interface, so the exact failure causes are not confirmed.
+- The checkout DTO was corrected after the preceding run to include the required idempotency key; a new CI run for the newest head is still needed to establish whether that correction resolves the API compilation failure.
+- Do not treat any of these edits as tested or production-ready until a fresh run is green and the failing checks are diagnosed. No merge, deployment, or live charge.
