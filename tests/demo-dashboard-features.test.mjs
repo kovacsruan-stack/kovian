@@ -134,4 +134,6 @@ test("Language changes synchronize components and use locale-aware formatters", 
   assert.match(authGateCode, /value={language} onChange={event => changeLanguage/);
   assert.match(authGateCode, /!isDevelopmentBuild && \(issuer\.protocol !== "https:"/);
   assert.match(authGateCode, /Em builds de produção, a autoridade OIDC, a API e os redirects precisam usar HTTPS/);
+  assert.match(authGateCode, /redirect\.username \|\| redirect\.password \|\| redirect\.search \|\| redirect\.hash/);
+  assert.match(authGateCode, /Os redirects OIDC não podem conter credenciais, query ou fragmento/);
 });
