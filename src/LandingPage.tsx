@@ -1,5 +1,5 @@
 import { useKovianLanguage } from "./lib/i18n";
-import { detectMarket, getMarketConfig, type MarketCountry, type MarketConfig } from "./lib/market";
+import { detectMarket, getMarketConfig, marketFromBrowserLanguage, type MarketCountry, type MarketConfig } from "./lib/market";
 import { useEffect, useState } from "react";
 import { ArrowRight, CalendarDays, Check, ChevronRight, CirclePlay, ShieldCheck, Sparkles, Users, Wallet, Zap } from "lucide-react";
 
@@ -45,7 +45,7 @@ export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: Lan
       const saved = window.localStorage.getItem("kovian-market-country");
       if (saved === "BR" || saved === "EU" || saved === "US" || saved === "CA") return getMarketConfig(saved);
     } catch { /* Continue with the browser's locale if storage is unavailable. */ }
-    return getMarketConfig("BR");
+    return marketFromBrowserLanguage(typeof navigator !== "undefined" ? navigator.language : "pt-BR");
   });
 
   useEffect(() => {
