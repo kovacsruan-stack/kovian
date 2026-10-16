@@ -62,3 +62,25 @@ test("Stripe checkout requires a stable idempotency key in the client and forwar
   assert.match(billing, /h\.set\("Idempotency-Key", idempotencyKey\)/);
   assert.match(billing, /@NotBlank @jakarta\.validation\.constraints\.Size\(min=16, max=255\).*String idempotencyKey/);
 });
+
+
+test("tenant payment provider settings are tenant-scoped and never self-assert a connected provider", () => {
+  const settingsController = readFileSync(new URL("../apps/api/src/main/java/com/kovian/api/billing/TenantPaymentSettingsController.java", import.meta.url), "utf8");
+  const migration = readFileSync(new URL("../apps/api/src/main/resources/db/migration/V4__tenant_customer_payment_providers.sql", import.meta.url), "utf8");
+  const providerDocs = readFileSync(new URL("../docs/PAYMENT_PROVIDERS.md", import.meta.url), "utf8");
+  assert.match(api, /export function getTenantPaymentSettings\(/);
+  assert.match(api, /export function updateTenantPaymentSettings\(/);
+  assert.match(api, /tenantPath\(tenantSlug, "\/payment-settings"\)/);
+  assert.match(settingsController, /resolveActiveMembership\(jwt, slug\)/);
+  assert.match(settingsController, /requireAdmin\(membership\)/);
+  assert.match(settingsController, /PENDING_ONBOARDING/);
+  assert.match(settingsController, /charges_enabled=FALSE,recurring_enabled=FALSE,pix_enabled=FALSE,boleto_enabled=FALSE/);
+  assert.doesNotMatch(settingsController, /@RequestParam.*providerAccountId|record UpdatePaymentSettings\([\s\S]*providerAccountId/);
+  assert.match(migration, /CREATE TABLE tenant_payment_settings/);
+  assert.match(migration, /CREATE TABLE customer_payment_charges/);
+  assert.match(migration, /CREATE TABLE customer_recurring_subscriptions/);
+  assert.match(migration, /CREATE TABLE tenant_payment_webhook_events/);
+  assert.match(migration, /FOREIGN KEY \(tenant_id, customer_id\) REFERENCES customers\(tenant_id, id\)/);
+  assert.match(providerDocs, /Two independent money flows/);
+  assert.match(providerDocs, /Not yet implemented/);
+});
