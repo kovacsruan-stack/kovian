@@ -196,3 +196,21 @@ test('staff can issue a one-time invitation from an active customer record witho
   assert.ok(authGate.includes('navigator.clipboard.writeText(portalInvitation.portalUrl)'));
   assert.doesNotMatch(authGate, /console\\.(log|info|debug).*portalInvitation/);
 });
+
+
+test('customer payment history is derived from verified portal identity and tenant scope', () => {
+  assert.ok(controller.includes('@GetMapping("/api/portal/{tenantSlug}/payments")'));
+  assert.match(controller, /@GetMapping\("\/api\/portal\/\{tenantSlug\}\/payments"\)[\s\S]*?me\(tenantSlug\)[\s\S]*?WHERE tenant_id = \? AND customer_id = \?[\s\S]*?LIMIT 100/);
+  assert.match(controller, /record PortalPaymentCharge\(/);
+  assert.doesNotMatch(controller.slice(controller.indexOf('@GetMapping("/api/portal/{tenantSlug}/payments")')), /checkout_url/);
+});
+
+test('portal charge history is typed, server-backed and communicates its manual settlement limitations', () => {
+  assert.ok(api.includes('export function listCustomerPortalPayments'));
+  assert.ok(api.includes('CustomerPortalPayment'));
+  assert.ok(page.includes('listCustomerPortalPayments(tenantSlug, options)'));
+  assert.ok(page.includes('Payment history'));
+  assert.ok(page.includes('online payments are not available'));
+  assert.ok(page.includes('recorded manually'));
+  assert.doesNotMatch(page, /localStorage|DEMO-|mock/i);
+});
