@@ -48,6 +48,8 @@ const publicBookingCode = readFileSync(new URL("../src/PublicBookingPage.tsx", i
 test("Public booking labels local-only reservations as demo and never claims real confirmation", () => {
   assert.match(publicBookingCode, /MODO DEMONSTRAÇÃO: este horário é fictício e não bloqueia a agenda real/);
   assert.match(publicBookingCode, /DEMO-\$\{Math\.floor/);
+  assert.match(publicBookingCode, /CONFIRMAÇÃO DE DEMONSTRAÇÃO/);
+  assert.match(publicBookingCode, /Nenhum atendimento real foi marcado/);
   assert.match(publicBookingCode, /DEMONSTRAÇÃO: confirmação fictícia salva apenas neste navegador\. Nenhum agendamento real foi criado/);
   assert.match(publicBookingCode, /Reserva fictícia da demonstração cancelada\. Nenhum horário real foi liberado/);
 });
