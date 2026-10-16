@@ -1,0 +1,63 @@
+export class DomainError extends Error { code: string; details?: unknown; }
+export function requiredString(value: unknown, field: string, max?: number): string;
+export function optionalString(value: unknown, field: string, max?: number): string;
+export function finiteNumber(value: unknown, field: string, options?: {min?:number;max?:number;integer?:boolean}): number;
+export function isoDate(value: unknown, field?: string): string;
+export function enumValue<T extends string>(value: unknown, allowed: readonly T[], field?: string): T;
+export function createId(prefix?: string): string;
+export function page<T>(items: T[], options?: {limit?:number;cursor?:number}): {items:T[];nextCursor:number|null;total:number};
+export function toMinorUnits(value:number|string, field?:string): number;
+export function formatMinorUnits(value:number, currency?:string, locale?:string): string;
+export function sumMinorUnits(values:number[]): number;
+export function createAuditEvent(input: {id?:string;type:string;actorId:string;tenantId:string;resourceType:string;resourceId:string;occurredAt?:string;correlationId?:string;payload?:Record<string,unknown>}, now?:Date): Readonly<Record<string,unknown>>;
+export function assertTenantAccess(actorTenantId:string, resourceTenantId:string): true;
+export function tenantFilter<T extends Record<string,unknown>>(actorTenantId:string, filters?:T): Readonly<Omit<T, "tenantId"> & {tenantId:string}>;
+export function requireRole(actor:{userId:string;tenantId:string;role:string}, allowedRoles:string[]): Readonly<{userId:string;tenantId:string;role:string}>;
+export function transitionState(current:string,next:string,transitions:Record<string,readonly string[]>,field?:string):string;
+export const PAYMENT_TRANSITIONS: Readonly<Record<string,readonly string[]>>;
+export const ORDER_TRANSITIONS: Readonly<Record<string,readonly string[]>>;
+export function transitionPayment<T extends {status:string;paidDate?:string|null}>(payment:T,nextStatus:string,options?:{paidDate?:string|null}):T;
+export function validateIdempotencyKey(value:string):string;
+export function canonicalize(value:unknown):string;
+
+export type Contact = {id:string;name:string;email:string;phone:string;company:string;status:"lead"|"qualified"|"customer"|"inactive";notes:string;createdAt:string};
+export function createContact(input:Partial<Contact>&{name:string}):Contact;
+export type Deal = {id:string;contactId:string;title:string;valueMinor:number;stage:"new"|"discovery"|"proposal"|"won"|"lost";expectedCloseDate:string|null};
+export function createDeal(input:Partial<Deal>&{contactId:string;title:string;valueMinor:number}):Deal;
+export function pipelineSummary(deals:Deal[]):Record<Deal["stage"],{count:number;valueMinor:number}>;
+
+export type Appointment = {id:string;title:string;date:string;startTime:string;endTime:string;ownerId:string;attendeeId:string;status:"scheduled"|"confirmed"|"completed"|"cancelled";notes:string};
+export function createAppointment(input:Partial<Appointment>&{title:string;date:string;startTime:string;endTime:string;ownerId:string}):Appointment;
+export function findAppointmentConflicts(candidate:Appointment, appointments:Appointment[]):Appointment[];
+
+export type LedgerEntry = {id:string;description:string;amountMinor:number;direction:"income"|"expense";date:string;category:string;status:"draft"|"posted"|"void";accountId:string};
+export function createLedgerEntry(input:Partial<LedgerEntry>&{description:string;amountMinor:number;direction:LedgerEntry["direction"];date:string;category:string;accountId:string}):LedgerEntry;
+export function summarizeLedger(entries:LedgerEntry[]):{incomeMinor:number;expenseMinor:number;balanceMinor:number;entries:number};
+
+export function createMember(input:Record<string,unknown>):Record<string,unknown>;
+export function createWorkout(input:Record<string,unknown>):Record<string,unknown>;
+export function aggregateBy<T>(items:T[],keyOf:(item:T)=>unknown,valueOf?:(item:T)=>number):{key:string;count:number;total:number}[];
+export function percentageChange(current:number|string,previous:number|string):number|null;
+export function createCampaign(input:Record<string,unknown>):Record<string,unknown>;
+export function campaignMetrics(input:{spendMinor:number;attributedRevenueMinor:number;conversions:number}):{spendMinor:number;attributedRevenueMinor:number;conversions:number;roi:number|null;costPerConversionMinor:number|null};
+export function createCourse(input:Record<string,unknown>):Record<string,unknown>;
+export function completionRate(completed:number,total:number):number;
+export function createProduct(input:Record<string,unknown>):Record<string,unknown>;
+export function reserveStock<T extends {status:string;stock:number}>(product:T,quantity:number):T;
+export function createEmployee(input:Record<string,unknown>):Record<string,unknown>;
+export function createOrganization(input:Record<string,unknown>):Record<string,unknown>;
+export function createListing(input:Record<string,unknown>):Record<string,unknown>;
+export function createPost(input:Record<string,unknown>):Record<string,unknown>;
+export function validateSchedule<T extends {status:string;scheduledFor?:string|null}>(post:T):T;
+export function createTask(input:Record<string,unknown>):Record<string,unknown>;
+export function canExecuteTask(task:{status:string;requiresApproval:boolean;approvedBy?:string|null}):boolean;
+export function createWorkspace(input:Record<string,unknown>):Record<string,unknown>;
+export function enableProduct<T extends {productIds:string[]}>(workspace:T,productId:string):T;
+export function buildKpi(input:{id:string;label:string;value:number;unit?:string;period:string;source:string}):Readonly<{id:string;label:string;value:number;unit:string;period:string;source:string}>;
+export function createAutomation(input:Record<string,unknown>):Record<string,unknown>;
+export function mayRunAutomation(automation:{status:string;approvalRequired:boolean},context?:{approved?:boolean;dryRun?:boolean}):boolean;
+export function createNotification(input:Record<string,unknown>):Record<string,unknown>;
+export function createStudent(input:Record<string,unknown>):Record<string,unknown>;
+export function createModality(input:Record<string,unknown>):Record<string,unknown>;
+export function createPayment(input:Record<string,unknown>):Record<string,unknown>;
+export function summarizePayments(payments:Array<{status:string;amountMinor:number}>):{count:number;paidMinor:number;outstandingMinor:number;overdueCount:number};
