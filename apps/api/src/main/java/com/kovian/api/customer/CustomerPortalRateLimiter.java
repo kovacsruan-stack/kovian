@@ -31,7 +31,7 @@ public class CustomerPortalRateLimiter {
     public void enforce(String action, String identity, int maximum, Duration window) {
         if (action == null || action.isBlank() || action.length() > 48
                 || identity == null || identity.isBlank() || maximum < 1
-                || window == null || window.isZero() || window.isNegative()) {
+                || window == null || window.isZero() || window.isNegative() || window.getSeconds() < 1) {
             throw new IllegalArgumentException("A valid rate-limit policy is required.");
         }
 
