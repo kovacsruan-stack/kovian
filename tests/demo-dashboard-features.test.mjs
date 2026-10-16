@@ -41,3 +41,13 @@ test("DemoDashboard formats tabular metrics and preserves safe CSV export", () =
   assert.match(appCode, /exportCsv\("kovian-servicos-demo\.csv"/);
   assert.match(appCode, /exportCsv\("kovian-contratos-demo\.csv"/);
 });
+
+
+const publicBookingCode = readFileSync(new URL("../src/PublicBookingPage.tsx", import.meta.url), "utf8");
+
+test("Public booking labels local-only reservations as demo and never claims real confirmation", () => {
+  assert.match(publicBookingCode, /MODO DEMONSTRAÇÃO: este horário é fictício e não bloqueia a agenda real/);
+  assert.match(publicBookingCode, /DEMO-\$\{Math\.floor/);
+  assert.match(publicBookingCode, /DEMONSTRAÇÃO: confirmação fictícia salva apenas neste navegador\. Nenhum agendamento real foi criado/);
+  assert.match(publicBookingCode, /Reserva fictícia da demonstração cancelada\. Nenhum horário real foi liberado/);
+});
