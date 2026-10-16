@@ -173,9 +173,7 @@ public class StripeBillingController {
             if (data == null || !data.isArray() || data.size() != 1 || !key.equals(data.get(0).path("lookup_key").asText())
                 || !data.get(0).path("active").asBoolean(false) || !"recurring".equals(data.get(0).path("type").asText()))
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "The configured regional price is missing or ambiguous.");
-            JsonNode price = data.get(0);
-            if (!key.equals(price.path("lookup_key").asText()) || !price.path("active").asBoolean(false) || !"recurring".equals(price.path("type").asText())) throw new ResponseStatusException(HttpStatus.CONFLICT, "The configured regional price is not an active recurring price.");
-            return price;
+            return data.get(0);
         } catch (RestClientResponseException e) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Billing provider could not resolve the price.");
         }
