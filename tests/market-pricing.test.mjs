@@ -35,7 +35,7 @@ test("public region endpoint trusts country headers only behind explicit trusted
   assert.match(controller, /CF-IPCountry/);
   assert.match(controller, /x-vercel-ip-country/);
   assert.match(controller, /if \(!trustProxyHeaders\)/);
-  assert.match(controller, /does not read or persist/i);
+  assert.match(controller, /No IP address is read or persisted/i);
   assert.match(security, /"\/api\/public\/region"/);
   assert.match(config, /KOVIAN_GEOIP_TRUST_PROXY_HEADERS:false/);
 });
