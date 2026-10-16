@@ -831,3 +831,11 @@ This entry supersedes older statements above that said the frontend build and co
 - **Validation limitation:** these files were committed through GitHub's Contents API. TypeScript build, Node tests, Java/Maven compilation, PostgreSQL migration/integration tests, and browser E2E were not executed in this batch. Treat this as an implementation draft until CI and runtime tests pass.
 - **Known gaps:** this is an operational staff API, not the complete client portal. Per-plan cancellation windows, attendance history separate from booking status, make-up credit ledger and expiry, contracts, invoices, client-to-profile identity binding and client self-service cancellation/payment are still pending. Overlap locking is per tenant and may serialize unrelated booking writes; later replace it with a tested resource-aware concurrency strategy if needed.
 - No merge to `main`, production deployment, live billing activation, or real charges were performed.
+
+
+### Booking reporting extension — 2026-10-16
+
+- Extended the booking API with a tenant-scoped monthly summary endpoint. It groups appointments by client for a caller-supplied ISO-8601 interval (maximum 32 days) and reports scheduled, completed, absent/no-show, cancelled and upcoming counts.
+- Added a typed frontend API helper for the summary and expanded source-contract assertions.
+- The report range is supplied as instants by the caller; the UI must calculate month boundaries in the tenant's configured time zone. No calendar UI or client portal has been connected to this API yet.
+- Current branch head at this note: `26e9a185947c9ca620a30afb1907db31c9815556`. No workflow run or combined status was returned for that commit during inspection, so CI remains unverified. No local Node/TypeScript/Maven/PostgreSQL/browser tests were run in this batch.
