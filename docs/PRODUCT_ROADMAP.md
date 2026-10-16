@@ -25,13 +25,13 @@ O número deve subir somente com evidência verificável. Uma execução de test
 
 ### 1. Personal trainer — primeiro piloto
 
-**Já existe parcialmente:** cadastro de clientes e serviços, agendamento avulso e ciclo de status, resumo mensal, ledger de créditos append-only, concessão manual, consulta de saldo/histórico e uso pela equipe contra aula concluída.
+**Já existe parcialmente:** cadastro de clientes e serviços, agendamento avulso e ciclo de status, resumo mensal, ledger de créditos append-only, concessão manual, consulta de saldo/histórico e uso pela equipe ao confirmar uma aula de reposição; devolução manual e auditável após cancelamento.
 
 **Falta para fechar o fluxo:**
 - planos/pacotes de aulas e contratos vinculados a cliente;
 - agenda recorrente e gestão de profissional/recursos;
 - política por plano para prazo de cancelamento, faltas, validade e concessão/estorno de créditos;
-- fluxo claro de aplicação do crédito ao marcar uma reposição, sem permitir consumo duplicado;
+- política configurável de cancelamento e expiração ainda pendente; consumo ao confirmar a reposição e devolução manual após cancelamento já possuem implementação de fonte, mas aguardam validação de execução;
 - portal autenticado do cliente e relação segura entre conta e perfil do cliente;
 - integração entre fatura, recebimento, baixa e reconciliação;
 - teste ponta a ponta com tenant de teste e evidência persistida.
