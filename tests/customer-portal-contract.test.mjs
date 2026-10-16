@@ -115,6 +115,22 @@ test('portal linking rejects unverified email and consumes invitations once with
 });
 
 
+test('revoking a portal identity also revokes outstanding invitation links atomically', () => {
+  const revokeMethod = controller.slice(
+    controller.indexOf('public void revoke('),
+    controller.indexOf('@GetMapping("/api/portal/{tenantSlug}/me")')
+  );
+  const identityRevocation = revokeMethod.indexOf('UPDATE customer_portal_identities SET revoked_at = now()');
+  const invitationRevocation = revokeMethod.indexOf('UPDATE customer_portal_invitations SET revoked_at = now()');
+  const auditEvent = revokeMethod.indexOf('recordEvent(membership.tenantId(), customerId, "REVOKED"');
+  assert.ok(identityRevocation >= 0);
+  assert.ok(invitationRevocation > identityRevocation);
+  assert.ok(auditEvent > invitationRevocation);
+  assert.match(revokeMethod, /WHERE tenant_id = \? AND customer_id = \? AND consumed_at IS NULL AND revoked_at IS NULL/);
+  assert.match(revokeMethod, /@Transactional/);
+});
+
+
 test('staff can issue a one-time invitation from an active customer record without logging the secret', () => {
   assert.ok(api.includes('export function createCustomerPortalInvitation'));
   assert.ok(api.includes('export function revokeCustomerPortalIdentity'));
