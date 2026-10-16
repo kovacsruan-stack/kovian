@@ -679,3 +679,15 @@ The following is the verified state of the GitHub branch during the latest audit
 - Separate universal contract test: **8 passed, 0 failed, 23 TODOs**. The TODOs remain implementation gaps and are not treated as passing feature coverage.
 - The prior failed frontend CI was on an intermediate commit with an extra duplicate JSX closing suffix in `src/AuthGate.tsx`; that suffix was removed before the latest successful frontend typecheck/build.
 - Browser-based responsive/E2E testing, real PostgreSQL integration tests, OIDC provider integration, production booking transactions, backup/restore drills, and production security acceptance remain outstanding.
+
+
+## Engineering update — 2026-10-16 (security and scheduling validation)
+
+- The API client now rejects invalid calendar dates (including normalized impossible dates such as February 30) and blank/oversized service or resource identifiers before issuing availability queries.
+- Production frontend builds now require HTTPS for the API endpoint. Development builds can still use HTTP for local development; an HTTPS page cannot call an HTTP API.
+- Production OIDC configuration now requires HTTPS for the issuer, API, and redirect URLs even when someone opens a production build over HTTP. Existing same-origin redirect validation remains in place.
+- The API security configuration now fails closed if either the OIDC issuer **or the expected audience** is absent/blank; it does not activate authenticated API routes with an empty audience.
+- Added source-contract regression assertions for the above guards and corrected a Portuguese OIDC configuration validation message.
+- **Validation limit:** the repository was edited through GitHub's file API in this batch. A local TypeScript/Vite build, Node test suite, Maven tests, browser E2E, and live OIDC flow were **not executed** here. The new source-contract assertions are not evidence that compilation or runtime behavior passed.
+- Public booking is still not production-ready: the branch audit has not found the booking controller and transactional server-side hold/confirm/cancel endpoints required by the frontend. Do not use demo bookings as live bookings.
+- No merge to `main`, production deployment, live payment, or real-data migration was performed.
