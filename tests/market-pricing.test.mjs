@@ -31,7 +31,7 @@ test("landing page selects regional currency and supports manual country overrid
   assert.match(landing, /selectMarket/);
   assert.match(landing, /\(billingInterval === "year" \? market\.annualPrices : market\.prices\)\[plan\.code as keyof typeof market\.prices\]/);
   assert.match(landing, /market\.currency/);
-  assert.match(landing, /changeLanguage\(detected\.language\)/);
+  assert.match(landing, /changeLocale\(detected\.language === "pt" \? "pt-BR" : localeForMarket\(detected\.country\)\)/);
 });
 
 test("public region endpoint trusts country headers only behind explicit trusted proxy configuration", () => {
@@ -119,4 +119,18 @@ test("annual and monthly landing prices are selectable without changing the regi
 
 test("geo-detected market preserves an explicit supported browser language", () => {
   assert.match(market, /browserLocale\\.startsWith\\("pt"\\) \\? "pt" : browserLocale\\.startsWith\\("en"\\) \\? "en" : market\\.language/);
+});
+
+
+test("non-BRL regional prices cannot enter the BRL-only subscription checkout", () => {
+  assert.match(landing, /canSubscribe && onSignIn && market\.currency === "BRL"/);
+  assert.match(landing, /canSubscribe && market\.currency === "BRL" \? t\("Escolher "/);
+  assert.match(landing, /market\.currency !== "BRL"/);
+  assert.match(landing, /International checkout is not enabled yet/);
+});
+
+test("document language metadata follows the selected locale for accessibility", () => {
+  const i18n = readFileSync(new URL("../src/lib/i18n.ts", import.meta.url), "utf8");
+  assert.match(i18n, /document\.documentElement\.lang = locale/);
+  assert.match(i18n, /\}, \[locale\]\)/);
 });
