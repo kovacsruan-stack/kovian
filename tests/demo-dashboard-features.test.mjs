@@ -214,4 +214,8 @@ test("authenticated workspace labels preserve UTF-8 and localize live service an
   assert.match(authGate, /t\("Duração \(min\)", "Duration \(min\)"\)/);
   assert.match(authGate, /t\("Adicionar serviço", "Add service"\)/);
   assert.match(authGate, /Contract registration does not start billing or change the ledger[.]/);
+  assert.match(authGate, /t\("Create booking", "Criar agendamento"\)|t\("Criar agendamento", "Create booking"\)/);
+  assert.match(authGate, /t\("Add customer", "Adicionar cliente"\)|t\("Adicionar cliente", "Add customer"\)/);
+  assert.match(authGate, /t\("Classes and sessions", "Turmas e sessões"\)|t\("Turmas e sessões", "Classes and sessions"\)/);
+  assert.doesNotMatch(authGate, /t\("[^"]+", "[^"]+"\)<(?:input|select|textarea)/);
 });
