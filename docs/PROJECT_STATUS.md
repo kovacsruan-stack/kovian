@@ -725,3 +725,10 @@ This entry supersedes older statements above that said the frontend build and co
 - Reassembled the current branch frontend files in an isolated validation workspace and ran the configured root Node test suite: **25 passed, 0 failed**. `npm run build` passed (TypeScript project build and Vite production bundle, 1,586 modules).
 - GitHub Actions for the latest code commits currently report failure across the four workflows. The job-log endpoint returned unavailable logs, so the cause could not be established from the available run metadata. Do not treat the local build/tests as a substitute for green CI.
 - Not verified: browser/mobile E2E, real PostgreSQL integration against the current branch, live OIDC provider, transactional production booking endpoints, payment execution, deployment, and recovery drills. No merge to `main` or production deployment was performed.
+## Engineering continuation — contract coverage and validation alignment (2026-10-16)
+
+- `npm test` now runs the universal-platform contract suite as part of the standard test command, rather than requiring a separate invocation.
+- Updated the OIDC fail-closed contract assertion to match the current `oidcConfigured` guard, and added a regression check for the V2 external-identity migration: issuer/subject must be paired and unique.
+- Validation in the isolated workspace after synchronizing the affected current files: `npm test` passed **35 tests, 0 failures, 23 TODOs** (58 total); `npm run build` passed (TypeScript + Vite).
+- The 23 TODOs remain explicitly unimplemented contract items and are not counted as passed coverage. GitHub Actions runs for the updated branch still report failure; the connector could not retrieve their job logs, so the failing step is not asserted or marked resolved.
+- Branch remains isolated in PR #27; no merge to `main` and no production deployment performed.
