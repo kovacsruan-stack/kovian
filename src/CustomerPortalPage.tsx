@@ -5,11 +5,13 @@ import {
   getCustomerPortalMe,
   listCustomerPortalBookings,
   listCustomerPortalCredits,
+  listCustomerPortalPayments,
   linkCustomerPortalIdentity,
   KovianApiError,
   type ApiClientOptions,
   type CustomerPortalBooking,
   type CustomerPortalCreditLedger,
+  type CustomerPortalPayment,
   type CustomerPortalProfile,
 } from "./lib/api";
 
@@ -36,6 +38,7 @@ export function CustomerPortalPage({ tenantSlug, accessToken, onSignIn, onSignOu
   const [profile, setProfile] = useState<CustomerPortalProfile | null>(null);
   const [bookings, setBookings] = useState<CustomerPortalBooking[]>([]);
   const [credits, setCredits] = useState<CustomerPortalCreditLedger | null>(null);
+  const [payments, setPayments] = useState<CustomerPortalPayment[]>([]);
   const [linkRequired, setLinkRequired] = useState(false);
   const [loading, setLoading] = useState(Boolean(accessToken));
   const [saving, setSaving] = useState(false);
@@ -48,18 +51,21 @@ export function CustomerPortalPage({ tenantSlug, accessToken, onSignIn, onSignOu
     setError("");
     try {
       const currentProfile = await getCustomerPortalMe(tenantSlug, options);
-      const [currentBookings, currentCredits] = await Promise.all([
+      const [currentBookings, currentCredits, currentPayments] = await Promise.all([
         listCustomerPortalBookings(tenantSlug, options),
         listCustomerPortalCredits(tenantSlug, options),
+        listCustomerPortalPayments(tenantSlug, options),
       ]);
       setProfile(currentProfile);
       setBookings(currentBookings);
       setCredits(currentCredits);
+      setPayments(currentPayments);
       setLinkRequired(false);
     } catch (cause) {
       setProfile(null);
       setBookings([]);
       setCredits(null);
+      setPayments([]);
       if (cause instanceof KovianApiError && cause.status === 404) {
         setLinkRequired(true);
       } else {
@@ -94,6 +100,11 @@ export function CustomerPortalPage({ tenantSlug, accessToken, onSignIn, onSignOu
   };
 
   const formatDate = (value: string) => new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
+  const formatPaymentAmount = (amountMinor: number, currency: string) =>
+    new Intl.NumberFormat(locale, { style: "currency", currency }).format(amountMinor / 100);
+  const paymentStatusLabel = (providerCode: string, status: string) => providerCode === "MANUAL" && status === "PAID"
+    ? t("Recebido (registrado manualmente)", "Received (recorded manually)")
+    : ({ PENDING: t("Pendente", "Pending"), PAID: t("Recebido", "Paid"), OVERDUE: t("Vencido", "Overdue"), CANCELLED: t("Cancelado", "Cancelled"), FAILED: t("Falhou", "Failed") } as Record<string, string>)[status] ?? status;
   const statusLabel = (status: string) => ({
     CONFIRMED: t("Confirmado", "Confirmed"),
     COMPLETED: t("Realizado", "Completed"),
@@ -168,6 +179,19 @@ export function CustomerPortalPage({ tenantSlug, accessToken, onSignIn, onSignOu
               <div>{t("Início:", "Starts:")} {formatDate(booking.startsAt)}</div>
                 <div>{t("Término:", "Ends:")} {formatDate(booking.endsAt)}</div>
                 <div>{statusLabel(booking.status)}</div>
+            </li>)}
+          </ul>}
+
+        <h2>{t("Cobranças e pagamentos", "Charges and payments")}</h2>
+        <p>{t("Este histórico pode incluir recebimentos registrados manualmente pelo estabelecimento. Pagamentos online ainda não estão disponíveis neste portal; combine a forma de pagamento com o estabelecimento.", "This history may include payments recorded manually by the business. Online payments are not available in this portal yet; contact the business for payment instructions.")}</p>
+        {payments.length === 0
+          ? <p>{t("Nenhuma cobrança registrada.", "No charges recorded.")}</p>
+          : <ul style={{ display: "grid", gap: 8, padding: 0, listStyle: "none" }}>
+            {payments.map(payment => <li key={payment.id} style={{ border: "1px solid #e2e5ec", borderRadius: 12, padding: 12 }}>
+              <strong>{payment.description}</strong>
+              <div>{formatPaymentAmount(payment.amountMinor, payment.currency)} · {paymentStatusLabel(payment.providerCode, payment.status)}</div>
+              <div>{t("Vencimento:", "Due:")} {payment.dueAt ? formatDate(payment.dueAt) : "—"}</div>
+              {payment.paidAt && <div>{t("Recebido em:", "Received:")} {formatDate(payment.paidAt)}</div>}
             </li>)}
           </ul>}
 
