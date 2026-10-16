@@ -1490,3 +1490,29 @@ export function updateKovianBookingStatus(
     ...options, method: "PATCH", body: { status },
   });
 }
+
+
+export type KovianMonthlyBookingSummary = {
+  customerId: string;
+  customerName: string;
+  scheduledCount: number;
+  completedCount: number;
+  absentCount: number;
+  cancelledCount: number;
+  upcomingCount: number;
+};
+
+export function getKovianMonthlyBookingSummary(
+  tenantSlug: string,
+  from: string,
+  to: string,
+  options: ApiClientOptions,
+): Promise<KovianMonthlyBookingSummary[]> {
+  if (!Number.isFinite(Date.parse(from)) || !from.includes("T")
+      || !Number.isFinite(Date.parse(to)) || !to.includes("T")
+      || Date.parse(to) <= Date.parse(from)
+      || Date.parse(to) - Date.parse(from) > 32 * 24 * 60 * 60 * 1000) {
+    throw new Error("Monthly summary requires a valid ISO-8601 range of at most 32 days.");
+  }
+  return requestJson(withQuery(tenantPath(tenantSlug, "/bookings/monthly-summary"), { from, to }), options);
+}
