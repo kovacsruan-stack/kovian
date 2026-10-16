@@ -693,3 +693,20 @@ The following is the verified state of the GitHub branch during the latest audit
 - No merge to `main`, production deployment, live payment, or real-data migration was performed.
 
 - Public booking now generates its hold idempotency key with a UUIDv4-shaped value using `crypto.getRandomValues` when `crypto.randomUUID` is unavailable on private-LAN HTTP origins. It never falls back to `Math.random`; if secure random generation is unavailable, the operation fails clearly rather than sending a weak key.
+
+## Latest continuation batch — 2026-10-16 — verified local build
+
+This entry supersedes older statements above that said the frontend build and complete root contract suite had not been run in the current continuation batch.
+
+- Expanded the English UI coverage in the demo dashboard: primary navigation/actions, customer and appointment labels, filters, status values, country choices, table headings, workflow notices, and empty states now use translations where mapped.
+- Expanded public booking translations to cover known local demo notices and fallback demo service names/descriptions. The UI continues to clearly distinguish local demo reservations from server-confirmed bookings.
+- Replaced the landing page's independent `localStorage` language state with the shared `useKovianLanguage` hook. This gives the landing page the same safe persistence and same-tab/cross-tab language synchronization as the dashboard and booking flow. Plan descriptions/features and plan prices now format for the selected locale.
+- Added locale-aware formatting to the authenticated workspace's dates, numeric values, and ledger decimal separators. The default remains `pt-BR`; English uses `en-US` formatting.
+- Added hosted-checkout redirect validation: only HTTPS URLs from the configured Mercado Pago domain family are accepted, and URLs with credentials, nonstandard ports, or fragments are rejected before navigation.
+- Hardened OIDC URL validation: production builds require HTTPS for issuer/API/redirects even if served over HTTP, and redirect/logout URLs are rejected if they contain credentials, query parameters, or fragments.
+- Extended regression source-contract assertions for the English UI, language persistence, locale formatting, checkout URL validation, production HTTPS requirements, and OIDC redirect validation.
+- Implemented/retained the public booking idempotency-key helper using cryptographic randomness (`crypto.getRandomValues` fallback); weak `Math.random` keys are not used for server hold idempotency.
+- **Validation executed in the isolated workspace with current branch files:** the four configured Node test files passed **25/25** tests, and `npm run build` completed successfully (TypeScript project build plus Vite production bundle). These results are from the isolated workspace assembled from the current branch files, not from a browser E2E run.
+- The GitHub Actions results for the latest commit after this batch have not yet been confirmed. Browser/mobile responsiveness, real PostgreSQL integration, live OIDC provider flow, production checkout flow, and production booking transactions remain unverified.
+- English coverage is still **partial**, not complete: some live module labels, API-originated errors, dynamic notices, and all responsive states still need systematic review. The product must not be declared production-ready until server-side booking, tenant isolation, payment integrity, backups/recovery, and production acceptance are proven.
+- No merge to `main` or production deployment was performed.
