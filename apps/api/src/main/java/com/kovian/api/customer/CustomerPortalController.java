@@ -10,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.time.Instant;
+import java.time.Duration;
 import java.util.Base64;
 import java.util.List;
 import java.util.UUID;
@@ -39,6 +40,9 @@ public class CustomerPortalController {
     @Transactional
     public InvitationView invite(@PathVariable String tenantSlug, @PathVariable UUID customerId) {
         TenantMembership membership = staffMembership(tenantSlug);
+        JwtAuthenticationToken actor = jwtAuthentication();
+        enforceRateLimit("portal-invite-actor", membership.tenantId() + ":" + issuer(actor) + ":" + actor.getToken().getSubject(), 20, Duration.ofHours(1));
+        enforceRateLimit("portal-invite-customer", membership.tenantId() + ":" + customerId, 3, Duration.ofHours(1));
         List<CustomerContact> customers = jdbc.query("""
             SELECT email FROM customers
              WHERE tenant_id = ? AND id = ? AND status = 'ACTIVE'
@@ -81,6 +85,7 @@ public class CustomerPortalController {
         String issuer = issuer(authentication);
         String subject = authentication.getToken().getSubject();
         String email = verifiedEmail(authentication);
+        enforceRateLimit("portal-link-attempt", issuer + ":" + subject, 10, Duration.ofMinutes(15));
         byte[] digest = sha256(input.invitationToken());
         List<InvitationRecord> invitations = jdbc.query("""
             SELECT i.tenant_id, i.customer_id, i.email_snapshot
@@ -226,6 +231,36 @@ public class CustomerPortalController {
             throw new AccessDeniedException("A verified email claim from the configured OIDC issuer is required.");
         }
         return email.trim().toLowerCase(java.util.Locale.ROOT);
+    }
+
+    private void enforceRateLimit(String action, String identity, int maximum, Duration window) {
+        Instant now = Instant.now();
+        long windowSeconds = window.getSeconds();
+        Instant windowStart = Instant.ofEpochSecond((now.getEpochSecond() / windowSeconds) * windowSeconds);
+        byte[] bucketKey = sha256(action + "\n" + identity);
+        List<Integer> accepted = jdbc.query("""
+            INSERT INTO customer_portal_rate_limits
+                (action, bucket_key, window_started_at, request_count)
+            VALUES (?, ?, ?, 1)
+            ON CONFLICT (action, bucket_key) DO UPDATE SET
+                window_started_at = CASE
+                    WHEN customer_portal_rate_limits.window_started_at <= EXCLUDED.window_started_at
+                    THEN EXCLUDED.window_started_at
+                    ELSE customer_portal_rate_limits.window_started_at
+                END,
+                request_count = CASE
+                    WHEN customer_portal_rate_limits.window_started_at <= EXCLUDED.window_started_at
+                    THEN 1
+                    ELSE customer_portal_rate_limits.request_count + 1
+                END
+            WHERE customer_portal_rate_limits.window_started_at <= EXCLUDED.window_started_at
+               OR customer_portal_rate_limits.request_count < ?
+            RETURNING request_count
+            """, (rs, row) -> rs.getInt("request_count"), action, bucketKey, windowStart, maximum);
+        if (accepted.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
+                "Too many customer portal attempts. Please wait before trying again.");
+        }
     }
 
     private static byte[] sha256(String value) {
