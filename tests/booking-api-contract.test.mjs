@@ -60,5 +60,5 @@ test("Stripe checkout requires a stable idempotency key in the client and forwar
   assert.match(api, /tenantPath\(tenantSlug, "\/billing\/checkout"\)/);
   assert.match(billing, /input\.idempotencyKey\(\)\.trim\(\)/);
   assert.match(billing, /h\.set\("Idempotency-Key", idempotencyKey\)/);
-  assert.match(billing, /@NotBlank @jakarta\.validation\.constraints\.Size\(max=255\) String idempotencyKey/);
+  assert.match(billing, /@NotBlank @jakarta\.validation\.constraints\.Size\(min=16, max=255\).*String idempotencyKey/);
 });
