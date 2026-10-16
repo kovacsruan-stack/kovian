@@ -1001,6 +1001,18 @@ export function updatePublicBookingSettings(
 }
 export type AvailableSlot = { startsAt: string; endsAt: string; resourceId: string | null };
 
+function isValidCalendarDate(value: string): boolean {
+  const match = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(value);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year
+    && date.getUTCMonth() === month - 1
+    && date.getUTCDate() === day;
+}
+
 export function getAvailableSlots(
   tenantSlug: string,
   date: string,
@@ -1008,8 +1020,17 @@ export function getAvailableSlots(
   options: ApiClientOptions,
   resourceId?: string,
 ): Promise<AvailableSlot[]> {
-  const query = new URLSearchParams({ date, serviceId });
-  if (resourceId) query.set("resourceId", resourceId);
+  if (!isValidCalendarDate(date)) {
+    throw new Error("Availability date must be a real calendar date in YYYY-MM-DD format.");
+  }
+  if (!serviceId.trim() || serviceId.length > 200) {
+    throw new Error("A valid service ID is required to check availability.");
+  }
+  if (resourceId !== undefined && (!resourceId.trim() || resourceId.length > 200)) {
+    throw new Error("A valid resource ID is required when filtering availability.");
+  }
+  const query = new URLSearchParams({ date, serviceId: serviceId.trim() });
+  if (resourceId) query.set("resourceId", resourceId.trim());
   return requestJson("/api/tenants/" + encodeURIComponent(tenantSlug) + "/availability/slots?" + query.toString(), {
     ...options, method: "GET",
   });
