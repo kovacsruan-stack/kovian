@@ -4,6 +4,7 @@ import {
   listKovianBookings,
   listMakeupCredits,
   redeemMakeupCredit,
+  restoreMakeupCredit,
   type ApiClientOptions,
   type Customer,
   type MakeupCreditLedger,
@@ -25,8 +26,11 @@ function idempotencyKey(): string {
 export function MakeupCreditsPanel({ tenantSlug, role, customers, apiOptions }: Props) {
   const [customerId, setCustomerId] = useState("");
   const [ledger, setLedger] = useState<MakeupCreditLedger | null>(null);
-  const [completedBookings, setCompletedBookings] = useState<KovianBooking[]>([]);
+  const [confirmedBookings, setConfirmedBookings] = useState<KovianBooking[]>([]);
+  const [cancelledBookings, setCancelledBookings] = useState<KovianBooking[]>([]);
   const [bookingId, setBookingId] = useState("");
+  const [restoreBookingId, setRestoreBookingId] = useState("");
+  const [restoreReason, setRestoreReason] = useState("");
   const [quantity, setQuantity] = useState(1);
   const [reason, setReason] = useState("");
   const [loading, setLoading] = useState(false);
@@ -37,8 +41,14 @@ export function MakeupCreditsPanel({ tenantSlug, role, customers, apiOptions }: 
   const selectedCustomer = customers.find((customer) => customer.id === customerId);
   const canMutate = role !== "VIEWER";
   const availableBookings = useMemo(
-    () => completedBookings.filter((booking) => booking.customerId === customerId && booking.status === "COMPLETED"),
-    [completedBookings, customerId],
+    () => confirmedBookings.filter((booking) => booking.customerId === customerId && booking.status === "CONFIRMED"),
+    [confirmedBookings, customerId],
+  );
+  const restorableBookings = useMemo(
+    () => cancelledBookings.filter((booking) => booking.customerId === customerId
+      && ledger?.entries.some((entry) => entry.bookingId === booking.id && entry.entryType === "REDEMPTION")
+      && !ledger.entries.some((entry) => entry.bookingId === booking.id && entry.entryType === "RESTORE")),
+    [cancelledBookings, customerId, ledger],
   );
 
   const refresh = useCallback(async (id: string) => {
@@ -46,18 +56,22 @@ export function MakeupCreditsPanel({ tenantSlug, role, customers, apiOptions }: 
     setLoading(true);
     setMessage("");
     try {
-      const [nextLedger, bookings] = await Promise.all([
-        listMakeupCredits(tenantSlug, id, apiOptions),
-        listKovianBookings(tenantSlug, apiOptions, { customerId: id, status: "COMPLETED", limit: 100 }),
+      const [nextLedger, upcoming, cancelled] = await Promise.all([
+        listMakeupCredits(tenantSlug, id, apiOptions, 200),
+        listKovianBookings(tenantSlug, apiOptions, { customerId: id, status: "CONFIRMED", limit: 100 }),
+        listKovianBookings(tenantSlug, apiOptions, { customerId: id, status: "CANCELLED", limit: 100 }),
       ]);
       if (version !== loadVersion.current) return;
       setLedger(nextLedger);
-      setCompletedBookings(bookings);
-      setBookingId((current) => bookings.some((booking) => booking.id === current) ? current : "");
+      setConfirmedBookings(upcoming);
+      setCancelledBookings(cancelled);
+      setBookingId((current) => upcoming.some((booking) => booking.id === current) ? current : "");
+      setRestoreBookingId((current) => cancelled.some((booking) => booking.id === current) ? current : "");
     } catch (error) {
       if (version !== loadVersion.current) return;
       setLedger(null);
-      setCompletedBookings([]);
+      setConfirmedBookings([]);
+      setCancelledBookings([]);
       setMessage(error instanceof Error ? error.message : "Não foi possível carregar os créditos.");
     } finally {
       if (version === loadVersion.current) setLoading(false);
@@ -66,7 +80,8 @@ export function MakeupCreditsPanel({ tenantSlug, role, customers, apiOptions }: 
 
   useEffect(() => {
     setLedger(null);
-    setCompletedBookings([]);
+    setConfirmedBookings([]);
+    setCancelledBookings([]);
     setBookingId("");
     if (customerId) void refresh(customerId);
   }, [customerId, refresh]);
@@ -96,7 +111,7 @@ export function MakeupCreditsPanel({ tenantSlug, role, customers, apiOptions }: 
       await redeemMakeupCredit(tenantSlug, customerId, { bookingId, idempotencyKey: idempotencyKey() }, apiOptions);
       setBookingId("");
       await refresh(customerId);
-      setMessage("Crédito aplicado à aula concluída.");
+      setMessage("Crédito aplicado à aula confirmada.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Não foi possível aplicar o crédito.");
     } finally {
@@ -107,7 +122,7 @@ export function MakeupCreditsPanel({ tenantSlug, role, customers, apiOptions }: 
   return (
     <section className="live-panel" data-module="customers" aria-labelledby="makeup-credits-title">
       <div className="live-panel-title"><h2 id="makeup-credits-title">Créditos de reposição</h2><span>{ledger ? `${ledger.balance} disponível(is)` : "Saldo do cliente"}</span></div>
-      <p className="live-help-note">Concessões e usos ficam registrados com motivo, responsável e histórico. Cancelamentos não geram créditos automaticamente.</p>
+      <p className="live-help-note">Concessões, usos e devoluções ficam no histórico. O uso reserva o crédito em uma aula confirmada; cancelamentos exigem decisão manual conforme a política do negócio.</p>
       <label>Cliente
         <select value={customerId} onChange={(event) => setCustomerId(event.target.value)}>
           <option value="">Selecione um cliente</option>
@@ -134,9 +149,9 @@ export function MakeupCreditsPanel({ tenantSlug, role, customers, apiOptions }: 
             </label>
             <button type="button" disabled={saving || loading || !bookingId || !ledger || ledger.balance < 1} onClick={() => void redeem()}>Aplicar 1 crédito</button>
           </div>}
-          {ledger && <ul className="live-list">
+          {canMutate && restorableBookings.length > 0 && <div className="live-inline-form">\n            <label>Aula cancelada com crédito usado\n              <select value={restoreBookingId} onChange={(event) => setRestoreBookingId(event.target.value)}>\n                <option value="">Selecione uma aula cancelada</option>\n                {restorableBookings.map((booking) => <option key={booking.id} value={booking.id}>{booking.serviceName} · {new Date(booking.startsAt).toLocaleString()}</option>)}\n              </select>\n            </label>\n            <label>Motivo da devolução<input required minLength={2} maxLength={240} value={restoreReason} onChange={(event) => setRestoreReason(event.target.value)} placeholder="Ex.: cancelamento dentro do prazo"/></label>\n            <button type="button" disabled={saving || loading || !restoreBookingId || restoreReason.trim().length < 2} onClick={() => void restore()}>Restaurar crédito</button>\n          </div>}\n          {ledger && <ul className="live-list">
             {ledger.entries.map((entry) => <li key={entry.id}>
-              <div><strong>{entry.entryType === "REDEMPTION" ? "Usado" : entry.direction > 0 ? "Concedido" : "Ajuste"}</strong><small>{entry.reason} · {new Date(entry.createdAt).toLocaleString()}</small></div>
+              <div><strong>{entry.entryType === "REDEMPTION" ? "Reservado" : entry.entryType === "RESTORE" ? "Restaurado" : entry.direction > 0 ? "Concedido" : "Ajuste"}</strong><small>{entry.reason} · {new Date(entry.createdAt).toLocaleString()}</small></div>
               <span>{entry.direction > 0 ? "+" : "−"}{entry.quantity}</span>
             </li>)}
             {ledger.entries.length === 0 && <li><span>Nenhum movimento registrado.</span></li>}
