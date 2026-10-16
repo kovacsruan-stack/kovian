@@ -10,6 +10,18 @@ type PublicBranding = { businessName: string; shortName: string; accentColor: st
 type ApiError = { message?: string; error?: string; detail?: string };
 const apiBase = (import.meta.env.VITE_KOVIAN_API_BASE_URL ?? "").trim().replace(/\/+$/, "");
 
+function createPublicBookingIdempotencyKey(): string {
+  if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  if (typeof crypto.getRandomValues !== "function") {
+    throw new Error("Este navegador não oferece geração segura de chaves. Abra o Kovian em uma conexão segura.");
+  }
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, value => value.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
 const demoServiceTranslations: Record<string, string> = {
   "Consultoria inicial": "Initial consultation",
   "Avaliação completa e alinhamento dos objetivos": "Comprehensive assessment and goal alignment",
@@ -209,7 +221,7 @@ export function PublicBookingPage({ tenantSlug }: { tenantSlug: string }) {
         method: "POST", signal: AbortSignal.timeout(15_000), headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({ serviceId, resourceId: selectedSlot.resourceId, startsAt: selectedSlot.startsAt,
           customerName: customer.name.trim(), customerEmail: customer.email.trim() || null, customerPhone: customer.phone.trim(),
-          idempotencyKey: crypto.randomUUID() }),
+          idempotencyKey: createPublicBookingIdempotencyKey() }),
       });
       if (!response.ok) throw await responseError(response);
       const result = await response.json() as Hold;
