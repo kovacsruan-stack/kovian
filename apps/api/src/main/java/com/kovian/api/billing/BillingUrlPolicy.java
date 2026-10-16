@@ -14,10 +14,14 @@ public final class BillingUrlPolicy {
         if (configuredOrigins == null || configuredOrigins.isBlank()) {
             throw new IllegalArgumentException("At least one billing return origin must be configured.");
         }
-        this.allowedOrigins = Arrays.stream(configuredOrigins.split(","))
+        this.allowedOrigins = Arrays.stream(configuredOrigins.split(",", -1))
             .map(String::trim)
-            .filter(origin -> !origin.isEmpty())
-            .map(BillingUrlPolicy::trustedOrigin)
+            .map(origin -> {
+                if (origin.isEmpty()) {
+                    throw new IllegalArgumentException("Billing return origins must not contain empty entries.");
+                }
+                return trustedOrigin(origin);
+            })
             .collect(Collectors.toUnmodifiableSet());
         if (this.allowedOrigins.isEmpty()) {
             throw new IllegalArgumentException("At least one billing return origin must be configured.");
