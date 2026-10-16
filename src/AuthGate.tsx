@@ -1519,3 +1519,8 @@ function LiveWorkspace({
       </>}
     </section><p className="live-footnote">KOVIAN usa uma navegação única. Clientes, agenda, serviços e contratos usam APIs tenant-scoped. Financeiro opera por API tenant-scoped; liquidação externa e ações do Kovi AI seguem bloqueadas até integração e aprovação autorizadas. Não há dados de demonstração misturados com dados reais.</p>{/* External payment execution, team invitations/permission changes, and KOVI AI tool actions remain disabled. No demo financial values are shown. */}</section></main>;
 }
+      </>
+    </section>
+  </section>
+</main>;
+}
