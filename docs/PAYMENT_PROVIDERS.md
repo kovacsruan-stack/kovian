@@ -49,3 +49,7 @@ The settings API currently saves only the desired provider, country and currency
 - Flyway V4 introduces tenant-owned settings, charge/subscription ledger tables and provider-neutral webhook deduplication.
 
 **Not yet implemented:** actual Stripe Connect/Mercado Pago/Asaas/Pagar.me onboarding or charge processing, verified provider webhooks for tenant customers, recurring billing lifecycle, refunds, customer payment UI, credential vault, and live provider acceptance tests. The schema/API foundation is not authorization to accept live payments.
+
+## Demo UI boundary
+
+The dashboard's Pagamentos screen is intentionally a local demonstration. It saves a selected provider preference in browser-local demo storage only and visibly states that the provider remains disconnected. It does not call the tenant settings API and must not be treated as the production settings UI. The authenticated API helpers and settings endpoint are separate foundations for the production workspace interface.
