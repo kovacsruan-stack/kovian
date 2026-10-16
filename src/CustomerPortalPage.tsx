@@ -99,7 +99,15 @@ export function CustomerPortalPage({ tenantSlug, accessToken, onSignIn, onSignOu
     COMPLETED: t("Realizado", "Completed"),
     CANCELLED: t("Cancelado", "Cancelled"),
     NO_SHOW: t("Não compareceu", "No-show"),
+    PENDING: t("Pendente", "Pending"),
   } as Record<string, string>)[status] ?? status;
+
+  const creditTypeLabel = (type: string) => ({
+    GRANT: t("Crédito concedido", "Credit granted"),
+    REDEEM: t("Crédito utilizado", "Credit used"),
+    RESTORE: t("Crédito restaurado", "Credit restored"),
+    ADJUSTMENT: t("Ajuste de crédito", "Credit adjustment"),
+  } as Record<string, string>)[type] ?? type;
 
   return <main className="auth-shell">
     <section className="auth-card" style={{ width: "min(100%, 760px)", maxHeight: "calc(100vh - 32px)", overflowY: "auto" }}>
@@ -157,7 +165,9 @@ export function CustomerPortalPage({ tenantSlug, accessToken, onSignIn, onSignOu
           : <ul style={{ display: "grid", gap: 10, padding: 0, listStyle: "none" }}>
             {bookings.map((booking: CustomerPortalBooking) => <li key={booking.id} style={{ border: "1px solid #e2e5ec", borderRadius: 12, padding: 12 }}>
               <strong>{booking.serviceName}</strong>
-              <div>{formatDate(booking.startsAt)} · {statusLabel(booking.status)}</div>
+              <div>{t("Início:", "Starts:")} {formatDate(booking.startsAt)}</div>
+                <div>{t("Término:", "Ends:")} {formatDate(booking.endsAt)}</div>
+                <div>{statusLabel(booking.status)}</div>
             </li>)}
           </ul>}
 
@@ -166,7 +176,7 @@ export function CustomerPortalPage({ tenantSlug, accessToken, onSignIn, onSignOu
           ? <p>{t("Nenhum crédito registrado.", "No credits recorded.")}</p>
           : <ul style={{ display: "grid", gap: 8, padding: 0, listStyle: "none" }}>
             {credits.entries.map(entry => <li key={entry.id} style={{ borderBottom: "1px solid #e2e5ec", padding: "8px 0" }}>
-              <strong>{entry.direction > 0 ? "+" : "−"}{entry.quantity} · {entry.type}</strong>
+              <strong>{entry.direction > 0 ? "+" : "−"}{entry.quantity} · {creditTypeLabel(entry.type)}</strong>
               <div>{entry.reason || t("Sem observação", "No note")} · {formatDate(entry.createdAt)}</div>
             </li>)}
           </ul>}
