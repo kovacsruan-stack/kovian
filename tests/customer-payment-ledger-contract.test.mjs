@@ -55,5 +55,6 @@ test('authenticated finance workspace exposes manual receipt confirmation withou
   assert.match(panel, /Confirmo que o valor foi recebido e conferido/);
   assert.match(panel, /Nenhum pagamento foi processado/);
   assert.match(panel, /Não processa cartão, Pix, boleto ou recorrência/);
+  assert.match(panel, /não gera documento contábil nem lançamento no livro-razão/);
   assert.match(panel, /providerCode===\"MANUAL\"/);
 });
