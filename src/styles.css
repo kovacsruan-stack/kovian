@@ -481,7 +481,7 @@ td small{display:block;color:#667085;font-size:9px;margin-top:5px}
   .breadcrumbs strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .top-actions { gap: 2px; }
   .top-actions > label { font-size: 12px !important; }
-  .top-actions select { max-width: 88px; }
+  .top-actions select { max-width: 108px; }
   .content { padding-left: 10px; padding-right: 10px; }
   .stat-card { padding: 12px 10px; }
   .stat-value { font-size: 20px; white-space: normal; overflow-wrap: anywhere; }
@@ -491,7 +491,7 @@ td small{display:block;color:#667085;font-size:9px;margin-top:5px}
   .live-content { width: calc(100% - 20px); }
   .live-panel { padding: 14px; }
   .live-module-nav { grid-template-columns: minmax(0, 1fr); }
-  .live-module-nav button { min-height: 44px; }
+  .live-module-nav button { min-height: 44px; font-size: 12px; }
   .live-actions { align-items: stretch; }
   .live-actions button { min-height: 42px; }
   .live-modal-backdrop { padding: 8px; }
