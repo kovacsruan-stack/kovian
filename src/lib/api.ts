@@ -357,6 +357,9 @@ function normalizedBaseUrl(baseUrl?: string): string {
       "Kovian API URL must use HTTP(S) and cannot contain credentials, query parameters or a fragment.",
     );
   }
+  if (!import.meta.env.DEV && parsed.protocol !== "https:") {
+    throw new Error("Production Kovian builds require an HTTPS API endpoint.");
+  }
   if (
     typeof window !== "undefined" &&
     window.location.protocol === "https:" &&
