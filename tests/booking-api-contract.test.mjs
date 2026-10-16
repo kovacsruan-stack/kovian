@@ -34,7 +34,7 @@ test("booking creation validates future starts, active customers/services, overl
   assert.match(controller, /status = 'ACTIVE'/);
   assert.match(controller, /active = TRUE/);
   assert.match(controller, /Idempotency key was already used for a different booking/);
-  assert.match(controller, /endsAt = input\.startsAt\(\)\.plusSeconds\(duration\.longValue\(\) \* 60L\)/);
+  assert.match(controller, /endsAt = startsAt\.plusSeconds\(duration\.longValue\(\) \* 60L\)/);
   assert.match(controller, /Booking start must be in the future/);
 });
 
