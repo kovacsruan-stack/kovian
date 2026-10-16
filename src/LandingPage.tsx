@@ -1,4 +1,5 @@
 import { ArrowRight, CalendarDays, Check, ChevronRight, CirclePlay, ShieldCheck, Sparkles, Users, Wallet, Zap } from "lucide-react";
+import { KovianLogo } from "./components/KovianLogo";
 
 type LandingPageProps = {
   onSignIn?: (planCode?: string) => void;
@@ -18,7 +19,7 @@ export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: Lan
       window.history.pushState({}, "", path);
       window.dispatchEvent(new Event("popstate"));
     } catch {
-      window.location.hash = `#${path}`;
+      window.location.assign("/demo");
     }
   };
 
@@ -61,7 +62,10 @@ export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: Lan
       </div>
     )}
     <header className="marketing-nav">
-      <a className="marketing-logo" href="/" aria-label="Kovian início" onClick={(e) => { e.preventDefault(); navigateTo("/"); }}><span><ShieldCheck size={22}/></span><strong>KOVIAN</strong></a>
+      <a className="marketing-logo" href="/" aria-label="Kovian início" onClick={(e) => { e.preventDefault(); navigateTo("/"); }} style={{ display: "inline-flex", alignItems: "center", gap: "10px" }}>
+        <KovianLogo size={36} />
+        <strong>KOVIAN</strong>
+      </a>
       <nav aria-label="Navegação da página">
         <a href="#recursos">Recursos</a>
         <a href="#como-funciona">Como funciona</a>
@@ -113,7 +117,7 @@ export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: Lan
         <div className="marketing-trust"><span><Check size={15}/> Portal exclusivo para empresas</span><span><Check size={15}/> Área de consulta para clientes</span><span><Check size={15}/> Isolamento por workspace</span></div>
       </div>
       <div className="marketing-product" aria-label="Prévia ilustrativa do painel Kovian">
-        <div className="marketing-product-top"><div><span className="marketing-dot"/><span className="marketing-dot"/><span className="marketing-dot"/></div><small>PAINEL DO NEGÓCIO</small><span className="marketing-product-avatar">K</span></div>
+        <div className="marketing-product-top"><div><span className="marketing-dot"/><span className="marketing-dot"/><span className="marketing-dot"/></div><small>PAINEL DO NEGÓCIO</small><span className="marketing-product-avatar" style={{ padding: 0, background: "transparent", width: "32px", height: "32px" }}><KovianLogo size={32} /></span></div>
         <div className="marketing-product-body">
           <aside className="marketing-product-rail"><span className="selected"><Wallet size={16}/></span><span><Users size={16}/></span><span><CalendarDays size={16}/></span><span><ActivityIcon/></span></aside>
           <div className="marketing-product-main"><div className="marketing-product-title"><div><small>VISÃO GERAL</small><h3>Bom dia! 👋</h3></div><span>Workspace</span></div>
@@ -163,7 +167,10 @@ export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: Lan
       </div>
     </section>
     <footer className="marketing-footer">
-      <a className="marketing-logo" href="/" onClick={(e) => { e.preventDefault(); navigateTo("/"); }}><span><ShieldCheck size={19}/></span><strong>KOVIAN</strong></a>
+      <a className="marketing-logo" href="/" onClick={(e) => { e.preventDefault(); navigateTo("/"); }} style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}>
+        <KovianLogo size={28} />
+        <strong>KOVIAN</strong>
+      </a>
       <div style={{ display: "flex", gap: "18px", flexWrap: "wrap", fontSize: "11px" }}>
         <button type="button" onClick={() => navigateTo("/login")} style={{ background: "transparent", border: 0, color: "#62697b", cursor: "pointer", fontSize: "11px" }}>Acesso da Empresa</button>
         <button type="button" onClick={() => navigateTo("/cliente")} style={{ background: "transparent", border: 0, color: "#62697b", cursor: "pointer", fontSize: "11px" }}>Área do Cliente</button>

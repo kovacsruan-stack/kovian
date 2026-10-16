@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { ArrowLeft, CalendarDays, CheckCircle2, Clock3, CreditCard, LogOut, Phone, Plus, Search, ShieldCheck, User, XCircle } from "lucide-react";
+import { KovianLogo } from "./components/KovianLogo";
 
 type Booking = {
   id: number;
@@ -212,7 +213,10 @@ export function CustomerPortalPage({ onNavigate }: CustomerPortalPageProps) {
         </div>
 
         <p className="auth-eyebrow">PORTAL DO CLIENTE</p>
-        <h1 style={{ fontSize: "26px", marginBottom: "8px" }}>Área do Cliente</h1>
+        <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "8px" }}>
+          <KovianLogo size={28} />
+          <h1 style={{ fontSize: "26px", margin: 0 }}>Área do Cliente</h1>
+        </div>
         <p style={{ fontSize: "13px", color: "#667085", lineHeight: "1.5", margin: "0 0 20px" }}>
           Acompanhe seus horários agendados, confira os serviços contratados e gerencie suas presenças com facilidade.
         </p>

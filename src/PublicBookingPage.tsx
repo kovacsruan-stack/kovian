@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent, type CSSProperties } from "react";
 import { CalendarDays, CheckCircle2, Clock3, LoaderCircle, ShieldCheck, ArrowLeft } from "lucide-react";
+import { KovianLogo } from "./components/KovianLogo";
 import "./public-booking.css";
 
 type PublicService = { id: string; name: string; description: string | null; durationMinutes: number; price: number; currency: string };
@@ -259,7 +260,7 @@ export function PublicBookingPage({ tenantSlug }: { tenantSlug: string }) {
           {publicBranding?.logoAvailable && apiBase ? (
             <img src={`${apiBase}/api/public/booking/${encodeURIComponent(tenantSlug)}/logo`} alt={publicBranding.businessName} />
           ) : (
-            <CalendarDays size={24}/>
+            <KovianLogo size={34} />
           )}
         </span>
         <span>

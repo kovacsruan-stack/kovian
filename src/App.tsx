@@ -4,6 +4,7 @@ import {
   Plus, Search, Settings2, Sparkles, Users, Wallet, X,
 } from "lucide-react";
 import { hasBookingConflict, isCsvFormulaLike, isValidFutureBookingTime, normalizePhoneDigits } from "./lib/demo-domain";
+import { KovianLogo } from "./components/KovianLogo";
 
 type Customer = { id: number; name: string; email: string; phone: string; countryCode: string; status: "Ativo" | "Lead" | "Arquivado" };
 type Booking = { id: number; customer: string; service: string; date: string; time: string; status: "Confirmado" | "Aguardando" | "Concluído" | "Cancelado" };
@@ -187,7 +188,11 @@ export function DemoDashboard() {
 
   return <div className="app-shell" style={{ "--purple": branding.accentColor } as React.CSSProperties}>
     <aside className={`sidebar ${menuOpen ? "sidebar-open" : ""}`}>
-      <div className="brand"><div className="brand-mark"><Command size={21} strokeWidth={2.5} /></div><div><strong>Kovian</strong><span>WHITE-LABEL SaaS</span></div><button className="icon-button mobile-close" aria-label="Fechar menu" onClick={() => setMenuOpen(false)}><X size={18} /></button></div>
+      <div className="brand" style={{ gap: "12px" }}>
+        <KovianLogo size={36} />
+        <div><strong>Kovian</strong><span>WHITE-LABEL SaaS</span></div>
+        <button className="icon-button mobile-close" aria-label="Fechar menu" onClick={() => setMenuOpen(false)}><X size={18} /></button>
+      </div>
       <div className="workspace-switch" aria-label="Workspace de demonstração"><div className="workspace-avatar">{branding.shortName || "ME"}</div><div className="workspace-copy"><strong>{branding.businessName || "Minha empresa"}</strong><span>Workspace de demonstração</span></div></div>
       <div className="nav-caption">ESPAÇO DE TRABALHO</div>
       <nav className="navigation">{navigation.map(({ label, icon: Icon }) => <button key={label} className={`nav-item ${active === label ? "active" : ""}`} onClick={() => { setActive(label); setMenuOpen(false); setQuery(""); }}><Icon size={18} /><span>{label}</span>{label === "Agenda" && <span className="nav-count">{todayBookings.length}</span>}</button>)}</nav>

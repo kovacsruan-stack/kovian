@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { ArrowLeft, Building2, CheckCircle2, ChevronRight, Command, KeyRound, Lock, ShieldCheck, Sparkles, UserCheck, Users } from "lucide-react";
+import { KovianLogo } from "./components/KovianLogo";
 
 type CompanyLoginPageProps = {
   onNavigate: (path: string) => void;
@@ -49,11 +50,9 @@ export function CompanyLoginPage({ onNavigate, oidcConfigured = false, onOidcLog
           >
             <ArrowLeft size={14} /> Voltar ao Início
           </button>
-          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            <span className="auth-mark" style={{ width: "32px", height: "32px", borderRadius: "8px" }}>
-              <Command size={18} />
-            </span>
-            <strong style={{ fontSize: "14px", letterSpacing: "1px" }}>KOVIAN</strong>
+          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+            <KovianLogo size={34} />
+            <strong style={{ fontSize: "15px", letterSpacing: "1px" }}>KOVIAN</strong>
           </div>
         </div>
 
