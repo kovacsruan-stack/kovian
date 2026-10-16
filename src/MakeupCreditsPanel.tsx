@@ -37,6 +37,14 @@ export function MakeupCreditsPanel({ tenantSlug, role, customers, apiOptions }: 
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const loadVersion = useRef(0);
+  const pendingKeys = useRef<Record<string, { signature: string; key: string }>>({});
+  const keyFor = (operation: string, signature: string) => {
+    const current = pendingKeys.current[operation];
+    if (current?.signature === signature) return current.key;
+    const key = idempotencyKey();
+    pendingKeys.current[operation] = { signature, key };
+    return key;
+  };
 
   const selectedCustomer = customers.find((customer) => customer.id === customerId);
   const canMutate = role !== "VIEWER";
@@ -92,7 +100,9 @@ export function MakeupCreditsPanel({ tenantSlug, role, customers, apiOptions }: 
     setSaving(true);
     setMessage("");
     try {
-      await grantMakeupCredits(tenantSlug, customerId, { quantity, reason, idempotencyKey: idempotencyKey() }, apiOptions);
+      const signature = JSON.stringify({ customerId, quantity, reason: reason.trim() });
+      await grantMakeupCredits(tenantSlug, customerId, { quantity, reason, idempotencyKey: keyFor("grant", signature) }, apiOptions);
+      delete pendingKeys.current.grant;
       setReason("");
       await refresh(customerId);
       setMessage("Créditos registrados no histórico.");
@@ -108,7 +118,9 @@ export function MakeupCreditsPanel({ tenantSlug, role, customers, apiOptions }: 
     setSaving(true);
     setMessage("");
     try {
-      await redeemMakeupCredit(tenantSlug, customerId, { bookingId, idempotencyKey: idempotencyKey() }, apiOptions);
+      const signature = JSON.stringify({ customerId, bookingId });
+      await redeemMakeupCredit(tenantSlug, customerId, { bookingId, idempotencyKey: keyFor("redeem", signature) }, apiOptions);
+      delete pendingKeys.current.redeem;
       setBookingId("");
       await refresh(customerId);
       setMessage("Crédito aplicado à aula confirmada.");
@@ -127,8 +139,9 @@ export function MakeupCreditsPanel({ tenantSlug, role, customers, apiOptions }: 
       await restoreMakeupCredit(tenantSlug, customerId, {
         bookingId: restoreBookingId,
         reason: restoreReason,
-        idempotencyKey: idempotencyKey(),
+        idempotencyKey: keyFor("restore", JSON.stringify({ customerId, bookingId: restoreBookingId, reason: restoreReason.trim() })),
       }, apiOptions);
+      delete pendingKeys.current.restore;
       setRestoreBookingId("");
       setRestoreReason("");
       await refresh(customerId);
