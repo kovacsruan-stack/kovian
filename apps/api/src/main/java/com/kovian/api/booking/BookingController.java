@@ -138,10 +138,12 @@ public class BookingController {
 
         // Serialize booking writes per tenant so concurrent requests cannot both pass
         // the overlap check. This is intentionally scoped to one tenant, not globally.
-        Integer locked = jdbc.queryForObject(
+        Boolean locked = jdbc.query(
             "SELECT 1 FROM tenants WHERE id = ? AND status = 'ACTIVE' FOR UPDATE",
-            Integer.class, membership.tenantId());
-        if (locked == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Workspace not found.");
+            resultSet -> resultSet.next(), membership.tenantId());
+        if (!Boolean.TRUE.equals(locked)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Workspace not found.");
+        }
 
         List<BookingView> replay = jdbc.query("""
             SELECT b.id, b.customer_id, c.full_name AS customer_name,
