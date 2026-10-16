@@ -16,6 +16,9 @@ test("API fails closed when OIDC issuer is absent", () => {
   assert.match(security, /oauth2ResourceServer/);
   assert.match(security, /JwtClaimValidator/);
   assert.match(security, /values\.contains\(expectedAudience\)/);
+  assert.match(security, /expectedAudience != null && !expectedAudience\.isBlank\(\)/);
+  assert.match(security, /if \(!oidcConfigured\)/);
+  assert.match(security, /if \(oidcConfigured\)/);
 });
 
 test("tenant access binds issuer, subject, tenant slug and active membership", () => {
