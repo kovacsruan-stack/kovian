@@ -9,6 +9,7 @@ import { PublicBookingPage } from "./PublicBookingPage";
 import { CustomerPortalPage } from "./CustomerPortalPage";
 import { CustomerPaymentsPanel } from "./CustomerPaymentsPanel";
 import { useKovianLanguage, type KovianLocale } from "./lib/i18n";
+import { createSecureIdempotencyKey } from "./lib/secure-id";
 import { listBookings, listCustomers, listServices, listWorkspaces, getTenantBranding, createCustomer, updateCustomer, createService, updateService, updateTenantBranding, createBooking, updateBookingStatus, cancelBooking, listSessions, createSession, listEnrollments, enrollCustomer, cancelEnrollment, checkInEnrollment, listMembershipContracts, createMembershipContract, updateMembershipContractStatus, listTeamMembers, listTeamInvitations, createTeamInvitation, revokeTeamInvitation, redeemTeamInvitation, listAuditEvents, listKoviTools, listKoviToolRuns, requestKoviCustomerCreate, approveKoviToolRun, rejectKoviToolRun, listSaasPlans, listSaasSubscription, startSaasSubscription, createSaasCheckout, cancelSaasSubscription, listSchedulableResources, createSchedulableResource, assignSchedulableResourcesToBooking, listBookingResourceAssignments, clearBookingResourceAssignments, getRetentionInsights, getTenantTimezone, setTenantTimezone, getPublicBookingSettings, updatePublicBookingSettings, type PublicBookingSettings, listBusinessHours, replaceBusinessHours, listCalendarExceptions, upsertCalendarException, getAvailableSlots, type BusinessHours, type BusinessHoursInput, type CalendarException, type CalendarExceptionInput, type AvailableSlot, listFinanceAccounts, listFinanceJournals, getFinanceJournalDetails, getFinanceTrialBalance, getFinanceAccountBalance, listFinanceDocuments, createFinanceDocument, settleFinanceDocument, voidFinanceDocument, createFinanceAccount, postFinanceJournal, reverseFinanceJournal, type FinanceAccount, type FinanceJournal, type FinanceJournalDetail, type FinanceDocument, type FinanceDocumentKind, type FinanceTrialBalanceReport, type FinanceAccountBalance, type FinanceAccountType, type Booking, type Customer, type Service, type TenantBranding, type WorkspaceMembership, type TeamMember, type TeamInvitation, type CreatedTeamInvitation, type TenantAuditEvent, type KoviToolDefinition, type KoviToolRun, type SaasPlan, type SaasSubscription, type ScheduledSession, type EnrollmentRosterEntry, type MembershipContract, type MembershipBillingInterval, type SchedulableResource, type SchedulableResourceType, type RetentionOverview, provisionWorkspace, type CreateWorkspaceRequest, getTenantBusinessProfile, updateTenantBusinessProfile, type TenantBusinessProfile, getTenantOnboardingPreferences, updateTenantOnboardingPreferences, type TenantOnboardingPreferences, uploadTenantLogo, fetchTenantLogo, deleteTenantLogo } from "./lib/api";
 
 type LiveConfig = { authority: string; clientId: string; apiBaseUrl: string; redirectUri: string; postLogoutRedirectUri: string };
@@ -23,17 +24,6 @@ const config: LiveConfig = {
 const liveConfigStarted = Boolean(config.authority || config.clientId || config.apiBaseUrl);
 const isDevelopmentBuild = import.meta.env.DEV;
 
-// randomUUID() is unavailable in some browsers on a private-LAN HTTP origin.
-// Keep idempotency keys cryptographically strong without Math.random().
-function createIdempotencyKey(): string {
-  if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
-  if (typeof crypto.getRandomValues !== "function") throw new Error("Este navegador não oferece geração segura de chaves. Abra o Kovian em uma conexão segura.");
-  const bytes = crypto.getRandomValues(new Uint8Array(16));
-  bytes[6] = (bytes[6] & 0x0f) | 0x40;
-  bytes[8] = (bytes[8] & 0x3f) | 0x80;
-  const hex = Array.from(bytes, value => value.toString(16).padStart(2, "0")).join("");
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
-}
 const liveConfigComplete = Boolean(config.authority && config.clientId && config.apiBaseUrl);
 
 function customerPortalSlugFromPath(path: string): string | null {
@@ -399,8 +389,8 @@ function LiveWorkspace({
   const [financeJournalForm, setFinanceJournalForm] = useState({ description: "", debitAccountId: "", creditAccountId: "", amount: "" });
   const [financeDocumentForm, setFinanceDocumentForm] = useState({ kind: "RECEIVABLE" as FinanceDocumentKind, reference: "", counterpartyName: "", customerId: "", description: "", currency: "BRL", amount: "", dueDate: "", occurredAt: localDateTimeInput(), controlAccountId: "", offsetAccountId: "" });
   const [financeSettlementForm, setFinanceSettlementForm] = useState({ documentId: "", amount: "", cashAccountId: "", occurredAt: localDateTimeInput() });
-  const [financeDocumentIdempotencyKey, setFinanceDocumentIdempotencyKey] = useState(() => createIdempotencyKey());
-  const [financeSettlementIdempotencyKey, setFinanceSettlementIdempotencyKey] = useState(() => createIdempotencyKey());
+  const [financeDocumentIdempotencyKey, setFinanceDocumentIdempotencyKey] = useState(() => createSecureIdempotencyKey());
+  const [financeSettlementIdempotencyKey, setFinanceSettlementIdempotencyKey] = useState(() => createSecureIdempotencyKey());
   const [journalToCorrect, setJournalToCorrect] = useState<string | null>(null);
   const [correctionReason, setCorrectionReason] = useState("");
   const [resourcesUnavailable, setResourcesUnavailable] = useState(false);
@@ -431,14 +421,14 @@ function LiveWorkspace({
   const [koviUnavailable, setKoviUnavailable] = useState(false);
   const [koviLoading, setKoviLoading] = useState(false);
   const [koviCustomerForm, setKoviCustomerForm] = useState({ fullName: "", email: "", phone: "", notes: "" });
-  const [koviRequestIdempotencyKey, setKoviRequestIdempotencyKey] = useState(() => createIdempotencyKey());
+  const [koviRequestIdempotencyKey, setKoviRequestIdempotencyKey] = useState(() => createSecureIdempotencyKey());
   const [koviDecisionToConfirm, setKoviDecisionToConfirm] = useState<{ runId: string; decision: "approve" | "reject" } | null>(null);
   const [saasPlans, setSaasPlans] = useState<SaasPlan[]>([]);
   const [saasSubscription, setSaasSubscription] = useState<SaasSubscription[]>([]);
   const [saasLoadedTenantSlug, setSaasLoadedTenantSlug] = useState("");
   const [saasUnavailable, setSaasUnavailable] = useState(false);
   const [saasLoading, setSaasLoading] = useState(false);
-  const [saasIdempotencyKey, setSaasIdempotencyKey] = useState(() => createIdempotencyKey());
+  const [saasIdempotencyKey, setSaasIdempotencyKey] = useState(() => createSecureIdempotencyKey());
   const [branding, setBranding] = useState<TenantBranding | null>(null);
   const [loading, setLoading] = useState(true);
   const [dataLoading, setDataLoading] = useState(false);
@@ -618,12 +608,12 @@ function LiveWorkspace({
     try {
       if (plan.priceAmount > 0) {
         const checkout = await createSaasCheckout(selected.tenantSlug, apiOptions, plan.code, saasIdempotencyKey);
-        setSaasIdempotencyKey(createIdempotencyKey());
+        setSaasIdempotencyKey(createSecureIdempotencyKey());
         window.location.assign(validateHostedCheckoutUrl(checkout.checkoutUrl));
         return;
       }
       const subscription = await startSaasSubscription(selected.tenantSlug, apiOptions, plan.code, saasIdempotencyKey);
-      setSaasSubscription([subscription]); setSaasLoadedTenantSlug(selected.tenantSlug); setSaasUnavailable(false); setSaasIdempotencyKey(createIdempotencyKey());
+      setSaasSubscription([subscription]); setSaasLoadedTenantSlug(selected.tenantSlug); setSaasUnavailable(false); setSaasIdempotencyKey(createSecureIdempotencyKey());
       setNotice("Plano gratuito ativado. Nenhuma cobrança foi criada.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Não foi possível iniciar a assinatura."); }
     finally { setSaving(false); }
@@ -648,7 +638,7 @@ function LiveWorkspace({
         fullName: koviCustomerForm.fullName.trim(), email: koviCustomerForm.email.trim() || null,
         phone: koviCustomerForm.phone.trim() || null, notes: koviCustomerForm.notes.trim() || null,
       });
-      setKoviCustomerForm({ fullName: "", email: "", phone: "", notes: "" }); setKoviRequestIdempotencyKey(createIdempotencyKey()); await refreshKoviRuns().catch(() => undefined);
+      setKoviCustomerForm({ fullName: "", email: "", phone: "", notes: "" }); setKoviRequestIdempotencyKey(createSecureIdempotencyKey()); await refreshKoviRuns().catch(() => undefined);
       setNotice(run.status === "PENDING_APPROVAL" ? "Solicitação enviada. Outro proprietário ou administrador precisa aprovar." : "Solicitação KOVI registrada.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Não foi possível solicitar a operação KOVI."); }
     finally { setSaving(false); }
@@ -992,7 +982,7 @@ function LiveWorkspace({
         timezone: workspaceForm.timezone,
         phone: workspaceForm.phone.trim() || undefined,
         website: workspaceForm.website.trim() || undefined,
-        idempotencyKey: createIdempotencyKey(),
+        idempotencyKey: createSecureIdempotencyKey(),
       });
       await loadWorkspaces(user);
       // The selected package must apply to the workspace just created, not an older workspace.
@@ -1078,7 +1068,7 @@ function LiveWorkspace({
     setSaving(true); setError("");
     try {
       const created = await postFinanceJournal(selected.tenantSlug, {
-        idempotencyKey: createIdempotencyKey(),
+        idempotencyKey: createSecureIdempotencyKey(),
         description: financeJournalForm.description.trim(),
         currency: debitAccount.currency,
         occurredAt: new Date().toISOString(),
@@ -1123,7 +1113,7 @@ function LiveWorkspace({
         occurredAt: new Date(form.occurredAt).toISOString(), controlAccountId: control.id, offsetAccountId: offset.id,
       }, apiOptions);
       setFinanceDocumentForm(old => ({...old, reference:"", counterpartyName:"", customerId:"", description:"", amount:"", dueDate:""}));
-      setFinanceDocumentIdempotencyKey(createIdempotencyKey());
+      setFinanceDocumentIdempotencyKey(createSecureIdempotencyKey());
       setNotice("Documento criado e competência lançada no livro-razão. Nenhum pagamento bancário foi processado.");
       setDataRefresh(value => value + 1);
     } catch (cause) {
@@ -1165,7 +1155,7 @@ function LiveWorkspace({
         cashAccountId: cash.id,
       }, apiOptions);
       setFinanceSettlementForm(old => ({...old, amount:"", documentId:""}));
-      setFinanceSettlementIdempotencyKey(createIdempotencyKey());
+      setFinanceSettlementIdempotencyKey(createSecureIdempotencyKey());
       setNotice("Baixa parcial/total registrada no livro-razão. Isso não confirma liquidação bancária.");
       setDataRefresh(value => value + 1);
     } catch (cause) {
@@ -1179,7 +1169,7 @@ function LiveWorkspace({
     setSaving(true); setError("");
     try {
       const corrected = await reverseFinanceJournal(selected.tenantSlug, journalToCorrect, {
-        idempotencyKey: createIdempotencyKey(), occurredAt: new Date().toISOString(), reason: correctionReason.trim() || null,
+        idempotencyKey: createSecureIdempotencyKey(), occurredAt: new Date().toISOString(), reason: correctionReason.trim() || null,
       }, apiOptions);
       setFinanceJournals(old => [
         corrected,
@@ -1272,7 +1262,7 @@ function LiveWorkspace({
     const selectedProfessional = selectedResourceIds.some(id=>schedulableResources.some(resource=>resource.id===id&&resource.active&&resource.type==="PROFESSIONAL"));
     if (activeProfessionalExists && !selectedProfessional) { setError("Selecione um profissional ou escolha um horário disponível para reservar a capacidade correta."); return; }
     setSaving(true); setError("");
-    try { const created = await createBooking(selected.tenantSlug, { customerId: bookingForm.customerId, serviceId: service.id, startsAt: start.toISOString(), notes: bookingForm.notes.trim() || null, idempotencyKey: createIdempotencyKey(), resourceIds: selectedResourceIds }, apiOptions); setBookings(old => [created,...old.filter(item=>item.id!==created.id)].slice(0,20)); setBookingForm({customerId:"",serviceId:"",startsAt:"",notes:"",resourceIds:[]}); setSelectedSlotResourceId(null); setNotice("Agendamento criado e auditado pela API."); }
+    try { const created = await createBooking(selected.tenantSlug, { customerId: bookingForm.customerId, serviceId: service.id, startsAt: start.toISOString(), notes: bookingForm.notes.trim() || null, idempotencyKey: createSecureIdempotencyKey(), resourceIds: selectedResourceIds }, apiOptions); setBookings(old => [created,...old.filter(item=>item.id!==created.id)].slice(0,20)); setBookingForm({customerId:"",serviceId:"",startsAt:"",notes:"",resourceIds:[]}); setSelectedSlotResourceId(null); setNotice("Agendamento criado e auditado pela API."); }
     catch (cause) { setError(cause instanceof Error ? cause.message : "Não foi possível criar o agendamento."); }
     finally { setSaving(false); }
   };
@@ -1654,7 +1644,7 @@ function LiveWorkspace({
           <p className="live-help-note">A criação lança competência contábil balanceada. O documento não inicia cobrança automática e não afirma que o dinheiro entrou ou saiu do banco.</p>
         </form>}
         <section className="live-panel"><div className="live-panel-title"><h3>Contas a receber e pagar</h3><div><span>{financeDocuments.length}</span> <button type="button" className="secondary-button" disabled={!financeDocuments.length} onClick={()=>downloadCsv(exportName("kovian-documentos-financeiros"),["Tipo","Referência","Contraparte","Descrição","Moeda","Valor","Baixado","Em aberto","Vencimento","Status","ID"],financeDocuments.map(document=>[document.kind,document.reference,document.counterpartyName,document.description,document.currency,document.totalAmount,document.settledAmount,document.outstandingAmount,document.dueDate,document.status,document.id]))}>Exportar CSV</button></div></div>
-          {financeDocuments.length ? <div className="live-table-wrap"><table className="live-table"><thead><tr><th>Tipo / referência</th><th>Contraparte</th><th>Vencimento</th><th>Total</th><th>Baixado</th><th>Em aberto</th><th>Status</th></tr></thead><tbody>{financeDocuments.map(document=><tr key={document.id}><td>{document.kind==="RECEIVABLE"?"A receber":"A pagar"} · {document.reference||document.id.slice(0,8)}<small>{document.description}</small></td><td>{document.counterpartyName}</td><td>{document.dueDate}</td><td>{formatLedgerAmount(document.totalAmount,document.currency)}</td><td>{formatLedgerAmount(document.settledAmount,document.currency)}</td><td>{formatLedgerAmount(document.outstandingAmount,document.currency)}</td><td><span>{document.status}</span>{["OPEN","PARTIALLY_SETTLED"].includes(document.status)&&["OWNER","ADMIN","MANAGER"].includes(selected?.role??"")&&<button type="button" className="secondary-button" disabled={saving} onClick={()=>{const cash=financeAccounts.find(account=>account.active&&account.accountType==="ASSET"&&account.currency===document.currency&&account.id!==document.controlAccountId);setFinanceSettlementForm({documentId:document.id,amount:document.outstandingAmount,cashAccountId:cash?.id??"",occurredAt:localDateTimeInput()});setFinanceSettlementIdempotencyKey(createIdempotencyKey());}}>Registrar baixa</button>}{document.status==="OPEN"&&document.settledAmount==="0"&&["OWNER","ADMIN","MANAGER"].includes(selected?.role??"")&&<button type="button" className="secondary-button" disabled={saving} onClick={()=>voidFinanceDocumentAction(document)}>Cancelar e estornar</button>}</td></tr>)}</tbody></table></div> : <p>Nenhuma conta a receber ou pagar foi registrada neste workspace.</p>}
+          {financeDocuments.length ? <div className="live-table-wrap"><table className="live-table"><thead><tr><th>Tipo / referência</th><th>Contraparte</th><th>Vencimento</th><th>Total</th><th>Baixado</th><th>Em aberto</th><th>Status</th></tr></thead><tbody>{financeDocuments.map(document=><tr key={document.id}><td>{document.kind==="RECEIVABLE"?"A receber":"A pagar"} · {document.reference||document.id.slice(0,8)}<small>{document.description}</small></td><td>{document.counterpartyName}</td><td>{document.dueDate}</td><td>{formatLedgerAmount(document.totalAmount,document.currency)}</td><td>{formatLedgerAmount(document.settledAmount,document.currency)}</td><td>{formatLedgerAmount(document.outstandingAmount,document.currency)}</td><td><span>{document.status}</span>{["OPEN","PARTIALLY_SETTLED"].includes(document.status)&&["OWNER","ADMIN","MANAGER"].includes(selected?.role??"")&&<button type="button" className="secondary-button" disabled={saving} onClick={()=>{const cash=financeAccounts.find(account=>account.active&&account.accountType==="ASSET"&&account.currency===document.currency&&account.id!==document.controlAccountId);setFinanceSettlementForm({documentId:document.id,amount:document.outstandingAmount,cashAccountId:cash?.id??"",occurredAt:localDateTimeInput()});setFinanceSettlementIdempotencyKey(createSecureIdempotencyKey());}}>Registrar baixa</button>}{document.status==="OPEN"&&document.settledAmount==="0"&&["OWNER","ADMIN","MANAGER"].includes(selected?.role??"")&&<button type="button" className="secondary-button" disabled={saving} onClick={()=>voidFinanceDocumentAction(document)}>Cancelar e estornar</button>}</td></tr>)}</tbody></table></div> : <p>Nenhuma conta a receber ou pagar foi registrada neste workspace.</p>}
           {financeSettlementForm.documentId&&<form className="live-inline-form" onSubmit={submitFinanceSettlement}>
             <div className="live-panel-title"><h3>Registrar baixa parcial ou total</h3><button type="button" className="secondary-button" onClick={()=>setFinanceSettlementForm(old=>({...old,documentId:""}))} disabled={saving}>{t("Cancelar", "Cancel")}</button></div>
             <p className="live-help-note">{(()=>{const doc=financeDocuments.find(item=>item.id===financeSettlementForm.documentId);return doc?((doc.kind==="RECEIVABLE"?"Recebimento":"Pagamento")+" · "+doc.counterpartyName+" · em aberto "+formatLedgerAmount(doc.outstandingAmount,doc.currency)):"Documento não disponível";})()}</p>
