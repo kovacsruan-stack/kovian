@@ -952,3 +952,10 @@ This entry supersedes older statements above that said the frontend build and co
 - Correction to earlier status notes: the authenticated makeup-credit operator panel is present in `src/MakeupCreditsPanel.tsx` and rendered from `src/AuthGate.tsx`; it is not a client self-service portal. The redemption is currently limited to completed bookings, so applying a credit while scheduling a future make-up booking remains a product gap.
 - Current GitHub Actions limitation is confirmed as the account spending limit. Workflows do not provide usable validation until that limit is resolved; no claim is made that the latest frontend build, backend tests, or database migration were executed successfully.
 - Latest edits remain on `sync/google-studio-ui-updates-20261015`. No merge, deployment, or live payment activation was performed.
+
+## Internationalization regression guards — 2026-10-16
+
+- Added source-contract regression checks for the centralized `pt`/`en` language hook: safe preference persistence, cross-tab synchronization, locale-aware number/date formatting, and accessible language selectors on both landing and authenticated workspace.
+- Added source-contract checks for English public-booking copy, explicit demo-only messaging, cryptographically strong idempotency generation, and responsive text/slot layout safeguards.
+- These are static source-contract tests, not browser interaction tests; they do not prove that every label, form field, validation error, or screen is translated. Full English coverage remains pending.
+- This test-only increment does not alter application component files. Await fresh CI evidence before calling the checks green.
