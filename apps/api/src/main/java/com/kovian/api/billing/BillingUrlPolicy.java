@@ -26,7 +26,9 @@ public final class BillingUrlPolicy {
 
     public String validateReturnUrl(String value) {
         URI uri = absoluteHttps(value);
-        if (!allowedOrigins.contains(origin(uri)) || uri.getRawQuery() != null) {
+        if (!allowedOrigins.contains(origin(uri))
+                || (uri.getPort() != -1 && uri.getPort() != 443)
+                || uri.getRawQuery() != null) {
             throw new IllegalArgumentException("Billing return URLs must use an approved origin and contain no query string.");
         }
         String path = uri.getRawPath();
