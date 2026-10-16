@@ -1,4 +1,6 @@
 import { useKovianLanguage } from "./lib/i18n";
+import { detectMarket, getMarketConfig, type MarketCountry, type MarketConfig } from "./lib/market";
+import { useEffect, useState } from "react";
 import { ArrowRight, CalendarDays, Check, ChevronRight, CirclePlay, ShieldCheck, Sparkles, Users, Wallet, Zap } from "lucide-react";
 
 type LandingPageProps = {
@@ -38,6 +40,39 @@ const plans = [
 
 export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: LandingPageProps) {
   const { language, changeLanguage, t, formatMoney } = useKovianLanguage();
+  const [market, setMarket] = useState<MarketConfig>(() => {
+    try {
+      const saved = window.localStorage.getItem("kovian-market-country");
+      if (saved === "BR" || saved === "EU" || saved === "US" || saved === "CA") return getMarketConfig(saved);
+    } catch { /* Continue with the browser's locale if storage is unavailable. */ }
+    return getMarketConfig("BR");
+  });
+
+  useEffect(() => {
+    let cancelled = false;
+    const hasSavedMarket = (() => {
+      try { return Boolean(window.localStorage.getItem("kovian-market-country")); }
+      catch { return false; }
+    })();
+    if (hasSavedMarket) return;
+    void detectMarket().then(detected => {
+      if (cancelled) return;
+      setMarket(detected);
+      try {
+        if (!window.localStorage.getItem("kovian-market-country") && !window.localStorage.getItem("kovian-language")) {
+          changeLanguage(detected.language);
+        }
+      } catch { /* Automatic locale remains session-only if storage is blocked. */ }
+    });
+    return () => { cancelled = true; };
+  }, [changeLanguage]);
+
+  const selectMarket = (country: MarketCountry) => {
+    const next = getMarketConfig(country);
+    setMarket(next);
+    try { window.localStorage.setItem("kovian-market-country", country); } catch { /* Optional preference. */ }
+    changeLanguage(next.language);
+  };
 
   const navigateTo = (path: string) => {
     if (path === "/demo") {
@@ -89,7 +124,7 @@ export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: Lan
     <header className="marketing-nav">
       <a className="marketing-logo" href="/" aria-label={t("Kovian início", "Kovian home")} onClick={(e) => { e.preventDefault(); navigateTo("/"); }}><span><ShieldCheck size={22}/></span><strong>KOVIAN</strong></a>
       <nav aria-label={t("Navegação da página", "Page navigation")}><a href="#recursos">{t("Recursos", "Features")}</a><a href="#como-funciona">{t("Como funciona", "How it works")}</a><a href="#planos">{t("Planos", "Plans")}</a></nav>
-      <div className="marketing-nav-actions"><label className="kovian-language-switch" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12 }}><span aria-hidden="true">🌐</span><select aria-label={t("Idioma", "Language")} value={language} onChange={event => changeLanguage(event.target.value as "pt" | "en")} style={{ minHeight: 34, borderRadius: 8, border: "1px solid #d8dce5", padding: "0 8px", background: "white", color: "#222" }}><option value="pt">Português</option><option value="en">English</option></select></label>
+      <div className="marketing-nav-actions"><label className="kovian-language-switch" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12 }}><span aria-hidden="true">📍</span><select aria-label={t("Região de preços", "Pricing region")} value={market.country} onChange={event => selectMarket(event.target.value as MarketCountry)} style={{ minHeight: 34, maxWidth: 145, borderRadius: 8, border: "1px solid #d8dce5", padding: "0 8px", background: "white", color: "#222" }}><option value="BR">Brasil · BRL</option><option value="EU">Europa · EUR</option><option value="US">United States · USD</option><option value="CA">Canada · CAD</option></select></label><label className="kovian-language-switch" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12 }}><span aria-hidden="true">🌐</span><select aria-label={t("Idioma", "Language")} value={language} onChange={event => changeLanguage(event.target.value as "pt" | "en")} style={{ minHeight: 34, borderRadius: 8, border: "1px solid #d8dce5", padding: "0 8px", background: "white", color: "#222" }}><option value="pt">Português</option><option value="en">English</option></select></label>
         <button type="button" className="marketing-login" style={{ background: "transparent", border: "0", cursor: "pointer" }} onClick={() => window.location.assign("/demo")}>{t("Ver demonstração", "View demo")}</button>
         {canSubscribe && onSignIn ? (
           <button className="marketing-button marketing-button-light" onClick={() => onSignIn()}>{t("Entrar", "Sign in")}</button>
@@ -140,14 +175,14 @@ export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: Lan
     </section>
 
     <section className="marketing-pricing" id="planos">
-      <div className="marketing-section-heading"><p className="marketing-kicker">{t("PLANOS KOVIAN", "KOVIAN PLANS")}</p><h2>{t("Um plano para cada fase do negócio.", "A plan for every stage of your business.")}</h2><p>{t("Valores mensais propostos. A contratação só é concluída após o checkout e a confirmação do pagamento.", "Proposed monthly prices. Subscription is completed only after checkout and payment confirmation.")}</p></div>
+      <div className="marketing-section-heading"><p className="marketing-kicker">{t("PLANOS KOVIAN", "KOVIAN PLANS")}</p><h2>{t("Um plano para cada fase do negócio.", "A plan for every stage of your business.")}</h2><p>{t("Preços mensais por região. A moeda exibida depende da localização estimada e pode ser ajustada manualmente.", "Monthly regional pricing. Displayed currency follows estimated location and can be changed manually.")}</p></div>
       <div className="marketing-plan-grid">{plans.map(plan => <article className={plan.featured ? "marketing-plan marketing-plan-featured" : "marketing-plan"} key={plan.code}>
         {plan.featured && <span className="marketing-plan-badge">{t("Bom equilíbrio", "Great balance")}</span>}
-        <h3>{plan.name}</h3><p>{t(plan.note, planNoteTranslations[plan.note] ?? plan.note)}</p><div className="marketing-price"><strong>{formatMoney(Number(plan.price.replace(",", ".")), "BRL")}</strong><small>{t("por mês", "per month")}</small></div>
+        <h3>{plan.name}</h3><p>{t(plan.note, planNoteTranslations[plan.note] ?? plan.note)}</p><div className="marketing-price"><strong>{formatMoney(market.prices[plan.code as keyof typeof market.prices], market.currency)}</strong><small>{t("por mês", "per month")}</small></div>
         <ul>{plan.features.map(feature => <li key={feature}><Check size={15}/>{t(feature, planFeatureTranslations[feature] ?? feature)}</li>)}</ul>
         <button className={plan.featured ? "marketing-button" : "marketing-button marketing-button-light"} onClick={() => choosePlan(plan.code)}>{canSubscribe ? t("Escolher " + plan.name, "Choose " + plan.name) : t("Experimentar antes", "Try before subscribing")} <ArrowRight size={16}/></button>
       </article>)}</div>
-      {!canSubscribe && <p className="marketing-plan-note">{t("A seleção de plano nesta versão abre a demonstração. Para contratar, é necessário configurar autenticação, provisionamento do workspace e checkout no ambiente de produção.", "Selecting a plan in this version opens the demo. Subscriptions require production authentication, workspace provisioning, and checkout configuration.")}</p>}
+      {!canSubscribe && <p className="marketing-plan-note">{t("A seleção de plano nesta versão abre a demonstração. Os valores são referências comerciais e ainda precisam ser cadastrados como preços por moeda no Stripe.", "Selecting a plan in this version opens the demo. These are proposed prices and must still be configured as currency-specific Stripe Prices.")}</p>}
       {canSubscribe && <p className="marketing-plan-note">{t("O botão encaminha para autenticação OIDC. A criação de usuário depende do cadastro habilitado no provedor, e o checkout só pode começar depois que existir um workspace autorizado.", "This button redirects to OIDC sign-in. User creation depends on provider registration settings, and checkout can begin only after an authorized workspace exists.")}</p>}
     </section>
 
