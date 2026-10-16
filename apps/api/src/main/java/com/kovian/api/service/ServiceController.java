@@ -5,6 +5,7 @@ import com.kovian.api.tenant.TenantAccessService.TenantMembership;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
@@ -143,7 +144,7 @@ public class ServiceController {
         @NotBlank @Size(max = 180) String name,
         @Size(max = 10_000) String description,
         @jakarta.validation.constraints.Min(5) @jakarta.validation.constraints.Max(1440) int durationMinutes,
-        @DecimalMin("0.00") BigDecimal price,
+        @NotNull @DecimalMin("0.00") BigDecimal price,
         @NotBlank @Pattern(regexp = "[A-Za-z]{3}") String currency
     ) {}
     public record ServiceUpdateRequest(
