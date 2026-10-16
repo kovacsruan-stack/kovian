@@ -117,7 +117,7 @@ test('portal linking rejects unverified email and consumes invitations once with
 
 test('revoking a portal identity also revokes outstanding invitation links atomically', () => {
   const revokeMethod = controller.slice(
-    controller.indexOf('public void revoke('),
+    controller.indexOf('@DeleteMapping("/api/tenants/{tenantSlug}/customers/{customerId}/portal-identity")'),
     controller.indexOf('@GetMapping("/api/portal/{tenantSlug}/me")')
   );
   const identityRevocation = revokeMethod.indexOf('UPDATE customer_portal_identities SET revoked_at = now()');
