@@ -715,7 +715,7 @@ export function DemoDashboard() {
                           <small><Clock3 size={12} /> <span className="tabular-nums">{b.time}</span></small>
                         </div>
                         <span className={`booking-status ${b.status === "Cancelado" ? "cancelled" : b.status === "Confirmado" ? "confirmed" : b.status === "Concluído" ? "in-progress" : "waiting"}`}>
-                          {b.status}
+                          {localizedDemoValue(b.status)}
                         </span>
                       </div>
                     ))}
@@ -825,7 +825,7 @@ export function DemoDashboard() {
                         </td>
                         <td>
                           <span className={`booking-status ${c.status === "Ativo" ? "confirmed" : c.status === "Arquivado" ? "cancelled" : "waiting"}`}>
-                            {c.status}
+                            {localizedDemoValue(c.status)}
                           </span>
                         </td>
                         <td>
@@ -989,7 +989,7 @@ export function DemoDashboard() {
                             <td>{b.service}</td>
                             <td>
                               <span className={`booking-status ${b.status === "Cancelado" ? "cancelled" : b.status === "Confirmado" ? "confirmed" : b.status === "Concluído" ? "in-progress" : "waiting"}`}>
-                                {b.status}
+                                {localizedDemoValue(b.status)}
                               </span>
                             </td>
                             <td>
@@ -1054,7 +1054,7 @@ export function DemoDashboard() {
                                   </div>
                                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "8px" }}>
                                     <span className={`booking-status ${b.status === "Cancelado" ? "cancelled" : b.status === "Confirmado" ? "confirmed" : "waiting"}`} style={{ fontSize: "9px" }}>
-                                      {b.status}
+                                      {localizedDemoValue(b.status)}
                                     </span>
                                     <button
                                       className="secondary-button"
@@ -1265,13 +1265,13 @@ export function DemoDashboard() {
                         <td><strong>{e.description}</strong></td>
                         <td>
                           <span className={e.type === "Receita" ? "positive" : "negative"}>
-                            {e.type}
+                            {localizedDemoValue(e.type)}
                           </span>
                         </td>
                         <td>{new Date(`${e.date}T12:00:00`).toLocaleDateString(locale)}</td>
                         <td>
                           <span className={`booking-status ${e.status === "Recebido" ? "confirmed" : "waiting"}`}>
-                            {e.status}
+                            {localizedDemoValue(e.status)}
                           </span>
                         </td>
                         <td className={`${e.type === "Receita" ? "positive" : "negative"} tabular-nums`}>
@@ -1412,7 +1412,7 @@ export function DemoDashboard() {
                         </td>
                         <td>
                           <span className={`booking-status ${m.status === "Ativo" ? "confirmed" : m.status === "Cancelado" ? "cancelled" : "waiting"}`}>
-                            {m.status}
+                            {localizedDemoValue(m.status)}
                           </span>
                         </td>
                         <td>
