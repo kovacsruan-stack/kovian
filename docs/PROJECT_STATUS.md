@@ -3,9 +3,9 @@
 Updated: 2026-10-16
 
 ## Verification note for PR #27
-- Latest isolated frontend verification on branch `sync/google-studio-ui-updates-20261015`: `npm test` passed (25 tests, 0 failures) and `npm run build` passed (TypeScript + Vite production bundle).
-- These checks cover the repository's configured frontend contract tests and production compilation only. They do not establish successful production deployment, end-to-end browser behavior, live OIDC/payment integration, or complete backend/tenant-isolation readiness.
-- GitHub Actions runs observed for this PR branch were failing at the time of this note; investigate their individual job output before treating CI as green.
+- Previous isolated frontend checks were reported as passing, but the latest GitHub Actions runs for the branch failed. The booking contract test contained literal escaped newline characters that broke JavaScript parsing; that test has now been corrected in a follow-up commit.
+- A new workflow run must confirm the correction. Do not treat the project as green until frontend tests/build, Maven API verification, image builds and platform governance checks all pass on the same head commit.
+- Source-level contract tests do not establish production deployment, end-to-end browser behavior, live OIDC/payment integration, or complete backend/tenant-isolation readiness.
 
 ## Product direction
 Kovian is one generic white-label multi-tenant SaaS for service businesses. FitHub is the starting skeleton. The existing Kovian Fitness, Gestão and Finance capabilities converge into one application with shared CRM, scheduling, services, contracts, team, finance, reports and integrations. Kovi AI is embedded across the product. Workout construction, physical assessments, nutrition and exercise-specific tracking are excluded from the shared product.
@@ -839,3 +839,12 @@ This entry supersedes older statements above that said the frontend build and co
 - Added a typed frontend API helper for the summary and expanded source-contract assertions.
 - The report range is supplied as instants by the caller; the UI must calculate month boundaries in the tenant's configured time zone. No calendar UI or client portal has been connected to this API yet.
 - Current branch head at this note: `26e9a185947c9ca620a30afb1907db31c9815556`. No workflow run or combined status was returned for that commit during inspection, so CI remains unverified. No local Node/TypeScript/Maven/PostgreSQL/browser tests were run in this batch.
+
+
+## Engineering update — 2026-10-16 (booking API hardening and test repair)
+
+- Added tenant-scoped booking API endpoints for listing, creating, status transitions and per-customer monthly summaries; creation validates active tenant-local customers/services, computes end time from service duration, rejects overlaps, and supports tenant-scoped idempotent retries.
+- Added typed frontend API helpers and a booking contract test. The first version of that test had malformed literal newline escapes; the test file has been corrected, and the new GitHub Actions run must still be checked before claiming validation success.
+- Added `docs/BOOKING_API.md` documenting routes, role permissions, lifecycle transitions, concurrency strategy and known gaps.
+- Important limitation: overlap checking is currently workspace-wide, not per professional/resource. Recurrence, staff/resource assignment, make-up credits, cancellation policy, contract/invoice integration, notifications and customer self-service remain unimplemented.
+- No merge, deployment, or live billing activation was performed.
