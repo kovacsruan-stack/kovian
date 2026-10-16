@@ -62,6 +62,18 @@ public class CustomerPortalRateLimiter {
             throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
                 "Too many customer portal attempts. Please wait before trying again.");
         }
+
+        // Keep the durable bucket table bounded without a separate scheduler. Each
+        // accepted request removes at most 100 buckets older than the retention window.
+        jdbc.update("""
+            DELETE FROM customer_portal_rate_limits
+             WHERE ctid IN (
+                 SELECT ctid FROM customer_portal_rate_limits
+                  WHERE window_started_at < ?
+                  ORDER BY window_started_at
+                  LIMIT 100
+             )
+            """, Timestamp.from(now.minus(Duration.ofDays(2))));
     }
 
     private static byte[] sha256(String value) {
