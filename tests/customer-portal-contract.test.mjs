@@ -96,7 +96,7 @@ test('invitation issuance serializes per customer and rotates prior links before
   assert.ok(inviteMethod.indexOf('FOR UPDATE') < inviteMethod.indexOf('UPDATE customer_portal_invitations SET revoked_at = now()'));
   assert.ok(inviteMethod.indexOf('UPDATE customer_portal_invitations SET revoked_at = now()') < inviteMethod.indexOf('INSERT INTO customer_portal_invitations'));
   assert.match(inviteMethod, /token_digest, email_snapshot, expires_at/);
-  assert.match(inviteMethod, /membership\.tenantId\(\), customerId, digest, email, Timestamp\\.from\\(expiresAt\\)/);
+  assert.ok(inviteMethod.includes("membership.tenantId(), customerId, digest, email, Timestamp.from(expiresAt)"));
   assert.match(inviteMethod, /VALUES \(\?, \?, \?, \?, \?\)/);
 });
 
