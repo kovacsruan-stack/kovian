@@ -10,7 +10,7 @@ Updated: 2026-10-16
 - The document `lang` attribute follows the active locale for assistive technology and browser language semantics.
 - Centralized cryptographic idempotency key generation for authenticated operations and public booking; uses `crypto.randomUUID()` or a cryptographically random RFC 4122 v4 fallback and fails closed without secure randomness. Added contract coverage to the root CI test list.
 - Added API unit tests for trusted country-header handling (disabled-by-default behavior, Cloudflare precedence, and Vercel fallback).
-- GitHub Actions runs observed during this batch failed before exposing any steps; workflow logs were unavailable from the GitHub integration. Do not count the new tests/build as passing until a run on the current branch head is verifiably green.
+- GitHub Actions runs for the latest batch head ended in failure before exposing job steps; workflow logs were unavailable through the GitHub integration, so the cause remains unclassified. Do not interpret these runs as successful validation or assume they prove a code failure.
 - Added source-contract assertions for the checkout guard and document language, and documented regional pricing/trusted-edge requirements in `docs/REGIONAL_PRICING.md`.
 - These are source changes committed to the PR branch. Treat them as validated only after the resulting GitHub Actions runs complete; no live checkout, merge, or deployment was performed.
 
@@ -19,7 +19,7 @@ Updated: 2026-10-16
 - A new workflow run must confirm the correction. Do not treat the project as green until frontend tests/build, Maven API verification, image builds and platform governance checks all pass on the same head commit.
 - Source-level contract tests do not establish production deployment, end-to-end browser behavior, live OIDC/payment integration, or complete backend/tenant-isolation readiness.
 
-## Current branch audit — 2026-10-16, code commit 1561f7e
+## Historical branch audit — 2026-10-16, code commit 1561f7e (superseded by later updates above)
 
 This section supersedes older status statements below when they conflict with the current PR #27 branch.
 
