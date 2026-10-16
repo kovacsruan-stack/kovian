@@ -2,6 +2,15 @@
 
 Updated: 2026-10-16
 
+## Latest GitHub-only pricing hardening — 2026-10-16
+
+- Guarded plan selection so only BRL prices can enter the current subscription/OIDC handoff; EUR, USD and CAD remain display-only proposals and route to the demo.
+- Updated the plan CTA and explanatory notice to communicate that international checkout is not enabled.
+- Automatic geo-based language selection now preserves Portuguese browser preference when the detected market is outside Brazil.
+- The document `lang` attribute follows the active locale for assistive technology and browser language semantics.
+- Added source-contract assertions for the checkout guard and document language, and documented regional pricing/trusted-edge requirements in `docs/REGIONAL_PRICING.md`.
+- These are source changes committed to the PR branch. Treat them as validated only after the resulting GitHub Actions runs complete; no live checkout, merge, or deployment was performed.
+
 ## Verification note for PR #27
 - Previous isolated frontend checks were reported as passing, but the latest GitHub Actions runs for the branch failed. The booking contract test contained literal escaped newline characters that broke JavaScript parsing; that test has now been corrected in a follow-up commit.
 - A new workflow run must confirm the correction. Do not treat the project as green until frontend tests/build, Maven API verification, image builds and platform governance checks all pass on the same head commit.
