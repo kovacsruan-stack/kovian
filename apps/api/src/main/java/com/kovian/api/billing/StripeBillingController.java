@@ -153,6 +153,10 @@ public class StripeBillingController {
         try { event = mapper.readTree(payload); } catch (IOException e) { throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid webhook JSON."); }
         String id = text(event, "id");
         String type = text(event, "type");
+        if (!StringUtils.hasText(id) || !id.matches("evt_[A-Za-z0-9]+")
+            || !StringUtils.hasText(type) || !type.matches("[a-z][a-z0-9_.]{0,119}")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid Stripe event identity.");
+        }
         long eventCreated = event.path("created").asLong(0);
         boolean orderedStatusEvent = type.startsWith("customer.subscription.")
             || type.equals("invoice.payment_failed") || type.equals("invoice.paid");
