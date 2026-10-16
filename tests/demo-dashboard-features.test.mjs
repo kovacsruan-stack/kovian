@@ -209,9 +209,9 @@ test("make-up credit operator panel uses shared language preference and locale-a
 test("authenticated workspace labels preserve UTF-8 and localize live service and contract actions", () => {
   const authGate = readFileSync(new URL("../src/AuthGate.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(authGate, /configura[?][?]es|associa[?][?]es|usu[?]rio|Sess[?]o OIDC|At[?] 20|Servi[?]os carregados|Cat[?]logo do workspace|Descri[?][?]o|Dura[?][?]o|Pre[?]o|In[?]cio|n[?]o inicia cobran[?]as|[?]nica|poss[?]vel|cobran[?]as|t[?]tulo|t[?]rmino|permiss[?]es|idempot[?]ncia|v[?]lida|Matr[?]cula|aplic[?]vel|Presen[?]a|obrigat[?]rio|per[?]odo|m[?]dulo|indispon[?]vel|sess[?]es|Padr[?]o|n[?]meros|Observa[?][?]es/);
-  assert.match(authGate, /t\\("Serviços", "Services"\\)/);
-  assert.match(authGate, /t\\("Nome do serviço", "Service name"\\)/);
-  assert.match(authGate, /t\\("Duração \\(min\\)", "Duration \\(min\\)"\\)/);
-  assert.match(authGate, /t\\("Adicionar serviço", "Add service"\\)/);
+  assert.match(authGate, /t\("Serviços", "Services"\)/);
+  assert.match(authGate, /t\("Nome do serviço", "Service name"\)/);
+  assert.match(authGate, /t\("Duração \(min\)", "Duration \(min\)"\)/);
+  assert.match(authGate, /t\("Adicionar serviço", "Add service"\)/);
   assert.match(authGate, /Contract registration does not start billing or change the ledger[.]/);
 });
