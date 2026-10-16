@@ -25,6 +25,7 @@ spring:
 kovian:
   security:
     issuer-uri: ${KOVIAN_OIDC_ISSUER_URI:}
+    audience: ${KOVIAN_API_AUDIENCE:kovian-api}
 
 management:
   endpoints:
