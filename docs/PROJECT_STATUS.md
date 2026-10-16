@@ -803,3 +803,12 @@ This entry supersedes older statements above that said the frontend build and co
 - Webhook event IDs are claimed with PostgreSQL ON CONFLICT DO NOTHING and the event handler is transactional so failed database updates roll back the claim.
 - GitHub Actions for earlier head c5746c36 completed with failures in all four workflows; their log download endpoint returned 404, so root causes could not be confirmed. No workflow run was returned for the latest code head during this inspection.
 - Do not infer build/test success from source-contract additions. The current Stripe controller and Flyway migration still require Maven compilation and PostgreSQL migration/integration tests.
+
+
+## Stripe webhook hardening — 2026-10-16
+
+- Fixed an event-ordering gap in `StripeBillingController`: subscription lifecycle events now first resolve the workspace from the `tenant_id` metadata written when creating the Stripe subscription, and fall back to known subscription/customer IDs for older subscriptions. This avoids silently losing a subscription update when Stripe delivers `customer.subscription.*` before `checkout.session.completed`.
+- Added source-contract assertions for the metadata association and tenant-scoped update, and updated `docs/STRIPE_BILLING.md` to reflect the mitigation and remaining limits.
+- **Validation status:** source files were updated through GitHub's Contents API. Maven compilation, PostgreSQL-backed webhook integration tests, and Node test execution were not run in this batch. No workflow runs were returned for the current branch head at inspection time; CI is therefore **not verified**.
+- Remaining billing risks: stale/out-of-order events can still overwrite newer state; automated reconciliation and checkout creation idempotency are absent; subscription entitlements are not enforced across product features; landing-page plan buttons do not start authenticated checkout.
+- PR #27 remains open and unmerged. No production deployment, live billing activation, or real charge was performed.
