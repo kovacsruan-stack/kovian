@@ -936,3 +936,10 @@ This entry supersedes older statements above that said the frontend build and co
 - No repository permission change is currently indicated: GitHub repository metadata reports `push: true`, and Contents API commits are landing on this branch. The failed local clone/checkout remains a separate local authentication/workspace issue.
 - The browser has partial English localization in the centralized hook and selected components, but the current app still contains many hard-coded Portuguese labels and localized lookup maps rather than a complete message catalogue. This area remains in progress.
 - No merge, deployment, or production billing activation occurred.
+
+
+### Make-up credit operator UI — 2026-10-16
+
+- Added an authenticated workspace panel to consult a customer's real ledger, grant credits with a reason, and redeem one credit against an eligible completed booking. VIEWER sees the history but not mutation controls; the API remains authoritative for roles and business rules.
+- UI data comes only from the tenant-scoped API; failed requests are shown as errors without demo fallback. Cancellation never grants credits automatically.
+- Source-level contract assertions were extended for the UI wiring. TypeScript compilation, runtime API/UI integration, and browser validation remain unverified because GitHub Actions cannot start while the account spending limit is blocked.
