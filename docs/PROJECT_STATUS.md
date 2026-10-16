@@ -964,3 +964,12 @@ This entry supersedes older statements above that said the frontend build and co
 
 - Relaxed one source-contract assertion so it checks the authenticated language control's accessible label without assuming the `<select>` and `aria-label` appear contiguously in the JSX source. The assertion still requires the literal localized aria label and the controlled language value/onChange behavior.
 - This is a source-text test robustness change only. No local runtime execution was performed for the updated assertion; verify through a complete test run after the GitHub Actions account spending-limit block is resolved.
+
+
+### Appointment-bound make-up credit use — 2026-10-16
+
+- Corrected redemption so one credit is reserved only for a confirmed appointment belonging to the same customer. PostgreSQL validates that invariant as well as tenant/customer scope.
+- Added a RESTORE event and endpoint for staff to return a credit after its appointment is cancelled, with a required reason, idempotency, one restoration maximum, and database checks for a prior redemption. Cancellation does not automatically issue or restore credits; staff must apply the business policy.
+- Updated the operator UI to select confirmed appointments for reservation and eligible cancelled appointments for a reasoned restore. The source-contract test and a viewer authorization unit test were extended.
+- Static review only: test sources and SQL migration were inspected, but no Node/JUnit test, TypeScript build, Java build or PostgreSQL migration was executed. Actions remains unavailable due to the account spending limit.
+- Product completion remains **34% estimated** until executable validation confirms this vertical slice.
