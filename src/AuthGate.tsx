@@ -34,6 +34,13 @@ function createIdempotencyKey(): string {
 }
 const liveConfigComplete = Boolean(config.authority && config.clientId && config.apiBaseUrl);
 
+function customerPortalSlugFromPath(path: string): string | null {
+  const parts = path.split("/");
+  if (parts.length !== 3 && !(parts.length === 4 && parts[3] === "")) return null;
+  if (parts[1] !== "portal" || !/^[a-z0-9](?:[a-z0-9-]{0,78}[a-z0-9])?$/i.test(parts[2])) return null;
+  return parts[2].toLowerCase();
+}
+
 function csvCell(value: string | number | null | undefined): string {
   let text = String(value ?? "");
   if (/^[\u0000-\u0020]*[=+\-@]/.test(text)) text = `'${text}`;
@@ -194,9 +201,9 @@ export function AuthGate() {
 
   const publicBookingMatch = /^\/book\/([a-z0-9][a-z0-9-]{0,78}[a-z0-9]|[a-z0-9])\/?$/i.exec(currentPath);
   if (publicBookingMatch) return <PublicBookingPage tenantSlug={publicBookingMatch[1].toLowerCase()} />;
-  const customerPortalMatch = /^\\/portal\\/([a-z0-9][a-z0-9-]{0,78}[a-z0-9]|[a-z0-9])\\/?$/i.exec(currentPath);
-  if (customerPortalMatch && !liveConfigComplete) return <SetupError message={t("O portal do cliente exige autenticação OIDC e API configuradas neste ambiente.", "The customer portal requires OIDC authentication and API configuration in this environment.")} />;
-  if (customerPortalMatch) return <LiveWorkspace config={config} portalSlug={customerPortalMatch[1].toLowerCase()} />;
+  const customerPortalSlug = customerPortalSlugFromPath(currentPath);
+  if (customerPortalSlug && !liveConfigComplete) return <SetupError message={t("O portal do cliente exige autenticação OIDC e API configuradas neste ambiente.", "The customer portal requires OIDC authentication and API configuration in this environment.")} />;
+  if (customerPortalSlug) return <LiveWorkspace config={config} portalSlug={customerPortalSlug} />;
   if (window.location.pathname === "/demo" || currentPath === "/demo" || currentPath === "/demo/") return <DemoDashboard />;
   if (landingPreferred && (currentPath === "/" || currentPath === "" || currentPath === "/landing")) {
     return <LandingPage
@@ -664,7 +671,7 @@ function LiveWorkspace({
           let portalReturnPath = "";
           try {
             const savedPath = window.sessionStorage.getItem("kovian:portal-return-path") ?? "";
-            if (/^\\/portal\\/[a-z0-9][a-z0-9-]{0,78}[a-z0-9]\\/?$/i.test(savedPath) || /^\\/portal\\/[a-z0-9]\\/?$/i.test(savedPath)) portalReturnPath = savedPath;
+            if (customerPortalSlugFromPath(savedPath)) portalReturnPath = savedPath;
             window.sessionStorage.removeItem("kovian:portal-return-path");
           } catch { /* A portal return path is optional; authentication remains valid. */ }
           const callbackDestination = portalReturnPath || (window.location.pathname === "/auth/callback" ? "/" : `${window.location.pathname}${window.location.hash}`);
