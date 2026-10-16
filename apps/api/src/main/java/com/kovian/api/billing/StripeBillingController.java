@@ -90,7 +90,7 @@ public class StripeBillingController {
     @GetMapping("/api/tenants/{tenantSlug}/saas-billing/plans")
     public List<SaasPlan> listPlans(@PathVariable String tenantSlug) {
         membership(tenantSlug);
-        return PLAN_PRICES.keySet().stream()
+        return List.of("STARTER", "PRO", "BUSINESS").stream()
             .map(code -> new SaasPlan(code, code, 1, PLAN_NAMES.get(code), PLAN_DESCRIPTIONS.get(code),
                 PLAN_PRICES.get(code), "BRL", "month", PLAN_ENTITLEMENTS.get(code)))
             .toList();
@@ -145,8 +145,15 @@ public class StripeBillingController {
         String currentStatus = jdbc.query("""
             SELECT status FROM kovian_platform_subscriptions WHERE tenant_id = ?
             """, rs -> rs.next() ? rs.getString(1) : null, membership.tenantId());
-        if (List.of("ACTIVE", "TRIALING", "PAST_DUE", "UNPAID", "PAUSED").contains(currentStatus)) {
+        if (currentStatus != null && List.of("ACTIVE", "TRIALING", "PAST_DUE", "UNPAID", "PAUSED").contains(currentStatus)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "This workspace already has a subscription. Manage its existing billing before starting another.");
+        }
+
+        String pendingKey = jdbc.query("""
+            SELECT checkout_idempotency_key FROM kovian_platform_subscriptions WHERE tenant_id = ?
+            """, rs -> rs.next() ? rs.getString(1) : null, membership.tenantId());
+        if ("PENDING".equals(currentStatus) && pendingKey != null && !pendingKey.equals(input.idempotencyKey())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "A checkout is already pending for this workspace. Retry it with the original idempotency key.");
         }
 
         jdbc.update("""
