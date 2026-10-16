@@ -42,7 +42,6 @@ public class CustomerPortalController {
         TenantMembership membership = staffMembership(tenantSlug);
         JwtAuthenticationToken actor = jwtAuthentication();
         enforceRateLimit("portal-invite-actor", membership.tenantId() + ":" + issuer(actor) + ":" + actor.getToken().getSubject(), 20, Duration.ofHours(1));
-        enforceRateLimit("portal-invite-customer", membership.tenantId() + ":" + customerId, 3, Duration.ofHours(1));
         List<CustomerContact> customers = jdbc.query("""
             SELECT email FROM customers
              WHERE tenant_id = ? AND id = ? AND status = 'ACTIVE'
@@ -51,6 +50,7 @@ public class CustomerPortalController {
         if (customers.isEmpty() || customers.get(0).email() == null || customers.get(0).email().isBlank()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "An active customer with an email address is required.");
         }
+        enforceRateLimit("portal-invite-customer", membership.tenantId() + ":" + customerId, 3, Duration.ofHours(1));
         String email = customers.get(0).email().trim().toLowerCase(java.util.Locale.ROOT);
         Boolean alreadyLinked = jdbc.queryForObject("""
             SELECT EXISTS (SELECT 1 FROM customer_portal_identities
@@ -84,8 +84,8 @@ public class CustomerPortalController {
         JwtAuthenticationToken authentication = jwtAuthentication();
         String issuer = issuer(authentication);
         String subject = authentication.getToken().getSubject();
-        String email = verifiedEmail(authentication);
         enforceRateLimit("portal-link-attempt", issuer + ":" + subject, 10, Duration.ofMinutes(15));
+        String email = verifiedEmail(authentication);
         byte[] digest = sha256(input.invitationToken());
         List<InvitationRecord> invitations = jdbc.query("""
             SELECT i.tenant_id, i.customer_id, i.email_snapshot
