@@ -73,7 +73,7 @@ test("Public booking clearly distinguishes local demo data from server-confirmed
   assert.match(publicBookingCode, /AbortSignal\.timeout\(15_000\)/);
   assert.match(publicBookingCode, /function createPublicBookingIdempotencyKey\(\): string/);
   assert.match(publicBookingCode, /const holdRequestKey = useRef<{ fingerprint: string; key: string } \| null>\(null\)/);
-  assert.match(publicBookingCode, /const fingerprint = JSON\.stringify\(bookingRequest\)/);
+  assert.match(publicBookingCode, /const fingerprint = JSON\.stringify\(\{ tenantSlug, \.\.\.bookingRequest \}\)/);
   assert.match(publicBookingCode, /holdRequestKey\.current\.fingerprint !== fingerprint/);
   assert.match(publicBookingCode, /idempotencyKey: holdRequestKey\.current\.key/);
   assert.match(publicBookingCode, /holdRequestKey\.current = null/);
