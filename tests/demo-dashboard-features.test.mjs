@@ -71,6 +71,10 @@ test("Public booking clearly distinguishes local demo data from server-confirmed
   assert.match(publicBookingCode, /DEMONSTRAÇÃO · sem agenda real/);
   assert.match(publicBookingCode, /não bloqueiam a agenda de nenhum estabelecimento/);
   assert.match(publicBookingCode, /AbortSignal\.timeout\(15_000\)/);
+  assert.match(publicBookingCode, /function createPublicBookingIdempotencyKey\(\): string/);
+  assert.match(publicBookingCode, /idempotencyKey: createPublicBookingIdempotencyKey\(\)/);
+  assert.match(publicBookingCode, /crypto\.getRandomValues\(new Uint8Array\(16\)\)/);
+  assert.doesNotMatch(publicBookingCode, /idempotencyKey: crypto\.randomUUID\(\)/);
 });
 
 test("Web container ships baseline CSP and browser security headers", () => {
