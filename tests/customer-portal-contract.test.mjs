@@ -209,8 +209,8 @@ test('portal charge history is typed, server-backed and communicates its manual 
   assert.ok(api.includes('export function listCustomerPortalPayments'));
   assert.ok(api.includes('CustomerPortalPayment'));
   assert.ok(page.includes('listCustomerPortalPayments(tenantSlug, options)'));
-  assert.ok(page.includes('Payment history'));
-  assert.ok(page.includes('online payments are not available'));
-  assert.ok(page.includes('recorded manually'));
+  assert.ok(page.includes('Charges and payments'));
+  assert.ok(page.includes('Online payments are not available in this portal yet'));
+  assert.ok(page.includes('payments recorded manually by the business'));
   assert.doesNotMatch(page, /localStorage|DEMO-|mock/i);
 });
