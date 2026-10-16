@@ -43,6 +43,17 @@ kovian:
     # Enable only behind an ingress that overwrites CF-IPCountry or x-vercel-ip-country.
     trust-proxy-headers: ${KOVIAN_GEOIP_TRUST_PROXY_HEADERS:false}
 
+kovian:
+  api-docs:
+    # OpenAPI and Swagger UI remain off unless explicitly enabled per environment.
+    enabled: ${KOVIAN_API_DOCS_ENABLED:false}
+
+springdoc:
+  api-docs:
+    enabled: ${KOVIAN_API_DOCS_ENABLED:false}
+  swagger-ui:
+    enabled: ${KOVIAN_API_DOCS_ENABLED:false}
+
 management:
   endpoints:
     web:

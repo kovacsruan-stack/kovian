@@ -28,7 +28,8 @@ public class SecurityConfig {
             HttpSecurity http,
             CorsConfigurationSource corsConfigurationSource,
             @Value("${kovian.security.issuer-uri:}") String issuerUri,
-            @Value("${kovian.security.audience:kovian-api}") String expectedAudience
+            @Value("${kovian.security.audience:kovian-api}") String expectedAudience,
+            @Value("${kovian.api-docs.enabled:false}") boolean apiDocsEnabled
     ) throws Exception {
         boolean oidcConfigured = issuerUri != null && !issuerUri.isBlank()
             && expectedAudience != null && !expectedAudience.isBlank();
@@ -39,6 +40,9 @@ public class SecurityConfig {
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(authorize -> {
                 authorize.requestMatchers("/api/health", "/api/health/ready", "/api/public/region", "/api/tenants/*/billing/webhook", "/actuator/health", "/actuator/health/**").permitAll();
+                if (apiDocsEnabled) {
+                    authorize.requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll();
+                }
                 if (!oidcConfigured) {
                     // Fail closed until a real OIDC issuer is configured.
                     authorize.anyRequest().denyAll();
