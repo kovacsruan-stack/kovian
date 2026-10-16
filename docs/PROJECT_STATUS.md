@@ -989,3 +989,33 @@ This entry supersedes older statements above that said the frontend build and co
 - Localized the authenticated make-up-credit operator panel using the shared `useKovianLanguage` hook rather than creating a separate page per language. Major labels, grant/redeem/restore actions, empty/loading states, record statuses, reason placeholders, quantities and timestamps now use Portuguese/English strings or locale-aware formatters.
 - Added a source-contract assertion for the localized panel and locale-aware timestamps. The test has not been executed because GitHub Actions is blocked by the account spending limit, and no isolated local runner is attached to this GitHub integration session.
 - This closes the main visible English gap for the makeup-credit operator panel only; it does not complete localization across all modules or API error messages.
+
+## Independent parallel audit — customer portal and full-stack gates — 2026-10-16
+
+### Current repository state
+- PR #27 is open and unmerged. Audited head when this entry was prepared: `682222c1d7cafc699af847d43a011783751e9d86`. Continue to verify the head before every subsequent edit because the Codex process is committing concurrently.
+- The portal slice is present in the remote branch: `V7__customer_portal_identity.sql`, `CustomerPortalController.java`, `tests/customer-portal-contract.test.mjs`, and the Node test is included in `package.json`'s `npm test` command. No claim is made that these files compile or that V7 has been applied to a database.
+
+### Customer portal source-review findings
+- Positive: invitation tokens are generated with `SecureRandom`, only their SHA-256 digest is persisted, expiry is 72 hours, link redemption requires a verified email claim, the identity link uses issuer + subject, portal queries derive the customer ID from the active identity, and invitation/link/revoke actions are recorded.
+- High-priority gap: the invitation endpoint returns the plaintext invitation token in its HTTP response. There is no verified email delivery channel configured, so token delivery and handling are still an operator responsibility. Do not emit tokens to logs or analytics; when integrating email, deliver one time over a verified channel and make the issuance endpoint return an invitation ID/expiry rather than a raw token.
+- High-priority gap: no portal rate limiting is visible on token redemption, and no explicit rate-limiting dependency/configuration was found in the inspected source. Apply limits at ingress and/or application level to both invite creation and token attempts.
+- Medium-priority gap: V7 does not show a partial unique index for one unconsumed/unrevoked invitation per customer. The current handler revokes outstanding invitations before inserting, but concurrent invite requests should be protected by a database invariant and tested.
+- Medium-priority gap: the identity audit table records a lifecycle event but has no separate event IDempotency key; this is not necessarily a defect for every use case, but retry/recovery semantics should be designed explicitly.
+- The static contract test has regex patterns with heavy escaping around SQL/Java source text. Those assertions must be executed; source inspection alone does not prove they match as intended. No runtime validation was available in this review.
+- The customer portal React UI has not been found in the changed tree; the backend endpoints are not yet a complete client self-service journey.
+
+### Additional backend risk register from source review
+1. Stripe outbound requests do not set explicit connect/read timeouts on the inspected `RestClient`. Add bounded timeouts and tests for timeout-to-502/504 behavior.
+2. Stripe return URL validation requires HTTPS and rejects user-info/fragments but does not restrict allowed hostnames and accepts query strings. Define approved origins and permitted query behavior.
+3. Stripe webhook IDs are deduplicated transactionally, but no stale-event ordering/reconciliation guard was observed. An older event can potentially overwrite newer subscription state; exercise out-of-order webhook sequences in integration tests.
+4. Booking overlap prevention locks the tenant row and checks conflicts workspace-wide. This prevents concurrent overlap at workspace scale but is over-restrictive for independent resources/professionals; implement resource-aware conflict rules before real multi-professional deployment.
+5. The inspected `apps/api/pom.xml` does not declare Testcontainers. Ensure the integration suite uses a disposable PostgreSQL database in CI rather than conditionally skipping DB coverage.
+6. Customer/payment-provider configuration is not equivalent to a live provider integration: onboarding, signed provider webhooks, refunds, reconciliation and server-enforced entitlements remain unproven/not complete.
+7. Operational readiness remains unverified: browser E2E, ingress TLS/HSTS, rate limiting, monitoring/alerts, backup-and-restore drills, deployment strategy and rollback.
+
+### CI and validation status
+- GitHub Actions continued to fail on recent commits without a recorded step list; log downloads returned `BlobNotFound` (404). The project status records a GitHub Actions account-spending-limit block. Do not infer a code failure or a pass from those runs.
+- No local shell/test runtime is exposed by the GitHub connector in this work session. This batch is a remote source audit, not an executable test run. Frontend build, Node suite, Maven tests, PostgreSQL migrations, concurrency tests and browser E2E remain pending executable validation.
+- The latest estimated product completion remains **34%** according to `docs/PRODUCT_ROADMAP.md`; do not increase it for an unvalidated portal scaffold.
+- No merge, deployment or live payment activation occurred.
