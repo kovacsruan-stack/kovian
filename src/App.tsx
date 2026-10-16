@@ -16,6 +16,25 @@ type Membership = { id: number; customer: string; plan: string; interval: "Seman
 type GroupSession = { id: number; title: string; date: string; time: string; capacity: number; enrolledCustomers: string[]; waitlistCustomers: string[]; attendedCustomers: string[]; status: "Agendada" | "Cancelada" | "Concluída" };
 type TenantBranding = { businessName: string; shortName: string; accentColor: string };
 
+function relativeLuminance(hexColor: string): number {
+  const channels = hexColor.slice(1).match(/[0-9a-f]{2}/gi);
+  if (!channels || channels.length !== 3) return 0.16;
+  const linear = channels.map(channel => {
+    const value = parseInt(channel, 16) / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+}
+
+function getBrandContrastColor(hexColor: string): "#000000" | "#ffffff" {
+  return relativeLuminance(hexColor) > 0.179 ? "#000000" : "#ffffff";
+}
+
+function getReadableBrandForeground(hexColor: string): string {
+  const luminance = relativeLuminance(hexColor);
+  return 1.05 / (luminance + 0.05) >= 4.5 ? hexColor : "#4338a8";
+}
+
 const localDate = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -536,7 +555,7 @@ export function DemoDashboard() {
 
 
   return (
-    <div className="app-shell" style={{ "--purple": branding.accentColor } as React.CSSProperties}>
+    <div className="app-shell" style={{ "--purple": branding.accentColor, "--purple-contrast": getBrandContrastColor(branding.accentColor), "--purple-foreground": getReadableBrandForeground(branding.accentColor) } as React.CSSProperties}>
       <aside className={`sidebar ${menuOpen ? "sidebar-open" : ""}`}>
         <div className="brand">
           <div className="brand-mark"><Command size={21} strokeWidth={2.5} /></div>
