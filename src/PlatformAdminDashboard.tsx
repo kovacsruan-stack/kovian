@@ -2275,7 +2275,7 @@ export function PlatformAdminDashboard({
                       <strong>
                         {settingsPayload.runtime.oidcConfigured ? "Configurado" : "Modo Local / Sem Issuer Externo"}
                       </strong>
-                      
+
                     </div>
                     <span className={settingsPayload.runtime.oidcConfigured ? "status-pill ok" : "status-pill warn"}>
                       {settingsPayload.runtime.oidcConfigured ? "Ativo" : "Local"}
@@ -2288,7 +2288,7 @@ export function PlatformAdminDashboard({
                       <strong>
                         {settingsPayload.runtime.corsConfigured ? "Origens explícitas ativas" : "Padrão Localhost"}
                       </strong>
-                      
+
                     </div>
                     <span className="status-pill ok">Protegido</span>
                   </div>
@@ -2299,7 +2299,7 @@ export function PlatformAdminDashboard({
                       <strong>
                         {settingsPayload.runtime.stripeConfigured ? "Conectado" : "Configuração pendente"}
                       </strong>
-                      
+
                     </div>
                     <span className={settingsPayload.runtime.stripeConfigured ? "status-pill ok" : "status-pill warn"}>
                       {settingsPayload.runtime.stripeConfigured ? "Conectado" : "Manual"}
@@ -2312,7 +2312,7 @@ export function PlatformAdminDashboard({
                       <strong>
                         {settingsPayload.runtime.trustProxyHeaders ? "Habilitado" : "Desativado (Conexão Direta)"}
                       </strong>
-                      
+
                     </div>
                     <span className="status-pill neutral">
                       {settingsPayload.runtime.trustProxyHeaders ? "Proxy" : "Direto"}
@@ -2323,7 +2323,7 @@ export function PlatformAdminDashboard({
                     <div>
                       <span>Documentação OpenAPI / Swagger</span>
                       <strong>{settingsPayload.runtime.apiDocsEnabled ? "Exposta" : "Oculta por Segurança"}</strong>
-                      
+
                     </div>
                     <span className="status-pill ok">
                       {settingsPayload.runtime.apiDocsEnabled ? "Pública" : "Restrita"}

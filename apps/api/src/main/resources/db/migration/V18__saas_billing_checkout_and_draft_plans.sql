@@ -10,4 +10,3 @@ VALUES
  ('PRO', 1, 'KOVIAN Pro', 'Proposta comercial inicial; preço e limites sujeitos à aprovação.', 99.90, 'BRL', 'MONTHLY', '{"core":true,"teamSeats":10,"reports":"advanced"}'::jsonb, FALSE),
  ('BUSINESS', 1, 'KOVIAN Business', 'Proposta comercial inicial; preço e limites sujeitos à aprovação.', 199.90, 'BRL', 'MONTHLY', '{"core":true,"teamSeats":30,"reports":"advanced","prioritySupport":true}'::jsonb, FALSE)
 ON CONFLICT (code, version) DO NOTHING;
-

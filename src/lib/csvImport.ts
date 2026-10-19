@@ -71,13 +71,13 @@ export function stripBom(text: string): string {
 export function detectDelimiter(csvText: string): string {
   const clean = stripBom(csvText);
   const firstLine = clean.split(/\r\n|\n|\r/)[0] || "";
-  
+
   // Count outside quotes
   let semicolons = 0;
   let commas = 0;
   let tabs = 0;
   let inQuotes = false;
-  
+
   for (let i = 0; i < firstLine.length; i++) {
     const char = firstLine[i];
     if (char === '"') {
@@ -101,7 +101,7 @@ export function parseCsvText(text: string, customDelimiter?: string): string[][]
   const clean = stripBom(text);
   const delimiter = customDelimiter || detectDelimiter(clean);
   const rows: string[][] = [];
-  
+
   let currentRow: string[] = [];
   let currentCell = "";
   let inQuotes = false;

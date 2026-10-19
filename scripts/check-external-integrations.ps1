@@ -1,4 +1,4 @@
-﻿[CmdletBinding()]
+[CmdletBinding()]
 param(
     [string]$ApiBaseUrl = "http://127.0.0.1:8080",
     [string]$WebBaseUrl = "http://127.0.0.1:3000"
@@ -65,4 +65,3 @@ if (-not ($healthOk -and $readyOk -and $webOk)) {
 }
 Write-Host "Local endpoint checks passed. This does not prove external provider credentials or webhooks work."
 exit 0
-
