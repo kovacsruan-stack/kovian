@@ -27,13 +27,13 @@ kovian:
     issuer-uri: ${KOVIAN_OIDC_ISSUER_URI:}
     audience: ${KOVIAN_API_AUDIENCE:kovian-api}
     cors:
-      # Comma-separated exact frontend origins; leave empty to deny browser origins.
-      allowed-origins: ${KOVIAN_CORS_ALLOWED_ORIGINS:}
+      # Comma-separated exact frontend origins; defaults to local loopback dev origins when unset.
+      allowed-origins: ${KOVIAN_CORS_ALLOWED_ORIGINS:${KOVIAN_ALLOWED_ORIGINS:http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173,http://127.0.0.1:5173}}
   billing:
     stripe:
-      secret-key: ${STRIPE_SECRET_KEY:}
+      secret-key: ${KOVIAN_STRIPE_SECRET_KEY:${STRIPE_SECRET_KEY:}}
       allow-live-checkout: ${KOVIAN_STRIPE_LIVE_BILLING_ENABLED:false}
-      webhook-secret: ${STRIPE_WEBHOOK_SECRET:}
+      webhook-secret: ${KOVIAN_STRIPE_WEBHOOK_SECRET:${STRIPE_WEBHOOK_SECRET:}}
       success-url: ${KOVIAN_BILLING_SUCCESS_URL:https://kovian.app/billing/success}
       cancel-url: ${KOVIAN_BILLING_CANCEL_URL:https://kovian.app/pricing}
       portal-return-url: ${KOVIAN_BILLING_PORTAL_RETURN_URL:https://kovian.app/settings/billing}
@@ -45,6 +45,21 @@ kovian:
   api-docs:
     # OpenAPI and Swagger UI remain off unless explicitly enabled per environment.
     enabled: ${KOVIAN_API_DOCS_ENABLED:false}
+  platform-admin:
+    # One-time secret token used only to provision the first PLATFORM_ADMIN when platform_admins is empty.
+    bootstrap-token: ${KOVIAN_PLATFORM_ADMIN_BOOTSTRAP_TOKEN:}
+    session-ttl-hours: ${KOVIAN_PLATFORM_ADMIN_SESSION_TTL_HOURS:8}
+    allowed-emails: ${KOVIAN_PLATFORM_ADMIN_ALLOWED_EMAILS:kovacsruan@gmail.com}
+  email:
+    provider: ${KOVIAN_EMAIL_PROVIDER:resend}
+    resend-api-key: ${KOVIAN_EMAIL_API_KEY:${RESEND_API_KEY:}}
+    from-email: ${RESEND_FROM_EMAIL:${RESEND_FROM:}}
+    enabled: ${KOVIAN_EMAIL_ENABLED:false}
+  gemini:
+    api-key: ${KOVIAN_GEMINI_API_KEY:${GEMINI_API_KEY:}}
+    model: ${GEMINI_MODEL:gemini-3.8-flash}
+    enabled: ${KOVIAN_GEMINI_ENABLED:false}
+    timeout-ms: ${KOVIAN_GEMINI_TIMEOUT_MS:5000}
 
 springdoc:
   api-docs:

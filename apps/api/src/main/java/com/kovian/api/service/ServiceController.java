@@ -63,7 +63,7 @@ public class ServiceController {
               FROM services
              WHERE tenant_id = ?
                AND (? OR active = TRUE)
-               AND (? IS NULL OR name ILIKE ? OR description ILIKE ?)
+               AND (?::varchar IS NULL OR name ILIKE ? OR description ILIKE ?)
              ORDER BY active DESC, name, id
              LIMIT ? OFFSET ?
             """, SERVICE_ROW, membership.tenantId(), canViewInactive, pattern, pattern, pattern, limit, offset);
@@ -81,6 +81,12 @@ public class ServiceController {
                 VALUES (?, ?, ?, ?, ?, ?, ?, TRUE)
                 """, id, membership.tenantId(), input.name().trim(), clean(input.description()),
                 input.durationMinutes(), input.price(), input.currency().trim().toUpperCase(java.util.Locale.ROOT));
+            if (membership.membershipId() != null) {
+                jdbc.update("""
+                    INSERT INTO tenant_audit_events (tenant_id, actor_membership_id, action, resource_type, resource_id, metadata)
+                    VALUES (?, ?, 'SERVICE_CREATED', 'SERVICE', ?, '{}'::jsonb)
+                    """, membership.tenantId(), membership.membershipId(), id);
+            }
         } catch (DataIntegrityViolationException conflict) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "A service with this name already exists in this workspace.");
         }
@@ -103,6 +109,12 @@ public class ServiceController {
                 """, input.name().trim(), clean(input.description()), input.durationMinutes(), input.price(),
                 input.currency().trim().toUpperCase(java.util.Locale.ROOT), input.active(), membership.tenantId(), serviceId);
             if (changed == 0) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Service not found.");
+            if (membership.membershipId() != null) {
+                jdbc.update("""
+                    INSERT INTO tenant_audit_events (tenant_id, actor_membership_id, action, resource_type, resource_id, metadata)
+                    VALUES (?, ?, 'SERVICE_UPDATED', 'SERVICE', ?, CAST(? AS jsonb))
+                    """, membership.tenantId(), membership.membershipId(), serviceId, "{\"active\":" + input.active() + "}");
+            }
         } catch (DataIntegrityViolationException conflict) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "A service with this name already exists in this workspace.");
         }

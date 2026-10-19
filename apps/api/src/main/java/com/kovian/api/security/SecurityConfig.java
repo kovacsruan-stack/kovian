@@ -4,10 +4,15 @@ import java.net.URI;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import com.kovian.api.admin.PlatformAdminAuthService;
+import com.kovian.api.admin.PlatformAdminAuthenticationFilter;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -20,13 +25,15 @@ import org.springframework.security.oauth2.jwt.JwtClaimValidator;
 import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 @Configuration
 public class SecurityConfig {
     @Bean
     SecurityFilterChain apiSecurityFilterChain(
             HttpSecurity http,
-            CorsConfigurationSource corsConfigurationSource,
+            @Qualifier("apiCorsConfigurationSource") CorsConfigurationSource corsConfigurationSource,
+            ObjectProvider<PlatformAdminAuthService> platformAdminAuthServiceProvider,
             @Value("${kovian.security.issuer-uri:}") String issuerUri,
             @Value("${kovian.security.audience:kovian-api}") String expectedAudience,
             @Value("${kovian.api-docs.enabled:false}") boolean apiDocsEnabled
@@ -40,6 +47,15 @@ public class SecurityConfig {
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(authorize -> {
                 authorize.requestMatchers("/api/health", "/api/health/ready", "/api/public/region", "/api/tenants/*/billing/webhook", "/actuator/health", "/actuator/health/**").permitAll();
+                authorize.requestMatchers("/api/public/booking/**").denyAll();
+                authorize.requestMatchers(HttpMethod.POST, "/api/tenants/*/saas-billing/webhook").permitAll();
+                authorize.requestMatchers(HttpMethod.GET, "/api/admin/auth/status", "/api/admin/auth/bootstrap-status").permitAll();
+                authorize.requestMatchers(HttpMethod.POST, "/api/admin/auth/bootstrap", "/api/admin/auth/login", "/api/admin/auth/logout").permitAll();
+                authorize.requestMatchers("/api/admin/**").hasRole("PLATFORM_ADMIN");
+                authorize.requestMatchers(HttpMethod.GET, "/api/portal/invitations/validate").permitAll();
+                authorize.requestMatchers(HttpMethod.POST, "/api/portal/invitations/activate").permitAll();
+                authorize.requestMatchers(HttpMethod.POST, "/api/portal/auth/login", "/api/portal/auth/logout", "/api/portal/auth/forgot-password", "/api/portal/auth/reset-password").permitAll();
+                authorize.requestMatchers("/api/portal/**").permitAll();
                 if (apiDocsEnabled) {
                     authorize.requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll();
                 }
@@ -50,6 +66,14 @@ public class SecurityConfig {
                     authorize.anyRequest().authenticated();
                 }
             });
+
+        PlatformAdminAuthService platformAdminAuthService = platformAdminAuthServiceProvider.getIfAvailable();
+        if (platformAdminAuthService != null) {
+            http.addFilterBefore(
+                new PlatformAdminAuthenticationFilter(platformAdminAuthService),
+                UsernamePasswordAuthenticationFilter.class
+            );
+        }
 
         if (oidcConfigured) {
             NimbusJwtDecoder decoder = NimbusJwtDecoder.withIssuerLocation(issuerUri).build();
@@ -81,7 +105,7 @@ public class SecurityConfig {
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of(
             HttpHeaders.AUTHORIZATION, HttpHeaders.CONTENT_TYPE, HttpHeaders.ACCEPT,
-            "Idempotency-Key", "X-Request-Id"
+            "Idempotency-Key", "X-Request-Id", "X-Kovian-Admin-Token"
         ));
         configuration.setExposedHeaders(List.of("X-Request-Id"));
         configuration.setAllowCredentials(false);

@@ -81,7 +81,7 @@ public class StripeBillingController {
             .build();
     }
 
-    @PostMapping("/checkout")
+    @PostMapping({"/checkout", "/checkout-session"})
     public CheckoutResponse checkout(@PathVariable String tenantSlug, @Valid @RequestBody CheckoutRequest input) {
         requireStripe();
         TenantMembership membership = membership(tenantSlug);
@@ -94,7 +94,9 @@ public class StripeBillingController {
         String lookupPlan = plan.equals("PRO") ? "professional" : plan.toLowerCase(Locale.ROOT);
         String lookupKey = "kovian_" + lookupPlan + "_" + currency.toLowerCase(Locale.ROOT) + "_" + interval;
         JsonNode price = getPrice(lookupKey);
-        if (!currency.equalsIgnoreCase(price.path("currency").asText()) || !interval.equals(price.path("recurring").path("interval").asText()))
+        if (!currency.equalsIgnoreCase(price.path("currency").asText())
+            || !interval.equals(price.path("recurring").path("interval").asText())
+            || price.path("unit_amount").asLong(-1) <= 0)
             throw new ResponseStatusException(HttpStatus.CONFLICT, "The configured regional price does not match the requested currency and interval.");
         String priceId = text(price, "id");
         String existingStatus = jdbc.query("SELECT subscription_status FROM tenant_billing_accounts WHERE tenant_id = ?", rs -> rs.next() ? rs.getString(1) : null, membership.tenantId());
@@ -116,8 +118,9 @@ public class StripeBillingController {
         form.put("subscription_data[metadata][plan_code]", plan);
         if (StringUtils.hasText(customer)) form.put("customer", customer);
         else if (StringUtils.hasText(input.email())) form.put("customer_email", input.email().trim());
-        JsonNode session = postForm("/v1/checkout/sessions", form, input.idempotencyKey().trim());
-        String url = text(session, "url");
+        String scopedIdempotencyKey = membership.tenantId() + ":" + input.idempotencyKey().trim();
+        JsonNode session = postForm("/v1/checkout/sessions", form, scopedIdempotencyKey);
+        String url = safeHostedStripeUrl(text(session, "url"));
         jdbc.update("INSERT INTO tenant_billing_accounts (tenant_id,stripe_price_id,plan_code,currency,billing_interval,subscription_status,updated_at) VALUES (?,?,?,?,?,'incomplete',now()) ON CONFLICT (tenant_id) DO UPDATE SET stripe_price_id=EXCLUDED.stripe_price_id,plan_code=EXCLUDED.plan_code,currency=EXCLUDED.currency,billing_interval=EXCLUDED.billing_interval,updated_at=now()",
             membership.tenantId(), priceId, plan, currency, interval);
         return new CheckoutResponse(url);
@@ -128,7 +131,7 @@ public class StripeBillingController {
         TenantMembership membership = membership(tenantSlug);
         return jdbc.query("SELECT plan_code,currency,billing_interval,subscription_status,last_invoice_status,current_period_end,cancel_at_period_end FROM tenant_billing_accounts WHERE tenant_id = ?", rs -> rs.next()
             ? new BillingStatus(rs.getString("plan_code"), rs.getString("currency"), rs.getString("billing_interval"), rs.getString("subscription_status"), rs.getString("last_invoice_status"), rs.getTimestamp("current_period_end") == null ? null : rs.getTimestamp("current_period_end").toInstant().toString(), rs.getBoolean("cancel_at_period_end"))
-            : new BillingStatus(null, null, null, "not_subscribed", null, false, null), membership.tenantId());
+            : new BillingStatus(null, null, null, "not_subscribed", null, null, false), membership.tenantId());
     }
 
     @PostMapping("/portal")
@@ -139,7 +142,15 @@ public class StripeBillingController {
         String customer = jdbc.query("SELECT stripe_customer_id FROM tenant_billing_accounts WHERE tenant_id = ?",
             rs -> rs.next() ? rs.getString(1) : null, membership.tenantId());
         if (!StringUtils.hasText(customer)) throw new ResponseStatusException(HttpStatus.CONFLICT, "No Stripe customer exists for this workspace yet.");
-        return new PortalResponse(text(postForm("/v1/billing_portal/sessions", Map.of("customer", customer, "return_url", portalReturnUrl)), "url"));
+        return new PortalResponse(safeHostedStripeUrl(text(postForm("/v1/billing_portal/sessions", Map.of("customer", customer, "return_url", portalReturnUrl)), "url")));
+    }
+
+    private static String safeHostedStripeUrl(String value) {
+        try {
+            return BillingUrlPolicy.validateStripeHostedUrl(value);
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Billing provider returned an untrusted redirect URL.");
+        }
     }
 
     @PostMapping("/webhook")

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 
 type KovianLogoProps = {
   size?: number | string;
@@ -14,6 +14,31 @@ export function KovianLogo({
   style = {},
 }: KovianLogoProps) {
   const dimension = typeof size === "number" ? `${size}px` : size;
+  const [imageError, setImageError] = useState(false);
+
+  if (variant === "full" && !imageError) {
+    return (
+      <img
+        src="/kovian-logo.jpg"
+        alt="KOVIAN"
+        width={dimension}
+        height={dimension}
+        className={className}
+        onError={() => setImageError(true)}
+        style={{
+          display: "inline-block",
+          verticalAlign: "middle",
+          width: dimension,
+          height: dimension,
+          borderRadius: "22%",
+          objectFit: "contain",
+          boxShadow: "0 2px 8px rgba(0, 0, 0, 0.15)",
+          flexShrink: 0,
+          ...style,
+        }}
+      />
+    );
+  }
 
   if (variant === "symbol") {
     return (

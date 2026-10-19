@@ -23,7 +23,8 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 class CustomerPortalControllerTest {
     private final JdbcTemplate jdbc = mock(JdbcTemplate.class);
     private final TenantAccessService tenantAccess = mock(TenantAccessService.class);
-    private final CustomerPortalController controller = new CustomerPortalController(jdbc, tenantAccess);
+    private final CustomerPortalRateLimiter rateLimiter = mock(CustomerPortalRateLimiter.class);
+    private final CustomerPortalController controller = new CustomerPortalController(jdbc, tenantAccess, rateLimiter);
 
     @AfterEach
     void clearSecurityContext() {

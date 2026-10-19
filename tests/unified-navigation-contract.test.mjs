@@ -2,9 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const gate = readFileSync(new URL("../apps/web/src/AuthGate.tsx", import.meta.url), "utf8");
-const demoApp = readFileSync(new URL("../apps/web/src/App.tsx", import.meta.url), "utf8");
-const styles = readFileSync(new URL("../apps/web/src/styles.css", import.meta.url), "utf8");
+const gate = readFileSync(new URL("../src/AuthGate.tsx", import.meta.url), "utf8");
+const demoApp = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
+const styles = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
 
 test("authenticated KOVIAN has one focused navigation across canonical domains", () => {
   assert.match(gate, /live-module-nav/);
@@ -44,7 +44,7 @@ test("finance reads the tenant ledger, creates authorized accounts and never fab
 });
 
 test("removes duplicate demo actions and collapses advanced scheduling settings", () => {
-  assert.match(demoApp, /const newButton = active === "Servi[^\"]*" \? "Novo servi[^\"]*" : ""/);
+  assert.match(demoApp, /const newButton = active === "Servi[^\"]*" \? t\("Novo servi[^\"]*"/);
   assert.doesNotMatch(demoApp, /notification-button|aria-label="Ajuda"|nav-caption tools-caption[^\n]*Relat/);
   assert.match(gate, /live-advanced-settings/);
   assert.match(gate, /live-collapsible-panel/);

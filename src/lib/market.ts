@@ -99,6 +99,20 @@ export async function detectMarket(fetcher: typeof fetch = fetch, browserLanguag
   return marketFromBrowserLanguage(browserLanguage ?? (typeof navigator !== "undefined" ? navigator.language : ""));
 }
 
+export const SUPPORTED_CHECKOUT_CURRENCIES = ["BRL", "EUR", "USD"] as const;
+export type SupportedCheckoutCurrency = (typeof SUPPORTED_CHECKOUT_CURRENCIES)[number];
+
+export function isCheckoutCurrencySupported(currency: MarketCurrency): currency is SupportedCheckoutCurrency {
+  return currency === "BRL" || currency === "EUR" || currency === "USD";
+}
+
 export function getMarketConfig(country: MarketCountry): MarketConfig {
   return MARKETS[country];
+}
+
+export function getMarketByCurrency(currency: MarketCurrency): MarketConfig {
+  if (currency === "BRL") return MARKETS.BR;
+  if (currency === "EUR") return MARKETS.EU;
+  if (currency === "USD") return MARKETS.US;
+  return MARKETS.CA;
 }

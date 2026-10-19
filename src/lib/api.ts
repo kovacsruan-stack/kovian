@@ -209,7 +209,6 @@ export function listAuditEvents(
   return requestJson(tenantPath(tenantSlug, `/audit-events?${params.toString()}`), options);
 }
 
-
 export type KoviToolDefinition = {
   key: string; name: string; risk: string; effect: string; description: string; arguments: string[];
 };
@@ -241,6 +240,43 @@ export function rejectKoviToolRun(tenantSlug: string, options: ApiClientOptions,
   return requestJson(tenantPath(tenantSlug, `/kovi/tool-runs/${encodeURIComponent(runId)}/reject`), { ...options, method: "POST", body: {} });
 }
 
+export type KoviAiStatus = {
+  configured: boolean;
+  model: string;
+  providerDescription: string;
+};
+
+export type KoviExtractedCustomerDraft = {
+  fullName: string;
+  email: string | null;
+  phone: string | null;
+  notes: string | null;
+};
+
+export type KoviExtractCustomerResponse = {
+  status: "SUCCESS" | "UNCONFIGURED" | "FAILED" | "RATE_LIMITED";
+  customerDraft: KoviExtractedCustomerDraft | null;
+  message: string | null;
+};
+
+export function getKoviAiStatus(tenantSlug: string, options: ApiClientOptions): Promise<KoviAiStatus> {
+  return requestJson(tenantPath(tenantSlug, "/kovi/assistant/status"), options);
+}
+
+export function extractKoviCustomerIntent(
+  tenantSlug: string,
+  options: ApiClientOptions,
+  prompt: string,
+): Promise<KoviExtractCustomerResponse> {
+  if (!prompt.trim() || prompt.length > 2000) {
+    throw new Error("O comando para o assistente deve conter entre 1 e 2000 caracteres.");
+  }
+  return requestJson(tenantPath(tenantSlug, "/kovi/assistant/extract-customer"), {
+    ...options,
+    method: "POST",
+    body: { prompt },
+  });
+}
 
 export type SaasPlan = { id: string; code: string; version: number; displayName: string; description: string; priceAmount: number; currency: string; billingInterval: string; entitlements: string };
 export type SaasSubscription = { id: string; tenantId: string; planId: string; planCode: string; planName: string; priceAmount: number; currency: string; billingInterval: string; status: string; billingProvider: string | null; currentPeriodStart: string | null; currentPeriodEnd: string | null; cancelledAt: string | null; createdAt: string };
@@ -330,7 +366,10 @@ export type ApiClientOptions = {
   timeoutMs?: number;
 };
 
-const configuredBaseUrl = import.meta.env.VITE_KOVIAN_API_BASE_URL ?? "";
+// In local development, use the same-origin Vite server, which proxies /api to the backend.
+// Production builds must provide an explicit HTTPS API base URL.
+const configuredBaseUrl = (import.meta.env.VITE_KOVIAN_API_BASE_URL ?? "").trim()
+  || (import.meta.env.DEV && typeof window !== "undefined" ? window.location.origin : "");
 
 function normalizedBaseUrl(baseUrl?: string): string {
   const value = (baseUrl ?? configuredBaseUrl).trim();
@@ -508,6 +547,35 @@ export function createCustomer(
   });
 }
 
+export type CustomerImportItem = {
+  fullName: string;
+  email?: string | null;
+  phone?: string | null;
+  status?: string | null;
+  notes?: string | null;
+};
+
+export type CustomerBatchImportResult = {
+  importedCount: number;
+  duplicateCount: number;
+  rejectedCount: number;
+  importedCustomers: Customer[];
+  errors: Array<{ lineNumber: number; reason: string }>;
+};
+
+export function importCustomersFromCsv(
+  tenantSlug: string,
+  items: CustomerImportItem[],
+  ignoreDuplicates: boolean,
+  options: ApiClientOptions,
+): Promise<CustomerBatchImportResult> {
+  return requestJson(tenantPath(tenantSlug, "/customers/import-csv"), {
+    ...options,
+    method: "POST",
+    body: { items, ignoreDuplicates },
+  });
+}
+
 export function updateCustomer(
   tenantSlug: string,
   customerId: string,
@@ -571,7 +639,6 @@ export function updateTenantBranding(
   });
 }
 
-
 export type Booking = {
   id: string;
   customerId: string;
@@ -592,16 +659,13 @@ export type UpdateBookingStatus = {
 
 };
 
-
-
 export type CreateBooking = {
   customerId: string;
   serviceId: string;
   startsAt: string;
   notes?: string | null;
   idempotencyKey: string;
-  /** Resource assignment is currently rejected until the API persists it atomically. */
-  resourceIds?: string[];
+  resourceIds?: string[] | null;
 };
 
 export type MonthlyBookingSummary = {
@@ -640,8 +704,11 @@ export function createBooking(
   input: CreateBooking,
   options: ApiClientOptions,
 ): Promise<Booking> {
-  if (input.resourceIds?.length) {
-    throw new Error("Resource bookings are unavailable until the API can persist assignments atomically.");
+  const resourceIds = input.resourceIds
+    ? [...new Set(input.resourceIds.map(id => id.trim()).filter(Boolean))]
+    : [];
+  if (resourceIds.length > 20) {
+    throw new Error("A booking cannot reserve more than 20 resources.");
   }
   const request = {
     customerId: input.customerId,
@@ -649,6 +716,7 @@ export function createBooking(
     startsAt: input.startsAt,
     notes: input.notes,
     idempotencyKey: input.idempotencyKey,
+    resourceIds,
   };
   return requestJson(tenantPath(tenantSlug, "/bookings"), {
     ...options,
@@ -684,8 +752,6 @@ export function updateBookingStatus(
   );
 
 }
-
-
 
 export function cancelBooking(
   tenantSlug: string,
@@ -813,7 +879,6 @@ export function checkInEnrollment(
     { ...options, method: "POST" },
   );
 }
-
 
 export type MembershipContractStatus = "ACTIVE" | "FROZEN" | "CANCELLED" | "EXPIRED";
 export type MembershipBillingInterval = "ONE_TIME" | "WEEKLY" | "MONTHLY" | "QUARTERLY" | "YEARLY";
@@ -1028,12 +1093,15 @@ export function getPublicBookingSettings(tenantSlug: string, options: ApiClientO
 export function updatePublicBookingSettings(
   tenantSlug: string, input: PublicBookingSettings, options: ApiClientOptions,
 ): Promise<PublicBookingSettings> {
+  if (input.enabled) {
+    throw new Error("O agendamento público anônimo foi descontinuado e não pode ser reativado. Utilize o portal do cliente.");
+  }
   if (!Number.isInteger(input.maxDaysAhead) || input.maxDaysAhead < 1 || input.maxDaysAhead > 366
       || !Number.isInteger(input.minimumNoticeMinutes) || input.minimumNoticeMinutes < 0 || input.minimumNoticeMinutes > 10080
       || !Number.isInteger(input.holdMinutes) || input.holdMinutes < 2 || input.holdMinutes > 15) {
     throw new Error("Confira janela de dias, antecedência e duração da reserva temporária.");
   }
-  return requestJson(tenantPath(tenantSlug, "/public-booking/settings"), { ...options, method: "PUT", body: input });
+  return requestJson(tenantPath(tenantSlug, "/public-booking/settings"), { ...options, method: "PUT", body: { ...input, enabled: false } });
 }
 export type AvailableSlot = { startsAt: string; endsAt: string; resourceId: string | null };
 
@@ -1114,7 +1182,6 @@ export function upsertCalendarException(
     ...options, method: "PUT", body: input,
   });
 }
-
 
 export type FinanceAccountType = "ASSET" | "LIABILITY" | "EQUITY" | "REVENUE" | "EXPENSE";
 export type FinanceAccount = {
@@ -1319,7 +1386,6 @@ export function getFinanceAccountBalance(
   return requestJson(tenantPath(tenantSlug, "/finance/accounts/" + encodeURIComponent(accountId) + "/balance"), options);
 }
 
-
 export type CreateWorkspaceRequest = {
   businessName: string;
   idempotencyKey: string;
@@ -1354,7 +1420,6 @@ export function updateTenantBusinessProfile(tenantSlug: string, profile: UpdateT
   return requestJson(tenantPath(tenantSlug, "/business-profile"), { ...options, method: "PUT", body: profile });
 }
 
-
 export type TenantOnboardingPreferences = {
   dismissed: boolean;
   guideOpen: boolean;
@@ -1367,7 +1432,6 @@ export function getTenantOnboardingPreferences(tenantSlug: string, options: ApiC
 export function updateTenantOnboardingPreferences(tenantSlug: string, preferences: TenantOnboardingPreferences, options: ApiClientOptions): Promise<TenantOnboardingPreferences> {
   return requestJson(tenantPath(tenantSlug, "/onboarding-preferences"), { ...options, method: "PUT", body: preferences });
 }
-
 
 export type TenantLogoUpload = { uploaded: boolean; mimeType: "image/png" | "image/jpeg"; sizeBytes: number; sha256: string };
 async function tenantLogoRequest(
@@ -1428,7 +1492,6 @@ export async function fetchTenantLogo(tenantSlug: string, options: ApiClientOpti
 export async function deleteTenantLogo(tenantSlug: string, options: ApiClientOptions): Promise<void> {
   await tenantLogoRequest(tenantSlug, options, "DELETE");
 }
-
 
 /** Tenant-scoped appointment API. All authorization is enforced by the server. */
 export type KovianBookingStatus = "PENDING" | "CONFIRMED" | "COMPLETED" | "CANCELLED" | "NO_SHOW";
@@ -1524,7 +1587,6 @@ export function updateKovianBookingStatus(
   });
 }
 
-
 export type KovianMonthlyBookingSummary = {
   customerId: string;
   customerName: string;
@@ -1558,6 +1620,52 @@ export type CreateStripeCheckout = {
   idempotencyKey: string;
 };
 export type StripeCheckoutSession = { url: string };
+export type StripeBillingStatus = {
+  plan: string | null;
+  currency: string | null;
+  interval: string | null;
+  status: string;
+  invoiceStatus: string | null;
+  currentPeriodEnd: string | null;
+  cancelAtPeriodEnd: boolean;
+};
+
+function sanitizeStripeCheckoutInput(input: CreateStripeCheckout): CreateStripeCheckout {
+  const key = input.idempotencyKey.trim();
+  if (key.length < 16 || key.length > 255 || !/^[A-Za-z0-9_-]+$/.test(key)) {
+    throw new Error("A chave de idempotência deve ter entre 16 e 255 caracteres válidos.");
+  }
+  if (!["STARTER", "PRO", "BUSINESS"].includes(input.plan)) {
+    throw new Error("Plano de assinatura inválido.");
+  }
+  if (!["BRL", "EUR", "USD", "CAD"].includes(input.currency)) {
+    throw new Error("Moeda de assinatura inválida.");
+  }
+  if (!["month", "year"].includes(input.interval)) {
+    throw new Error("Periodicidade de cobrança inválida.");
+  }
+  return {
+    plan: input.plan,
+    currency: input.currency,
+    interval: input.interval,
+    email: input.email?.trim() || undefined,
+    idempotencyKey: key,
+  };
+}
+
+/** Creates a tenant-scoped Stripe checkout session via /billing/checkout-session; the backend resolves price by lookup key. */
+export function createStripeCheckoutSession(
+  tenantSlug: string,
+  options: ApiClientOptions,
+  input: CreateStripeCheckout,
+): Promise<StripeCheckoutSession> {
+  const payload = sanitizeStripeCheckoutInput(input);
+  return requestJson(tenantPath(tenantSlug, "/billing/checkout-session"), {
+    ...options,
+    method: "POST",
+    body: payload,
+  });
+}
 
 /** Creates a tenant-scoped Stripe checkout session; the backend applies provider idempotency. */
 export function createStripeCheckout(
@@ -1565,17 +1673,31 @@ export function createStripeCheckout(
   options: ApiClientOptions,
   input: CreateStripeCheckout,
 ): Promise<StripeCheckoutSession> {
-  const key = input.idempotencyKey.trim();
-  if (key.length < 16 || key.length > 255 || !/^[A-Za-z0-9_-]+$/.test(key)) {
-    throw new Error("A chave de idempotência deve ter entre 16 e 255 caracteres válidos.");
-  }
+  const payload = sanitizeStripeCheckoutInput(input);
   return requestJson(tenantPath(tenantSlug, "/billing/checkout"), {
     ...options,
     method: "POST",
-    body: { ...input, idempotencyKey: key, email: input.email?.trim() || undefined },
+    body: payload,
   });
 }
 
+export function getStripeBillingStatus(
+  tenantSlug: string,
+  options: ApiClientOptions,
+): Promise<StripeBillingStatus> {
+  return requestJson(tenantPath(tenantSlug, "/billing"), options);
+}
+
+export function createStripeBillingPortal(
+  tenantSlug: string,
+  options: ApiClientOptions,
+): Promise<StripeCheckoutSession> {
+  return requestJson(tenantPath(tenantSlug, "/billing/portal"), {
+    ...options,
+    method: "POST",
+    body: {},
+  });
+}
 
 export type TenantPaymentProvider = "NONE" | "STRIPE_CONNECT" | "MERCADO_PAGO" | "ASAAS" | "PAGARME" | "MANUAL";
 export type TenantPaymentSettings = {
@@ -1626,7 +1748,6 @@ export function updateTenantPaymentSettings(
     ...options, method: "PUT", body: input,
   });
 }
-
 
 export type MakeupCreditEntry = {
   id: string;
@@ -1708,7 +1829,6 @@ export function restoreMakeupCredit(
   });
 }
 
-
 export type CustomerPortalProfile = {
   tenantId: string;
   tenantSlug: string;
@@ -1760,7 +1880,6 @@ export function listCustomerPortalCredits(tenantSlug: string, options: ApiClient
   return requestJson(customerPortalPath(tenantSlug, "makeup-credits"), options);
 }
 
-
 export type CustomerPortalPayment = {
   id: string;
   providerCode: string;
@@ -1784,7 +1903,6 @@ export function linkCustomerPortalIdentity(invitationToken: string, options: Api
   if (!/^[A-Za-z0-9_-]{32,128}$/.test(token)) throw new Error("Código de convite inválido.");
   return requestJson("/api/portal/link", { ...options, method: "POST", body: { invitationToken: token } });
 }
-
 
 export type CustomerPortalInvitation = {
   invitationToken: string;
@@ -1819,7 +1937,6 @@ export function revokeCustomerPortalIdentity(
     { ...options, method: "DELETE" },
   );
 }
-
 
 export type CustomerPaymentChargeStatus =
   | "PENDING" | "REQUIRES_ACTION" | "AUTHORIZED" | "PAID" | "FAILED"
@@ -1897,5 +2014,704 @@ export function recordManualCustomerPayment(
   return requestJson(tenantPath(tenantSlug,
     "/customer-payments/charges/" + encodeURIComponent(chargeId) + "/manual-payment"), {
     ...options, method: "POST", body: { ...input, reference: input.reference?.trim() || null },
+  });
+}
+
+// ============================================================================
+// Platform Administration (PLATFORM_ADMIN) Client
+// ============================================================================
+
+export type PlatformAdminClientOptions = {
+  baseUrl?: string;
+  adminToken?: string;
+  signal?: AbortSignal;
+  timeoutMs?: number;
+};
+
+export type PlatformAdminBootstrapStatus = {
+  initialized: boolean;
+  bootstrapAvailable: boolean;
+  bootstrapTokenRequired?: boolean;
+  authorizedBootstrapEmail?: string;
+  authorizedBootstrapDisplayName?: string;
+};
+
+export type PlatformAdminProfile = {
+  id: string;
+  email: string;
+  displayName: string;
+  role: "PLATFORM_ADMIN";
+  status: "ACTIVE" | "SUSPENDED" | "REVOKED";
+  lastLoginAt: string | null;
+};
+
+export type PlatformAdminSessionResponse = {
+  token: string;
+  expiresAt: string;
+  admin: PlatformAdminProfile;
+};
+
+export type PlatformAdminCurrencySummary = {
+  currency: string;
+  paidInvoices: number;
+  paidAmount: number;
+  openInvoices: number;
+  openAmount: number;
+};
+
+export type PlatformAdminOverview = {
+  totalTenants: number;
+  activeTenants: number;
+  suspendedTenants: number;
+  closedTenants: number;
+  totalUsers: number;
+  activeUsers: number;
+  activeSubscriptions: number;
+  trialingSubscriptions: number;
+  pastDueSubscriptions: number;
+  stripeConnectedTenants: number;
+  totalPlans: number;
+  activePlans: number;
+  totalCustomers: number;
+  totalBookings: number;
+  activePlatformAdmins: number;
+  invoiceTotals: PlatformAdminCurrencySummary[];
+};
+
+export type PlatformAdminTenantSummary = {
+  id: string;
+  slug: string;
+  displayName: string;
+  status: "ACTIVE" | "SUSPENDED" | "CLOSED";
+  businessType: string;
+  timezoneId: string;
+  activeMembers: number;
+  totalCustomers: number;
+  totalBookings: number;
+  planCode: string;
+  subscriptionStatus: string;
+  billingProvider: string;
+  billingCurrency: string;
+  billingInterval: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type PlatformAdminPlanView = {
+  id: string;
+  code: string;
+  version: number;
+  displayName: string;
+  description: string;
+  priceAmount: number;
+  currency: string;
+  billingInterval: string;
+  entitlementsJson: string;
+  active: boolean;
+  activeSubscribers: number;
+  createdAt: string;
+};
+
+export type PlatformAdminSubscriptionView = {
+  id: string;
+  tenantId: string;
+  tenantSlug: string;
+  tenantName: string;
+  planCode: string;
+  planName: string;
+  currency: string;
+  billingInterval: string;
+  status: string;
+  billingProvider: string;
+  currentPeriodEnd: string | null;
+  cancelAtPeriodEnd: boolean;
+  updatedAt: string;
+};
+
+export type PlatformAdminUserView = {
+  id: string;
+  email: string;
+  displayName: string;
+  role: "PLATFORM_ADMIN";
+  status: "ACTIVE" | "SUSPENDED" | "REVOKED";
+  lastLoginAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type PlatformAdminAuditEventView = {
+  id: string;
+  actorAdminId: string | null;
+  actorEmail: string | null;
+  action: string;
+  resourceType: string;
+  resourceId: string | null;
+  metadataJson: string;
+  occurredAt: string;
+};
+
+export type PlatformSettingItem = {
+  key: string;
+  valueJson: string;
+  description: string;
+  updatedByAdminId: string | null;
+  updatedAt: string;
+};
+
+export type PlatformRuntimeStatus = {
+  oidcConfigured: boolean;
+  corsConfigured: boolean;
+  stripeConfigured: boolean;
+  apiDocsEnabled: boolean;
+  trustProxyHeaders: boolean;
+  supportedCheckoutCurrencies: string[];
+};
+
+export type PlatformSettingsPayload = {
+  settings: PlatformSettingItem[];
+  runtime: PlatformRuntimeStatus;
+};
+
+async function requestPlatformAdminJson<T>(
+  path: string,
+  options: PlatformAdminClientOptions & {
+    method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
+    body?: unknown;
+    requireToken?: boolean;
+  },
+): Promise<T> {
+  const baseUrl = normalizedBaseUrl(options.baseUrl);
+  const hasBody = options.body !== undefined;
+  const requireToken = options.requireToken ?? true;
+  const token = options.adminToken?.trim() ?? "";
+  if (requireToken && !token) {
+    throw new KovianApiError("Sessão administrativa ausente ou expirada. Faça login novamente.", 401);
+  }
+  const headers = new Headers({ Accept: "application/json" });
+  if (token) {
+    headers.set("X-Kovian-Admin-Token", token);
+  }
+  if (hasBody) {
+    headers.set("Content-Type", "application/json");
+  }
+  const timeoutMs = options.timeoutMs ?? 20_000;
+  const timeoutSignal = AbortSignal.timeout(timeoutMs);
+  const signal = options.signal ? AbortSignal.any([options.signal, timeoutSignal]) : timeoutSignal;
+
+  let response: Response;
+  try {
+    response = await fetch(`${baseUrl}${path}`, {
+      method: options.method ?? "GET",
+      headers,
+      body: hasBody ? JSON.stringify(options.body) : undefined,
+      signal,
+      credentials: "omit",
+      redirect: "error",
+    });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError" && options.signal?.aborted) throw error;
+    throw new KovianApiError("Não foi possível conectar à API administrativa do Kovian.", 0);
+  }
+
+  if (!response.ok) {
+    let payload: ApiErrorPayload | null = null;
+    let rawText = "";
+    const contentType = response.headers.get("content-type")?.toLowerCase() ?? "";
+    if (contentType.includes("application/json") || contentType.includes("+json")) {
+      try {
+        const candidate: unknown = await response.json();
+        if (isApiErrorPayload(candidate)) payload = candidate;
+      } catch {
+        // Keep status fallback
+      }
+    } else {
+      try {
+        rawText = (await response.text()).trim();
+      } catch {
+        rawText = "";
+      }
+    }
+    const requestId = response.headers.get("x-request-id") ?? payload?.requestId ?? null;
+    const isCorsRejection = response.status === 403 && /invalid cors request/i.test(rawText);
+    const message = payload?.message ?? (
+      isCorsRejection
+        ? "Origem do navegador bloqueada por CORS na API administrativa. Verifique KOVIAN_CORS_ALLOWED_ORIGINS."
+        : response.status === 401
+          ? "Credenciais administrativas inválidas ou sessão expirada."
+          : response.status === 403
+            ? "Acesso negado: permissão exclusiva para PLATFORM_ADMIN."
+            : response.status === 429
+              ? "Muitas tentativas de autenticação administrativa. Aguarde antes de tentar novamente."
+              : response.status === 502 || response.status === 503 || response.status === 504 || (response.status === 500 && !requestId)
+                ? "Serviço administrativo ou banco PostgreSQL indisponível no momento. Verifique se a API (porta 8080) e o PostgreSQL estão ativos."
+                : `Falha na requisição administrativa (HTTP ${response.status}).`
+    );
+    throw new KovianApiError(message, response.status, requestId, payload?.code ?? null, payload?.fieldErrors ?? []);
+  }
+
+  if (response.status === 204) return undefined as T;
+  return (await response.json()) as T;
+}
+
+export function getPlatformAdminBootstrapStatus(
+  options: PlatformAdminClientOptions = {},
+): Promise<PlatformAdminBootstrapStatus> {
+  return requestPlatformAdminJson("/api/admin/auth/status", { ...options, requireToken: false });
+}
+
+export function bootstrapPlatformAdmin(
+  input: { bootstrapToken?: string; email: string; displayName: string; password: string },
+  options: PlatformAdminClientOptions = {},
+): Promise<PlatformAdminSessionResponse> {
+  return requestPlatformAdminJson("/api/admin/auth/bootstrap", {
+    ...options,
+    method: "POST",
+    body: {
+      bootstrapToken: input.bootstrapToken ?? "",
+      email: input.email,
+      displayName: input.displayName,
+      password: input.password,
+    },
+    requireToken: false,
+  });
+}
+
+export function loginPlatformAdmin(
+  input: { email: string; password: string },
+  options: PlatformAdminClientOptions = {},
+): Promise<PlatformAdminSessionResponse> {
+  return requestPlatformAdminJson("/api/admin/auth/login", {
+    ...options,
+    method: "POST",
+    body: input,
+    requireToken: false,
+  });
+}
+
+export function logoutPlatformAdmin(options: PlatformAdminClientOptions): Promise<void> {
+  return requestPlatformAdminJson("/api/admin/auth/logout", {
+    ...options,
+    method: "POST",
+    requireToken: false,
+  });
+}
+
+export function getPlatformAdminMe(
+  options: PlatformAdminClientOptions,
+): Promise<{ admin: PlatformAdminProfile; expiresAt: string | null }> {
+  return requestPlatformAdminJson("/api/admin/auth/me", options);
+}
+
+export function changePlatformAdminPassword(
+  input: { currentPassword: string; newPassword: string },
+  options: PlatformAdminClientOptions,
+): Promise<void> {
+  return requestPlatformAdminJson("/api/admin/auth/change-password", {
+    ...options,
+    method: "POST",
+    body: input,
+  });
+}
+
+export function getPlatformAdminOverview(
+  options: PlatformAdminClientOptions,
+): Promise<PlatformAdminOverview> {
+  return requestPlatformAdminJson("/api/admin/overview", options);
+}
+
+export function listPlatformAdminTenants(
+  options: PlatformAdminClientOptions,
+  filters: { search?: string; status?: string; limit?: number; offset?: number } = {},
+): Promise<PlatformAdminTenantSummary[]> {
+  return requestPlatformAdminJson(withQuery("/api/admin/tenants", filters), options);
+}
+
+export function updatePlatformAdminTenantStatus(
+  tenantId: string,
+  input: { status: "ACTIVE" | "SUSPENDED" | "CLOSED"; reason: string },
+  options: PlatformAdminClientOptions,
+): Promise<{ tenantId: string; slug: string; previousStatus: string; newStatus: string; updatedAt: string }> {
+  return requestPlatformAdminJson(`/api/admin/tenants/${encodeURIComponent(tenantId)}/status`, {
+    ...options,
+    method: "PATCH",
+    body: input,
+  });
+}
+
+export function assignPlatformAdminTenantPlan(
+  tenantId: string,
+  input: { planCode: "FREE" | "STARTER" | "PRO" | "BUSINESS"; reason: string },
+  options: PlatformAdminClientOptions,
+): Promise<{ tenantId: string; slug: string; planCode: string; subscriptionStatus: string; billingProvider: string; updatedAt: string }> {
+  return requestPlatformAdminJson(`/api/admin/tenants/${encodeURIComponent(tenantId)}/plan`, {
+    ...options,
+    method: "POST",
+    body: input,
+  });
+}
+
+export function listPlatformAdminPlans(
+  options: PlatformAdminClientOptions,
+): Promise<PlatformAdminPlanView[]> {
+  return requestPlatformAdminJson("/api/admin/plans", options);
+}
+
+export function updatePlatformAdminPlanStatus(
+  planId: string,
+  active: boolean,
+  options: PlatformAdminClientOptions,
+): Promise<PlatformAdminPlanView> {
+  return requestPlatformAdminJson(`/api/admin/plans/${encodeURIComponent(planId)}/status`, {
+    ...options,
+    method: "PATCH",
+    body: { active },
+  });
+}
+
+export function listPlatformAdminSubscriptions(
+  options: PlatformAdminClientOptions,
+  filters: { search?: string; status?: string; provider?: string; limit?: number; offset?: number } = {},
+): Promise<PlatformAdminSubscriptionView[]> {
+  return requestPlatformAdminJson(withQuery("/api/admin/subscriptions", filters), options);
+}
+
+export function listPlatformAdminUsers(
+  options: PlatformAdminClientOptions,
+): Promise<PlatformAdminUserView[]> {
+  return requestPlatformAdminJson("/api/admin/users", options);
+}
+
+export function createPlatformAdminUser(
+  input: { email: string; displayName: string; password: string },
+  options: PlatformAdminClientOptions,
+): Promise<PlatformAdminUserView> {
+  return requestPlatformAdminJson("/api/admin/users", {
+    ...options,
+    method: "POST",
+    body: input,
+  });
+}
+
+export function updatePlatformAdminUserStatus(
+  adminId: string,
+  status: "ACTIVE" | "SUSPENDED" | "REVOKED",
+  options: PlatformAdminClientOptions,
+): Promise<PlatformAdminUserView> {
+  return requestPlatformAdminJson(`/api/admin/users/${encodeURIComponent(adminId)}/status`, {
+    ...options,
+    method: "PATCH",
+    body: { status },
+  });
+}
+
+export function listPlatformAdminAuditEvents(
+  options: PlatformAdminClientOptions,
+  filters: {
+    action?: string;
+    actor?: string;
+    resourceType?: string;
+    from?: string;
+    to?: string;
+    limit?: number;
+    offset?: number;
+  } = {},
+): Promise<PlatformAdminAuditEventView[]> {
+  return requestPlatformAdminJson(withQuery("/api/admin/audit-events", filters), options);
+}
+
+export function getPlatformAdminSettings(
+  options: PlatformAdminClientOptions,
+): Promise<PlatformSettingsPayload> {
+  return requestPlatformAdminJson("/api/admin/settings", options);
+}
+
+export function updatePlatformAdminSetting(
+  settingKey: string,
+  input: { value: unknown; description?: string },
+  options: PlatformAdminClientOptions,
+): Promise<PlatformSettingItem> {
+  return requestPlatformAdminJson(`/api/admin/settings/${encodeURIComponent(settingKey)}`, {
+    ...options,
+    method: "PUT",
+    body: input,
+  });
+}
+
+export type CustomerPortalClientOptions = {
+  baseUrl?: string;
+  customerToken?: string;
+  signal?: AbortSignal;
+  timeoutMs?: number;
+  requireToken?: boolean;
+};
+
+export type CustomerPortalInvitationStatus = {
+  hasInvitation: boolean;
+  deliveryStatus: "PENDING" | "SENT" | "FAILED" | "ACTIVATED" | string;
+  deliveryError: string | null;
+  deliveryAttemptedAt: string | null;
+  expiresAt: string | null;
+  revokedAt: string | null;
+  consumedAt: string | null;
+  status: "NOT_INVITED" | "ACTIVE_PENDING" | "ACTIVE_SENT" | "ACTIVE_FAILED" | "ACTIVATED" | "EXPIRED" | "REVOKED" | string;
+};
+
+export type ValidatedCustomerInvitation = {
+  email: string;
+  expiresAt: string;
+  tenantSlug: string;
+  tenantName: string;
+  customerName: string;
+};
+
+export type CustomerPortalLinkedTenant = {
+  tenantId: string;
+  tenantSlug: string;
+  businessName: string;
+  customerId: string;
+};
+
+export type CustomerPortalAuthAccount = {
+  id: string;
+  email: string;
+  fullName: string;
+};
+
+export type CustomerPortalAuthResponse = {
+  sessionToken: string;
+  account: CustomerPortalAuthAccount;
+  linkedTenants: CustomerPortalLinkedTenant[];
+};
+
+export type CustomerPortalForgotPasswordResponse = {
+  ok: boolean;
+  deliveryStatus: string;
+  deliveryError: string | null;
+  message: string;
+};
+
+export async function requestCustomerPortalJson<T>(
+  path: string,
+  options: CustomerPortalClientOptions & { method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE"; body?: unknown } = {},
+): Promise<T> {
+  const baseUrl = normalizedBaseUrl(options.baseUrl);
+  const hasBody = options.body !== undefined;
+  const requireToken = options.requireToken ?? true;
+  const token = options.customerToken?.trim() ?? "";
+  if (requireToken && !token) {
+    throw new KovianApiError("Sessão do portal do cliente ausente ou expirada. Faça login novamente.", 401);
+  }
+  const headers = new Headers({ Accept: "application/json" });
+  if (token) {
+    headers.set("X-Kovian-Customer-Token", token);
+  }
+  if (hasBody) {
+    headers.set("Content-Type", "application/json");
+  }
+  const timeoutMs = options.timeoutMs ?? 20_000;
+  const timeoutSignal = AbortSignal.timeout(timeoutMs);
+  const signal = options.signal ? AbortSignal.any([options.signal, timeoutSignal]) : timeoutSignal;
+
+  let response: Response;
+  try {
+    response = await fetch(`${baseUrl}${path}`, {
+      method: options.method ?? "GET",
+      headers,
+      body: hasBody ? JSON.stringify(options.body) : undefined,
+      signal,
+      credentials: "omit",
+      redirect: "error",
+    });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError" && options.signal?.aborted) throw error;
+    throw new KovianApiError("Não foi possível conectar à API do portal do cliente.", 0);
+  }
+
+  if (!response.ok) {
+    let payload: ApiErrorPayload | null = null;
+    const contentType = response.headers.get("content-type")?.toLowerCase() ?? "";
+    if (contentType.includes("application/json") || contentType.includes("+json")) {
+      try {
+        const candidate: unknown = await response.json();
+        if (isApiErrorPayload(candidate)) payload = candidate;
+      } catch {
+        // Keep status fallback
+      }
+    }
+    const requestId = response.headers.get("x-request-id") ?? payload?.requestId ?? null;
+    const message = payload?.message ?? (
+      response.status === 401
+        ? "Credenciais inválidas ou convite expirado."
+        : response.status === 403
+          ? "Acesso não autorizado ao portal do cliente."
+          : response.status === 404
+            ? "Convite ou recurso não encontrado."
+            : response.status === 429
+              ? "Muitas tentativas. Por favor, aguarde alguns minutos antes de tentar novamente."
+              : `Falha na requisição ao portal (HTTP ${response.status}).`
+    );
+    throw new KovianApiError(message, response.status, requestId, payload?.code ?? null, payload?.fieldErrors ?? []);
+  }
+
+  if (response.status === 204) return undefined as T;
+  return (await response.json()) as T;
+}
+
+export function getCustomerPortalInvitationStatus(
+  tenantSlug: string,
+  customerId: string,
+  options: ApiClientOptions,
+): Promise<CustomerPortalInvitationStatus> {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(customerId)) {
+    throw new Error("Identificador de cliente inválido.");
+  }
+  return requestJson(tenantPath(tenantSlug, `/customers/${encodeURIComponent(customerId)}/portal-invitation-status`), options);
+}
+
+export function validateCustomerPortalInvitation(
+  token: string,
+  options: CustomerPortalClientOptions = {},
+): Promise<ValidatedCustomerInvitation> {
+  const clean = token.trim();
+  if (!/^[A-Za-z0-9_-]{32,128}$/.test(clean)) throw new Error("Código de convite inválido.");
+  return requestCustomerPortalJson(`/api/portal/invitations/validate?token=${encodeURIComponent(clean)}`, {
+    ...options,
+    requireToken: false,
+  });
+}
+
+export function activateCustomerPortalInvitation(
+  input: { token: string; fullName: string; password: string },
+  options: CustomerPortalClientOptions = {},
+): Promise<CustomerPortalAuthResponse> {
+  const clean = input.token.trim();
+  if (!/^[A-Za-z0-9_-]{32,128}$/.test(clean)) throw new Error("Código de convite inválido.");
+  return requestCustomerPortalJson("/api/portal/invitations/activate", {
+    ...options,
+    method: "POST",
+    body: {
+      token: clean,
+      fullName: input.fullName.trim(),
+      password: input.password,
+    },
+    requireToken: false,
+  });
+}
+
+export function loginCustomerPortal(
+  input: { email: string; password: string },
+  options: CustomerPortalClientOptions = {},
+): Promise<CustomerPortalAuthResponse> {
+  return requestCustomerPortalJson("/api/portal/auth/login", {
+    ...options,
+    method: "POST",
+    body: {
+      email: input.email.trim(),
+      password: input.password,
+    },
+    requireToken: false,
+  });
+}
+
+export function logoutCustomerPortal(options: CustomerPortalClientOptions): Promise<void> {
+  return requestCustomerPortalJson("/api/portal/auth/logout", {
+    ...options,
+    method: "POST",
+    requireToken: false,
+  });
+}
+
+export function getCustomerPortalAuthMe(options: CustomerPortalClientOptions): Promise<CustomerPortalAuthResponse> {
+  return requestCustomerPortalJson("/api/portal/auth/me", options);
+}
+
+export function changeCustomerPortalPassword(
+  input: { currentPassword: string; newPassword: string },
+  options: CustomerPortalClientOptions,
+): Promise<void> {
+  return requestCustomerPortalJson("/api/portal/auth/change-password", {
+    ...options,
+    method: "POST",
+    body: input,
+  });
+}
+
+export function forgotCustomerPortalPassword(
+  input: { email: string },
+  options: CustomerPortalClientOptions = {},
+): Promise<CustomerPortalForgotPasswordResponse> {
+  return requestCustomerPortalJson("/api/portal/auth/forgot-password", {
+    ...options,
+    method: "POST",
+    body: { email: input.email.trim() },
+    requireToken: false,
+  });
+}
+
+export function resetCustomerPortalPassword(
+  input: { token: string; newPassword: string },
+  options: CustomerPortalClientOptions = {},
+): Promise<void> {
+  return requestCustomerPortalJson("/api/portal/auth/reset-password", {
+    ...options,
+    method: "POST",
+    body: input,
+    requireToken: false,
+  });
+}
+
+export function getCustomerPortalMeBySession(
+  tenantSlug: string,
+  options: CustomerPortalClientOptions,
+): Promise<CustomerPortalProfile> {
+  return requestCustomerPortalJson(customerPortalPath(tenantSlug, "me"), options);
+}
+
+export function listCustomerPortalBookingsBySession(
+  tenantSlug: string,
+  options: CustomerPortalClientOptions,
+): Promise<CustomerPortalBooking[]> {
+  return requestCustomerPortalJson(customerPortalPath(tenantSlug, "bookings"), options);
+}
+
+export function listCustomerPortalCreditsBySession(
+  tenantSlug: string,
+  options: CustomerPortalClientOptions,
+): Promise<CustomerPortalCreditLedger> {
+  return requestCustomerPortalJson(customerPortalPath(tenantSlug, "makeup-credits"), options);
+}
+
+export function listCustomerPortalPaymentsBySession(
+  tenantSlug: string,
+  options: CustomerPortalClientOptions,
+): Promise<CustomerPortalPayment[]> {
+  return requestCustomerPortalJson(customerPortalPath(tenantSlug, "payments"), options);
+}
+
+export type CustomerPortalServiceItem = {
+  id: string;
+  name: string;
+  description: string;
+  durationMinutes: number;
+  price: number;
+  currency: string;
+};
+
+export function listCustomerPortalServices(
+  tenantSlug: string,
+  options: CustomerPortalClientOptions,
+): Promise<CustomerPortalServiceItem[]> {
+  return requestCustomerPortalJson(`/api/portal/${encodeURIComponent(tenantSlug)}/services`, options);
+}
+
+export function requestCustomerPortalBooking(
+  tenantSlug: string,
+  input: { serviceId: string; startsAt: string; notes?: string },
+  options: CustomerPortalClientOptions,
+): Promise<CustomerPortalBooking> {
+  return requestCustomerPortalJson(`/api/portal/${encodeURIComponent(tenantSlug)}/bookings`, {
+    ...options,
+    method: "POST",
+    body: input,
   });
 }

@@ -2,17 +2,22 @@ package com.kovian.api.customer;
 
 import com.kovian.api.tenant.TenantAccessService;
 import com.kovian.api.tenant.TenantAccessService.TenantMembership;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
-import java.time.Instant;
 import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.Base64;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -30,11 +35,18 @@ public class CustomerPortalController {
     private final JdbcTemplate jdbc;
     private final TenantAccessService tenantAccess;
     private final CustomerPortalRateLimiter rateLimiter;
+    private final CustomerAuthService customerAuth;
 
     public CustomerPortalController(JdbcTemplate jdbc, TenantAccessService tenantAccess, CustomerPortalRateLimiter rateLimiter) {
+        this(jdbc, tenantAccess, rateLimiter, new CustomerAuthService(jdbc, "", ""));
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public CustomerPortalController(JdbcTemplate jdbc, TenantAccessService tenantAccess, CustomerPortalRateLimiter rateLimiter, CustomerAuthService customerAuth) {
         this.jdbc = jdbc;
         this.tenantAccess = tenantAccess;
         this.rateLimiter = rateLimiter;
+        this.customerAuth = customerAuth;
     }
 
     @PostMapping("/api/tenants/{tenantSlug}/customers/{customerId}/portal-invitations")
@@ -76,8 +88,31 @@ public class CustomerPortalController {
                 (tenant_id, customer_id, token_digest, email_snapshot, expires_at)
             VALUES (?, ?, ?, ?, ?)
             """, membership.tenantId(), customerId, digest, email, Timestamp.from(expiresAt));
+
+        // Evaluate real email delivery without fabricating sent confirmations
+        CustomerAuthService.DeliveryResult delivery = customerAuth.evaluateEmailDelivery(
+            email,
+            "Convite de Acesso ao Portal do Cliente KOVIAN",
+            token
+        );
+        jdbc.update("""
+            UPDATE customer_portal_invitations
+               SET delivery_status = ?,
+                   delivery_error = ?,
+                   delivery_attempted_at = ?
+             WHERE tenant_id = ? AND customer_id = ? AND token_digest = ?
+            """, delivery.status(), delivery.error(),
+            delivery.attemptedAt() != null ? Timestamp.from(delivery.attemptedAt()) : null,
+            membership.tenantId(), customerId, digest);
+
         recordEvent(membership.tenantId(), customerId, "INVITED", jwtAuthentication());
-        return new InvitationView(token, email, expiresAt.toString());
+        return new InvitationView(token, email, expiresAt.toString(), delivery.status(), delivery.error());
+    }
+
+    @GetMapping("/api/tenants/{tenantSlug}/customers/{customerId}/portal-invitation-status")
+    public CustomerAuthService.CustomerInvitationStatusView invitationStatus(@PathVariable String tenantSlug, @PathVariable UUID customerId) {
+        TenantMembership membership = staffMembership(tenantSlug);
+        return customerAuth.getInvitationStatus(membership.tenantId(), customerId);
     }
 
     @PostMapping("/api/portal/link")
@@ -134,8 +169,6 @@ public class CustomerPortalController {
              WHERE tenant_id = ? AND customer_id = ? AND revoked_at IS NULL
             """, membership.tenantId(), customerId);
         if (changed == 0) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Active customer portal identity not found.");
-        // Revoke any outstanding links in the same transaction as identity access removal.
-        // This is defensive against legacy or inconsistent invitation state.
         jdbc.update("""
             UPDATE customer_portal_invitations SET revoked_at = now()
              WHERE tenant_id = ? AND customer_id = ? AND consumed_at IS NULL AND revoked_at IS NULL
@@ -143,9 +176,88 @@ public class CustomerPortalController {
         recordEvent(membership.tenantId(), customerId, "REVOKED", jwtAuthentication());
     }
 
+    // Public Customer Portal Flow (Direct Email/Password Authentication & Activation)
+    @GetMapping("/api/portal/invitations/validate")
+    public CustomerAuthService.ValidatedInvitation validateInvitation(@RequestParam String token) {
+        return customerAuth.validateInvitation(token);
+    }
+
+    @PostMapping("/api/portal/invitations/activate")
+    public CustomerAuthService.CustomerSessionResponse activateInvitation(@Valid @RequestBody ActivateInvitationRequest req) {
+        return customerAuth.activateInvitation(req.token(), req.password(), req.displayName());
+    }
+
+    @PostMapping("/api/portal/auth/login")
+    public CustomerAuthService.CustomerSessionResponse login(
+            @Valid @RequestBody CustomerLoginRequest req,
+            HttpServletRequest request
+    ) {
+        String clientIp = request.getRemoteAddr();
+        String userAgent = request.getHeader("User-Agent");
+        return customerAuth.login(req.email(), req.password(), clientIp, userAgent);
+    }
+
+    @PostMapping("/api/portal/auth/logout")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void logout(@RequestHeader(value = "X-Kovian-Customer-Token", required = false) String token) {
+        customerAuth.logout(token);
+    }
+
+    @GetMapping("/api/portal/auth/me")
+    public CustomerAuthService.CustomerSessionResponse meCustomer(@RequestHeader("X-Kovian-Customer-Token") String token) {
+        CustomerAuthService.CustomerAccountView account = customerAuth.authenticateSessionToken(token);
+        List<CustomerAuthService.LinkedTenantView> linked = customerAuth.listLinkedTenants(account.id());
+        return new CustomerAuthService.CustomerSessionResponse(
+            token,
+            "",
+            new CustomerAuthService.CustomerView(account.id().toString(), account.email(), account.fullName()),
+            linked
+        );
+    }
+
+    @PostMapping("/api/portal/auth/change-password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void changePassword(
+            @RequestHeader("X-Kovian-Customer-Token") String token,
+            @Valid @RequestBody ChangePasswordRequest req
+    ) {
+        CustomerAuthService.CustomerAccountView account = customerAuth.authenticateSessionToken(token);
+        customerAuth.changePassword(account.id(), req.currentPassword(), req.newPassword());
+    }
+
+    @PostMapping("/api/portal/auth/forgot-password")
+    public CustomerAuthService.ForgotPasswordResponse forgotPassword(@Valid @RequestBody ForgotPasswordRequest req) {
+        return customerAuth.forgotPassword(req.email());
+    }
+
+    @PostMapping("/api/portal/auth/reset-password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void resetPassword(@Valid @RequestBody ResetPasswordRequest req) {
+        customerAuth.resetPassword(req.token(), req.newPassword());
+    }
+
+    public PortalProfile me(String tenantSlug) {
+        return me(tenantSlug, (String) null);
+    }
+
+    // Portal data endpoints (support both X-Kovian-Customer-Token and validated OIDC JWT)
     @GetMapping("/api/portal/{tenantSlug}/me")
-    public PortalProfile me(@PathVariable String tenantSlug) {
-        JwtAuthenticationToken authentication = jwtAuthentication();
+    public PortalProfile me(
+            @PathVariable String tenantSlug,
+            @RequestHeader(value = "X-Kovian-Customer-Token", required = false) String customerToken
+    ) {
+        String issuer;
+        String subject;
+        if (customerToken != null && !customerToken.isBlank()) {
+            CustomerAuthService.CustomerAccountView account = customerAuth.authenticateSessionToken(customerToken);
+            issuer = CustomerAuthService.ISSUER_KOVIAN_CUSTOMER;
+            subject = account.id().toString();
+        } else {
+            JwtAuthenticationToken authentication = jwtAuthentication();
+            issuer = issuer(authentication);
+            subject = authentication.getToken().getSubject();
+        }
+
         List<PortalProfile> profiles = jdbc.query("""
             SELECT t.id AS tenant_id, t.slug AS tenant_slug, c.id AS customer_id,
                    c.full_name, c.email
@@ -158,14 +270,19 @@ public class CustomerPortalController {
             """, (rs, row) -> new PortalProfile(
                 rs.getObject("tenant_id", UUID.class).toString(), rs.getString("tenant_slug"),
                 rs.getObject("customer_id", UUID.class).toString(), rs.getString("full_name"),
-                rs.getString("email")), tenantSlug, issuer(authentication), authentication.getToken().getSubject());
+                rs.getString("email")), tenantSlug, issuer, subject);
         if (profiles.size() != 1) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Customer portal profile not found.");
         return profiles.get(0);
     }
 
     @GetMapping("/api/portal/{tenantSlug}/bookings")
-    public List<PortalBooking> bookings(@PathVariable String tenantSlug) {
-        PortalProfile profile = me(tenantSlug);
+    public List<PortalBooking> bookings(
+            @PathVariable String tenantSlug,
+            @RequestHeader(value = "X-Kovian-Customer-Token", required = false) String customerToken
+    ) {
+        PortalProfile profile = (customerToken != null && !customerToken.isBlank())
+                ? me(tenantSlug, customerToken)
+                : me(tenantSlug);
         return jdbc.query("""
             SELECT b.id, s.name AS service_name, b.starts_at, b.ends_at, b.status
               FROM bookings b JOIN services s ON s.tenant_id = b.tenant_id AND s.id = b.service_id
@@ -177,9 +294,93 @@ public class CustomerPortalController {
             UUID.fromString(profile.tenantId()), UUID.fromString(profile.customerId()));
     }
 
+    @GetMapping("/api/portal/{tenantSlug}/services")
+    public List<PortalServiceView> services(
+            @PathVariable String tenantSlug,
+            @RequestHeader(value = "X-Kovian-Customer-Token", required = false) String customerToken
+    ) {
+        PortalProfile profile = (customerToken != null && !customerToken.isBlank())
+                ? me(tenantSlug, customerToken)
+                : me(tenantSlug);
+        UUID tenantId = UUID.fromString(profile.tenantId());
+        return jdbc.query("""
+            SELECT id, name, description, duration_minutes, price, currency
+              FROM services WHERE tenant_id = ? AND active = TRUE ORDER BY name, id LIMIT 100
+            """, (rs, row) -> new PortalServiceView(
+                rs.getObject("id", UUID.class).toString(),
+                rs.getString("name"),
+                rs.getString("description"),
+                rs.getInt("duration_minutes"),
+                rs.getBigDecimal("price"),
+                rs.getString("currency").trim()), tenantId);
+    }
+
+    @PostMapping("/api/portal/{tenantSlug}/bookings")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Transactional
+    public PortalBooking requestBooking(
+            @PathVariable String tenantSlug,
+            @Valid @RequestBody CustomerBookingRequest req,
+            @RequestHeader(value = "X-Kovian-Customer-Token", required = false) String customerToken
+    ) {
+        PortalProfile profile = (customerToken != null && !customerToken.isBlank())
+                ? me(tenantSlug, customerToken)
+                : me(tenantSlug);
+        UUID tenantId = UUID.fromString(profile.tenantId());
+        UUID customerId = UUID.fromString(profile.customerId());
+
+        if (req.startsAt().isBefore(Instant.now().plusSeconds(60))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "O início do atendimento deve ser no futuro.");
+        }
+
+        List<PortalServiceView> svcs = jdbc.query("""
+            SELECT id, name, description, duration_minutes, price, currency
+              FROM services WHERE tenant_id = ? AND id = ? AND active = TRUE
+            """, (rs, row) -> new PortalServiceView(
+                rs.getObject("id", UUID.class).toString(),
+                rs.getString("name"),
+                rs.getString("description"),
+                rs.getInt("duration_minutes"),
+                rs.getBigDecimal("price"),
+                rs.getString("currency").trim()), tenantId, req.serviceId());
+        if (svcs.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Serviço não encontrado ou inativo.");
+        }
+        PortalServiceView service = svcs.get(0);
+        Instant endsAt = req.startsAt().plus(service.durationMinutes(), java.time.temporal.ChronoUnit.MINUTES);
+
+        Integer customerConflict = jdbc.queryForObject("""
+            SELECT COUNT(*) FROM bookings
+             WHERE tenant_id = ? AND customer_id = ? AND status IN ('PENDING', 'CONFIRMED')
+               AND starts_at < ? AND ends_at > ?
+            """, Integer.class, tenantId, customerId, Timestamp.from(endsAt), Timestamp.from(req.startsAt()));
+        if (customerConflict != null && customerConflict > 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Você já possui um agendamento nesse horário.");
+        }
+
+        UUID bookingId = UUID.randomUUID();
+        jdbc.update("""
+            INSERT INTO bookings (id, tenant_id, customer_id, service_id, starts_at, ends_at, status, notes)
+            VALUES (?, ?, ?, ?, ?, ?, 'PENDING', ?)
+            """, bookingId, tenantId, customerId, req.serviceId(), Timestamp.from(req.startsAt()), Timestamp.from(endsAt), req.notes());
+
+        return new PortalBooking(
+            bookingId.toString(),
+            service.name(),
+            req.startsAt().toString(),
+            endsAt.toString(),
+            "PENDING"
+        );
+    }
+
     @GetMapping("/api/portal/{tenantSlug}/payments")
-    public List<PortalPaymentCharge> payments(@PathVariable String tenantSlug) {
-        PortalProfile profile = me(tenantSlug);
+    public List<PortalPaymentCharge> payments(
+            @PathVariable String tenantSlug,
+            @RequestHeader(value = "X-Kovian-Customer-Token", required = false) String customerToken
+    ) {
+        PortalProfile profile = (customerToken != null && !customerToken.isBlank())
+                ? me(tenantSlug, customerToken)
+                : me(tenantSlug);
         UUID tenantId = UUID.fromString(profile.tenantId());
         UUID customerId = UUID.fromString(profile.customerId());
         rateLimiter.enforce("portal-payments", tenantId + ":" + customerId, 120, java.time.Duration.ofHours(1));
@@ -204,8 +405,13 @@ public class CustomerPortalController {
     }
 
     @GetMapping("/api/portal/{tenantSlug}/makeup-credits")
-    public PortalCreditLedger makeupCredits(@PathVariable String tenantSlug) {
-        PortalProfile profile = me(tenantSlug);
+    public PortalCreditLedger makeupCredits(
+            @PathVariable String tenantSlug,
+            @RequestHeader(value = "X-Kovian-Customer-Token", required = false) String customerToken
+    ) {
+        PortalProfile profile = (customerToken != null && !customerToken.isBlank())
+                ? me(tenantSlug, customerToken)
+                : me(tenantSlug);
         UUID tenantId = UUID.fromString(profile.tenantId());
         UUID customerId = UUID.fromString(profile.customerId());
         Long balance = jdbc.queryForObject("""
@@ -264,19 +470,43 @@ public class CustomerPortalController {
     private static byte[] sha256(String value) {
         try {
             return MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
-        } catch (java.security.NoSuchAlgorithmException impossible) {
+        } catch (NoSuchAlgorithmException impossible) {
             throw new IllegalStateException("SHA-256 is unavailable.", impossible);
         }
     }
 
-    public record InvitationView(String invitationToken, String email, String expiresAt) {}
+    public record InvitationView(String invitationToken, String email, String expiresAt, String deliveryStatus, String deliveryError) {
+        public InvitationView(String invitationToken, String email, String expiresAt) {
+            this(invitationToken, email, expiresAt, "PENDING", null);
+        }
+    }
     public record RedeemInvitationRequest(
         @NotBlank @Size(min = 32, max = 128)
         @Pattern(regexp = "^[A-Za-z0-9_-]+$") String invitationToken) {}
+    public record ActivateInvitationRequest(
+        @NotBlank @Size(min = 32, max = 128) String token,
+        @NotBlank @Size(min = 8, max = 128) String password,
+        String displayName) {}
+    public record CustomerLoginRequest(
+        @NotBlank @Email String email,
+        @NotBlank String password) {}
+    public record ChangePasswordRequest(
+        @NotBlank String currentPassword,
+        @NotBlank @Size(min = 8, max = 128) String newPassword) {}
+    public record ForgotPasswordRequest(
+        @NotBlank @Email String email) {}
+    public record ResetPasswordRequest(
+        @NotBlank @Size(min = 32, max = 128) String token,
+        @NotBlank @Size(min = 8, max = 128) String newPassword) {}
     public record LinkedCustomerView(String tenantId, String customerId, String email) {}
     public record PortalProfile(String tenantId, String tenantSlug, String customerId, String fullName, String email) {}
     public record PortalBooking(String id, String serviceName, String startsAt, String endsAt, String status) {}
     public record PortalCreditEntry(String id, String type, int direction, int quantity, String reason, String createdAt) {}
+    public record CustomerBookingRequest(
+        @NotNull UUID serviceId,
+        @NotNull Instant startsAt,
+        @Size(max = 1000) String notes) {}
+    public record PortalServiceView(String id, String name, String description, int durationMinutes, java.math.BigDecimal price, String currency) {}
     public record PortalCreditLedger(long balance, List<PortalCreditEntry> entries) {}
     public record PortalPaymentCharge(String id, String providerCode, long amountMinor, String currency, String status, String description, String dueAt, String paidAt, String createdAt) {}
     private record CustomerContact(String email) {}

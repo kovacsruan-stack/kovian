@@ -33,7 +33,7 @@ public class TenantAccessService {
         }
 
         List<TenantMembership> memberships = jdbcTemplate.query("""
-            SELECT t.id AS tenant_id, t.slug AS tenant_slug, m.role AS membership_role
+            SELECT t.id AS tenant_id, t.slug AS tenant_slug, m.id AS membership_id, m.role AS membership_role
               FROM users u
               JOIN tenant_memberships m ON m.user_id = u.id
               JOIN tenants t ON t.id = m.tenant_id
@@ -48,7 +48,8 @@ public class TenantAccessService {
             (result, rowNumber) -> new TenantMembership(
                 result.getObject("tenant_id", UUID.class),
                 result.getString("tenant_slug"),
-                result.getString("membership_role")
+                result.getString("membership_role"),
+                result.getObject("membership_id", UUID.class)
             ),
             issuer, subject, tenantSlug
         );
@@ -59,5 +60,51 @@ public class TenantAccessService {
         return memberships.get(0);
     }
 
-    public record TenantMembership(UUID tenantId, String tenantSlug, String role) {}
+    /**
+     * Lists only active workspaces belonging to the validated external identity.
+     * The caller cannot supply a user id or issuer/subject.
+     */
+    public List<WorkspaceMembership> listActiveMemberships(JwtAuthenticationToken authentication) {
+        if (authentication == null || authentication.getToken() == null) {
+            throw new AccessDeniedException("Authenticated identity is required.");
+        }
+        String issuer = authentication.getToken().getIssuer() == null
+            ? null : authentication.getToken().getIssuer().toString();
+        String subject = authentication.getToken().getSubject();
+        if (!StringUtils.hasText(issuer) || !StringUtils.hasText(subject)) {
+            throw new AccessDeniedException("A validated issuer and subject are required.");
+        }
+        return jdbcTemplate.query("""
+            SELECT t.id AS tenant_id, t.slug AS tenant_slug, t.display_name,
+                   m.id AS membership_id, m.role AS membership_role
+              FROM users u
+              JOIN tenant_memberships m ON m.user_id = u.id
+              JOIN tenants t ON t.id = m.tenant_id
+             WHERE u.identity_issuer = ?
+               AND u.external_subject = ?
+               AND u.status = 'ACTIVE'
+               AND m.status = 'ACTIVE'
+               AND t.status = 'ACTIVE'
+             ORDER BY t.display_name, t.slug
+            """,
+            (result, rowNumber) -> new WorkspaceMembership(
+                result.getObject("tenant_id", UUID.class),
+                result.getString("tenant_slug"),
+                result.getString("display_name"),
+                result.getString("membership_role"),
+                result.getObject("membership_id", UUID.class)
+            ),
+            issuer, subject
+        );
+    }
+
+    public record WorkspaceMembership(
+        UUID tenantId, String tenantSlug, String displayName, String role, UUID membershipId
+    ) {}
+
+    public record TenantMembership(UUID tenantId, String tenantSlug, String role, UUID membershipId) {
+        public TenantMembership(UUID tenantId, String tenantSlug, String role) {
+            this(tenantId, tenantSlug, role, null);
+        }
+    }
 }

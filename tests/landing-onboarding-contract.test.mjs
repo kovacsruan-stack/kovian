@@ -2,29 +2,53 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const gate = readFileSync(new URL("../apps/web/src/AuthGate.tsx", import.meta.url), "utf8");
-const landing = readFileSync(new URL("../apps/web/src/LandingPage.tsx", import.meta.url), "utf8");
-const styles = readFileSync(new URL("../apps/web/src/styles.css", import.meta.url), "utf8");
+const gate = readFileSync(new URL("../src/AuthGate.tsx", import.meta.url), "utf8");
+const landing = readFileSync(new URL("../src/LandingPage.tsx", import.meta.url), "utf8");
+const styles = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
 const liveE2e = readFileSync(new URL("./oidc-authenticated-browser-e2e.mjs", import.meta.url), "utf8");
 
 test("public landing exposes product value, plan comparison, demo and a guarded subscription handoff", () => {
   assert.match(gate, /pathname === "\/demo".*<DemoDashboard \/>/);
+  assert.match(gate, /CompanyLoginPage/);
+  assert.match(gate, /ClientPortalEntry/);
   assert.match(landing, /id="recursos"/);
   assert.match(landing, /id="como-funciona"/);
   assert.match(landing, /id="planos"/);
   assert.match(landing, /STARTER/);
   assert.match(landing, /PRO/);
   assert.match(landing, /BUSINESS/);
-  assert.ok(landing.includes('window.location.assign("/demo")'));
+  assert.match(landing, /\/demo/);
   assert.match(landing, /contratação só é concluída após o checkout e a confirmação do pagamento/);
   assert.match(gate, /kovian:selected-plan/);
+});
+
+test("public header provides complete navigation with accessible mobile drawer and footer preferences", () => {
+  const headerBlock = landing.match(/<header className="marketing-nav">([\s\S]*?)<\/header>/)?.[1] ?? "";
+  assert.ok(headerBlock, "marketing-nav header must exist");
+  assert.match(headerBlock, /href="#recursos"/);
+  assert.match(headerBlock, /href="#portal-cliente"/);
+  assert.match(headerBlock, /href="#seguranca"/);
+  assert.match(headerBlock, /href="#como-funciona"/);
+  assert.match(headerBlock, /href="#para-quem-e"/);
+  assert.match(headerBlock, /href="#planos"/);
+  assert.match(headerBlock, /href="#faq"/);
+  assert.match(headerBlock, /t\("Entrar", "Sign in"\)/);
+  assert.match(headerBlock, /t\("Começar", "Get started"\)/);
+  assert.match(headerBlock, /aria-controls="marketing-mobile-menu"/);
+  assert.doesNotMatch(headerBlock, /<select/);
+  assert.doesNotMatch(headerBlock, /\/book\/minha-empresa/);
+  const footerBlock = landing.match(/<footer className="marketing-footer">([\s\S]*?)<\/footer>/)?.[1] ?? "";
+  assert.ok(footerBlock, "marketing-footer must exist");
+  assert.match(footerBlock, /\/cliente/);
+  assert.doesNotMatch(footerBlock, /\/book\/minha-empresa/);
+  assert.doesNotMatch(footerBlock, /Agendamento público/);
 });
 
 test("authenticated onboarding is tenant-keyed, resumable and based on live workspace data", () => {
   assert.match(gate, /kovian-onboarding:/);
   assert.match(gate, /onboardingTasks/);
   assert.match(gate, /availabilityConfigured/);
-  assert.match(gate, /publicBookingSettings.enabled/);
+  assert.match(gate, /customer_portal/);
   assert.match(gate, /guideOpen/);
   assert.match(gate, /Próxima etapa/);
   assert.match(gate, /Mostrar primeiros passos/);
@@ -36,7 +60,7 @@ test("tenant logos are validated, size-limited, tenant-scoped and only public wh
   const branding = readFileSync(new URL("../apps/api/src/main/java/com/kovian/api/tenant/TenantBrandingController.java", import.meta.url), "utf8");
   const publicBranding = readFileSync(new URL("../apps/api/src/main/java/com/kovian/api/tenant/PublicTenantBrandingController.java", import.meta.url), "utf8");
   const logoMigration = readFileSync(new URL("../apps/api/src/main/resources/db/migration/V22__tenant_branding_logo.sql", import.meta.url), "utf8");
-  const publicPage = readFileSync(new URL("../apps/web/src/PublicBookingPage.tsx", import.meta.url), "utf8");
+  const publicPage = readFileSync(new URL("../src/PublicBookingPage.tsx", import.meta.url), "utf8");
   assert.match(branding, /@PutMapping\(value = "\/logo", consumes = MediaType\.MULTIPART_FORM_DATA_VALUE\)/);
   assert.match(branding, /file\.getSize\(\) > 524288/);
   assert.match(branding, /Only real PNG and JPEG raster logos are supported/);
@@ -109,7 +133,7 @@ test("authenticated browser E2E covers workspace creation through the UI and ver
 
 
 test("demo workspace backup exports all local modules and validates restore before replacing state", () => {
-  const app = readFileSync(new URL("../apps/web/src/App.tsx", import.meta.url), "utf8");
+  const app = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
   assert.match(app, /format: "kovian-demo-backup", version: 1/);
   assert.match(app, /exportWorkspaceBackup/);
   assert.match(app, /importWorkspaceBackup/);

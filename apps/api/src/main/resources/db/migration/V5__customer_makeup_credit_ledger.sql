@@ -1,4 +1,13 @@
 -- Makeup-session entitlements are an auditable operational ledger, separate from cash/finance.
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint WHERE conname = 'uq_bookings_tenant_id_id'
+    ) THEN
+        ALTER TABLE bookings ADD CONSTRAINT uq_bookings_tenant_id_id UNIQUE (tenant_id, id);
+    END IF;
+END $$;
+
 CREATE TABLE customer_makeup_credit_entries (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id UUID NOT NULL,

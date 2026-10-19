@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   Activity, Archive, ArrowDownLeft, ArrowUpRight, CalendarDays, Check, CheckCircle2,
-  ChevronLeft, ChevronRight, Clock3, Command, CreditCard, Edit3, Eye, Filter,
+  ChevronLeft, ChevronRight, Clock3, Command, CreditCard, Download, Edit3, Eye, FileSpreadsheet, Filter,
   LayoutDashboard, Menu, Phone, Plus, RotateCcw, Search, Settings2, Sparkles,
   Users, Wallet, X
 } from "lucide-react";
 import { hasBookingConflict, isCsvFormulaLike, isValidFutureBookingTime, normalizePhoneDigits } from "./lib/demo-domain";
 import { useKovianLanguage, type KovianLocale } from "./lib/i18n";
+import { CompactLanguageSwitch } from "./components/CompactLanguageSwitch";
+import { CsvImportModal } from "./components/CsvImportModal";
+import { downloadCsvFile, generateSampleCsv } from "./lib/csvImport";
 
 type Customer = { id: number; name: string; email: string; phone: string; countryCode: string; status: "Ativo" | "Lead" | "Arquivado" };
 type Booking = { id: number; customer: string; service: string; date: string; time: string; status: "Confirmado" | "Aguardando" | "Concluído" | "Cancelado" | "Ausente" };
@@ -145,12 +148,54 @@ const navigation = [
 export function DemoDashboard() {
   const { language, locale, changeLocale, t, formatMoney } = useKovianLanguage();
   const money = (value: number) => formatMoney(value, "BRL");
+  const [userProfile, setUserProfile] = useState<{
+    name: string;
+    email: string;
+    role: "OWNER" | "ADMIN" | "STAFF";
+    workspace: string;
+    businessName?: string;
+    planCode?: string;
+  } | null>(() => {
+    try {
+      const raw = sessionStorage.getItem("kovian_user_profile");
+      if (raw) return JSON.parse(raw);
+    } catch {}
+    return null;
+  });
+
+  const handleSwitchRole = (newRole: "OWNER" | "ADMIN" | "STAFF") => {
+    const updated = {
+      name: userProfile?.name || (newRole === "OWNER" ? "Proprietário" : newRole === "ADMIN" ? "Administrador" : "Colaborador"),
+      email: userProfile?.email || "admin@empresa.com.br",
+      role: newRole,
+      workspace: userProfile?.workspace || "minha-empresa",
+      businessName: userProfile?.businessName || branding.businessName,
+      planCode: "BUSINESS",
+      authenticatedAt: new Date().toISOString(),
+    };
+    try {
+      sessionStorage.setItem("kovian_active_role", newRole);
+      sessionStorage.setItem("kovian_user_profile", JSON.stringify(updated));
+    } catch {}
+    setUserProfile(updated);
+    setNotice(`Papel alterado para: ${newRole}. Permissões operacionais atualizadas.`);
+  };
+
+  const handleSignOut = () => {
+    try {
+      sessionStorage.removeItem("kovian_user_profile");
+      sessionStorage.removeItem("kovian_active_role");
+    } catch {}
+    window.history.pushState({}, "", "/login");
+    window.dispatchEvent(new Event("popstate"));
+  };
+
   const [active, setActive] = useState("Visão geral");
   const [menuOpen, setMenuOpen] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
+  const [csvImportOpen, setCsvImportOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [notice, setNotice] = useState("Ambiente de demonstração: os dados ficam somente neste navegador.");
-  const [branding, setBranding] = useState<TenantBranding>(() => readDemo("kovian-demo-branding", { businessName: "Minha empresa", shortName: "ME", accentColor: "#6b5ce7" }));
+  const [notice, setNotice] = useState("Demonstração: as alterações ficam salvas neste navegador.");
+  const [branding, setBranding] = useState<TenantBranding>(() => readDemo("kovian-demo-branding", { businessName: "Minha empresa", shortName: "ME", accentColor: "#008F78" }));
   const [customers, setCustomers] = useState<Customer[]>(() => readDemo<Customer[]>("kovian-demo-customers", seedCustomers).map(c => ({ ...c, countryCode: c.countryCode || "BR" })));
   const [bookings, setBookings] = useState<Booking[]>(() => readDemo("kovian-demo-bookings", seedBookings));
   const [entries, setEntries] = useState<Entry[]>(() => readDemo("kovian-demo-entries", seedEntries));
@@ -191,12 +236,8 @@ export function DemoDashboard() {
   useEffect(() => { writeDemo("kovian-demo-customers", customers); }, [customers]);
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
-        event.preventDefault();
-        setSearchOpen((open) => !open);
-      }
       if (event.key === "Escape") {
-        setSearchOpen(false);
+        setCsvImportOpen(false);
         setModal(null);
         setCustomerDetail(null);
         setEditingCustomer(null);
@@ -591,8 +632,8 @@ export function DemoDashboard() {
           <button className={`nav-item ${active === "Configurações" ? "active" : ""}`} onClick={() => { setActive("Configurações"); setMenuOpen(false); }}>
             <Settings2 size={18} /><span>{t("Configurações", "Settings")}</span>
           </button>
-          <button className="nav-item" onClick={() => { window.history.pushState({}, "", "/book/minha-empresa"); window.dispatchEvent(new Event("popstate")); }}>
-            <CalendarDays size={18} /><span>{t("Página de agendamento", "Booking page")}</span><ArrowUpRight size={14} />
+          <button className="nav-item" onClick={() => { window.history.pushState({}, "", "/cliente"); window.dispatchEvent(new Event("popstate")); }}>
+            <Users size={18} /><span>{t("Portal do Cliente", "Customer Portal")}</span>
           </button>
           <button className="nav-item" onClick={() => { window.history.pushState({}, "", "/"); window.dispatchEvent(new Event("popstate")); }}>
             <Command size={18} /><span>{t("Página institucional", "Landing page")}</span>
@@ -601,10 +642,10 @@ export function DemoDashboard() {
 
         <div className="sidebar-spacer" />
         <div className="profile">
-          <div className="profile-avatar">KD</div>
+          <div className="profile-avatar">{userProfile?.name ? userProfile.name.slice(0, 2).toUpperCase() : "KD"}</div>
           <div className="profile-copy">
-            <strong>{t("Administrador demo", "Demo administrator")}</strong>
-            <span>{t("Modo seguro local", "Local demo mode")}</span>
+            <strong>{userProfile?.name || t("Administrador demo", "Demo administrator")}</strong>
+            <span>{userProfile ? `${userProfile.role} · Plano ${userProfile.planCode || "BUSINESS"}` : t("Modo seguro local", "Local demo mode")}</span>
           </div>
         </div>
       </aside>
@@ -619,50 +660,54 @@ export function DemoDashboard() {
           <div className="breadcrumbs">
             <span>{t("Workspace", "Workspace")}</span><span className="crumb-separator">/</span><strong>{active}</strong>
           </div>
-          <div className="top-actions"><label style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 11 }}><span aria-hidden="true">🌐</span><select aria-label={t("Idioma", "Language")} value={locale} onChange={event => changeLocale(event.target.value as KovianLocale)} style={{ minHeight: 34, borderRadius: 8, border: "1px solid #d8dce5", padding: "0 6px", background: "white" }}><option value="pt-BR">Português (Brasil)</option><option value="en-US">English (United States)</option><option value="en-GB">English (United Kingdom)</option><option value="en-CA">English (Canada)</option></select></label>
+          <div className="top-actions">
+            <CompactLanguageSwitch />
+            {userProfile && (
+              <div style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "#f3f4f8", padding: "4px 8px", borderRadius: 8, fontSize: 11 }}>
+                <span style={{ fontWeight: 700, color: "#008F78" }}>{userProfile.role}</span>
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  title="Sair da conta e voltar ao login da empresa"
+                  style={{ border: 0, background: "transparent", color: "#b42318", cursor: "pointer", fontSize: 11, padding: "0 2px", fontWeight: 600 }}
+                >
+                  Sair
+                </button>
+              </div>
+            )}
             <button
               className="secondary-button"
               style={{ fontSize: "11px", padding: "6px 10px", display: "inline-flex", alignItems: "center", gap: "6px" }}
-              onClick={() => { window.history.pushState({}, "", "/book/minha-empresa"); window.dispatchEvent(new Event("popstate")); }}
+              onClick={() => { window.history.pushState({}, "", "/cliente"); window.dispatchEvent(new Event("popstate")); }}
             >
-              <CalendarDays size={14} /> {t("Ver agendamento público", "View public booking")}
+              <Users size={14} /> {t("Área do Cliente", "Customer Area")}
             </button>
-            <button className="search-trigger" onClick={() => setSearchOpen(!searchOpen)} aria-label={t("Pesquisar", "Search")}>
-              <Search size={16} /><span>{t("Buscar", "Search")}</span><kbd>⌘ K</kbd>
-            </button>
-            <div className="top-avatar" title={t("Administrador local", "Local administrator")}>KD</div>
+            <div className="top-avatar" title={userProfile?.name || t("Administrador local", "Local administrator")}>
+              {userProfile?.name ? userProfile.name.slice(0, 2).toUpperCase() : "KD"}
+            </div>
           </div>
         </header>
-
-        {searchOpen && (
-          <div className="search-panel" role="search">
-            <Search size={18} />
-            <input
-              autoFocus
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={t("Buscar clientes, agenda, serviços, contratos ou lançamentos...", "Search customers, schedule, services, contracts, or entries...")}
-              onKeyDown={(e) => { if (e.key === "Escape") setSearchOpen(false); }}
-            />
-            <button onClick={() => { setSearchOpen(false); setQuery(""); }} aria-label={t("Limpar busca", "Clear search")}>
-              <X size={16} />
-            </button>
-            <span>{t("Busca local", "Local search")}</span>
-          </div>
-        )}
 
         <div className="content">
           <div className="welcome-row">
             <div>
-              <div className="eyebrow"><span className="status-dot" /> {t("AMBIENTE DE DEMONSTRAÇÃO", "DEMO ENVIRONMENT")}</div>
+              <div className="eyebrow"><span className="status-dot" /> {t("DEMONSTRAÇÃO", "DEMO")}</div>
               <h1>{pageTitle}</h1>
               <p className="subtitle">{subtitle}</p>
             </div>
             <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
               {active === "Clientes" && (
-                <button className="primary-button" onClick={() => openModal("customer")}>
-                  <Plus size={16} /> {t("Novo cliente", "New customer")}
-                </button>
+                <>
+                  <button className="secondary-button" onClick={() => setCsvImportOpen(true)}>
+                    <FileSpreadsheet size={16} /> {t("Importar CSV", "Import CSV")}
+                  </button>
+                  <button className="secondary-button" onClick={() => downloadCsvFile(generateSampleCsv(";"), "kovian-modelo-alunos-clientes.csv")} title={t("Baixar modelo de planilha CSV", "Download CSV template")}>
+                    <Download size={16} /> {t("Modelo CSV", "CSV Template")}
+                  </button>
+                  <button className="primary-button" onClick={() => openModal("customer")}>
+                    <Plus size={16} /> {t("Novo cliente", "New customer")}
+                  </button>
+                </>
               )}
               {active === "Agenda" && (
                 <>
@@ -853,6 +898,12 @@ export function DemoDashboard() {
                     ...filteredCustomers.map(c => [c.name, c.email, c.countryCode, c.phone, c.status])
                   ])}>
                     Exportar CSV
+                  </button>
+                  <button className="secondary-button" onClick={() => setCsvImportOpen(true)}>
+                    <FileSpreadsheet size={15} /> {t("Importar CSV", "Import CSV")}
+                  </button>
+                  <button className="secondary-button" onClick={() => downloadCsvFile(generateSampleCsv(";"), "kovian-modelo-alunos-clientes.csv")} title={t("Baixar modelo de planilha CSV", "Download CSV template")}>
+                    <Download size={15} /> {t("Modelo CSV", "CSV Template")}
                   </button>
                   <button className="secondary-button" onClick={() => openModal("customer")}>
                     <Plus size={15} /> Novo cliente
@@ -1368,7 +1419,7 @@ export function DemoDashboard() {
                   { id: "ASAAS", title: "Asaas", desc: t("Opção a avaliar para cobranças e recorrência no Brasil.", "Option to evaluate for Brazilian billing and recurring payments.") },
                   { id: "PAGARME", title: "Pagar.me", desc: t("Alternativa brasileira sujeita a análise técnica e comercial.", "Brazilian alternative pending technical and commercial review.") },
                 ] as const).map(provider => (
-                  <article className="stat-card" key={provider.id} style={{ cursor: "pointer", border: demoPaymentProvider === provider.id ? "2px solid #6b5ce7" : undefined }}>
+                  <article className="stat-card" key={provider.id} style={{ cursor: "pointer", border: demoPaymentProvider === provider.id ? "2px solid #008F78" : undefined }}>
                     <div className="stat-top"><strong>{provider.title}</strong><span className="stat-icon"><CreditCard size={18} /></span></div>
                     <p style={{ minHeight: 42 }}>{provider.desc}</p>
                     <button className={demoPaymentProvider === provider.id ? "primary-button" : "secondary-button"} onClick={() => { setDemoPaymentProvider(provider.id); setNotice(t("Preferência salva apenas na demonstração local. O provedor continua desconectado.", "Preference saved only in the local demo. The provider remains disconnected.")); }}>
@@ -1483,6 +1534,41 @@ export function DemoDashboard() {
                 </div>
               </div>
 
+              <div style={{ background: "#f8faff", border: "1px solid #dbeafe", borderRadius: 12, padding: "16px 20px", marginBottom: 20 }}>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10, marginBottom: 8 }}>
+                  <div>
+                    <span style={{ fontSize: 11, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.5px", color: "#008F78" }}>
+                      Plano SaaS da Empresa
+                    </span>
+                    <h3 style={{ margin: "2px 0 0", fontSize: 16, color: "#0f172a" }}>
+                      KOVIAN Business — Operação Empresarial Completa
+                    </h3>
+                  </div>
+                  <span className="status-pill ok">Ativo · Recursos Ilimitados</span>
+                </div>
+                <p style={{ margin: "0 0 12px", fontSize: 12, color: "#475569" }}>
+                  Seu estabelecimento possui o plano empresarial ativo para operação diária, sem limitações artificiais para agendamentos, clientes ou equipe.
+                </p>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 10 }}>
+                  <div style={{ background: "#fff", padding: "10px 12px", borderRadius: 8, border: "1px solid #e2e8f0" }}>
+                    <small style={{ fontSize: 10, color: "#64748b", textTransform: "uppercase", fontWeight: 700 }}>Membros da Equipe</small>
+                    <strong style={{ display: "block", fontSize: 13, color: "#0f172a" }}>Até 15 assentos</strong>
+                  </div>
+                  <div style={{ background: "#fff", padding: "10px 12px", borderRadius: 8, border: "1px solid #e2e8f0" }}>
+                    <small style={{ fontSize: 10, color: "#64748b", textTransform: "uppercase", fontWeight: 700 }}>Unidades de Negócio</small>
+                    <strong style={{ display: "block", fontSize: 13, color: "#0f172a" }}>Até 5 unidades</strong>
+                  </div>
+                  <div style={{ background: "#fff", padding: "10px 12px", borderRadius: 8, border: "1px solid #e2e8f0" }}>
+                    <small style={{ fontSize: 10, color: "#64748b", textTransform: "uppercase", fontWeight: 700 }}>Relatórios &amp; Balancete</small>
+                    <strong style={{ display: "block", fontSize: 13, color: "#0f172a" }}>Nível Avançado</strong>
+                  </div>
+                  <div style={{ background: "#fff", padding: "10px 12px", borderRadius: 8, border: "1px solid #e2e8f0" }}>
+                    <small style={{ fontSize: 10, color: "#64748b", textTransform: "uppercase", fontWeight: 700 }}>Portal do Cliente</small>
+                    <strong style={{ display: "block", fontSize: 13, color: "#0f172a" }}>Autenticado (/cliente)</strong>
+                  </div>
+                </div>
+              </div>
+
               <div className="table-wrap">
                 <table>
                   <thead>
@@ -1533,7 +1619,7 @@ export function DemoDashboard() {
                   <p className="empty-state">{t("Nenhum contrato encontrado.", "No contracts found.")}</p>
                 )}
               </div>
-              <p className="muted-note">Demonstração local. Criar ou alterar um contrato não gera pagamentos; a integração real chamará o módulo Financeiro.</p>
+              <p className="muted-note">Demonstração: contratos não geram cobranças reais.</p>
             </section>
           )}
 
@@ -1543,9 +1629,9 @@ export function DemoDashboard() {
               <div className="panel-heading">
                 <div>
                   <h2>{t("Configurações do workspace", "Workspace settings")}</h2>
-                  <p>{t("Personalização white-label demonstrativa, salva apenas neste navegador", "Demo white-label customization, saved only in this browser")}</p>
+                  <p>{t("Personalize a aparência da sua empresa.", "Customize your company appearance.")}</p>
                 </div>
-                <span className="demo-tag">DEMO LOCAL</span>
+                <span className="demo-tag">DEMONSTRAÇÃO</span>
               </div>
 
               <div className="branding-editor">
@@ -1662,7 +1748,7 @@ export function DemoDashboard() {
                    modal === "service" ? "Novo serviço" :
                    modal === "groupSession" ? "Nova turma ou sessão em grupo" : "Novo lançamento"}
                 </h2>
-                <p>{t("Salvo apenas no armazenamento local deste navegador.", "Saved only in this browser’s local storage.")}</p>
+                <p>{t("As alterações desta demonstração ficam neste navegador.", "Demo changes stay in this browser.")}</p>
               </div>
               <button className="icon-button" aria-label="Fechar" onClick={() => setModal(null)}><X size={18} /></button>
             </div>
@@ -2146,6 +2232,30 @@ export function DemoDashboard() {
             </div>
           </section>
         </div>
+      )}
+
+      {csvImportOpen && (
+        <CsvImportModal
+          isOpen={csvImportOpen}
+          onClose={() => setCsvImportOpen(false)}
+          isDemo={true}
+          existingCustomers={customers.map(c => ({ fullName: c.name, email: c.email, phone: c.phone }))}
+          onSuccess={(count, newItems) => {
+            if (newItems && newItems.length > 0) {
+              const formatted: Customer[] = newItems.map((item, idx) => ({
+                id: Date.now() + idx,
+                name: item.fullName,
+                email: item.email || "",
+                phone: item.phone || "",
+                countryCode: "BR",
+                status: (item.status === "LEAD" ? "Lead" : item.status === "ARCHIVED" ? "Arquivado" : "Ativo") as Customer["status"],
+              }));
+              setCustomers(prev => [...prev, ...formatted]);
+            }
+            setNotice(language === "en" ? `${count} customers successfully imported!` : `${count} clientes importados com sucesso!`);
+            setCsvImportOpen(false);
+          }}
+        />
       )}
     </div>
   );

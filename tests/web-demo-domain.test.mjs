@@ -5,7 +5,7 @@ import {
   isCsvFormulaLike,
   isValidFutureBookingTime,
   normalizePhoneDigits,
-} from "../apps/web/src/lib/demo-domain.mjs";
+} from "../src/lib/demo-domain.mjs";
 
 test("booking time validation rejects malformed, past-date, and elapsed same-day times", () => {
   const now = new Date(2026, 9, 13, 14, 30);

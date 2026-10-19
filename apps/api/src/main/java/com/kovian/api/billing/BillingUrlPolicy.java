@@ -56,6 +56,16 @@ public final class BillingUrlPolicy {
         return URI.create("https://api.stripe.com");
     }
 
+    public static String validateStripeHostedUrl(String value) {
+        URI uri = absoluteHttps(value);
+        String host = uri.getHost().toLowerCase(Locale.ROOT);
+        if ((!host.equals("checkout.stripe.com") && !host.equals("billing.stripe.com") && !host.endsWith(".stripe.com"))
+                || (uri.getPort() != -1 && uri.getPort() != 443)) {
+            throw new IllegalArgumentException("Stripe hosted URL must use https://checkout.stripe.com or https://billing.stripe.com.");
+        }
+        return uri.toASCIIString();
+    }
+
     private static String trustedOrigin(String value) {
         URI uri = absoluteHttps(value);
         if ((uri.getPort() != -1 && uri.getPort() != 443)

@@ -41,11 +41,11 @@ public class MakeupCreditController {
             @PathVariable UUID customerId,
             @RequestParam(defaultValue = "100") int limit,
             @RequestParam(defaultValue = "0") int offset) {
-        TenantMembership membership = membership(tenantSlug);
-        requireCustomer(membership.tenantId(), customerId, false);
         if (limit < 1 || limit > 200 || offset < 0 || offset > 10000) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid credit-ledger pagination.");
         }
+        TenantMembership membership = membership(tenantSlug);
+        requireCustomer(membership.tenantId(), customerId, false);
         Long balance = jdbc.queryForObject("""
             SELECT COALESCE(SUM(direction::bigint * quantity), 0)::bigint
               FROM customer_makeup_credit_entries

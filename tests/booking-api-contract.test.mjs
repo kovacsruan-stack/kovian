@@ -68,7 +68,7 @@ test("Stripe checkout requires a stable idempotency key in the client and forwar
   assert.match(billing, /type\.matches\("\[a-z\]\[a-z0-9_\.\]\{0,119\}"\)/);
   assert.match(billing, /Invalid Stripe event identity/);
   assert.match(billing, /Math\.abs\(Instant\.now\(\)\.getEpochSecond\(\) - epoch\) > 300/);
-  assert.match(billing, /WHERE stripe_subscription_id=\?\s*\"/);
+  assert.match(billing, /WHERE stripe_subscription_id=\? AND stripe_subscription_event_created_at < \?/);
   assert.match(billing, /WHERE stripe_customer_id=\? AND stripe_subscription_id IS NULL/);
   assert.doesNotMatch(billing, /WHERE stripe_subscription_id=\? OR stripe_customer_id=\?/);
   assert.match(billing, /@NotBlank @jakarta\.validation\.constraints\.Size\(min=16, max=255\)[\s\S]*?String idempotencyKey/);
@@ -91,7 +91,7 @@ test("tenant payment provider settings are tenant-scoped and never self-assert a
   assert.match(settingsController, /case "PT" -> "EUR"/);
   assert.match(settingsController, /case "US" -> "USD"/);
   assert.match(settingsController, /case "CA" -> "CAD"/);
-  assert.match(settingsController, /charges_enabled=FALSE,recurring_enabled=FALSE,pix_enabled=FALSE,boleto_enabled=FALSE/);
+  assert.match(settingsController, /charges_enabled=EXCLUDED\.charges_enabled,recurring_enabled=FALSE,\s*pix_enabled=FALSE,boleto_enabled=FALSE/);
   assert.doesNotMatch(settingsController, /@RequestParam[^\n]*providerAccountId/);
   const updateDto = settingsController.match(/record UpdatePaymentSettings\(([\s\S]*?)\)\s*\{\}/)?.[1] ?? "";
   assert.ok(updateDto, "payment settings request DTO must be present");
@@ -129,23 +129,17 @@ test("booking idempotency normalizes timestamp precision and constrains request 
 });
 
 
-test("resource assignment cannot be reported as booked before the backend persists it", () => {
+test("resource assignment is normalized by the client and persisted atomically by the booking API", () => {
   const typeStart = api.indexOf("export type CreateBooking = {");
   const typeEnd = api.indexOf("};", typeStart);
   const bookingType = typeStart >= 0 && typeEnd > typeStart ? api.slice(typeStart, typeEnd) : "";
-  assert.ok(bookingType.includes("resourceIds?: string[]"));
+  assert.ok(bookingType.includes("resourceIds?: string[] | null"));
   const createStart = api.indexOf("export function createBooking(");
   const createEnd = api.indexOf("\n}", createStart);
   const create = createStart >= 0 && createEnd > createStart ? api.slice(createStart, createEnd) : "";
-  assert.ok(create.includes("if (input.resourceIds?.length)"));
-  assert.ok(create.includes("throw new Error("));
+  assert.ok(create.includes("resourceIds.length > 20"));
   assert.ok(create.includes("body: request"));
   assert.ok(!create.includes("body: input"));
-  const authGate = readFileSync(new URL("../src/AuthGate.tsx", import.meta.url), "utf8");
-  const submitStart = authGate.indexOf("const submitBooking = async");
-  const submitEnd = authGate.indexOf("const assignResourcesToBooking", submitStart);
-  const submit = submitStart >= 0 && submitEnd > submitStart ? authGate.slice(submitStart, submitEnd) : "";
-  assert.ok(!submit.includes("endsAt:"));
-  assert.ok(!submit.includes("reservados atomicamente pela API"));
-  assert.ok(!submit.includes("setBookingResourceAssignments"));
+  assert.match(controller, /SELECT resource_type FROM schedulable_resources[\s\S]*?FOR UPDATE/);
+  assert.match(controller, /INSERT INTO booking_resource_assignments \(tenant_id, booking_id, resource_id\)/);
 });

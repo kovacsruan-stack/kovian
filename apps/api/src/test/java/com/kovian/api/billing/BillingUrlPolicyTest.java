@@ -49,7 +49,7 @@ class BillingUrlPolicyTest {
 
     @Test
     void locksStripeApiBaseToTheOfficialOrigin() {
-        assertEquals("https://api.stripe.com",
+        assertEquals(java.net.URI.create("https://api.stripe.com"),
             BillingUrlPolicy.validateStripeApiBaseUrl("https://api.stripe.com"));
         assertThrows(IllegalArgumentException.class,
             () -> BillingUrlPolicy.validateStripeApiBaseUrl("https://evil.example"));

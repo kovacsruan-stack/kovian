@@ -1,5 +1,5 @@
 /**
- * Generate opaque idempotency keys without ever falling back to Math.random().
+ * Generate opaque idempotency keys without ever falling back to non-cryptographic randomness.
  *
  * randomUUID is preferred. getRandomValues keeps supported secure contexts and
  * older browsers working; if cryptographic randomness is unavailable, fail closed.

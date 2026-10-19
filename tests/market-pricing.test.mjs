@@ -47,9 +47,10 @@ test("public region endpoint trusts country headers only behind explicit trusted
 const i18n = readFileSync(new URL("../src/lib/i18n.ts", import.meta.url), "utf8");
 
 test("automatic language defaults to the browser locale until a user preference exists", () => {
-  assert.match(i18n, /const saved = window\.localStorage\.getItem\(STORAGE_KEY\)/);
-  assert.match(i18n, /saved === "en" \|\| saved === "pt"/);
-  assert.match(i18n, /navigator\.language\.toLowerCase\(\)\.startsWith\("en"\)/);
+  assert.match(i18n, /const savedLocale = window\.localStorage\.getItem\(LOCALE_STORAGE_KEY\)/);
+  assert.match(i18n, /savedLanguage === "en"/);
+  assert.match(i18n, /savedLanguage === "pt"/);
+  assert.match(i18n, /localeFromBrowser\(navigator\.language\)/);
   assert.match(landing, /marketFromBrowserLanguage\(typeof navigator !== "undefined" \? navigator\.language : "pt-BR"\)/);
 });
 
@@ -77,11 +78,10 @@ test("geo detection only consumes country-level trusted edge metadata and never 
   assert.match(controller, /trustProxyHeaders/);
 });
 
-test("regional selector labels follow the selected UI language", () => {
-  assert.match(landing, /t\("Brasil · BRL", "Brazil · BRL"\)/);
-  assert.match(landing, /t\("Europa · EUR", "Europe · EUR"\)/);
-  assert.match(landing, /t\("Estados Unidos · USD", "United States · USD"\)/);
-  assert.match(landing, /t\("Canadá · CAD", "Canada · CAD"\)/);
+test("landing hides the country/currency selector while retaining automatic regional pricing", () => {
+  assert.doesNotMatch(landing, /Moeda local:|Local currency:|Alterar país\/moeda|Change country\/currency/);
+  assert.match(landing, /formatMoney\(\(billingInterval === "year" \? market\.annualPrices : market\.prices\)\[plan\.code as keyof typeof market\.prices\], market\.currency\)/);
+  assert.match(landing, /detectMarket\(\)/);
 });
 
 test("annual price books are centralized for all regions and are not derived from runtime FX", () => {
@@ -119,15 +119,22 @@ test("annual and monthly landing prices are selectable without changing the regi
 });
 
 test("geo-detected market preserves an explicit supported browser language", () => {
-  assert.match(market, /browserLocale\\.startsWith\\("pt"\\) \\? "pt" : browserLocale\\.startsWith\\("en"\\) \\? "en" : market\\.language/);
+  assert.match(market, /const language = browserLocale\.startsWith\("pt"\) \? "pt" : browserLocale\.startsWith\("en"\) \? "en" : market\.language/);
 });
 
 
-test("non-BRL regional prices cannot enter the BRL-only subscription checkout", () => {
-  assert.match(landing, /canSubscribe && onSignIn && market\.currency === "BRL"/);
-  assert.match(landing, /canSubscribe && market\.currency === "BRL" \? t\("Escolher "/);
-  assert.match(landing, /market\.currency !== "BRL"/);
-  assert.match(landing, /International checkout is not enabled yet/);
+test("international checkout supports BRL, EUR and USD via /billing/checkout-session without trusting browser prices", () => {
+  const api = readFileSync(new URL("../src/lib/api.ts", import.meta.url), "utf8");
+  const gate = readFileSync(new URL("../src/AuthGate.tsx", import.meta.url), "utf8");
+  assert.match(market, /SUPPORTED_CHECKOUT_CURRENCIES = \["BRL", "EUR", "USD"\]/);
+  assert.match(landing, /canSubscribe && onSignIn && isCheckoutCurrencySupported\(market\.currency\)/);
+  assert.match(landing, /canSubscribe && checkoutCurrencySupported \? t\("Escolher "/);
+  assert.match(landing, /\/billing\/checkout-session/);
+  assert.match(api, /export function createStripeCheckoutSession\(/);
+  assert.match(api, /tenantPath\(tenantSlug, "\/billing\/checkout-session"\)/);
+  assert.match(billing, /@PostMapping\(\{"\/checkout", "\/checkout-session"\}\)/);
+  assert.match(billing, /price\.path\("unit_amount"\)\.asLong\(-1\) <= 0/);
+  assert.match(gate, /createStripeCheckoutSession\(selected\.tenantSlug, apiOptions/);
 });
 
 test("document language metadata follows the selected locale for accessibility", () => {
