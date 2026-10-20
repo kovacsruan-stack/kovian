@@ -600,7 +600,7 @@ export function DemoDashboard() {
       <aside className={`sidebar ${menuOpen ? "sidebar-open" : ""}`}>
         <div className="brand">
           <div className="brand-mark"><Command size={21} strokeWidth={2.5} /></div>
-          <div><strong>Kovian</strong><span>WHITE-LABEL SaaS</span></div>
+          <div><strong>Kovian</strong><span>PLATAFORMA WHITE-LABEL</span></div>
           <button className="icon-button mobile-close" aria-label={t("Fechar menu", "Close menu")} onClick={() => setMenuOpen(false)}><X size={18} /></button>
         </div>
 
@@ -1538,7 +1538,7 @@ export function DemoDashboard() {
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10, marginBottom: 8 }}>
                   <div>
                     <span style={{ fontSize: 11, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.5px", color: "#008F78" }}>
-                      Plano SaaS da Empresa
+                      Plano da Empresa
                     </span>
                     <h3 style={{ margin: "2px 0 0", fontSize: 16, color: "#0f172a" }}>
                       KOVIAN Business — Operação Empresarial Completa

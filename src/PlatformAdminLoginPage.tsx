@@ -261,8 +261,8 @@ export function PlatformAdminLoginPage({
             </h1>
             <p className="auth-split-subtitle">
               {t(
-                "Ambiente isolado para operação e governança global do KOVIAN SaaS. Contas de empresas e clientes não possuem permissão neste console.",
-                "Isolated control plane for global KOVIAN SaaS operations. Tenant workspace accounts and customer accounts are not permitted here.",
+                "Ambiente isolado para operação e governança global da plataforma KOVIAN. Contas de empresas e clientes não possuem permissão neste console.",
+                "Isolated control plane for global KOVIAN platform operations. Tenant workspace accounts and customer accounts are not permitted here.",
               )}
             </p>
 
@@ -552,7 +552,7 @@ export function PlatformAdminLoginPage({
               <br />
               Controle absoluto.
               <br />
-              Operação SaaS em escala.
+              Operação em escala.
             </h2>
 
             <p className="auth-brand-description">
@@ -570,7 +570,7 @@ export function PlatformAdminLoginPage({
 
           {/* Bottom Brand Footer */}
           <div className="auth-brand-footer">
-            <span>© 2026 KOVIAN · Plataforma de Gestão SaaS</span>
+            <span>© 2026 KOVIAN · Plataforma de Gestão</span>
             <span>Console Administrativo Restrito</span>
           </div>
         </aside>

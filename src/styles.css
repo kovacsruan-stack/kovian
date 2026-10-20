@@ -143,9 +143,9 @@ td small{display:block;color:#667085;font-size:9px;margin-top:5px}
 .marketing-nav{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:22px;padding:15px clamp(18px,5vw,76px);border-bottom:1px solid #e9eaf0;background:rgba(255,255,255,.94);backdrop-filter:blur(14px)}
 .marketing-logo{display:inline-flex;align-items:center;gap:9px;text-decoration:none;color:inherit;font-weight:850;letter-spacing:.12em;font-size:14px}
 .marketing-logo>span{display:grid;place-items:center;width:35px;height:35px;border-radius:11px;background:var(--mk-purple);color:#fff}
-.marketing-nav nav,.marketing-nav-links,.marketing-nav-actions{display:flex;align-items:center;gap:24px}.marketing-nav-actions{gap:10px}.marketing-nav-signin,.marketing-nav-cta{min-height:40px;padding:0 16px;font-size:12px}.marketing-mobile-toggle{display:none;align-items:center;justify-content:center;width:40px;height:40px;border:1px solid #e2e4ec;border-radius:10px;background:#fff;color:#34394b;cursor:pointer}.marketing-mobile-drawer{display:none}
-.marketing-nav nav a,.marketing-login{color:#62697b;text-decoration:none;font-size:12px;font-weight:650}
-.marketing-nav nav a:hover,.marketing-login:hover{color:var(--mk-purple)}
+.marketing-nav-links,.marketing-nav-actions{display:flex;align-items:center;gap:24px}.marketing-nav-actions{gap:10px}.marketing-nav-signin,.marketing-nav-cta{min-height:40px;padding:0 16px;font-size:12px}.marketing-mobile-toggle{display:none;align-items:center;justify-content:center;width:40px;height:40px;border:1px solid #e2e4ec;border-radius:10px;background:#fff;color:#34394b;cursor:pointer}.marketing-mobile-drawer{display:none}
+.marketing-nav-links a,.marketing-login{color:#62697b;text-decoration:none;font-size:12px;font-weight:650}
+.marketing-nav-links a:hover,.marketing-login:hover{color:var(--mk-purple)}
 .marketing-safe{display:inline-flex;align-items:center;gap:6px;color:#72798b;font-size:11px}
 .marketing-button{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:45px;padding:0 17px;border:1px solid var(--mk-purple);border-radius:10px;background:var(--mk-purple);color:#fff!important;text-decoration:none;font-size:12px;font-weight:750;cursor:pointer;transition:transform .16s ease,box-shadow .16s ease}
 .marketing-button:hover{transform:translateY(-1px);box-shadow:0 8px 22px #008F782b}
@@ -195,8 +195,193 @@ td small{display:block;color:#667085;font-size:9px;margin-top:5px}
 .marketing-final-cta{display:flex;align-items:center;justify-content:space-between;gap:28px;padding:45px clamp(22px,7vw,100px);background:#f2f0ff}.marketing-final-cta h2{max-width:630px;font-size:clamp(25px,3.2vw,36px)}.marketing-final-cta>div>p:last-child{color:#6c7385;font-size:12px;line-height:1.7}
 .marketing-footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:20px;padding:24px clamp(18px,5vw,76px);border-top:1px solid #eceef3;background:#fafbfd}.marketing-footer-brand{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.marketing-footer-brand>span,.marketing-footer>span,.marketing-footer>a:last-child{font-size:11px;color:#667085;text-decoration:none}.marketing-footer-links{display:flex;align-items:center;flex-wrap:wrap;gap:16px}.marketing-footer-links a,.marketing-footer-link{background:transparent;border:0;padding:0;font-size:12px;font-weight:600;color:#62697b;text-decoration:none;cursor:pointer}.marketing-footer-links a:hover,.marketing-footer-link:hover{color:var(--mk-purple)}.marketing-footer-preferences{display:flex;align-items:center;flex-wrap:wrap;gap:10px}.marketing-footer-preferences .kovian-language-switch{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:#667085}.marketing-footer-preferences select{min-height:32px;border-radius:8px;border:1px solid #d8dce5;padding:0 8px;background:#fff;color:#34394b;font-size:11px}
 .marketing-notice{position:fixed;z-index:30;bottom:18px;left:50%;transform:translateX(-50%);width:min(90vw,700px);padding:13px 16px;border:1px solid #f0dba2;border-radius:11px;background:#fff8e6;color:#76520c;box-shadow:0 8px 25px #20243618;font-size:12px;line-height:1.5}
-@media(max-width:900px){.marketing-hero{grid-template-columns:1fr;padding-top:65px}.marketing-hero-copy{max-width:760px}.marketing-product{max-width:650px;width:100%;margin:0 auto}.marketing-plan-grid{grid-template-columns:1fr;max-width:500px;gap:20px}.marketing-plan{padding:24px}.marketing-benefits,.marketing-steps,.marketing-pricing{padding-top:62px;padding-bottom:62px}}
-@media(max-width:720px){.marketing-product{transform:none}.marketing-nav{flex-wrap:wrap;gap:12px}.marketing-nav-links,.marketing-nav-actions{display:none}.marketing-mobile-toggle{display:inline-flex;margin-left:auto}.marketing-mobile-drawer{display:grid;gap:14px;width:100%;padding:14px 0 4px;border-top:1px solid #eef0f5}.marketing-mobile-links{display:grid;gap:10px}.marketing-mobile-links a{padding:8px 4px;font-size:14px;font-weight:650;color:#34394b;text-decoration:none}.marketing-mobile-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}.marketing-mobile-actions .marketing-button{width:100%;min-height:42px}.marketing-safe{font-size:9px}.marketing-hero{padding:48px 20px 58px;gap:35px}.marketing-hero h1{font-size:42px}.marketing-hero-actions{display:grid}.marketing-hero-actions .marketing-button{width:100%}.marketing-trust{gap:10px}.marketing-product-body{min-height:280px}.marketing-product-main{padding:15px 11px}.marketing-product-title h3{font-size:17px}.marketing-stat-grid>div{padding:10px}.marketing-stat-grid strong{font-size:12px}.marketing-float{right:-4px;bottom:10px;transform:scale(.9);transform-origin:right bottom}.marketing-benefit-grid,.marketing-step-grid{grid-template-columns:1fr}.marketing-benefits,.marketing-steps,.marketing-pricing{padding:55px 18px}.marketing-section-heading{margin-bottom:27px}.marketing-section-heading h2{font-size:30px}.marketing-benefit-grid{gap:10px}.marketing-benefit-grid article{padding:18px}.marketing-step-grid{gap:20px}.marketing-final-cta{align-items:flex-start;flex-direction:column;padding:35px 20px}.marketing-final-cta .marketing-button{width:100%}.marketing-footer{flex-direction:column;align-items:flex-start}}
+@media(max-width:900px){
+  .marketing-hero{grid-template-columns:1fr;padding-top:65px}
+  .marketing-hero-copy{max-width:760px}
+  .marketing-product{max-width:650px;width:100%;margin:0 auto;transform:none}
+  .marketing-plan-grid{grid-template-columns:1fr;max-width:500px;gap:20px}
+  .marketing-plan{padding:24px}
+  .marketing-benefits,.marketing-steps,.marketing-pricing{padding:55px 18px}
+  .marketing-section-heading{margin-bottom:27px}
+  .marketing-section-heading h2{font-size:30px}
+  .marketing-benefit-grid,.marketing-step-grid{grid-template-columns:1fr;gap:12px}
+  .marketing-benefit-grid article{padding:18px}
+  .marketing-step-grid{gap:20px}
+  .marketing-final-cta{align-items:flex-start;flex-direction:column;padding:35px 20px}
+  .marketing-final-cta .marketing-button{width:100%}
+  .marketing-footer{flex-direction:column;align-items:flex-start}
+
+  /* Header Bar on Tablet & Mobile */
+  .marketing-nav {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    flex-wrap: wrap !important;
+    padding: 12px 18px !important;
+    gap: 0 !important;
+  }
+  .marketing-nav-links,
+  .marketing-desktop-links,
+  .marketing-nav-actions,
+  .marketing-desktop-actions {
+    display: none !important;
+  }
+  .marketing-mobile-toggle {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border: 1px solid #e2e4ec;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #34394b;
+    cursor: pointer;
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+  .marketing-mobile-toggle:hover {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+  }
+
+  /* Mobile Drawer */
+  .marketing-mobile-drawer {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    padding: 16px 14px 20px !important;
+    margin-top: 10px !important;
+    border-top: 1px solid #eef0f5 !important;
+    border-radius: 0 0 16px 16px !important;
+    background: #ffffff !important;
+    box-shadow: 0 18px 36px -10px rgba(15, 23, 42, 0.12) !important;
+    box-sizing: border-box !important;
+    animation: drawerFadeIn 0.2s ease;
+  }
+  .marketing-mobile-links {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 3px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  .marketing-mobile-section-title {
+    display: block !important;
+    width: 100% !important;
+    font-size: 11px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.08em !important;
+    text-transform: uppercase !important;
+    color: #008f78 !important;
+    padding: 6px 10px 4px !important;
+    box-sizing: border-box !important;
+  }
+  .marketing-mobile-link,
+  .marketing-mobile-links a {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    min-height: 44px !important;
+    padding: 10px 14px !important;
+    font-size: 14.5px !important;
+    font-weight: 600 !important;
+    color: #344054 !important;
+    text-decoration: none !important;
+    border-radius: 10px !important;
+    box-sizing: border-box !important;
+    transition: background 0.15s ease, color 0.15s ease !important;
+  }
+  .marketing-mobile-sublink {
+    padding-left: 22px !important;
+    font-size: 14px !important;
+    color: #475467 !important;
+  }
+  .marketing-mobile-link:hover,
+  .marketing-mobile-link:active,
+  .marketing-mobile-links a:hover,
+  .marketing-mobile-links a:active {
+    background: #E6FBF4 !important;
+    color: #006B5B !important;
+  }
+  .marketing-mobile-arrow {
+    color: #94a3b8 !important;
+    flex-shrink: 0 !important;
+  }
+  .marketing-mobile-divider {
+    height: 1px !important;
+    width: 100% !important;
+    background: #f1f2f6 !important;
+    margin: 6px 0 !important;
+  }
+  .marketing-mobile-actions {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 10px !important;
+    width: 100% !important;
+    padding-top: 14px !important;
+    border-top: 1px solid #eef0f5 !important;
+    margin-top: 10px !important;
+    box-sizing: border-box !important;
+  }
+  .marketing-mobile-actions .marketing-button {
+    width: 100% !important;
+    min-height: 46px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 14px !important;
+    font-weight: 750 !important;
+    border-radius: 10px !important;
+    box-sizing: border-box !important;
+  }
+  .marketing-mobile-cta {
+    background: #008F78 !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 14px rgba(0, 143, 120, 0.25) !important;
+  }
+  .marketing-mobile-signin {
+    border: 1px solid #e2e4ec !important;
+    background: #ffffff !important;
+    color: #34394b !important;
+    box-shadow: none !important;
+  }
+  .marketing-mobile-lang-row {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    width: 100% !important;
+    padding: 8px 12px !important;
+    background: #f8fafc !important;
+    border: 1px solid #eef0f5 !important;
+    border-radius: 10px !important;
+    margin-top: 4px !important;
+    box-sizing: border-box !important;
+  }
+  .marketing-mobile-lang-label {
+    font-size: 12px !important;
+    color: #64748b !important;
+    font-weight: 600 !important;
+  }
+
+  .marketing-safe{font-size:9px}
+  .marketing-hero{padding:48px 20px 58px;gap:35px}
+  .marketing-hero h1{font-size:42px}
+  .marketing-hero-actions{display:grid}
+  .marketing-hero-actions .marketing-button{width:100%}
+  .marketing-trust{gap:10px}
+  .marketing-product-body{min-height:280px}
+  .marketing-product-main{padding:15px 11px}
+  .marketing-product-title h3{font-size:17px}
+  .marketing-stat-grid>div{padding:10px}
+  .marketing-stat-grid strong{font-size:12px}
+  .marketing-float{right:-4px;bottom:10px;transform:scale(.9);transform-origin:right bottom}
+}
+@keyframes drawerFadeIn {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 @media(prefers-reduced-motion:reduce){.marketing-button{transition:none}.marketing-button:hover{transform:none}}
 
 /* Workspace onboarding checklist and resumable tutorial. */
@@ -472,7 +657,7 @@ td small{display:block;color:#667085;font-size:9px;margin-top:5px}
   .live-actions > label { margin-right: auto; }
   .live-inline-form select[multiple] { min-height: 132px; }
   .modal-backdrop { overscroll-behavior-y: contain; }
-  .marketing-nav-actions { flex-wrap: wrap; justify-content: flex-end; }
+  .marketing-nav-actions { display: none !important; }
 }
 
 @media (max-width: 420px) {
@@ -496,11 +681,8 @@ td small{display:block;color:#667085;font-size:9px;margin-top:5px}
   .live-actions button { min-height: 42px; }
   .live-modal-backdrop { padding: 8px; }
   .live-modal { max-height: calc(100dvh - 16px); padding: 16px; }
-  .marketing-nav { padding-left: 12px; padding-right: 12px; }
-  .marketing-nav nav { justify-content: space-between; gap: 8px; }
-  .marketing-nav nav a { font-size: 12px; }
-  .marketing-nav-actions { justify-content: space-between; width: 100%; }
-  .marketing-nav-actions select { max-width: 130px; }
+  .marketing-nav { padding-left: 14px; padding-right: 14px; }
+  .marketing-nav-links, .marketing-nav-actions { display: none !important; }
   .marketing-product-main { padding-left: 9px; padding-right: 9px; }
   .marketing-product-body { grid-template-columns: 34px minmax(0, 1fr); }
 }
@@ -2569,5 +2751,71 @@ td small{display:block;color:#667085;font-size:9px;margin-top:5px}
 @media (forced-colors: active) {
   :where(a, button, input, select, textarea, [role="button"], [tabindex]):focus-visible {
     outline: 2px solid Highlight;
+  }
+}
+
+/* ============================================================== */
+/* Customer Portal Mobile Touch-First Bottom Navigation Bar       */
+/* ============================================================== */
+.customer-portal-bottom-nav {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .customer-portal-bottom-nav {
+    display: flex !important;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 62px;
+    background: #ffffff;
+    border-top: 1px solid #e2e8f0;
+    box-shadow: 0 -3px 12px rgba(15, 23, 42, 0.06);
+    z-index: 50;
+    padding: 0 4px;
+    justify-content: space-around;
+    align-items: center;
+  }
+
+  .customer-portal-bottom-nav-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 52px;
+    border: none;
+    background: transparent;
+    color: #64748b;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    gap: 3px;
+    position: relative;
+    padding: 4px 0;
+    transition: color 0.15s ease;
+  }
+
+  .customer-portal-bottom-nav-item.active {
+    color: #008F78;
+    font-weight: 750;
+  }
+
+  .customer-portal-bottom-nav-badge {
+    position: absolute;
+    top: 5px;
+    right: calc(50% - 15px);
+    background: #008F78;
+    color: #ffffff;
+    font-size: 9.5px;
+    font-weight: 800;
+    padding: 1px 5px;
+    border-radius: 999px;
+    line-height: 1.2;
+  }
+
+  .customer-portal-main-container {
+    padding-bottom: 80px !important;
   }
 }

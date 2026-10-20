@@ -208,7 +208,7 @@ export function CompanyLoginPage({ onNavigate, oidcConfigured = false, onOidcLog
                 <KovianLogo size={28} />
                 <strong>KOVIAN</strong>
               </div>
-              <span>SaaS de Gestão</span>
+              <span>Plataforma de Gestão</span>
             </div>
 
             {/* Top Navigation Bar */}
@@ -235,7 +235,7 @@ export function CompanyLoginPage({ onNavigate, oidcConfigured = false, onOidcLog
                 <ShieldCheck size={13} />
                 {isRegisterMode
                   ? t("NOVA EMPRESA · CADASTRO SIMPLIFICADO", "NEW BUSINESS · QUICK SIGNUP")
-                  : t("ACESSO UNIFICADO · KOVIAN SAAS", "UNIFIED ACCESS · KOVIAN SAAS")}
+                  : t("ACESSO UNIFICADO · KOVIAN", "UNIFIED ACCESS · KOVIAN")}
               </span>
             </div>
 
@@ -578,7 +578,7 @@ export function CompanyLoginPage({ onNavigate, oidcConfigured = false, onOidcLog
           {/* Center Brand Message */}
           <div className="auth-brand-content">
             <div className="auth-brand-tagline-kicker">
-              <span>KOVIAN · PLATAFORMA SAAS DE GESTÃO</span>
+              <span>KOVIAN · PLATAFORMA DE GESTÃO</span>
             </div>
 
             <h2 className="auth-brand-headline">

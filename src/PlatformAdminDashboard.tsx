@@ -874,7 +874,7 @@ export function PlatformAdminDashboard({
             <div className="platform-admin-section-stack">
               <div className="platform-admin-section-header">
                 <div>
-                  <span className="eyebrow">Módulo 1 · Visão Executiva do SaaS</span>
+                  <span className="eyebrow">Módulo 1 · Visão Executiva da Plataforma</span>
                   <h2>Indicadores Globais da Plataforma KOVIAN</h2>
                   <p>
                     Monitoramento em tempo real de empresas cadastradas, assinaturas, saúde financeira multi-moeda e
@@ -933,7 +933,7 @@ export function PlatformAdminDashboard({
 
                   <article className="platform-admin-kpi-card">
                     <div className="platform-admin-kpi-top">
-                      <span>Assinaturas SaaS Ativas</span>
+                      <span>Assinaturas Ativas</span>
                       <span className={overview.pastDueSubscriptions > 0 ? "status-pill danger" : "status-pill ok"}>
                         {overview.pastDueSubscriptions > 0
                           ? `${overview.pastDueSubscriptions} em atraso`
@@ -950,7 +950,7 @@ export function PlatformAdminDashboard({
 
                   <article className="platform-admin-kpi-card">
                     <div className="platform-admin-kpi-top">
-                      <span>Catálogo de Planos SaaS</span>
+                      <span>Catálogo de Planos</span>
                       <span className="status-pill ok">{overview.activePlans} publicados</span>
                     </div>
                     <strong className="platform-admin-kpi-value">{overview.totalPlans}</strong>
@@ -990,7 +990,7 @@ export function PlatformAdminDashboard({
                 <section className="platform-admin-panel">
                   <div className="platform-admin-panel-head">
                     <div>
-                      <h3>Faturamento SaaS Separado por Moeda</h3>
+                      <h3>Faturamento Separado por Moeda</h3>
                       <p>Receita consolidada de faturas de assinatura sem mistura cambial artificial.</p>
                     </div>
                   </div>
@@ -1025,7 +1025,7 @@ export function PlatformAdminDashboard({
                     </div>
                   ) : (
                     <div className="platform-admin-empty-box">
-                      <strong>Nenhuma fatura SaaS emitida até o momento</strong>
+                      <strong>Nenhuma fatura emitida até o momento</strong>
                       <p>
                         Quando faturas de assinatura forem liquidadas ou abertas em BRL, EUR ou USD, os totais
                         aparecerão aqui segregados por código ISO de moeda.
@@ -1134,7 +1134,7 @@ export function PlatformAdminDashboard({
                   <span className="eyebrow">Módulo 2 · Gestão de Empresas e Workspaces</span>
                   <h2>Empresas e Tenants ({filteredTenants.length})</h2>
                   <p>
-                    Pesquise estabelecimentos, inspecione métricas operacionais, atribua planos SaaS completos ou
+                    Pesquise estabelecimentos, inspecione métricas operacionais, atribua planos completos ou
                     gerencie o status operacional com registro obrigatório de auditoria.
                   </p>
                 </div>
@@ -1205,7 +1205,7 @@ export function PlatformAdminDashboard({
                   <form className="platform-admin-action-modal" onSubmit={handleAssignTenantPlan}>
                     <div className="platform-admin-action-modal-head">
                       <div>
-                        <span className="eyebrow">Concessão / Alteração de Plano SaaS</span>
+                        <span className="eyebrow">Concessão / Alteração de Plano</span>
                         <h4>
                           Atribuir plano para {selectedTenantForPlan.displayName} (<code>{selectedTenantForPlan.slug}</code>)
                         </h4>
@@ -1225,7 +1225,7 @@ export function PlatformAdminDashboard({
                     </p>
                     <div className="platform-admin-modal-grid">
                       <label>
-                        Plano SaaS de destino
+                        Plano de destino
                         <select
                           value={targetTenantPlanCode}
                           onChange={(e) =>
@@ -1410,7 +1410,7 @@ export function PlatformAdminDashboard({
                           setInspectedTenant(null);
                         }}
                       >
-                        Atribuir Plano SaaS
+                        Atribuir Plano
                       </button>
                     </div>
                   </div>
@@ -1564,7 +1564,7 @@ export function PlatformAdminDashboard({
               <div className="platform-admin-section-header">
                 <div>
                   <span className="eyebrow">Módulo 3 · Catálogo Comercial e Assinaturas</span>
-                  <h2>Planos SaaS e Limites Operacionais</h2>
+                  <h2>Planos e Limites Operacionais</h2>
                   <p>
                     Apresentação comercial e técnica dos planos do KOVIAN, com recursos traduzidos em indicadores
                     humanos e controle de disponibilidade para novas assinaturas.

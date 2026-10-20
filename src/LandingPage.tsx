@@ -256,7 +256,7 @@ export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: Lan
           <strong>KOVIAN</strong>
         </a>
 
-        <nav className="marketing-nav-links" aria-label={t("Navegação principal", "Primary navigation")}>
+        <nav className="marketing-nav-links marketing-desktop-links" aria-label={t("Navegação principal", "Primary navigation")}>
           <div className="marketing-nav-dropdown" style={{ position: "relative", display: "inline-block" }}>
             <button
               type="button"
@@ -315,7 +315,7 @@ export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: Lan
           <a href="#faq">{t("FAQ", "FAQ")}</a>
         </nav>
 
-        <div className="marketing-nav-actions">
+        <div className="marketing-nav-actions marketing-desktop-actions">
           <CompactLanguageSwitch />
           <button
             type="button"
@@ -341,33 +341,101 @@ export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: Lan
         </button>
 
         {mobileMenuOpen && (
-          <div id="marketing-mobile-menu" className="marketing-mobile-drawer" role="region" aria-label={t("Menu principal móvel", "Mobile main menu")}>
-            <nav aria-label={t("Links de navegação móvel", "Mobile navigation links")} className="marketing-mobile-links">
-              <span style={{ fontSize: "11px", fontWeight: "700", textTransform: "uppercase", color: "#98a2b3", padding: "8px 12px 2px" }}>{t("Produto", "Product")}</span>
-              <a href="#recursos" onClick={() => setMobileMenuOpen(false)} style={{ paddingLeft: "20px" }}>{t("Recursos e módulos", "Features & modules")}</a>
-              <a href="#portal-cliente" onClick={() => setMobileMenuOpen(false)} style={{ paddingLeft: "20px" }}>{t("Portal do cliente", "Customer Portal")}</a>
-              <a href="#seguranca" onClick={() => setMobileMenuOpen(false)} style={{ paddingLeft: "20px" }}>{t("Segurança e isolamento", "Security & isolation")}</a>
-              <a href="#como-funciona" onClick={() => setMobileMenuOpen(false)}>{t("Como funciona", "How it works")}</a>
-              <a href="#para-quem-e" onClick={() => setMobileMenuOpen(false)}>{t("Para quem é", "Who it's for")}</a>
-              <a href="#planos" onClick={() => setMobileMenuOpen(false)}>{t("Planos", "Plans")}</a>
-              <a href="#faq" onClick={() => setMobileMenuOpen(false)}>{t("FAQ", "FAQ")}</a>
-            </nav>
-            <div className="marketing-mobile-actions">
-              <CompactLanguageSwitch align="left" />
-              <button
-                type="button"
-                className="marketing-button marketing-button-light"
-                onClick={handleHeaderSignIn}
-              >
-                {t("Entrar", "Sign in")}
-              </button>
+          <div
+            id="marketing-mobile-menu"
+            className="marketing-mobile-drawer"
+            role="region"
+            aria-label={t("Menu principal móvel", "Mobile main menu")}
+            style={{ display: "flex", flexDirection: "column", width: "100%" }}
+          >
+            <nav
+              aria-label={t("Links de navegação móvel", "Mobile navigation links")}
+              className="marketing-mobile-links"
+              style={{ display: "flex", flexDirection: "column", width: "100%", gap: "4px" }}
+            >
+              <span className="marketing-mobile-section-title">
+                {t("Produto", "Product")}
+              </span>
               <a
-                className="marketing-button"
+                href="#recursos"
+                className="marketing-mobile-link marketing-mobile-sublink"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                <span>{t("Recursos e módulos", "Features & modules")}</span>
+                <ChevronRight size={14} className="marketing-mobile-arrow" />
+              </a>
+              <a
+                href="#portal-cliente"
+                className="marketing-mobile-link marketing-mobile-sublink"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                <span>{t("Portal do cliente", "Customer Portal")}</span>
+                <ChevronRight size={14} className="marketing-mobile-arrow" />
+              </a>
+              <a
+                href="#seguranca"
+                className="marketing-mobile-link marketing-mobile-sublink"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                <span>{t("Segurança e isolamento", "Security & isolation")}</span>
+                <ChevronRight size={14} className="marketing-mobile-arrow" />
+              </a>
+              <div className="marketing-mobile-divider" />
+              <a
+                href="#como-funciona"
+                className="marketing-mobile-link"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                <span>{t("Como funciona", "How it works")}</span>
+                <ChevronRight size={14} className="marketing-mobile-arrow" />
+              </a>
+              <a
+                href="#para-quem-e"
+                className="marketing-mobile-link"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                <span>{t("Para quem é", "Who it's for")}</span>
+                <ChevronRight size={14} className="marketing-mobile-arrow" />
+              </a>
+              <a
+                href="#planos"
+                className="marketing-mobile-link"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                <span>{t("Planos", "Plans")}</span>
+                <ChevronRight size={14} className="marketing-mobile-arrow" />
+              </a>
+              <a
+                href="#faq"
+                className="marketing-mobile-link"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                <span>{t("FAQ", "FAQ")}</span>
+                <ChevronRight size={14} className="marketing-mobile-arrow" />
+              </a>
+            </nav>
+            <div
+              className="marketing-mobile-actions"
+              style={{ display: "flex", flexDirection: "column", width: "100%", gap: "10px" }}
+            >
+              <a
+                className="marketing-button marketing-button-primary marketing-mobile-cta"
                 href="#planos"
                 onClick={() => setMobileMenuOpen(false)}
               >
                 {t("Começar", "Get started")}
               </a>
+              <button
+                type="button"
+                className="marketing-button marketing-button-light marketing-mobile-signin"
+                onClick={() => { setMobileMenuOpen(false); handleHeaderSignIn(); }}
+              >
+                {t("Entrar", "Sign in")}
+              </button>
+              <div className="marketing-mobile-lang-row">
+                <span className="marketing-mobile-lang-label">{t("Idioma:", "Language:")}</span>
+                <CompactLanguageSwitch align="left" />
+              </div>
             </div>
           </div>
         )}
