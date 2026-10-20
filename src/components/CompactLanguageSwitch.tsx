@@ -62,7 +62,7 @@ export function CompactLanguageSwitch({
         aria-expanded={open}
         onClick={() => setOpen(prev => !prev)}
       >
-        <Globe size={14} className="compact-lang-icon" />
+        <Globe size={12} className="compact-lang-icon" />
         <span className="compact-lang-code">{currentOption.short}</span>
       </button>
 
@@ -99,7 +99,7 @@ export function CompactLanguageSwitch({
                 onClick={() => selectLocale(option.code)}
               >
                 <span>{option.label}</span>
-                {isSelected && <Check size={13} className="compact-lang-check" />}
+                {isSelected && <Check size={12} className="compact-lang-check" />}
               </button>
             );
           })}
