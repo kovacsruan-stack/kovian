@@ -452,8 +452,8 @@ export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: Lan
           </h1>
           <p className="marketing-lead">
             {t(
-              "O KOVIAN reúne agenda, clientes, equipe e gestão financeira em um único workspace, ajudando empresas de serviços a organizar a rotina, acompanhar a operação e atender melhor.",
-              "KOVIAN unifies scheduling, customers, team, and financial management in a single workspace, helping service businesses streamline daily operations, track performance, and deliver better client care.",
+              "O KOVIAN reúne agenda, clientes, equipe e gestão financeira em um só lugar, ajudando empresas de serviços a organizar a rotina, acompanhar a operação e atender melhor.",
+              "KOVIAN brings scheduling, customers, team, and financial management together, helping service businesses organize daily operations and deliver better client care.",
             )}
           </p>
           <div className="marketing-hero-actions">
@@ -467,7 +467,7 @@ export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: Lan
           <div className="marketing-trust">
             <span><Check size={15} /> {t("Comece pelo essencial", "Start with the essentials")}</span>
             <span><Check size={15} /> {t("Acompanhe seu progresso", "Track your progress")}</span>
-            <span><Check size={15} /> {t("Dados por workspace", "Workspace-scoped data")}</span>
+            <span><Check size={15} /> {t("Dados da empresa", "Company data in one place")}</span>
           </div>
         </div>
 
@@ -479,9 +479,7 @@ export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: Lan
               <span className="marketing-dot" />
             </div>
             <small>{t("PAINEL DO NEGÓCIO", "BUSINESS DASHBOARD")}</small>
-            <span className="marketing-product-avatar" style={{ padding: 0, background: "transparent", width: "32px", height: "32px" }}>
-              <KovianLogo size={32} />
-            </span>
+            
           </div>
           <div className="marketing-product-body">
             <aside className="marketing-product-rail">
@@ -496,7 +494,7 @@ export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: Lan
                   <small>{t("VISÃO GERAL", "OVERVIEW")}</small>
                   <h3>{t("Bom dia! 👋", "Good morning! 👋")}</h3>
                 </div>
-                <span>Workspace</span>
+                <span>Empresa</span>
               </div>
               <div className="marketing-stat-grid">
                 <div>
@@ -550,8 +548,8 @@ export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: Lan
           <h2>{t("Elimine a confusão de ferramentas isoladas.", "Eliminate the clutter of fragmented tools.")}</h2>
           <p>
             {t(
-              "Troque anotações soltas, planilhas desatualizadas e mensagens perdidas por um workspace centralizado que acompanha o crescimento da sua empresa.",
-              "Replace loose notes, outdated spreadsheets, and scattered messages with a centralized workspace built to grow with your business.",
+              "Troque anotações soltas, planilhas desatualizadas e mensagens perdidas por uma plataforma central que acompanha o crescimento da sua empresa.",
+              "Replace loose notes, outdated spreadsheets, and scattered messages with one central platform built to grow with your business.",
             )}
           </p>
         </div>
@@ -568,7 +566,7 @@ export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: Lan
             </ul>
           </div>
           <div className="marketing-compare-card good">
-            <span className="marketing-compare-badge good">{t("Workspace KOVIAN", "KOVIAN Workspace")}</span>
+            <span className="marketing-compare-badge good">{t("Tudo conectado", "Everything connected")}</span>
             <h3>{t("Controle total e experiência premium", "Complete control and premium experience")}</h3>
             <p>{t("Tudo o que sua equipe precisa em uma única plataforma estruturada.", "Everything your team needs in one structured platform.")}</p>
             <ul className="marketing-compare-list">
@@ -638,7 +636,7 @@ export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: Lan
           <article>
             <b>02</b>
             <h3>{t("Personalize sua marca", "Customize your brand")}</h3>
-            <p>{t("Cadastre o nome do negócio, logotipo e cores no seu workspace.", "Set your business name, logo, and brand colors in your workspace.")}</p>
+            <p>{t("Cadastre o nome do negócio, logotipo e cores da sua empresa.", "Set your business name, logo, and brand colors.")}</p>
           </article>
           <article>
             <b>03</b>
@@ -769,7 +767,7 @@ export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: Lan
       <section className="marketing-security" id="seguranca">
         <div className="marketing-section-heading">
           <p className="marketing-kicker">{t("SEGURANÇA CORPORATIVA", "ENTERPRISE SECURITY")}</p>
-          <h2>{t("Seus dados protegidos e isolados por workspace.", "Your data protected and isolated per workspace.")}</h2>
+          <h2>{t("Seus dados protegidos e separados por empresa.", "Your data protected and separated by company.")}</h2>
           <p>{t("Arquitetura multi-tenant com rigoroso controle de autorização e trilha de auditoria.", "Multi-tenant architecture with strict authorization controls and immutable audit trails.")}</p>
         </div>
         <div className="marketing-security-grid">
@@ -891,11 +889,11 @@ export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: Lan
           </div>
           <div className="marketing-faq-item">
             <h3>{t("Os dados da minha empresa ficam isolados?", "Is my company data strictly isolated?")}</h3>
-            <p>{t("Sim. O KOVIAN utiliza isolamento multi-tenant rigoroso no banco de dados. Os dados de clientes, atendimentos e finanças de um workspace nunca são compartilhados ou acessados por outros estabelecimentos.", "Yes. KOVIAN enforces strict multi-tenant isolation in the database. Customer records, bookings, and financial data never cross workspace boundaries.")}</p>
+            <p>{t("Sim. O KOVIAN protege os dados de cada empresa. Informações de clientes, atendimentos e finanças não são compartilhadas com outros estabelecimentos.", "Yes. KOVIAN keeps each company's customer, booking, and financial data separate from other businesses.")}</p>
           </div>
           <div className="marketing-faq-item">
             <h3>{t("Posso alterar de plano quando meu negócio crescer?", "Can I upgrade as my business grows?")}</h3>
-            <p>{t("Sim. Você pode fazer upgrade ou alterar periodicidade de cobrança a qualquer momento através do painel de gestão do seu workspace.", "Yes. You can upgrade or switch billing intervals at any time directly through your workspace management panel.")}</p>
+            <p>{t("Sim. Você pode fazer upgrade ou alterar periodicidade de cobrança a qualquer momento diretamente pelo painel de gestão da sua empresa.", "Yes. You can upgrade or switch billing intervals at any time directly through your company dashboard.")}</p>
           </div>
           <div className="marketing-faq-item">
             <h3>{t("Como funciona o modo de demonstração?", "How does the demo mode work?")}</h3>
