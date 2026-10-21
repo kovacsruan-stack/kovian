@@ -91,3 +91,33 @@ test("production preflight rejects a JDBC URL without a database name", () => {
   assert.equal(result.status, 1);
   assert.match(result.stderr, /must include a database host and name/);
 });
+
+
+test("production preflight rejects duplicate TLS mode parameters", () => {
+  const result = run({
+    ...process.env,
+    ...base,
+    KOVIAN_DATABASE_URL: "jdbc:postgresql://db.example.com:5432/kovian?sslmode=require&sslmode=disable",
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /must require TLS/);
+});
+
+test("production preflight rejects blank or non-false release-gated feature flags", () => {
+  for (const value of ["", "true", "yes"]) {
+    const result = run({ ...process.env, ...base, KOVIAN_EMAIL_ENABLED: value });
+    assert.equal(result.status, 1, `expected value ${JSON.stringify(value)} to fail`);
+    assert.match(result.stderr, /KOVIAN_EMAIL_ENABLED must be false/);
+  }
+});
+
+test("production preflight compares database role names without case or whitespace ambiguity", () => {
+  const result = run({
+    ...process.env,
+    ...base,
+    KOVIAN_DATABASE_USERNAME: "KOVIAN_RUNTIME ",
+    KOVIAN_FLYWAY_DATABASE_USERNAME: "kovian_runtime",
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /must differ from the Flyway migration user/);
+});
