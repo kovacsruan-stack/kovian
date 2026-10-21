@@ -12,9 +12,9 @@ No production variables, Supabase Auth settings, tenant memberships, or live dep
 
 Set these on the API host (Railway or another backend host), not in the browser:
 
-- `KOVIAN_OIDC_ISSUER_URI=https://<project-ref>.supabase.co/auth/v1`
-- `KOVIAN_API_AUDIENCE=authenticated`
-- `KOVIAN_CORS_ALLOWED_ORIGINS=https://<frontend-domain>`
+- `KOVIAN_SECURITY_ISSUER_URI=https://<project-ref>.supabase.co/auth/v1`
+- `KOVIAN_SECURITY_AUDIENCE=authenticated`
+- `KOVIAN_SECURITY_CORS_ALLOWED_ORIGINS=https://<frontend-domain>`
 - `KOVIAN_DATABASE_URL`
 - `KOVIAN_DATABASE_USERNAME`
 - `KOVIAN_DATABASE_PASSWORD`
