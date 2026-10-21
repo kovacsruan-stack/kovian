@@ -262,7 +262,7 @@ export function PlatformAdminLoginPage({
             <p className="auth-split-subtitle">
               {t(
                 "Ambiente isolado para operação e governança global da plataforma KOVIAN. Contas de empresas e clientes não possuem permissão neste console.",
-                "Isolated control plane for global KOVIAN platform operations. Tenant workspace accounts and customer accounts are not permitted here.",
+                "Isolated control plane for global KOVIAN platform operations. Company accounts and customer accounts are not permitted here.",
               )}
             </p>
 
@@ -498,7 +498,7 @@ export function PlatformAdminLoginPage({
                 className="auth-split-link"
               >
                 <ArrowLeft size={13} />
-                <span>{t("Acesso das Empresas e Estabelecimentos (/login)", "Company and Workspace Sign-In (/login)")}</span>
+                <span>{t("Acesso das Empresas (/login)", "Company Sign-In (/login)")}</span>
               </a>
 
               <a
