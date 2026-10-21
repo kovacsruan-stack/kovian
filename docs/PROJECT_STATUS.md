@@ -11,6 +11,13 @@ Updated: 2026-10-21
 - The preflight checks configuration shape only. It does not prove provider connectivity, valid credentials, actual PostgreSQL grants, OIDC token acceptance, or tenant isolation. Run it with intended variables injected securely; never commit production secrets.
 - GitHub Actions jobs for the latest head `35c2a0c8460382e53b56f8229750d479d2a776f5` completed as failures without step lists or job logs exposed. Failed jobs were re-run, but retries again returned no steps and the job-log endpoint returned a missing-log artifact response. This points to an Actions evidence/runner issue that cannot be diagnosed through the available integration; it does not establish that the code passes. Do not merge until a current-head run exposes actionable results and required checks pass.
 
+## Read-only database audit — 2026-10-21
+
+- Added `scripts/audit-production-db-roles.sql`, a read-only PostgreSQL report for runtime role flags and memberships, runtime-owned public tables, tables with RLS disabled, tenant_id tables missing RLS, policy inventory, and direct table grants.
+- Added `tests/production-db-audit-contract.test.mjs` and wired it into the root test command and control-plane workflow. The application CI path filter now also watches the SQL audit script.
+- The SQL is diagnostic only: review results, shared/global tables, role inheritance and grants manually, and perform real cross-tenant tests using the exact runtime role. It does not change grants or prove production isolation.
+- This work is in PR #47; no live database was queried or changed, and CI must still provide actionable logs and pass before merge.
+
 ## Production readiness work — 2026-10-21
 
 - Added `docs/PRODUCTION_READINESS_GATES.md` as the release checklist for OIDC, the correct API deployment, the least-privilege database runtime role, cross-tenant isolation, owner provisioning and production smoke tests.
