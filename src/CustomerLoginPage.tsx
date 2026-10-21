@@ -459,7 +459,7 @@ export function CustomerLoginPage({ onNavigate, initialToken }: CustomerLoginPag
             {validatedInvite && (
               <div style={{ padding: "12px 14px", borderRadius: "10px", background: "#f0fdf4", border: "1px solid #bbf7d0", fontSize: "13px", color: "#166534" }}>
                 <strong style={{ display: "block", marginBottom: "4px" }}>{t("Convite verificado!", "Invitation verified!")}</strong>
-                <div>{t("Empresa:", "Workspace:")} <strong>{validatedInvite.tenantName}</strong></div>
+                <div>{t("Empresa:", "Company:")} <strong>{validatedInvite.tenantName}</strong></div>
                 <div>{t("E-mail associado:", "Linked email:")} <strong>{validatedInvite.email}</strong></div>
               </div>
             )}
