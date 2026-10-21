@@ -5,6 +5,8 @@ const required = [
   "KOVIAN_DATABASE_URL",
   "KOVIAN_DATABASE_USERNAME",
   "KOVIAN_DATABASE_PASSWORD",
+  "KOVIAN_FLYWAY_DATABASE_USERNAME",
+  "KOVIAN_FLYWAY_DATABASE_PASSWORD",
   "KOVIAN_OIDC_ISSUER_URI",
   "KOVIAN_API_AUDIENCE",
   "KOVIAN_CORS_ALLOWED_ORIGINS",
@@ -20,6 +22,7 @@ if (present("KOVIAN_DATABASE_URL")) {
   } else {
     try {
       const parsed = new URL(raw.slice("jdbc:".length));
+      if (!parsed.hostname || !parsed.pathname || parsed.pathname === "/") errors.push("KOVIAN_DATABASE_URL must include a database host and name.");
       if (parsed.username || parsed.password) errors.push("KOVIAN_DATABASE_URL must not embed credentials.");
       const sslmode = parsed.searchParams.get("sslmode");
       if (!["require", "verify-ca", "verify-full"].includes(sslmode ?? "")) {
