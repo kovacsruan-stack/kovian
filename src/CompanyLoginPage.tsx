@@ -127,7 +127,7 @@ export function CompanyLoginPage({ onNavigate, oidcConfigured = false, onOidcLog
                 <ShieldCheck size={13} />
                 {isRegisterMode
                   ? t("NOVA EMPRESA · CADASTRO SIMPLIFICADO", "NEW BUSINESS · QUICK SIGNUP")
-                  : t("ACESSO UNIFICADO · KOVIAN", "UNIFIED ACCESS · KOVIAN")}
+                  : t("ACESSO SEGURO", "SECURE ACCESS")}
               </span>
             </div>
 
