@@ -1,4 +1,4 @@
-﻿import test from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
@@ -28,3 +28,15 @@ const apiSecurity = readFileSync(new URL('../apps/api/src/main/java/com/kovian/a
   assert.match(apiSecurity, /if \(!oidcConfigured\)[\s\S]*?authorize\.anyRequest\(\)\.denyAll\(\)/);
   assert.doesNotMatch(readFileSync(new URL('../package.json', import.meta.url), 'utf8'), /supabase-js/);
  });
+
+const tenantPolicies = readFileSync(new URL('../apps/api/src/main/resources/db/migration/V27__add_fail_closed_tenant_context_policies.sql', import.meta.url), 'utf8');
+
+test('tenant RLS policies fail closed without transaction-local tenant context', () => {
+  assert.match(tenantPolicies, /current_setting\(''kovian\.tenant_id'', true\)/);
+  assert.match(tenantPolicies, /nullif\(current_setting/);
+  assert.match(tenantPolicies, /CREATE POLICY %I ON public\.%I FOR ALL USING/);
+  assert.match(tenantPolicies, /WITH CHECK/);
+  assert.match(tenantPolicies, /a\.attname = 'tenant_id'/);
+  assert.match(tenantPolicies, /t\.typname = 'uuid'/);
+  assert.match(tenantPolicies, /kovian_tenant_isolation/);
+});
