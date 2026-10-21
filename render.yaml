@@ -17,15 +17,19 @@ services:
     envVars:
       - key: PORT
         value: 8080
+      # Use the private host and database name from Render, but provide a JDBC URL
+      # without embedded credentials so runtime and migration roles can differ.
       - key: KOVIAN_DATABASE_URL
-        fromDatabase:
-          name: kovian-postgres
-          property: connectionString
+        sync: false # jdbc:postgresql://<private-host>:5432/kovian?sslmode=require
       - key: KOVIAN_DATABASE_USERNAME
+        sync: false # Dedicated least-privilege runtime role; never the database owner.
+      - key: KOVIAN_DATABASE_PASSWORD
+        sync: false # Secret for the dedicated runtime role.
+      - key: KOVIAN_FLYWAY_DATABASE_USERNAME
         fromDatabase:
           name: kovian-postgres
           property: user
-      - key: KOVIAN_DATABASE_PASSWORD
+      - key: KOVIAN_FLYWAY_DATABASE_PASSWORD
         fromDatabase:
           name: kovian-postgres
           property: password
