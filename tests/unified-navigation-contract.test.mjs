@@ -52,3 +52,11 @@ test("removes duplicate demo actions and collapses advanced scheduling settings"
   assert.match(styles, /live-advanced-settings>summary/);
   assert.doesNotMatch(gate, /workspace-select-row[^\n]*<button className="secondary-button" onClick=\{\(\) => void refresh\(\)\} disabled=\{loading\}><RefreshCw size=\{14\}/);
 });
+
+
+test("mobile company login avoids repeated product branding", () => {
+  const login = readFileSync(new URL("../src/CompanyLoginPage.tsx", import.meta.url), "utf8");
+  assert.match(login, /ACESSO SEGURO/);
+  assert.doesNotMatch(login, /ACESSO UNIFICADO · KOVIAN/);
+  assert.match(styles, /@media \(max-width: 960px\)[\s\S]*?\.auth-split-topbar \.auth-split-brand-header \{ display: none !important; \}/);
+});
