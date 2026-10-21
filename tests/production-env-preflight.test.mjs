@@ -1,8 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 
-const command = new URL("../scripts/check-production-env.mjs", import.meta.url);
+const command = fileURLToPath(new URL("../scripts/check-production-env.mjs", import.meta.url));
 const base = {
   KOVIAN_DATABASE_URL: "jdbc:postgresql://db.example.com:5432/kovian?sslmode=require",
   KOVIAN_DATABASE_USERNAME: "kovian_runtime",
@@ -19,7 +20,7 @@ const base = {
 };
 
 function run(env) {
-  return spawnSync(process.execPath, [command.pathname], {
+  return spawnSync(process.execPath, [command], {
     encoding: "utf8",
     env: { ...env },
   });
