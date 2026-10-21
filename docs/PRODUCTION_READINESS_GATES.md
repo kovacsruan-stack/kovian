@@ -40,6 +40,8 @@ These are public frontend configuration values, not secrets. Never put client se
 
 ## Gate 2 — Deploy the correct API
 
+Before deploying, run `node scripts/check-production-env.mjs` in a controlled shell with the intended production environment variables injected by the secret manager. A passing preflight validates only configuration shape; it does not connect to services or replace the tenant-isolation and OIDC smoke tests below. The script deliberately rejects enabled email, Gemini, API docs, or live Stripe billing for the initial release gate.
+
 Use the API from this repository (`apps/api/Dockerfile`) and a managed PostgreSQL database. The repository's Render Blueprint is one possible deployment path. Configure:
 
 | Variable | Requirement |
