@@ -69,3 +69,25 @@ test("production preflight rejects shared runtime and migration database users",
   assert.equal(result.status, 1);
   assert.match(result.stderr, /must differ from the Flyway migration user/);
 });
+
+test("production preflight rejects non-HTTPS issuers and ambiguous API audiences", () => {
+  const result = run({
+    ...process.env,
+    ...base,
+    KOVIAN_OIDC_ISSUER_URI: "http://identity.example.com",
+    KOVIAN_API_AUDIENCE: "kovian-api,another-api",
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /KOVIAN_OIDC_ISSUER_URI must be an HTTPS issuer URL/);
+  assert.match(result.stderr, /KOVIAN_API_AUDIENCE must be one non-empty audience value/);
+});
+
+test("production preflight rejects a JDBC URL without a database name", () => {
+  const result = run({
+    ...process.env,
+    ...base,
+    KOVIAN_DATABASE_URL: "jdbc:postgresql://db.example.com/?sslmode=require",
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /must include a database host and name/);
+});
