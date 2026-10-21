@@ -9,7 +9,7 @@ Updated: 2026-10-21
 - Added four regression tests covering a valid configuration, missing identity/database values, insecure settings, and reuse of the same database user.
 - Wired the test into `npm test`, both control-plane/application validation workflows, and added operator instructions to the README and production release guide.
 - The preflight checks configuration shape only. It does not prove provider connectivity, valid credentials, actual PostgreSQL grants, OIDC token acceptance, or tenant isolation. Run it with intended variables injected securely; never commit production secrets.
-- GitHub Actions runs for the updated PR head were not visible through the connected GitHub integration during this pass. CI remains unverified and the PR stays unmerged until current-head jobs and logs can be inspected.
+- GitHub Actions runs are now visible for the updated PR head, but the application/platform jobs report failure with no step list or job logs exposed; one control-plane validation run remains pending. Because the failures have no actionable runner/step evidence, classify CI as unverified (not as code passing or a confirmed code defect). Do not merge until a current-head run exposes actionable results and required checks pass.
 
 ## Production readiness work — 2026-10-21
 
