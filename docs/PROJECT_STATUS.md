@@ -66,24 +66,25 @@ Kovian is one generic white-label multi-tenant SaaS for service businesses. FitH
 - No production deployment, live OIDC issuer, finance provider or browser end-to-end flow has been validated.
 
 ## Known production blockers
-1. Web is still demo-only and uses localStorage; it has no authenticated API integration.
-2. Real OIDC issuer and secure tenant/user provisioning are not configured.
-3. Customer/service APIs support tenant-scoped list/create/update; customer archival is status-based to preserve history. Team APIs and frontend-to-API integration remain incomplete.
-4. Finance domain adapter, idempotency and reconciliation are not implemented.
-5. White-label editor remains a local preview; a tenant-scoped branding API now supports read/update, but the frontend is not connected to it and domain verification/feature entitlements remain pending.
-6. Kovi AI tools, policy enforcement, audit and confirmation flows are not integrated.
-7. Browser QA, deployment/rollback, monitoring, backups and full security review remain.
+
+1. Production identity-provider and API environment values are not confirmed/configured in Vercel and the API host. The frontend has an OIDC-authenticated API path when correctly configured; without the required values it cannot establish a live session.
+2. Supabase Auth is not yet the frontend's identity provider. The observed Supabase project has no auth users or Kovian tenant memberships, so do not treat it as an already-working login source.
+3. User-to-tenant identity bindings must be provisioned and verified through the controlled workflow. A valid OIDC token alone does not grant workspace access.
+4. GitHub Actions currently fails before steps start, with no runner or step logs. Re-establish CI execution and get a green run for Maven verification, frontend build/tests, container builds and governance checks before merging.
+5. Finance APIs exist, but provider-backed collection/settlement and reconciliation must be validated before claiming operational payment execution. Never imply that a recorded payment is provider-confirmed without provider evidence.
+6. Tenant branding read/update is represented in the API and live UI flow; custom-domain verification, entitlement enforcement and full production validation remain open.
+7. Kovi AI tool workflows need end-to-end verification of tenant context, policy enforcement, approvals, audit trail and runtime behavior.
+8. Production browser QA, deployment/rollback, monitoring, backups/restore drills and full security/dependency review remain mandatory.
 
 ## Next implementation order
-1. Configure a real OIDC issuer and controlled user-to-tenant membership provisioning workflow.
-2. Connect the web UI to the typed API client using a real OIDC access-token lifecycle; do not add a parallel login or read tokens from localStorage.
-3. Implement team APIs and finish customer/service lifecycle operations under server-enforced tenant membership.
-4. Add the Finance domain adapter before real charges.
-5. Migrate FitHub functionality in small, provenance-tracked slices and exclude fitness-only prescriptions/assessments.
-6. Implement tenant-backed branding, custom domain and feature entitlements.
-7. Integrate Kovi AI through authorized domain tools.
-8. Run browser QA, security/dependency review and deployment readiness gates.
 
+1. Configure the existing OIDC authority, SPA client ID and HTTPS API URL in the frontend deployment; configure matching API issuer/audience and exact CORS origin only after confirming the provider values.
+2. Verify callback/logout redirects, login/logout, session expiry, password recovery and tenant membership authorization in a real browser.
+3. Restore CI runner execution, then run Maven verification, the complete Node suite, Docker builds, platform governance tests and PostgreSQL integration tests on the same commit.
+4. Validate finance provider integration, idempotency, settlement evidence and reconciliation before enabling real charges.
+5. Finish tenant-backed branding, custom-domain verification and feature entitlements.
+6. Complete Kovi AI tenant authorization, default-deny policy checks, explicit approval for consequential actions and audit verification.
+7. Run production readiness checks for deployment/rollback, monitoring, backups/restore and security review.
 No commit, push or merge has been performed in this work batch.
 
 
