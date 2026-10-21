@@ -51,8 +51,10 @@ O repositório já inclui o arquivo [`render.yaml`](file:///D:/GitHub/kovian-mai
 4. O Render detectará automaticamente o arquivo `render.yaml` e provisionará:
    - **Banco de Dados**: `kovian-postgres` (PostgreSQL 16 Gerenciado).
    - **Backend Web Service**: `kovian-api` (Docker a partir de `apps/api/Dockerfile`).
-5. Configure as variáveis de ambiente sensíveis no painel do Web Service:
-   - `KOVIAN_CORS_ALLOWED_ORIGINS`: URL final do frontend (ex: `https://kovian.vercel.app` ou `https://app.kovian.com.br`).
+5. Configure as variáveis de ambiente no painel do Web Service:
+   - `KOVIAN_CORS_ALLOWED_ORIGINS`: origem HTTPS exata do frontend (sem caminho ou barra final).
+   - `KOVIAN_OIDC_ISSUER_URI`: issuer exato do provedor OIDC escolhido. Se ficar vazio, a API mantém as rotas protegidas em modo fail-closed.
+   - `KOVIAN_API_AUDIENCE`: audience esperada no claim `aud`; confirme o valor no token emitido antes de ativar o serviço. Não use `authenticated` automaticamente: isso depende do provedor.
    - `GEMINI_API_KEY`: Sua chave obtida no [Google AI Studio](https://aistudio.google.com/).
    - `KOVIAN_GEMINI_ENABLED`: Mude para `true` para ativar o assistente.
    - `KOVIAN_PLATFORM_ADMIN_ALLOWED_EMAILS`: `kovacsruan@gmail.com`.
