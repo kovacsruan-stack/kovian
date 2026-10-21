@@ -1,11 +1,13 @@
 package com.kovian.api.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Instant;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.server.ResponseStatusException;
 
 class AuthSessionControllerTest {
     @Test
@@ -55,7 +57,7 @@ class AuthSessionControllerTest {
         assertThat(response).containsEntry("emailVerified", false);
     }
     @Test
-    void missingSubjectDoesNotCauseNullMapFailure() {
+    void missingSubjectIsRejectedAsUnauthenticatedIdentity() {
         Instant now = Instant.parse("2026-01-01T00:00:00Z");
         Jwt jwt = new Jwt(
             "test-token",
@@ -65,10 +67,9 @@ class AuthSessionControllerTest {
             Map.of("iss", "https://example.supabase.co/auth/v1")
         );
 
-        Map<String, Object> response = new AuthSessionController().me(jwt);
-
-        assertThat(response).containsEntry("subject", "");
-        assertThat(response).containsEntry("issuer", "https://example.supabase.co/auth/v1");
+        assertThatThrownBy(() -> new AuthSessionController().me(jwt))
+            .isInstanceOf(ResponseStatusException.class)
+            .hasMessageContaining("Authenticated token is missing subject");
     }
 
 }
