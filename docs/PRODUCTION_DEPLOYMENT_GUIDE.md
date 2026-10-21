@@ -22,7 +22,7 @@ O KOVIAN SaaS foi projetado para operar com desacoplamento estrito entre camadas
                   ▼ Chamadas REST (JSON / HTTPS com CORS restrito)
      ┌────────────────────────┐
      │   Backend API Java 21  │  -> Google Cloud Run / Render Web Service
-     │   (Spring Boot 3.4)    │     Domínio: https://api.kovian.com.br
+     │   (Spring Boot 3.5)    │     Domínio: https://api.kovian.com.br
      └────────────────────────┘
          │          │         │
          │          │         └─► [ Google AI Studio / Gemini API ] (Server-side)
@@ -34,7 +34,7 @@ O KOVIAN SaaS foi projetado para operar com desacoplamento estrito entre camadas
          ▼ Conexão JDBC Pool HikariCP (SSL Obrigatório)
      ┌────────────────────────┐
      │ PostgreSQL 16 Gerenc.  │  -> Render PG / Google Cloud SQL / Supabase
-     │ (24 Migrações Flyway)  │     Tabelas multi-tenant com constraints
+     │ (28 Migrações Flyway)  │     Tabelas multi-tenant com constraints
      └────────────────────────┘
 ```
 
@@ -56,7 +56,7 @@ O repositório já inclui o arquivo [`render.yaml`](file:///D:/GitHub/kovian-mai
    - `GEMINI_API_KEY`: Sua chave obtida no [Google AI Studio](https://aistudio.google.com/).
    - `KOVIAN_GEMINI_ENABLED`: Mude para `true` para ativar o assistente.
    - `KOVIAN_PLATFORM_ADMIN_ALLOWED_EMAILS`: `kovacsruan@gmail.com`.
-6. O Render inicializará o contêiner e executará automaticamente as 24 migrações do Flyway.
+6. O Render inicializará o contêiner e executará automaticamente as 28 migrações do Flyway.
 7. O endpoint de saúde responderá em `https://kovian-api.onrender.com/api/health/ready`.
 
 ---
