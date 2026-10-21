@@ -6,10 +6,10 @@ Updated: 2026-10-21
 
 - Added `scripts/check-production-env.mjs` to validate required production configuration without printing secrets: PostgreSQL JDBC/TLS settings, external credentials excluded from the JDBC URL, HTTPS OIDC issuer, exact HTTPS CORS origins, a single API audience, and distinct runtime/Flyway database usernames.
 - The preflight rejects enabling API docs, Gemini, email or Stripe live billing for the initial release gate.
-- Added four regression tests covering a valid configuration, missing identity/database values, insecure settings, and reuse of the same database user.
+- Added six regression tests covering valid configuration, missing identity/database values, insecure settings, reuse of the same database user, non-HTTPS issuers/ambiguous audiences, and a missing database name.
 - Wired the test into `npm test`, both control-plane/application validation workflows, and added operator instructions to the README and production release guide.
 - The preflight checks configuration shape only. It does not prove provider connectivity, valid credentials, actual PostgreSQL grants, OIDC token acceptance, or tenant isolation. Run it with intended variables injected securely; never commit production secrets.
-- GitHub Actions runs are now visible for the updated PR head, but the application/platform jobs report failure with no step list or job logs exposed; one control-plane validation run remains pending. Because the failures have no actionable runner/step evidence, classify CI as unverified (not as code passing or a confirmed code defect). Do not merge until a current-head run exposes actionable results and required checks pass.
+- GitHub Actions jobs for recent PR heads continue to report failures without step lists or job logs exposed. Failed jobs were re-run to distinguish a transient runner issue from a reproducible failure; inspect those attempts before merging. Until current-head jobs expose actionable results and required checks pass, CI is unverified (neither a pass nor a confirmed code defect).
 
 ## Production readiness work — 2026-10-21
 
