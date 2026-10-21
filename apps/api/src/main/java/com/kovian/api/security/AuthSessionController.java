@@ -1,11 +1,13 @@
 package com.kovian.api.security;
 
 import java.util.Map;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 /**
  * Exposes a minimal identity snapshot for the signed-in frontend.
@@ -19,6 +21,9 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthSessionController {
     @GetMapping("/me")
     public Map<String, Object> me(@AuthenticationPrincipal Jwt jwt) {
+        if (jwt == null || safeClaim(jwt, "sub").isBlank()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authenticated token is missing subject");
+        }
         return Map.of(
             "authenticated", true,
             "subject", safeClaim(jwt, "sub"),
