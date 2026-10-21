@@ -58,7 +58,7 @@ Antes da liberação, execute a auditoria com uma conexão administrativa aprova
 psql "$KOVIAN_AUDIT_DATABASE_URL" -v runtime_role='kovian_runtime' -f scripts/audit-production-db-roles.sql
 ```
 
-O script não altera o banco. Ele lista atributos privilegiados e memberships do usuário runtime, tabelas que ele possui, tabelas públicas sem RLS, tabelas com `tenant_id` sem RLS, políticas e privilégios efetivos de tabela. Revise cada resultado: a consulta não decide automaticamente se tabelas globais ou exceções são seguras e não substitui testes de isolamento entre dois tenants usando o próprio usuário runtime. Não grave a URL de auditoria nem credenciais no repositório.
+O script não altera o banco. Ele lista atributos privilegiados e memberships do usuário runtime, tabelas que ele possui, tabelas públicas sem RLS, tabelas com `tenant_id` sem RLS, políticas e privilégios de tabela concedidos diretamente. Revise cada resultado: a consulta não decide automaticamente se tabelas globais ou exceções são seguras e não substitui testes de isolamento entre dois tenants usando o próprio usuário runtime. Não grave a URL de auditoria nem credenciais no repositório.
 
 ## Como Executar
 
