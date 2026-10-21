@@ -54,4 +54,21 @@ class AuthSessionControllerTest {
         assertThat(response).containsEntry("role", "");
         assertThat(response).containsEntry("emailVerified", false);
     }
+    @Test
+    void missingSubjectDoesNotCauseNullMapFailure() {
+        Instant now = Instant.parse("2026-01-01T00:00:00Z");
+        Jwt jwt = new Jwt(
+            "test-token",
+            now,
+            now.plusSeconds(300),
+            Map.of("alg", "RS256"),
+            Map.of("iss", "https://example.supabase.co/auth/v1")
+        );
+
+        Map<String, Object> response = new AuthSessionController().me(jwt);
+
+        assertThat(response).containsEntry("subject", "");
+        assertThat(response).containsEntry("issuer", "https://example.supabase.co/auth/v1");
+    }
+
 }
