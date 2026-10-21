@@ -38,7 +38,7 @@ O **Kovian** foi reescrito como uma aplicação web moderna em **React + TypeScr
 
 ## Estado de produção
 
-O build do frontend e o container podem ser validados no CI, mas isso não significa que o SaaS esteja homologado para clientes reais. Antes de usar em produção, configure e teste a API, PostgreSQL, OIDC, provisionamento de workspace, isolamento entre empresas, persistência compartilhada, TLS/HSTS no proxy externo, backups/restore e testes reais de navegador. Consulte `docs/PROJECT_STATUS.md` para os bloqueios conhecidos. Não use o modo de demonstração como agenda operacional.
+O build do frontend e o container podem ser validados no CI, mas isso não significa que o SaaS esteja homologado para clientes reais. Antes de usar em produção, configure e teste a API, PostgreSQL, OIDC, provisionamento de workspace, isolamento entre empresas, persistência compartilhada, TLS/HSTS no proxy externo, backups/restore e testes reais de navegador. Consulte [`docs/PROJECT_STATUS.md`](docs/PROJECT_STATUS.md) para os bloqueios conhecidos e [`docs/PRODUCTION_READINESS_GATES.md`](docs/PRODUCTION_READINESS_GATES.md) para a sequência obrigatória de configuração e homologação. Não use o modo de demonstração como agenda operacional.
 
 ## Como Executar
 
