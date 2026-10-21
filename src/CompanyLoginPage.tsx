@@ -386,7 +386,7 @@ export function CompanyLoginPage({ onNavigate, oidcConfigured = false, onOidcLog
           {/* Bottom Brand Footer */}
           <div className="auth-brand-footer">
             <span>&copy; {new Date().getFullYear()} KOVIAN · Todos os direitos reservados</span>
-            <span>Segurança e Isolamento por Workspace</span>
+            <span>Segurança e proteção de dados</span>
           </div>
         </aside>
       </div>
