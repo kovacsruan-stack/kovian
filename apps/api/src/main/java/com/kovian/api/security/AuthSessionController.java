@@ -21,7 +21,7 @@ public class AuthSessionController {
     public Map<String, Object> me(@AuthenticationPrincipal Jwt jwt) {
         return Map.of(
             "authenticated", true,
-            "subject", jwt.getSubject(),
+            "subject", safeClaim(jwt, "sub"),
             "issuer", jwt.getIssuer() == null ? "" : jwt.getIssuer().toString(),
             "email", safeClaim(jwt, "email"),
             "emailVerified", Boolean.TRUE.equals(jwt.getClaim("email_verified")),
