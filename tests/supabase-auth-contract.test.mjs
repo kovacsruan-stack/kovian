@@ -8,6 +8,7 @@ const security = read("../apps/api/src/main/java/com/kovian/api/security/Securit
 const application = read("../apps/api/src/main/resources/application.yml");
 const guide = read("../docs/deployment/SUPABASE_AUTH_API.md");
 const deploymentGuide = read("../docs/PRODUCTION_DEPLOYMENT_GUIDE.md");
+const projectStatus = read("../docs/PROJECT_STATUS.md");
 const renderBlueprint = read("../render.yaml");
 const frontend = read("../src/AuthGate.tsx");
 
@@ -35,6 +36,9 @@ test("Supabase setup docs use actual Spring environment variable names", () => {
   assert.match(renderBlueprint, /key: KOVIAN_API_AUDIENCE[\s\S]*?sync: false/);
   assert.match(deploymentGuide, /VITE_KOVIAN_OIDC_AUTHORITY/);
   assert.match(deploymentGuide, /VITE_KOVIAN_OIDC_CLIENT_ID/);
+  assert.match(projectStatus, /PR #49.*open and unmerged/);
+  assert.match(projectStatus, /frontend has not been migrated to Supabase/);
+  assert.match(projectStatus, /Do not merge or deploy PR #49 as a completed login fix/);
 });
 
 test("Supabase integration is not falsely advertised as end-to-end before frontend migration", () => {
