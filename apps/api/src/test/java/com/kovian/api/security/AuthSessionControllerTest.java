@@ -35,6 +35,7 @@ class AuthSessionControllerTest {
         assertThat(response).containsEntry("email", "person@example.com");
         assertThat(response).containsEntry("emailVerified", true);
         assertThat(response).containsEntry("tokenRole", "authenticated");
+        assertThat(response).containsOnlyKeys("authenticated", "subject", "issuer", "email", "emailVerified", "tokenRole");
         assertThat(response).doesNotContainKey("app_metadata");
         assertThat(response).doesNotContainKey("access_token");
     }
