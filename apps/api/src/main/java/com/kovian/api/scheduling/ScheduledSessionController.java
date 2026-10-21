@@ -1,5 +1,7 @@
 package com.kovian.api.scheduling;
 
+import com.kovian.api.tenant.TenantScoped;
+
 import com.kovian.api.tenant.TenantAccessService;
 import com.kovian.api.tenant.TenantAccessService.TenantMembership;
 import jakarta.validation.Valid;
@@ -30,6 +32,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api/tenants/{tenantSlug}/sessions")
+@TenantScoped
 public class ScheduledSessionController {
     private final JdbcTemplate jdbc;
     private final TenantAccessService tenantAccess;

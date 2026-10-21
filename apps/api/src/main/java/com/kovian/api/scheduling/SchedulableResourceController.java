@@ -1,5 +1,7 @@
 package com.kovian.api.scheduling;
 
+import com.kovian.api.tenant.TenantScoped;
+
 import com.kovian.api.tenant.TenantAccessService;
 import com.kovian.api.tenant.TenantAccessService.TenantMembership;
 import jakarta.validation.Valid;
@@ -35,6 +37,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api/tenants/{tenantSlug}/resources")
+@TenantScoped
 public class SchedulableResourceController {
     private static final Set<String> WRITE_ROLES = Set.of("OWNER", "ADMIN", "MANAGER", "STAFF");
     private final JdbcTemplate jdbc;

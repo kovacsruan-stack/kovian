@@ -1,5 +1,6 @@
 package com.kovian.api.booking;
 
+import com.kovian.api.tenant.TenantScoped;
 import com.kovian.api.tenant.TenantAccessService;
 import com.kovian.api.tenant.TenantAccessService.TenantMembership;
 import jakarta.validation.Valid;
@@ -25,6 +26,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api/tenants/{tenantSlug}/customers/{customerId}/makeup-credits")
+@TenantScoped
 public class MakeupCreditController {
     private static final String REDEMPTION_REASON = "Make-up appointment reserved";
     private final JdbcTemplate jdbc;

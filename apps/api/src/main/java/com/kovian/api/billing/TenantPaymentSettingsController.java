@@ -1,5 +1,6 @@
 package com.kovian.api.billing;
 
+import com.kovian.api.tenant.TenantScoped;
 import com.kovian.api.tenant.TenantAccessService;
 import com.kovian.api.tenant.TenantAccessService.TenantMembership;
 import java.util.List;
@@ -22,6 +23,7 @@ import jakarta.validation.constraints.Pattern;
  */
 @RestController
 @RequestMapping("/api/tenants/{tenantSlug}/payment-settings")
+@TenantScoped
 public class TenantPaymentSettingsController {
     private static final List<String> PROVIDERS = List.of("NONE", "STRIPE_CONNECT", "MERCADO_PAGO", "ASAAS", "PAGARME", "MANUAL");
     private static final List<String> CURRENCIES = List.of("BRL", "EUR", "USD", "CAD");

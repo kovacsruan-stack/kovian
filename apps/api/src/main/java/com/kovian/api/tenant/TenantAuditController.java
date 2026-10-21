@@ -1,5 +1,7 @@
 package com.kovian.api.tenant;
 
+import com.kovian.api.tenant.TenantScoped;
+
 import com.kovian.api.tenant.TenantAccessService.TenantMembership;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -18,6 +20,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api/tenants/{tenantSlug}/audit-events")
+@TenantScoped
 public class TenantAuditController {
     private static final Set<String> READ_ROLES = Set.of("OWNER", "ADMIN");
 

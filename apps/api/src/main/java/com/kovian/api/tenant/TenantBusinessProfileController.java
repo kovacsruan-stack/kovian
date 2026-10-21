@@ -1,5 +1,7 @@
 package com.kovian.api.tenant;
 
+import com.kovian.api.tenant.TenantScoped;
+
 import com.kovian.api.tenant.TenantAccessService.TenantMembership;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -24,6 +26,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api/tenants/{tenantSlug}/business-profile")
+@TenantScoped
 public class TenantBusinessProfileController {
     private static final Set<String> ADMIN_ROLES = Set.of("OWNER", "ADMIN");
     private static final Set<String> BUSINESS_TYPES =

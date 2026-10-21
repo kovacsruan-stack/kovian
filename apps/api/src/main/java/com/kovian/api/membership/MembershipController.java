@@ -1,5 +1,7 @@
 package com.kovian.api.membership;
 
+import com.kovian.api.tenant.TenantScoped;
+
 import com.kovian.api.tenant.TenantAccessService;
 import com.kovian.api.tenant.TenantAccessService.TenantMembership;
 import jakarta.validation.Valid;
@@ -29,6 +31,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 
 @RestController
 @RequestMapping("/api/tenants/{tenantSlug}/memberships")
+@TenantScoped
 public class MembershipController {
     private final JdbcTemplate jdbc;
     private final TenantAccessService tenantAccess;

@@ -1,5 +1,7 @@
 package com.kovian.api.tenant;
 
+import com.kovian.api.tenant.TenantScoped;
+
 import com.kovian.api.tenant.TenantAccessService.TenantMembership;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -17,6 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/tenants/{tenantSlug}/onboarding-preferences")
+@TenantScoped
 public class TenantOnboardingPreferencesController {
     private final JdbcTemplate jdbc;
     private final TenantAccessService tenantAccess;

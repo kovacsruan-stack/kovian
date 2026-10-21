@@ -53,3 +53,45 @@ test('tenant context is transaction-local and derived from validated active memb
   assert.match(tenantExecutorTests, /doesNotExecuteWorkWhenMembershipResolutionFails/);
   assert.match(tenantExecutorTests, /rejectsIncompleteMembershipBeforeSettingContext/);
 });
+
+const tenantOnboardingRls = readFileSync(new URL('../apps/api/src/main/resources/db/migration/V28__tenant_onboarding_preferences_rls.sql', import.meta.url), 'utf8');
+const tenantAspect = readFileSync(new URL('../apps/api/src/main/java/com/kovian/api/tenant/TenantTransactionAspect.java', import.meta.url), 'utf8');
+const tenantScopedAnnotation = readFileSync(new URL('../apps/api/src/main/java/com/kovian/api/tenant/TenantScoped.java', import.meta.url), 'utf8');
+const tenantControllerPaths = [
+  '../apps/api/src/main/java/com/kovian/api/billing/CustomerPaymentController.java',
+  '../apps/api/src/main/java/com/kovian/api/billing/TenantPaymentSettingsController.java',
+  '../apps/api/src/main/java/com/kovian/api/booking/BookingController.java',
+  '../apps/api/src/main/java/com/kovian/api/booking/MakeupCreditController.java',
+  '../apps/api/src/main/java/com/kovian/api/crm/RetentionInsightsController.java',
+  '../apps/api/src/main/java/com/kovian/api/customer/CustomerController.java',
+  '../apps/api/src/main/java/com/kovian/api/finance/EnterpriseFinanceController.java',
+  '../apps/api/src/main/java/com/kovian/api/finance/FinanceDocumentController.java',
+  '../apps/api/src/main/java/com/kovian/api/membership/MembershipController.java',
+  '../apps/api/src/main/java/com/kovian/api/scheduling/SchedulableResourceController.java',
+  '../apps/api/src/main/java/com/kovian/api/scheduling/ScheduledSessionController.java',
+  '../apps/api/src/main/java/com/kovian/api/scheduling/TenantAvailabilityController.java',
+  '../apps/api/src/main/java/com/kovian/api/service/ServiceController.java',
+  '../apps/api/src/main/java/com/kovian/api/tenant/TenantAuditController.java',
+  '../apps/api/src/main/java/com/kovian/api/tenant/TenantBusinessProfileController.java',
+  '../apps/api/src/main/java/com/kovian/api/tenant/TenantOnboardingPreferencesController.java',
+  '../apps/api/src/main/java/com/kovian/api/tenant/TenantTeamController.java',
+].map(path => readFileSync(new URL(path, import.meta.url), 'utf8'));
+
+test('tables without tenant_id derive onboarding preference access through the active tenant membership', () => {
+  assert.match(tenantOnboardingRls, /ENABLE ROW LEVEL SECURITY/i);
+  assert.match(tenantOnboardingRls, /kovian_membership_onboarding_tenant_isolation/);
+  assert.match(tenantOnboardingRls, /current_setting\('kovian\.tenant_id', true\)/);
+  assert.match(tenantOnboardingRls, /m\.tenant_id = NULLIF/);
+  assert.match(tenantOnboardingRls, /WITH CHECK/);
+});
+
+test('tenant database controllers establish a validated transaction-local RLS context', () => {
+  assert.match(tenantScopedAnnotation, /RetentionPolicy\.RUNTIME/);
+  assert.match(tenantAspect, /@Around\("@within/);
+  assert.match(tenantAspect, /JwtAuthenticationToken/);
+  assert.match(tenantAspect, /URI_TEMPLATE_VARIABLES_ATTRIBUTE/);
+  assert.match(tenantAspect, /executeForTenant\(jwt, tenantSlug/);
+  for (const controller of tenantControllerPaths) {
+    assert.match(controller, /@TenantScoped\s+public class/);
+  }
+});

@@ -1,5 +1,7 @@
 package com.kovian.api.finance;
 
+import com.kovian.api.tenant.TenantScoped;
+
 import com.kovian.api.tenant.TenantAccessService;
 import com.kovian.api.tenant.TenantAccessService.TenantMembership;
 import jakarta.validation.Valid;
@@ -32,6 +34,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api/tenants/{tenantSlug}/finance/documents")
+@TenantScoped
 public class FinanceDocumentController {
     private static final Set<String> WRITE_ROLES = Set.of("OWNER", "ADMIN", "MANAGER");
     private final JdbcTemplate jdbc;

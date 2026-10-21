@@ -1,5 +1,7 @@
 package com.kovian.api.tenant;
 
+import com.kovian.api.tenant.TenantScoped;
+
 import com.kovian.api.tenant.TenantAccessService.TenantMembership;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
@@ -24,6 +26,7 @@ import org.springframework.web.server.ResponseStatusException;
  */
 @RestController
 @RequestMapping("/api/tenants/{tenantSlug}/team")
+@TenantScoped
 public class TenantTeamController {
     private static final Set<String> READ_ROLES = Set.of("OWNER", "ADMIN");
     private static final Set<String> MEMBERSHIP_ROLES = Set.of("OWNER", "ADMIN", "MANAGER", "STAFF", "VIEWER");

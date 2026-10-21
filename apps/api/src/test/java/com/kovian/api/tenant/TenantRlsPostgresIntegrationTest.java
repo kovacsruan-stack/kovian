@@ -86,6 +86,8 @@ class TenantRlsPostgresIntegrationTest {
         TenantFixture tenantB = createTenant("b");
         UUID customerA = createCustomer(tenantA.tenantId(), "A customer");
         UUID customerB = createCustomer(tenantB.tenantId(), "B customer");
+        jdbc.update("INSERT INTO tenant_membership_onboarding_preferences (membership_id) VALUES (?)", tenantA.membershipId());
+        jdbc.update("INSERT INTO tenant_membership_onboarding_preferences (membership_id) VALUES (?)", tenantB.membershipId());
 
         Integer visibleWithoutContext = transactions.execute(status -> {
             jdbc.execute("SET LOCAL ROLE " + RUNTIME_ROLE);
@@ -101,6 +103,22 @@ class TenantRlsPostgresIntegrationTest {
                 Integer.class, customerA, customerB);
         });
         assertEquals(1, visibleToTenantA);
+
+        Integer visiblePreferencesToTenantA = tenantTransactions.executeForTenant(
+            tenantA.authentication(), tenantA.slug(), membership -> {
+                jdbc.execute("SET LOCAL ROLE " + RUNTIME_ROLE);
+                return jdbc.queryForObject("SELECT count(*) FROM tenant_membership_onboarding_preferences WHERE membership_id IN (?, ?)",
+                    Integer.class, tenantA.membershipId(), tenantB.membershipId());
+            });
+        assertEquals(1, visiblePreferencesToTenantA);
+
+        assertThrows(DataAccessException.class, () -> tenantTransactions.executeForTenant(
+            tenantA.authentication(), tenantA.slug(), membership -> {
+                jdbc.execute("SET LOCAL ROLE " + RUNTIME_ROLE);
+                jdbc.update("INSERT INTO tenant_membership_onboarding_preferences (membership_id) VALUES (?)",
+                    tenantB.membershipId());
+                return null;
+            }));
 
         Integer crossTenantRead = tenantTransactions.executeForTenant(tenantA.authentication(), tenantA.slug(), membership -> {
             jdbc.execute("SET LOCAL ROLE " + RUNTIME_ROLE);
@@ -144,16 +162,18 @@ class TenantRlsPostgresIntegrationTest {
             INSERT INTO users (id, email, display_name, status, identity_issuer, external_subject)
             VALUES (?, ?, ?, 'ACTIVE', ?, ?)
             """, userId, userId + "@integration.test", "RLS User " + suffix, ISSUER, subject);
+        UUID membershipId = UUID.randomUUID();
         jdbc.update("""
             INSERT INTO tenant_memberships (id, tenant_id, user_id, role, status)
             VALUES (?, ?, ?, 'OWNER', 'ACTIVE')
-            """, UUID.randomUUID(), tenantId, userId);
+            """, membershipId, tenantId, userId);
         Jwt jwt = Jwt.withTokenValue("integration-token")
             .header("alg", "RS256")
             .issuer(ISSUER)
             .subject(subject)
             .build();
-        return new TenantFixture(tenantId, slug, new JwtAuthenticationToken(jwt, java.util.List.of(), subject));
+        return new TenantFixture(tenantId, slug, membershipId,
+            new JwtAuthenticationToken(jwt, java.util.List.of(), subject));
     }
 
     private static UUID createCustomer(UUID tenantId, String name) {
@@ -162,5 +182,6 @@ class TenantRlsPostgresIntegrationTest {
         return customerId;
     }
 
-    private record TenantFixture(UUID tenantId, String slug, JwtAuthenticationToken authentication) {}
+    private record TenantFixture(UUID tenantId, String slug, UUID membershipId,
+            JwtAuthenticationToken authentication) {}
 }

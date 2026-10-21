@@ -1,5 +1,6 @@
 package com.kovian.api.booking;
 
+import com.kovian.api.tenant.TenantScoped;
 import com.kovian.api.tenant.TenantAccessService;
 import com.kovian.api.tenant.TenantAccessService.TenantMembership;
 import jakarta.validation.Valid;
@@ -32,6 +33,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api/tenants/{tenantSlug}/bookings")
+@TenantScoped
 public class BookingController {
     private static final RowMapper<BookingView> BOOKING_ROW = (rs, row) -> new BookingView(
         rs.getObject("id", UUID.class),

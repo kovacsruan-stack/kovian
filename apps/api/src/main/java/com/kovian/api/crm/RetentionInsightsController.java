@@ -1,5 +1,7 @@
 package com.kovian.api.crm;
 
+import com.kovian.api.tenant.TenantScoped;
+
 import com.kovian.api.tenant.TenantAccessService;
 import com.kovian.api.tenant.TenantAccessService.TenantMembership;
 import java.time.OffsetDateTime;
@@ -19,6 +21,7 @@ import org.springframework.web.server.ResponseStatusException;
 /** Tenant-scoped, explainable retention signals derived only from recorded booking history. */
 @RestController
 @RequestMapping("/api/tenants/{tenantSlug}/crm/retention")
+@TenantScoped
 public class RetentionInsightsController {
     private final JdbcTemplate jdbc;
     private final TenantAccessService tenantAccess;

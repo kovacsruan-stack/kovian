@@ -1,5 +1,7 @@
 package com.kovian.api.service;
 
+import com.kovian.api.tenant.TenantScoped;
+
 import com.kovian.api.tenant.TenantAccessService;
 import com.kovian.api.tenant.TenantAccessService.TenantMembership;
 import jakarta.validation.Valid;
@@ -23,6 +25,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api/tenants/{tenantSlug}/services")
+@TenantScoped
 public class ServiceController {
     private static final RowMapper<ServiceView> SERVICE_ROW = (rs, row) -> new ServiceView(
         rs.getObject("id", UUID.class).toString(),

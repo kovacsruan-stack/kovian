@@ -1,5 +1,7 @@
 package com.kovian.api.billing;
 
+import com.kovian.api.tenant.TenantScoped;
+
 import com.kovian.api.tenant.TenantAccessService;
 import com.kovian.api.tenant.TenantAccessService.TenantMembership;
 import jakarta.validation.Valid;
@@ -30,6 +32,7 @@ import org.springframework.web.server.ResponseStatusException;
  */
 @RestController
 @RequestMapping("/api/tenants/{tenantSlug}/customer-payments")
+@TenantScoped
 public class CustomerPaymentController {
     private static final List<String> STAFF_ROLES = List.of("OWNER", "ADMIN", "MANAGER", "STAFF");
     private static final List<String> CHARGE_STATUSES = List.of(
