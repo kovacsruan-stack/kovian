@@ -48,6 +48,7 @@ Use the API from this repository (`apps/api/Dockerfile`) and a managed PostgreSQ
 | --- | --- |
 | `KOVIAN_DATABASE_URL` | Managed PostgreSQL JDBC URL with TLS and the correct database. |
 | `KOVIAN_DATABASE_USERNAME` / `KOVIAN_DATABASE_PASSWORD` | Least-privilege runtime role; never use a database owner or role with `BYPASSRLS` for tenant requests. |
+| `KOVIAN_FLYWAY_DATABASE_USERNAME` / `KOVIAN_FLYWAY_DATABASE_PASSWORD` | Dedicated migration credentials, distinct from the runtime role; required by the production preflight. Keep them in the host secret manager. |
 | `KOVIAN_OIDC_ISSUER_URI` | Exact production issuer from Gate 1. |
 | `KOVIAN_API_AUDIENCE` | Must match the audience claim in API access tokens; default `kovian-api`. |
 | `KOVIAN_CORS_ALLOWED_ORIGINS` | Exact comma-separated frontend origins, including `https://kovian-app.vercel.app` only if it is used. No wildcard, path or trailing slash. |
