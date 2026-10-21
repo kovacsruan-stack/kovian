@@ -6,10 +6,10 @@ Updated: 2026-10-21
 
 - Added `scripts/check-production-env.mjs` to validate required production configuration without printing secrets: PostgreSQL JDBC/TLS settings, external credentials excluded from the JDBC URL, HTTPS OIDC issuer, exact HTTPS CORS origins, a single API audience, and distinct runtime/Flyway database usernames.
 - The preflight rejects enabling API docs, Gemini, email or Stripe live billing for the initial release gate.
-- Added six regression tests covering valid configuration, missing identity/database values, insecure settings, reuse of the same database user, non-HTTPS issuers/ambiguous audiences, and a missing database name.
+- Added nine regression tests covering valid configuration, missing identity/database values, insecure settings, reused database roles, non-HTTPS issuers/ambiguous audiences, missing database name, duplicate TLS-mode parameters, blank/non-false feature flags, and case/whitespace ambiguity in database role names.
 - Wired the test into `npm test`, both control-plane/application validation workflows, and added operator instructions to the README and production release guide.
 - The preflight checks configuration shape only. It does not prove provider connectivity, valid credentials, actual PostgreSQL grants, OIDC token acceptance, or tenant isolation. Run it with intended variables injected securely; never commit production secrets.
-- GitHub Actions jobs for recent PR heads continue to report failures without step lists or job logs exposed. Failed jobs were re-run, but retries again returned no steps and the job-log endpoint returned a missing-log artifact response. This points to an Actions evidence/runner issue that cannot be diagnosed through the available integration; it does not establish that the code passes. Do not merge until a current-head run exposes actionable results and required checks pass.
+- GitHub Actions jobs for the latest head `35c2a0c8460382e53b56f8229750d479d2a776f5` completed as failures without step lists or job logs exposed. Failed jobs were re-run, but retries again returned no steps and the job-log endpoint returned a missing-log artifact response. This points to an Actions evidence/runner issue that cannot be diagnosed through the available integration; it does not establish that the code passes. Do not merge until a current-head run exposes actionable results and required checks pass.
 
 ## Production readiness work — 2026-10-21
 
