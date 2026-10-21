@@ -32,7 +32,7 @@ class AuthSessionControllerTest {
         assertThat(response).containsEntry("subject", "user-123");
         assertThat(response).containsEntry("email", "person@example.com");
         assertThat(response).containsEntry("emailVerified", true);
-        assertThat(response).containsEntry("role", "authenticated");
+        assertThat(response).containsEntry("tokenRole", "authenticated");
         assertThat(response).doesNotContainKey("app_metadata");
         assertThat(response).doesNotContainKey("access_token");
     }
@@ -51,7 +51,7 @@ class AuthSessionControllerTest {
         Map<String, Object> response = new AuthSessionController().me(jwt);
 
         assertThat(response).containsEntry("email", "");
-        assertThat(response).containsEntry("role", "");
+        assertThat(response).containsEntry("tokenRole", "");
         assertThat(response).containsEntry("emailVerified", false);
     }
     @Test
