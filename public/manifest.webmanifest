@@ -1,0 +1,17 @@
+﻿{
+  "id": "/",
+  "name": "KOVIAN | Gestão inteligente",
+  "short_name": "KOVIAN",
+  "description": "Gestão integrada de clientes, agenda e financeiro.",
+  "lang": "pt-BR",
+  "start_url": "/?source=installed-app",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f7f8fc",
+  "theme_color": "#111827",
+  "categories": ["business", "productivity"],
+  "icons": [
+    { "src": "/kovian-app-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
