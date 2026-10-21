@@ -24,8 +24,9 @@ if (present("KOVIAN_DATABASE_URL")) {
       const parsed = new URL(raw.slice("jdbc:".length));
       if (!parsed.hostname || !parsed.pathname || parsed.pathname === "/") errors.push("KOVIAN_DATABASE_URL must include a database host and name.");
       if (parsed.username || parsed.password) errors.push("KOVIAN_DATABASE_URL must not embed credentials.");
-      const sslmode = parsed.searchParams.get("sslmode");
-      if (!["require", "verify-ca", "verify-full"].includes(sslmode ?? "")) {
+      const sslmodes = parsed.searchParams.getAll("sslmode");
+      const sslmode = sslmodes[0];
+      if (sslmodes.length !== 1 || !["require", "verify-ca", "verify-full"].includes(sslmode ?? "")) {
         errors.push("KOVIAN_DATABASE_URL must require TLS (sslmode=require, verify-ca, or verify-full).");
       }
     } catch {
@@ -69,7 +70,8 @@ if (present("KOVIAN_CORS_ALLOWED_ORIGINS")) {
 
 if (present("KOVIAN_FLYWAY_DATABASE_USERNAME")
     && present("KOVIAN_DATABASE_USERNAME")
-    && process.env.KOVIAN_FLYWAY_DATABASE_USERNAME === process.env.KOVIAN_DATABASE_USERNAME) {
+    && process.env.KOVIAN_FLYWAY_DATABASE_USERNAME.trim().toLowerCase()
+      === process.env.KOVIAN_DATABASE_USERNAME.trim().toLowerCase()) {
   errors.push("Runtime database user must differ from the Flyway migration user.");
 }
 
@@ -79,7 +81,7 @@ for (const key of [
   "KOVIAN_EMAIL_ENABLED",
   "KOVIAN_STRIPE_LIVE_BILLING_ENABLED",
 ]) {
-  if (present(key) && process.env[key].trim().toLowerCase() !== "false") {
+  if (Object.hasOwn(process.env, key) && process.env[key].trim().toLowerCase() !== "false") {
     errors.push(`${key} must be false for the initial production release gate.`);
   }
 }
