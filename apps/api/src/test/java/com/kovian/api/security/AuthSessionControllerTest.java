@@ -77,4 +77,24 @@ class AuthSessionControllerTest {
             .hasMessageContaining("Authenticated token is missing subject");
     }
 
+    @Test
+    void doesNotCoerceUntrustedEmailVerificationClaimTypes() {
+        Instant now = Instant.parse("2026-01-01T00:00:00Z");
+        Jwt jwt = new Jwt(
+            "test-token",
+            now,
+            now.plusSeconds(300),
+            Map.of("alg", "RS256"),
+            Map.of(
+                "sub", "user-123",
+                "iss", "https://example.supabase.co/auth/v1",
+                "email_verified", "true"
+            )
+        );
+
+        Map<String, Object> response = new AuthSessionController().me(jwt);
+
+        assertThat(response).containsEntry("emailVerified", false);
+    }
+
 }
