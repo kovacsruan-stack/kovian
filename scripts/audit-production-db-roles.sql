@@ -5,7 +5,7 @@
 \set ON_ERROR_STOP on
 
 \echo '1) Runtime role attributes (expected: all privilege flags false)'
-SELECT rolname, rolsuper, rolcreatedb, rolcreaterole, rolbypassrls, rolcanlogin
+SELECT rolname, rolsuper, rolcreatedb, rolcreaterole, rolbypassrls, rolcanlogin, rolinherit
 FROM pg_catalog.pg_roles
 WHERE rolname = :'runtime_role';
 
@@ -25,7 +25,8 @@ ORDER BY tablename;
 
 \echo '4) Public tables with RLS disabled (review every row; migration history may be intentionally excluded)'
 SELECT table_ns.nspname AS schema_name, table_class.relname AS table_name,
-       pg_catalog.pg_get_userbyid(table_class.relowner) AS owner
+       pg_catalog.pg_get_userbyid(table_class.relowner) AS owner,
+       table_class.relforcerowsecurity AS force_row_level_security
 FROM pg_catalog.pg_class table_class
 JOIN pg_catalog.pg_namespace table_ns ON table_ns.oid = table_class.relnamespace
 WHERE table_ns.nspname = 'public'
