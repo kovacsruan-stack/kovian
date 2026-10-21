@@ -2,9 +2,9 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-const gate = readFileSync(new URL('../src/AuthGate.tsx', import.meta.url), 'utf8');
-const client = readFileSync(new URL('../src/lib/api.ts', import.meta.url), 'utf8');
-const packageJson = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+const gate = readFileSync(new URL('../apps/web/src/AuthGate.tsx', import.meta.url), 'utf8');
+const client = readFileSync(new URL('../apps/web/src/lib/api.ts', import.meta.url), 'utf8');
+const packageJson = JSON.parse(readFileSync(new URL('../apps/web/package.json', import.meta.url), 'utf8'));
 
 test('live web mode fails closed when partially configured and does not fall back to demo', () => {
   assert.match(gate, /liveConfigStarted = Boolean\(config\.authority \|\| config\.clientId \|\| config\.apiBaseUrl\)/);
