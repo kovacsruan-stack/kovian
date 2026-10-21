@@ -39,6 +39,8 @@ test("Supabase setup docs use actual Spring environment variable names", () => {
   assert.match(projectStatus, /PR #49.*open and unmerged/);
   assert.match(projectStatus, /frontend has not been migrated to Supabase/);
   assert.match(projectStatus, /Do not merge or deploy PR #49 as a completed login fix/);
+  assert.doesNotMatch(projectStatus, /Web is still demo-only and uses localStorage; it has no authenticated API integration/);
+  assert.match(projectStatus, /The frontend has an OIDC-authenticated API path when correctly configured/);
 });
 
 test("Supabase integration is not falsely advertised as end-to-end before frontend migration", () => {
