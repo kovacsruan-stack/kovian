@@ -12,6 +12,19 @@
 - The API in this repository is `apps/api` (Spring Boot). It fails closed for protected routes when `KOVIAN_OIDC_ISSUER_URI` is unset. The Render Blueprint is a deployment template, not proof that the service has been deployed.
 - The previously inspected Vercel environment list was empty. Re-check it before launch; this document does not change provider settings.
 
+## Read-only live verification — 2026-10-21
+
+The connected provider checks now confirm the following current blockers:
+
+- Vercel project `kovian-app` has **zero configured environment variables**. The frontend's required API base URL, OIDC authority and client ID therefore are not configured.
+- Supabase project `rpvxcwhrqezietdmwvqa` reports `ACTIVE_HEALTHY`, but the key account tables are empty: `auth.users=0`, `public.users=0`, `public.tenants=0`, `public.tenant_memberships=0`, `public.workspace_provisioning_requests=0` and `public.platform_admins=0`. No owner/workspace account exists yet.
+- A read-only catalog check found RLS enabled on all **54/54** public tables, **0/54** with `FORCE ROW LEVEL SECURITY`, and **14** RLS-enabled tables with no policy. Tables with no policy deny rows to database roles that are subject to RLS; review the complete list before choosing a least-privilege runtime role, especially `tenants` and `users`.
+- The four latest Actions workflows for commit `efab10222000c678042982d435d7bf84406e1d0f` report failure. The GitHub connector could not retrieve their job logs (the log artifacts returned 404), so test causes and test success remain unverified.
+- No user, tenant, membership, policy, role, database password, Vercel variable or production secret was created or changed during this read-only verification.
+
+These observations supersede the earlier "re-check before launch" environment note above. Do not create rows directly in `auth.users` or grant owner access by email alone. First configure a real identity provider, deploy the API from this repository with secure database credentials and verified RLS access, then create the owner through the authenticated server-side provisioning flow.
+
+
 ## Gate 1 — Choose and configure the identity provider
 
 Select a real OIDC provider (hosted Keycloak, Auth0, Clerk-compatible OIDC, or another provider that supports authorization code + PKCE). Do not use the disposable local Keycloak realm for production.
