@@ -6,7 +6,7 @@
 # ==============================================================================
 
 services:
-  # Backend Spring Boot 3.4 API
+  # Backend Spring Boot 3.5 API
   - type: web
     name: kovian-api
     runtime: docker
