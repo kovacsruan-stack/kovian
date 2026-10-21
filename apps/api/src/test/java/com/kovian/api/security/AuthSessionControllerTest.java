@@ -70,6 +70,10 @@ class AuthSessionControllerTest {
         assertThatThrownBy(() -> new AuthSessionController().me(jwt))
             .isInstanceOf(ResponseStatusException.class)
             .hasMessageContaining("Authenticated token is missing subject");
+
+        assertThatThrownBy(() -> new AuthSessionController().me(null))
+            .isInstanceOf(ResponseStatusException.class)
+            .hasMessageContaining("Authenticated token is missing subject");
     }
 
 }
