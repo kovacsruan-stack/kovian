@@ -23,15 +23,15 @@ FROM pg_catalog.pg_tables
 WHERE schemaname = 'public' AND tableowner = :'runtime_role'
 ORDER BY tablename;
 
-\echo '4) Public tables with RLS disabled (review every row; migration history may be intentionally excluded)'
+\echo '4) Public table RLS state (review every row; migration history may be intentionally excluded)'
 SELECT table_ns.nspname AS schema_name, table_class.relname AS table_name,
        pg_catalog.pg_get_userbyid(table_class.relowner) AS owner,
+       table_class.relrowsecurity AS row_level_security_enabled,
        table_class.relforcerowsecurity AS force_row_level_security
 FROM pg_catalog.pg_class table_class
 JOIN pg_catalog.pg_namespace table_ns ON table_ns.oid = table_class.relnamespace
 WHERE table_ns.nspname = 'public'
   AND table_class.relkind IN ('r', 'p')
-  AND NOT table_class.relrowsecurity
 ORDER BY table_class.relname;
 
 \echo '5) Tables with tenant_id but no enabled RLS (expected: zero rows)'
@@ -57,7 +57,7 @@ FROM pg_catalog.pg_policies
 WHERE schemaname = 'public'
 ORDER BY tablename, policyname;
 
-\echo '7) Runtime-role effective table privileges (review against least-privilege policy)'
+\echo '7) Runtime-role directly granted table privileges (review against least-privilege policy)'
 SELECT table_schema, table_name, privilege_type
 FROM information_schema.role_table_grants
 WHERE grantee = :'runtime_role'
