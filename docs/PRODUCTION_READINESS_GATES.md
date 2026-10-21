@@ -54,6 +54,14 @@ Use the API from this repository (`apps/api/Dockerfile`) and a managed PostgreSQ
 | `KOVIAN_EMAIL_ENABLED` | Keep `false` until verified sender/domain and delivery tests are complete. |
 | `KOVIAN_GEMINI_ENABLED` | Keep `false` until model availability, privacy, spend limits and approval flow are reviewed. |
 
+### Database role split
+
+The Render Blueprint intentionally leaves the runtime JDBC URL and runtime credentials as manual settings. Set KOVIAN_DATABASE_URL to a JDBC URL using the database's private host, with ?sslmode=require, and without username/password embedded in the URL. Set KOVIAN_DATABASE_USERNAME and KOVIAN_DATABASE_PASSWORD to a separately provisioned runtime role. The Blueprint maps database owner credentials only to Flyway's migration settings.
+
+Before starting the API, create a runtime role through the managed database's administrative connection and grant only the privileges needed by the application. At minimum, validate schema usage, table DML, sequence usage, and default privileges for future migrations. The role must not own the tables and must not have SUPERUSER, BYPASSRLS, CREATEDB, or CREATEROLE. Apply and test the grants in a disposable environment first; do not blindly copy an unreviewed grant script into production. Verify that every table with tenant data has a fail-closed RLS policy and that the API's actual role is subject to it.
+
+If a runtime role has not been created and its grants have not been verified, the Render template is not ready to deploy. Flyway migrations use the separate migration credentials; local development falls back to datasource credentials when the optional migration variables are blank.
+
 The API must expose:
 - `GET /api/health` — liveness only; a successful response does not prove database readiness.
 - `GET /api/health/ready` — readiness, including a database query.
