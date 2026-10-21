@@ -99,3 +99,13 @@ test("platform admin first access supports /api/admin/auth/status, pre-authorize
   assert.match(errorHandler, /DATABASE_UNAVAILABLE/);
   assert.match(viteConfig, /API_UNAVAILABLE/);
 });
+
+
+test("company login never fabricates a real user in browser storage or redirects business accounts into demo", () => {
+  assert.doesNotMatch(companyLoginUi, /kovian_active_role|kovian_user_profile|kovian-demo-branding/);
+  assert.doesNotMatch(companyLoginUi, /onNavigate\("\/demo"\)/);
+  assert.match(companyLoginUi, /Never create a local identity or silently route a real account to \/demo/);
+  assert.match(companyLoginUi, /oidcConfigured && onOidcLogin/);
+  assert.match(companyLoginUi, /No account will be created only in this browser/);
+  assert.match(companyLoginUi, /Real sign-in is not configured in this environment/);
+});

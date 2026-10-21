@@ -33,14 +33,6 @@ export function CompanyLoginPage({ onNavigate, oidcConfigured = false, onOidcLog
   const [errorMessage, setErrorMessage] = useState("");
   const [statusMessage, setStatusMessage] = useState("");
 
-  // Register new company form state
-  const [newBusinessName, setNewBusinessName] = useState("");
-  const [newOwnerName, setNewOwnerName] = useState("");
-  const [newEmail, setNewEmail] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [showNewPassword, setShowNewPassword] = useState(false);
-  const [newBusinessType, setNewBusinessType] = useState("FITNESS");
-  const [newTimezone, setNewTimezone] = useState("America/Sao_Paulo");
 
   const handleLogin = async (e: FormEvent) => {
     e.preventDefault();
@@ -50,7 +42,7 @@ export function CompanyLoginPage({ onNavigate, oidcConfigured = false, onOidcLog
 
     const cleanEmail = email.trim().toLowerCase();
 
-    // 1. Direct Platform Admin detection (kovacsruan@gmail.com or global admin)
+    // Platform administration has its own server-verified session flow.
     if (cleanEmail === "kovacsruan@gmail.com") {
       try {
         const resp = await loginPlatformAdmin({ email: cleanEmail, password });
@@ -61,140 +53,40 @@ export function CompanyLoginPage({ onNavigate, oidcConfigured = false, onOidcLog
             "Platform Administrator authorized. Opening global admin dashboard...",
           ),
         );
-        window.setTimeout(() => {
-          onNavigate("/admin");
-        }, 350);
-        return;
+        window.setTimeout(() => onNavigate("/admin"), 350);
       } catch (err) {
         if (err instanceof KovianApiError) {
           if (err.status === 401) {
-            setErrorMessage(
-              t(
-                "E-mail ou senha administrativa incorretos. Verifique suas credenciais.",
-                "Invalid administrator email or password.",
-              ),
-            );
+            setErrorMessage(t("E-mail ou senha administrativa incorretos. Verifique suas credenciais.", "Invalid administrator email or password."));
           } else if (err.status === 429) {
-            setErrorMessage(
-              t(
-                "Muitas tentativas de autenticação administrativa. Aguarde um instante antes de tentar novamente.",
-                "Too many admin authentication attempts. Please wait a moment.",
-              ),
-            );
+            setErrorMessage(t("Muitas tentativas de autentica??o administrativa. Aguarde antes de tentar novamente.", "Too many admin authentication attempts. Please wait before trying again."));
           } else if (err.status === 503 || err.status === 502 || err.status === 0) {
-            setErrorMessage(
-              t(
-                "Serviço administrativo ou banco PostgreSQL indisponível. Verifique se o backend na porta 8080 e o PostgreSQL estão ativos.",
-                "Admin service unavailable. Check if backend port 8080 and PostgreSQL are active.",
-              ),
-            );
+            setErrorMessage(t("Servi?o administrativo indispon?vel. Verifique a API e o banco de dados.", "Admin service unavailable. Check the API and database."));
           } else {
             setErrorMessage(err.message);
           }
         } else {
-          setErrorMessage(
-            err instanceof Error
-              ? err.message
-              : t("Credenciais administrativas inválidas. Verifique sua senha.", "Invalid administrator credentials."),
-          );
+          setErrorMessage(err instanceof Error ? err.message : t("N?o foi poss?vel autenticar o administrador.", "Administrator authentication failed."));
         }
+      } finally {
         setLoading(false);
-        return;
       }
+      return;
     }
 
-    // 2. Enterprise Business Login (ruannpersonal@gmail.com, Team Ruan Kovacs, etc.)
-    const isRuann = cleanEmail.includes("ruan");
-    const userProfile = {
-      name: isRuann ? "Ruan Kovacs" : (email.split("@")[0] || "Gestor"),
-      email: cleanEmail,
-      workspace: isRuann ? "ruan-kovacs-team" : "minha-empresa",
-      businessName: isRuann ? "Team Ruan Kovacs" : "Minha Empresa",
-      businessType: isRuann ? "FITNESS" : "GENERAL",
-      planCode: "BUSINESS" as const,
-      authenticatedAt: new Date().toISOString(),
-    };
-
-    try {
-      sessionStorage.setItem("kovian_active_role", "OWNER");
-      sessionStorage.setItem("kovian_user_profile", JSON.stringify(userProfile));
-      if (isRuann) {
-        localStorage.setItem(
-          "kovian-demo-branding",
-          JSON.stringify({
-            businessName: "Team Ruan Kovacs",
-            shortName: "TRK",
-            accentColor: "#008F78",
-          }),
-        );
-      }
-    } catch {
-      /* Session storage fallback */
+    // Never create a local identity or silently route a real account to /demo.
+    setLoading(false);
+    if (oidcConfigured && onOidcLogin) {
+      onOidcLogin();
+      return;
     }
-
-    setStatusMessage(
-      t(
-        "Acesso autorizado ao workspace empresarial. Redirecionando para seu painel...",
-        "Authorized. Redirecting to your workspace dashboard...",
-      ),
-    );
-    window.setTimeout(() => {
-      onNavigate("/demo");
-    }, 350);
+    setErrorMessage(t(
+      "O acesso ? conta real ainda n?o est? configurado neste ambiente. Nenhuma conta foi criada e nenhum dado foi salvo. A demonstra??o ? separada da sua conta.",
+      "Real account access is not configured in this environment. No account was created and no data was saved. The demo is separate from your account.",
+    ));
   };
 
-  const handleRegisterCompany = (e: FormEvent) => {
-    e.preventDefault();
-    setErrorMessage("");
-    setStatusMessage("");
 
-    const cleanBusinessName = newBusinessName.trim() || "Nova Empresa";
-    const cleanSlug =
-      cleanBusinessName
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/(^-|-$)/g, "") || "empresa";
-
-    const userProfile = {
-      name: newOwnerName.trim() || "Proprietário",
-      email: newEmail.trim() || "admin@kovian.app",
-      role: "OWNER" as const,
-      workspace: cleanSlug,
-      businessName: cleanBusinessName,
-      businessType: newBusinessType,
-      timezone: newTimezone,
-      planCode: "BUSINESS" as const,
-      authenticatedAt: new Date().toISOString(),
-    };
-
-    try {
-      sessionStorage.setItem("kovian_active_role", "OWNER");
-      sessionStorage.setItem("kovian_user_profile", JSON.stringify(userProfile));
-      const shortName = cleanBusinessName.split(" ").map((w) => w[0]).join("").slice(0, 3).toUpperCase() || "EMP";
-      localStorage.setItem(
-        "kovian-demo-branding",
-        JSON.stringify({
-          businessName: cleanBusinessName,
-          shortName,
-          accentColor: "#008F78",
-        }),
-      );
-    } catch {
-      /* Session storage fallback */
-    }
-
-    setStatusMessage(
-      t(
-        `Empresa "${cleanBusinessName}" cadastrada com sucesso! Abrindo seu painel...`,
-        `Company "${cleanBusinessName}" registered successfully! Opening your dashboard...`,
-      ),
-    );
-    window.setTimeout(() => {
-      onNavigate("/demo");
-    }, 450);
-  };
 
   return (
     <div className="auth-split-wrapper">
@@ -303,7 +195,7 @@ export function CompanyLoginPage({ onNavigate, oidcConfigured = false, onOidcLog
                     <input
                       id="login-password"
                       type={showPassword ? "text" : "password"}
-                      required
+                      required={email.trim().toLowerCase() === "kovacsruan@gmail.com"}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder={t("Sua senha secreta", "Your password")}
@@ -322,12 +214,12 @@ export function CompanyLoginPage({ onNavigate, oidcConfigured = false, onOidcLog
 
                 <button
                   type="submit"
-                  disabled={loading || !email.trim() || !password}
+                  disabled={loading || !email.trim() || (email.trim().toLowerCase() === "kovacsruan@gmail.com" && !password)}
                   className="auth-split-teal-btn"
                   style={{ marginTop: "4px" }}
                 >
                   <Lock size={15} />
-                  <span>{loading ? t("Autenticando…", "Signing in…") : t("Entrar", "Sign In")}</span>
+                  <span>{loading ? t("Autenticando…", "Signing in…") : email.trim().toLowerCase() === "kovacsruan@gmail.com" ? t("Entrar como administrador", "Sign in as administrator") : t("Entrar com conta real", "Sign in to real account")}</span>
                   <ChevronRight size={16} />
                 </button>
 
@@ -360,152 +252,41 @@ export function CompanyLoginPage({ onNavigate, oidcConfigured = false, onOidcLog
               </form>
             )}
 
-            {/* SEPARATE REGISTER COMPANY FORM */}
+            {/* Real company setup requires verified identity; never create a browser-only owner. */}
             {isRegisterMode && (
-              <form onSubmit={handleRegisterCompany} style={{ display: "grid", gap: "14px" }}>
-                <div className="auth-split-alert auth-split-alert-info" style={{ margin: 0 }}>
+              <div style={{ display: "grid", gap: "14px" }}>
+                <div className="auth-split-alert auth-split-alert-info" role="note" style={{ margin: 0 }}>
                   <UserCheck size={16} style={{ flexShrink: 0, marginTop: "1px", color: "#008F78" }} />
                   <span>
                     {t(
-                      "Você será configurado como Administrador da Empresa com permissão integral sobre a agenda, alunos/clientes e equipe.",
-                      "You will be configured as Business Owner with full access to schedules, clients, and staff.",
+                      "Para criar a empresa principal, primeiro entre com sua identidade verificada. Depois do login, voc? poder? criar o workspace e configurar os dados da empresa. Nenhuma conta ser? criada apenas neste navegador.",
+                      "To create your primary company, first sign in with your verified identity. After signing in, you can create a workspace and configure your business. No account will be created only in this browser.",
                     )}
                   </span>
                 </div>
-
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
-                  <div className="auth-split-field" style={{ margin: 0 }}>
-                    <label htmlFor="reg-company-name" className="auth-split-label">
-                      {t("Nome da Empresa", "Business Name")}
-                    </label>
-                    <input
-                      id="reg-company-name"
-                      type="text"
-                      required
-                      value={newBusinessName}
-                      onChange={(e) => setNewBusinessName(e.target.value)}
-                      placeholder="Ex.: Team Ruan Kovacs"
-                      className="auth-split-input"
-                    />
-                  </div>
-
-                  <div className="auth-split-field" style={{ margin: 0 }}>
-                    <label htmlFor="reg-owner-name" className="auth-split-label">
-                      {t("Nome do Responsável", "Owner Name")}
-                    </label>
-                    <input
-                      id="reg-owner-name"
-                      type="text"
-                      required
-                      value={newOwnerName}
-                      onChange={(e) => setNewOwnerName(e.target.value)}
-                      placeholder="Ex.: Ruan Kovacs"
-                      className="auth-split-input"
-                    />
-                  </div>
-                </div>
-
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
-                  <div className="auth-split-field" style={{ margin: 0 }}>
-                    <label htmlFor="reg-owner-email" className="auth-split-label">
-                      {t("E-mail corporativo", "Corporate Email")}
-                    </label>
-                    <input
-                      id="reg-owner-email"
-                      type="email"
-                      required
-                      value={newEmail}
-                      onChange={(e) => setNewEmail(e.target.value)}
-                      placeholder="contato@empresa.com.br"
-                      className="auth-split-input"
-                    />
-                  </div>
-
-                  <div className="auth-split-field" style={{ margin: 0 }}>
-                    <label htmlFor="reg-owner-password" className="auth-split-label">
-                      {t("Senha de acesso", "Password")}
-                    </label>
-                    <div className="auth-split-password-container">
-                      <input
-                        id="reg-owner-password"
-                        type={showNewPassword ? "text" : "password"}
-                        required
-                        minLength={8}
-                        value={newPassword}
-                        onChange={(e) => setNewPassword(e.target.value)}
-                        placeholder="Mínimo 8 caracteres"
-                        className="auth-split-input"
-                      />
-                      <button
-                        type="button"
-                        className="auth-split-password-toggle"
-                        aria-label={showNewPassword ? t("Ocultar senha", "Hide password") : t("Mostrar senha", "Show password")}
-                        onClick={() => setShowNewPassword((prev) => !prev)}
-                      >
-                        {showNewPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
-                  <div className="auth-split-field" style={{ margin: 0 }}>
-                    <label htmlFor="reg-business-type" className="auth-split-label">
-                      {t("Segmento", "Segment")}
-                    </label>
-                    <select
-                      id="reg-business-type"
-                      value={newBusinessType}
-                      onChange={(e) => setNewBusinessType(e.target.value)}
-                      className="auth-split-select"
-                    >
-                      <option value="FITNESS">Fitness, Treinamento &amp; Alunos</option>
-                      <option value="HEALTH">Saúde &amp; Clínicas</option>
-                      <option value="BEAUTY">Beleza &amp; Estética</option>
-                      <option value="EDUCATION">Educação &amp; Cursos</option>
-                      <option value="CONSULTING">Consultoria &amp; Serviços</option>
-                      <option value="GENERAL">Serviços Gerais</option>
-                    </select>
-                  </div>
-
-                  <div className="auth-split-field" style={{ margin: 0 }}>
-                    <label htmlFor="reg-timezone" className="auth-split-label">
-                      {t("Fuso Horário", "Timezone")}
-                    </label>
-                    <select
-                      id="reg-timezone"
-                      value={newTimezone}
-                      onChange={(e) => setNewTimezone(e.target.value)}
-                      className="auth-split-select"
-                    >
-                      <option value="America/Sao_Paulo">Brasília / São Paulo (GMT-3)</option>
-                      <option value="America/Manaus">Manaus (GMT-4)</option>
-                      <option value="America/Cuiaba">Cuiabá (GMT-4)</option>
-                      <option value="America/Belem">Belém / Fortaleza (GMT-3)</option>
-                      <option value="UTC">UTC (Universal)</option>
-                    </select>
-                  </div>
-                </div>
-
-                <button type="submit" className="auth-split-teal-btn" style={{ marginTop: "4px" }}>
-                  <span>{t("Criar Empresa e Acessar", "Register & Enter")}</span>
-                  <ChevronRight size={16} />
-                </button>
-
-                <div style={{ textAlign: "center", marginTop: "8px" }}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsRegisterMode(false);
-                      setErrorMessage("");
-                      setStatusMessage("");
-                    }}
-                    style={{ background: "none", border: "none", color: "#64748b", fontSize: "13px", cursor: "pointer" }}
-                  >
-                    {t("Já tem uma conta? Voltar ao login", "Already have an account? Back to sign in")}
+                {oidcConfigured && onOidcLogin ? (
+                  <button type="button" className="auth-split-teal-btn" onClick={onOidcLogin}>
+                    <ShieldCheck size={15} />
+                    <span>{t("Entrar e configurar minha empresa", "Sign in and set up my company")}</span>
+                    <ChevronRight size={16} />
                   </button>
-                </div>
-              </form>
+                ) : (
+                  <p className="auth-split-alert" role="alert" style={{ margin: 0 }}>
+                    {t(
+                      "O login real ainda n?o est? configurado neste ambiente. A autentica??o OIDC e a API precisam ser habilitadas antes de criar sua conta principal.",
+                      "Real sign-in is not configured in this environment. OIDC authentication and the API must be enabled before creating your primary account.",
+                    )}
+                  </p>
+                )}
+                <button
+                  type="button"
+                  className="secondary-button"
+                  style={{ width: "100%", justifyContent: "center", minHeight: "42px" }}
+                  onClick={() => { setIsRegisterMode(false); setErrorMessage(""); setStatusMessage(""); }}
+                >
+                  {t("Voltar ao login", "Back to sign in")}
+                </button>
+              </div>
             )}
 
             {/* Client Portal Notice Card */}
