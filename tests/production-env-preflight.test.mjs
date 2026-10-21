@@ -8,6 +8,7 @@ const base = {
   KOVIAN_DATABASE_USERNAME: "kovian_runtime",
   KOVIAN_DATABASE_PASSWORD: "not-printed-test-secret",
   KOVIAN_FLYWAY_DATABASE_USERNAME: "kovian_migrator",
+  KOVIAN_FLYWAY_DATABASE_PASSWORD: "not-printed-migration-secret",
   KOVIAN_OIDC_ISSUER_URI: "https://identity.example.com/",
   KOVIAN_API_AUDIENCE: "kovian-api",
   KOVIAN_CORS_ALLOWED_ORIGINS: "https://kovian-app.vercel.app",
@@ -28,17 +29,19 @@ test("production preflight accepts a complete secure configuration", () => {
   const result = run({ ...process.env, ...base });
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /KOVIAN_PRODUCTION_PREFLIGHT_PASSED/);
-  assert.doesNotMatch(result.stdout + result.stderr, /not-printed-test-secret/);
+  assert.doesNotMatch(result.stdout + result.stderr, /not-printed-test-secret|not-printed-migration-secret/);
 });
 
 test("production preflight rejects missing identity and database configuration", () => {
   const env = { ...process.env, ...base };
   delete env.KOVIAN_OIDC_ISSUER_URI;
   delete env.KOVIAN_DATABASE_PASSWORD;
+  delete env.KOVIAN_FLYWAY_DATABASE_PASSWORD;
   const result = run(env);
   assert.equal(result.status, 1);
   assert.match(result.stderr, /Missing required variable: KOVIAN_OIDC_ISSUER_URI/);
   assert.match(result.stderr, /Missing required variable: KOVIAN_DATABASE_PASSWORD/);
+  assert.match(result.stderr, /Missing required variable: KOVIAN_FLYWAY_DATABASE_PASSWORD/);
 });
 
 test("production preflight rejects insecure CORS, embedded DB credentials and enabled risky integrations", () => {
