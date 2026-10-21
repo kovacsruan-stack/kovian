@@ -637,7 +637,7 @@ function LiveWorkspace({
   const selected = workspaces.find(item => item.tenantSlug === selectedSlug) ?? null;
   const canManageWorkspace = Boolean(selected && ["OWNER", "ADMIN"].includes(selected.role));
   const onboardingTasks = [
-    { id: "brand", title: "Personalize nome e cores", description: "Dê a cara do seu negócio ao workspace.", done: Boolean(branding?.customized), area: "management" as const },
+    { id: "brand", title: "Personalize nome e cores", description: "Personalize a aparência da sua empresa.", done: Boolean(branding?.customized), area: "management" as const },
     { id: "service", title: "Cadastre um serviço", description: "Defina nome, duração e preço.", done: services.some(item => item.active), area: "services" as const },
     { id: "hours", title: "Configure a disponibilidade", description: "Ajuste fuso horário e expediente.", done: availabilityConfigured, area: "agenda" as const },
     { id: "customer_portal", title: "Convide clientes para o portal", description: "Envie o acesso seguro ao portal individual.", done: customers.length > 0, area: "customers" as const },
@@ -646,13 +646,13 @@ function LiveWorkspace({
   ].filter(task => canManageWorkspace || !["brand", "customer_portal"].includes(task.id));
   const onboardingCompleteCount = onboardingTasks.filter(task => task.done).length;
   const guideSteps = canManageWorkspace ? [
-    { title: "1. Identidade do seu negócio", description: "Abra Gestão para configurar nome, nome curto e cor principal. A alteração é salva na API do workspace.", area: "management" as const },
+    { title: "1. Identidade do seu negócio", description: "Abra Gestão para configurar nome, nome curto e cor principal. As alterações são salvas com segurança.", area: "management" as const },
     { title: "2. Seus serviços", description: "Cadastre ao menos um serviço com duração e preço. Só serviços ativos podem ser usados nos agendamentos.", area: "services" as const },
     { title: "3. Agenda e horários", description: "Defina o fuso horário e o expediente. Depois, use o formulário de agendamento para testar o fluxo com um cliente.", area: "agenda" as const },
     { title: "4. Seus clientes", description: "Cadastre o primeiro cliente e mantenha os contatos e o histórico organizados.", area: "customers" as const },
     { title: "5. Portal do Cliente", description: "Em Clientes, envie convites individuais de acesso ao portal para que seus clientes acompanhem agendamentos com autenticação exclusiva.", area: "customers" as const },
   ] : [
-    { title: "1. Seus serviços", description: "Confira o catálogo de serviços ativos disponíveis neste workspace.", area: "services" as const },
+    { title: "1. Seus serviços", description: "Confira o catálogo de serviços ativos disponíveis para sua empresa.", area: "services" as const },
     { title: "2. Agenda e horários", description: "Confira os horários disponíveis e use a agenda de acordo com sua permissão.", area: "agenda" as const },
     { title: "3. Seus clientes", description: "Consulte e organize os contatos autorizados para seu papel.", area: "customers" as const },
   ];
@@ -916,7 +916,7 @@ function LiveWorkspace({
     if (!user || !user.access_token || portalSlug) return;
     let cancelled = false;
     setLoading(true); setError("");
-    void loadWorkspaces(user).catch(cause => { if (!cancelled) setError(cause instanceof Error ? cause.message : "Falha ao carregar workspaces autorizados."); }).finally(() => { if (!cancelled) setLoading(false); });
+    void loadWorkspaces(user).catch(cause => { if (!cancelled) setError(cause instanceof Error ? cause.message : "Falha ao carregar suas empresas autorizadas."); }).finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, [user, loadWorkspaces, portalSlug]);
 
@@ -1204,9 +1204,9 @@ function LiveWorkspace({
       setSelectedSlug(created.tenantSlug);
       setWorkspaceForm({ businessName: "", businessType: "GENERAL", timezone: "America/Sao_Paulo", phone: "", website: "" });
       setShowCreateWorkspace(false);
-      setNotice("Workspace criado com acesso de proprietário. Agora personalize a identidade visual, cadastre os serviços e configure os horários.");
+      setNotice("Empresa criada. Agora personalize a aparência, cadastre os serviços e configure os horários.");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Não foi possível criar o workspace.");
+      setError(cause instanceof Error ? cause.message : "Não foi possível criar a empresa.");
     } finally { setSaving(false); }
   };
 
@@ -1218,7 +1218,7 @@ function LiveWorkspace({
       const saved = await updateTenantBusinessProfile(selected.tenantSlug, businessProfile, apiOptions);
       setBusinessProfile(saved);
       setTenantTimezoneState(saved.timezone);
-      setNotice("Dados do negócio salvos com segurança neste workspace.");
+      setNotice("Dados da empresa salvos com segurança.");
       setDataRefresh(value => value + 1);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Não foi possível salvar os dados do negócio.");
@@ -1418,7 +1418,7 @@ function LiveWorkspace({
     }
   };
   const signOut = async () => { setError(""); try { await manager.signoutRedirect(); } catch (cause) { setError(cause instanceof Error ? cause.message : "Não foi possível iniciar o encerramento da sessão no provedor."); } };
-  const refresh = async () => { if (!user) return; setLoading(true); setDataRefresh(value => value + 1); try { await loadWorkspaces(user); } catch (cause) { setError(cause instanceof Error ? cause.message : "Falha ao atualizar workspaces."); } finally { setLoading(false); } };
+  const refresh = async () => { if (!user) return; setLoading(true); setDataRefresh(value => value + 1); try { await loadWorkspaces(user); } catch (cause) { setError(cause instanceof Error ? cause.message : "Falha ao atualizar suas empresas."); } finally { setLoading(false); } };
   const submitCustomer = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault(); if (!selected || !apiOptions || saving) return;
     const fullName = customerForm.fullName.trim();
@@ -1604,7 +1604,7 @@ function LiveWorkspace({
     if(!selected || !apiOptions || saving) return; setSaving(true);setError("");
     try{const updated=await updateMembershipContractStatus(selected.tenantSlug,contract.id,{status},apiOptions);setContracts(old=>old.map(item=>item.id===updated.id?updated:item));setNotice("Status do contrato atualizado. Nenhuma cobrança foi executada.");}catch(cause){setError(cause instanceof Error?cause.message:"Não foi possível atualizar o contrato.");}finally{setSaving(false);}
   };
-  const loadRoster = async (sessionId: string) => { if (!selected || !apiOptions) throw new Error("Selecione um workspace autenticado."); const roster = await listEnrollments(selected.tenantSlug, sessionId, apiOptions); setSessionRosters(old => ({ ...old, [sessionId]: roster })); };
+  const loadRoster = async (sessionId: string) => { if (!selected || !apiOptions) throw new Error("Selecione uma empresa com acesso autorizado."); const roster = await listEnrollments(selected.tenantSlug, sessionId, apiOptions); setSessionRosters(old => ({ ...old, [sessionId]: roster })); };
   const addEnrollment = async (session: ScheduledSession, customerId: string) => { if(!selected || !apiOptions || !customerId || saving) return; setSaving(true);setError(""); try{await enrollCustomer(selected.tenantSlug,session.id,customerId,apiOptions);await loadRoster(session.id);const fresh=await listSessions(selected.tenantSlug,apiOptions);setSessions(fresh);setNotice("Matrícula processada pela API, incluindo lista de espera quando aplicável.");}catch(cause){setError(cause instanceof Error?cause.message:"Não foi possível matricular o cliente.");}finally{setSaving(false);} };
   const updateEnrollment = async (session: ScheduledSession, enrollment: EnrollmentRosterEntry, action: "checkin"|"cancel") => { if(!selected || !apiOptions || saving) return; setSaving(true);setError("");try{if(action==="checkin") await checkInEnrollment(selected.tenantSlug,session.id,enrollment.id,apiOptions);else await cancelEnrollment(selected.tenantSlug,session.id,enrollment.id,apiOptions);await loadRoster(session.id);setSessions(await listSessions(selected.tenantSlug,apiOptions));setNotice(action==="checkin"?"Presença registrada.":"Matrícula cancelada.");}catch(cause){setError(cause instanceof Error?cause.message:"Não foi possível atualizar a matrícula.");}finally{setSaving(false);} };
   const editCustomer = (customer: Customer) => {
@@ -1650,9 +1650,9 @@ function LiveWorkspace({
     onOpenDemo={onOpenDemo}
     onOpenBooking={onOpenBooking}
   />;
-  if (portalSlug && loading && !user) return <main className="auth-shell"><section className="auth-card"><span className="auth-mark"><ShieldCheck size={24}/></span><h1>{t("Verificando sessão", "Checking session")}</h1><p>{t("Validando a sessão OIDC e preparando o portal.", "Validating the OIDC session and preparing the portal.")}</p></section></main>;
+  if (portalSlug && loading && !user) return <main className="auth-shell"><section className="auth-card"><span className="auth-mark"><ShieldCheck size={24}/></span><h1>{t("Verificando sessão", "Checking session")}</h1><p>{t("Validando seu acesso e preparando o portal.", "Validating the OIDC session and preparing the portal.")}</p></section></main>;
   if (portalSlug) return <CustomerPortalPage tenantSlug={portalSlug} accessToken={user?.access_token} onSignIn={token => void signIn(token)} onSignOut={() => void signOut()} />;
-  if (loading && !user) return <main className="auth-shell"><section className="auth-card"><span className="auth-mark"><ShieldCheck size={24}/></span><h1>Verificando sessão</h1><p>Validando a sessão OIDC e preparando o acesso seguro.</p></section></main>;
+  if (loading && !user) return <main className="auth-shell"><section className="auth-card"><span className="auth-mark"><ShieldCheck size={24}/></span><h1>Verificando sessão</h1><p>Validando seu acesso e preparando o ambiente seguro.</p></section></main>;
   if (!user) return <Suspense fallback={<KovianPageLoader />}><LandingPage
     canSubscribe
     notice={error}
@@ -1668,8 +1668,8 @@ function LiveWorkspace({
     }}
   /></Suspense>;
 
-  return <main className="live-shell"><header className="live-header"><div className="live-brand"><span className="auth-mark"><ShieldCheck size={21}/></span><div><strong>{branding?.businessName || selected?.displayName || "Kovian"}</strong><small>{t("Workspace autenticado · dados da API", "Authenticated workspace · API data")}</small></div></div><div className="live-actions"><CompactLanguageSwitch /><div className="sr-only" aria-hidden="true" style={{ display: "none" }}><select aria-label={t("Idioma", "Language")} value={locale} onChange={event => changeLocale(event.target.value as KovianLocale)}><option value="pt-BR">Português (Brasil)</option><option value="en-US">English (United States)</option><option value="en-GB">English (United Kingdom)</option><option value="en-CA">English (Canada)</option></select></div><button className="secondary-button" onClick={() => void refresh()} disabled={loading}><RefreshCw size={15}/> {t("Atualizar acesso", "Refresh access")}</button><button className="secondary-button" onClick={() => void signOut()}><LogOut size={15}/> {t("Sair", "Sign out")}</button></div></header>
-    <section className="live-content" data-active-area={activeArea}><div className="live-welcome"><div><p className="auth-eyebrow">{t("PAINEL OPERACIONAL", "OPERATIONS DASHBOARD")}</p><h1>{t("Seus dados, com acesso validado", "Your data, with verified access")}</h1><p>{t("Identidade confirmada pelo provedor OIDC. A lista de workspaces respeita as associações ativas do usuário.", "Identity verified by the OIDC provider. The workspace list respects the user's active memberships.")}</p></div><span className="live-secure"><ShieldCheck size={16}/> {t("Sessão OIDC", "OIDC session")}</span></div>
+  return <main className="live-shell"><header className="live-header"><div className="live-brand"><span className="auth-mark"><ShieldCheck size={21}/></span><div><strong>{branding?.businessName || selected?.displayName || "Kovian"}</strong><small>{t("Conta conectada · dados sincronizados", "Connected account · synced data")}</small></div></div><div className="live-actions"><CompactLanguageSwitch /><div className="sr-only" aria-hidden="true" style={{ display: "none" }}><select aria-label={t("Idioma", "Language")} value={locale} onChange={event => changeLocale(event.target.value as KovianLocale)}><option value="pt-BR">Português (Brasil)</option><option value="en-US">English (United States)</option><option value="en-GB">English (United Kingdom)</option><option value="en-CA">English (Canada)</option></select></div><button className="secondary-button" onClick={() => void refresh()} disabled={loading}><RefreshCw size={15}/> {t("Atualizar acesso", "Refresh access")}</button><button className="secondary-button" onClick={() => void signOut()}><LogOut size={15}/> {t("Sair", "Sign out")}</button></div></header>
+    <section className="live-content" data-active-area={activeArea}><div className="live-welcome"><div><p className="auth-eyebrow">{t("PAINEL OPERACIONAL", "OPERATIONS DASHBOARD")}</p><h1>{t("Seus dados, com acesso validado", "Your data, with verified access")}</h1><p>{t("Identidade confirmada pelo provedor OIDC. A lista de empresas mostra apenas os acessos autorizados para sua conta.", "Identity verified by the OIDC provider. Only companies authorized for your account are shown.")}</p></div><span className="live-secure"><ShieldCheck size={16}/> {t("Sessão OIDC", "OIDC session")}</span></div>
     {selected && <nav className="live-module-nav" aria-label={t("Navegação principal do KOVIAN", "KOVIAN main navigation")}>
       <button type="button" className={activeArea==="overview"?"active":""} aria-current={activeArea==="overview"?"page":undefined} onClick={()=>setActiveArea("overview")}><LayoutDashboard size={16}/>{t("Visão geral", "Overview")}</button>
       <button type="button" className={activeArea==="customers"?"active":""} aria-current={activeArea==="customers"?"page":undefined} onClick={()=>setActiveArea("customers")}><Users size={16}/>{t("Clientes", "Customers")}</button>
