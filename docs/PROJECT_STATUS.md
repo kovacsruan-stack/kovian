@@ -1,6 +1,19 @@
 # Kovian Project Status
 
-Updated: 2026-10-16
+Updated: 2026-10-21
+
+## Production readiness work — 2026-10-21
+
+- Added `docs/PRODUCTION_READINESS_GATES.md` as the release checklist for OIDC, the correct API deployment, the least-privilege database runtime role, cross-tenant isolation, owner provisioning and production smoke tests.
+- Updated the Render Blueprint to require an explicit OIDC issuer and CORS allowlist, keep API docs, email, Gemini and live Stripe billing disabled by default, and separate Flyway migration credentials from runtime database credentials.
+- Added source-contract tests for the deployment settings and wired them into the root Node test script and control-plane workflow.
+- Added a regression assertion that database connection details are not exposed by the readiness endpoint's error response.
+- The PR branch is `chore/production-readiness-gates-20261021` and the changes are tracked in PR #47. The branch is not merged to `main`.
+- GitHub Actions runs for this branch have ended in failure with no step details exposed by the GitHub integration. Treat these as **unverified**, not as passing tests or confirmed code defects. Re-run CI in GitHub and inspect actual runner/job logs before merging.
+- No production OIDC provider, Vercel environment, live API deployment, runtime PostgreSQL role, owner membership, payment configuration, or email provider was changed by this work.
+- The frontend correction preventing fabricated local business identities and silent demo redirects is already on `main` (commit `753a538`) and its Vercel deployment was observed in READY state. That is not proof of end-to-end login readiness.
+- Real-user launch remains blocked until all gates in `docs/PRODUCTION_READINESS_GATES.md` have evidence.
+
 
 ## Latest GitHub-only pricing hardening — 2026-10-16
 
