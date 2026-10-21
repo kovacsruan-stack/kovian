@@ -33,7 +33,7 @@ Configure the API environment (never put server secrets in Vite/Vercel frontend 
 - `KOVIAN_CORS_ALLOWED_ORIGINS=https://<your-kovian-frontend-domain>`
 - `KOVIAN_DATABASE_URL`, `KOVIAN_DATABASE_USERNAME`, and `KOVIAN_DATABASE_PASSWORD` for the API's PostgreSQL database.
 
-Confirm the exact issuer and audience against the Supabase project's JWT configuration before deploying. Do not use a service-role key in the browser. The public `/api/auth/me` endpoint returns only a minimal identity snapshot from a JWT already validated by Spring Security; it does not grant workspace access.
+Confirm the exact issuer and audience against the Supabase project's JWT configuration before deploying. Do not use a service-role key in the browser. The authenticated `/api/auth/me` endpoint returns only a minimal identity snapshot from a JWT already validated by Spring Security; it does not grant workspace access.
 
 Supabase Auth users and Kovian's application users/memberships are separate records. Provision the account-to-tenant mapping through a controlled administrative workflow before expecting business endpoints to work. Do not automatically grant tenant access based only on an email address or a caller-supplied tenant slug.
 
