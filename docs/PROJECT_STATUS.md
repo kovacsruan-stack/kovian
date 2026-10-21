@@ -1,6 +1,17 @@
 # Kovian Project Status
 
-Updated: 2026-10-16
+Updated: 2026-10-21
+
+## Current authentication and deployment status — 2026-10-21
+
+- PR #49 (`feat/supabase-auth-api`) is open and unmerged. It adds the authenticated `GET /api/auth/me` endpoint, strict subject validation, focused tests, and deployment guidance. No production deployment or secret/configuration changes were made by this PR.
+- The frontend still uses `oidc-client-ts` and requires `VITE_KOVIAN_OIDC_AUTHORITY`, `VITE_KOVIAN_OIDC_CLIENT_ID`, and `VITE_KOVIAN_API_BASE_URL`. The latest Vercel environment inspection returned no configured project variables; re-check the Vercel dashboard before relying on this snapshot.
+- The Supabase project `kovian-app` is active, but the observed `auth.users`, `public.users`, and `public.tenant_memberships` tables contain no rows. Supabase Auth is therefore not yet established as the existing login provider, and the current frontend has not been migrated to Supabase.
+- The Render Blueprint now exposes OIDC issuer and audience as manual environment inputs. Keep the API fail-closed until the exact provider issuer/audience, database, CORS origin, and tenant identity mappings are verified.
+- GitHub Actions runs on recent branch commits terminate before any job step starts; job records have no runner and no step logs. Source/config consistency checks run during the latest editing session passed, but the Maven build, complete Node suite, Docker builds, and browser end-to-end tests remain unverified.
+- Do not merge or deploy PR #49 as a completed login fix. The login flow, user/workspace provisioning, and production configuration still require end-to-end verification.
+
+---
 
 ## Latest GitHub-only pricing hardening — 2026-10-16
 
