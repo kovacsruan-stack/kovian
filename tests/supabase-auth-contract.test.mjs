@@ -7,6 +7,8 @@ const controller = read("../apps/api/src/main/java/com/kovian/api/security/AuthS
 const security = read("../apps/api/src/main/java/com/kovian/api/security/SecurityConfig.java");
 const application = read("../apps/api/src/main/resources/application.yml");
 const guide = read("../docs/deployment/SUPABASE_AUTH_API.md");
+const deploymentGuide = read("../docs/PRODUCTION_DEPLOYMENT_GUIDE.md");
+const renderBlueprint = read("../render.yaml");
 const frontend = read("../src/AuthGate.tsx");
 
 test("auth session endpoint exposes only a minimal verified JWT identity snapshot", () => {
@@ -29,6 +31,10 @@ test("Supabase setup docs use actual Spring environment variable names", () => {
     assert.ok(guide.includes(variable), `missing documented variable ${variable}`);
   }
   assert.doesNotMatch(guide, /KOVIAN_SECURITY_ISSUER_URI|KOVIAN_SECURITY_AUDIENCE|KOVIAN_SECURITY_CORS_ALLOWED_ORIGINS/);
+  assert.match(renderBlueprint, /key: KOVIAN_OIDC_ISSUER_URI[\s\S]*?sync: false/);
+  assert.match(renderBlueprint, /key: KOVIAN_API_AUDIENCE[\s\S]*?sync: false/);
+  assert.match(deploymentGuide, /VITE_KOVIAN_OIDC_AUTHORITY/);
+  assert.match(deploymentGuide, /VITE_KOVIAN_OIDC_CLIENT_ID/);
 });
 
 test("Supabase integration is not falsely advertised as end-to-end before frontend migration", () => {
