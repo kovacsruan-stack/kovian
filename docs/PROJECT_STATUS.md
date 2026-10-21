@@ -85,8 +85,6 @@ Kovian is one generic white-label multi-tenant SaaS for service businesses. FitH
 5. Finish tenant-backed branding, custom-domain verification and feature entitlements.
 6. Complete Kovi AI tenant authorization, default-deny policy checks, explicit approval for consequential actions and audit verification.
 7. Run production readiness checks for deployment/rollback, monitoring, backups/restore and security review.
-No commit, push or merge has been performed in this work batch.
-
 
 ## Update de engenharia — 2026-10-13 (lote adicional)
 
