@@ -1,5 +1,6 @@
-﻿-- Backend-only interim hardening for Supabase's exposed public schema.
--- RLS is enabled across existing public tables, while browser roles are denied direct table/sequence/function access.
+-- Backend-only interim hardening for Supabase's exposed public schema.
+-- RLS is enabled across application tables in public, while browser roles are denied direct table/sequence/function access.
+-- Keep Flyway metadata outside this policy sweep: Flyway holds a lock on its history table during migration.
 -- The Java API's database owner currently bypasses RLS; do not switch the API to a non-owner runtime role until tenant policies and SET LOCAL tenant context are implemented and tested.
 
 DO $migration$
@@ -10,6 +11,7 @@ BEGIN
         SELECT schemaname, tablename
         FROM pg_tables
         WHERE schemaname = 'public'
+          AND tablename <> 'flyway_schema_history'
     LOOP
         EXECUTE format('ALTER TABLE %I.%I ENABLE ROW LEVEL SECURITY', item.schemaname, item.tablename);
         EXECUTE format('REVOKE ALL PRIVILEGES ON TABLE %I.%I FROM anon, authenticated', item.schemaname, item.tablename);

@@ -45,6 +45,21 @@ try {
         throw "Disposable PostgreSQL did not become ready within $StartupTimeoutSeconds seconds."
     }
 
+    # Supabase defines these platform roles globally; create equivalents only in
+    # this disposable database so the production migrations are exercised unchanged.
+    $bootstrapSql = @"
+DO `$roles`$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN CREATE ROLE anon NOLOGIN; END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN CREATE ROLE authenticated NOLOGIN; END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role') THEN CREATE ROLE service_role NOLOGIN BYPASSRLS; END IF;
+END
+`$roles`$;
+"@
+    docker exec $containerName psql -v ON_ERROR_STOP=1 -U kovian_it -d kovian_it -c $bootstrapSql
+    if ($LASTEXITCODE -ne 0) {
+        throw 'Could not initialize Supabase-compatible roles in the disposable PostgreSQL database.'
+    }
     $env:KOVIAN_TEST_DATABASE_URL = 'jdbc:postgresql://127.0.0.1:' + $port + '/kovian_it'
     $env:KOVIAN_TEST_DATABASE_USERNAME = 'kovian_it'
     $env:KOVIAN_TEST_DATABASE_PASSWORD = 'integration-only'

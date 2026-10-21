@@ -23,3 +23,10 @@ test('local PostgreSQL verification makes integration skips fatal and restores p
   assert.match(runner, /finally/);
   assert.match(documentation, /does not replace the separate OIDC browser E2E/);
 });
+
+test('disposable PostgreSQL creates Supabase platform roles before applying migrations', () => {
+  assert.match(runner, /CREATE ROLE anon NOLOGIN/);
+  assert.match(runner, /CREATE ROLE authenticated NOLOGIN/);
+  assert.match(runner, /CREATE ROLE service_role NOLOGIN BYPASSRLS/);
+  assert.match(runner, /Could not initialize Supabase-compatible roles/);
+});

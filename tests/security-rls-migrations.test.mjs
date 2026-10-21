@@ -8,6 +8,7 @@ const apiSecurity = readFileSync(new URL('../apps/api/src/main/java/com/kovian/a
 
  test('browser roles lose direct access and RLS is enabled for all existing public tables', () => {
   assert.match(lockdown, /ALTER TABLE %I\.%I ENABLE ROW LEVEL SECURITY/i);
+  assert.match(lockdown, /tablename <> 'flyway_schema_history'/i);
   assert.match(lockdown, /REVOKE ALL PRIVILEGES ON TABLE %I\.%I FROM anon, authenticated/i);
   assert.match(lockdown, /REVOKE ALL PRIVILEGES ON SEQUENCE %I\.%I FROM anon, authenticated/i);
   assert.match(lockdown, /REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA public FROM anon, authenticated/i);
@@ -39,4 +40,16 @@ test('tenant RLS policies fail closed without transaction-local tenant context',
   assert.match(tenantPolicies, /a\.attname = 'tenant_id'/);
   assert.match(tenantPolicies, /t\.typname = 'uuid'/);
   assert.match(tenantPolicies, /kovian_tenant_isolation/);
+});
+const tenantExecutor = readFileSync(new URL('../apps/api/src/main/java/com/kovian/api/tenant/TenantTransactionExecutor.java', import.meta.url), 'utf8');
+const tenantExecutorTests = readFileSync(new URL('../apps/api/src/test/java/com/kovian/api/tenant/TenantTransactionExecutorTest.java', import.meta.url), 'utf8');
+
+test('tenant context is transaction-local and derived from validated active membership', () => {
+  assert.match(tenantExecutor, /new TransactionTemplate/);
+  assert.match(tenantExecutor, /resolveActiveMembership\(authentication, tenantSlug\)/);
+  assert.match(tenantExecutor, /set_config\('kovian\.tenant_id', \?, true\)/);
+  assert.match(tenantExecutor, /membership\.tenantId\(\)/);
+  assert.match(tenantExecutor, /membership\.membershipId\(\)/);
+  assert.match(tenantExecutorTests, /doesNotExecuteWorkWhenMembershipResolutionFails/);
+  assert.match(tenantExecutorTests, /rejectsIncompleteMembershipBeforeSettingContext/);
 });
