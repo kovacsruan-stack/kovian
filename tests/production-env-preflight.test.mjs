@@ -1,0 +1,67 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+
+const command = new URL("../scripts/check-production-env.mjs", import.meta.url);
+const base = {
+  KOVIAN_DATABASE_URL: "jdbc:postgresql://db.example.com:5432/kovian?sslmode=require",
+  KOVIAN_DATABASE_USERNAME: "kovian_runtime",
+  KOVIAN_DATABASE_PASSWORD: "not-printed-test-secret",
+  KOVIAN_FLYWAY_DATABASE_USERNAME: "kovian_migrator",
+  KOVIAN_OIDC_ISSUER_URI: "https://identity.example.com/",
+  KOVIAN_API_AUDIENCE: "kovian-api",
+  KOVIAN_CORS_ALLOWED_ORIGINS: "https://kovian-app.vercel.app",
+  KOVIAN_API_DOCS_ENABLED: "false",
+  KOVIAN_GEMINI_ENABLED: "false",
+  KOVIAN_EMAIL_ENABLED: "false",
+  KOVIAN_STRIPE_LIVE_BILLING_ENABLED: "false",
+};
+
+function run(env) {
+  return spawnSync(process.execPath, [command.pathname], {
+    encoding: "utf8",
+    env: { ...env },
+  });
+}
+
+test("production preflight accepts a complete secure configuration", () => {
+  const result = run({ ...process.env, ...base });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /KOVIAN_PRODUCTION_PREFLIGHT_PASSED/);
+  assert.doesNotMatch(result.stdout + result.stderr, /not-printed-test-secret/);
+});
+
+test("production preflight rejects missing identity and database configuration", () => {
+  const env = { ...process.env, ...base };
+  delete env.KOVIAN_OIDC_ISSUER_URI;
+  delete env.KOVIAN_DATABASE_PASSWORD;
+  const result = run(env);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /Missing required variable: KOVIAN_OIDC_ISSUER_URI/);
+  assert.match(result.stderr, /Missing required variable: KOVIAN_DATABASE_PASSWORD/);
+});
+
+test("production preflight rejects insecure CORS, embedded DB credentials and enabled risky integrations", () => {
+  const result = run({
+    ...process.env,
+    ...base,
+    KOVIAN_DATABASE_URL: "jdbc:postgresql://user:pass@db.example.com:5432/kovian?sslmode=disable",
+    KOVIAN_CORS_ALLOWED_ORIGINS: "https://kovian-app.vercel.app,https://evil.example/path",
+    KOVIAN_GEMINI_ENABLED: "true",
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /must not embed credentials/);
+  assert.match(result.stderr, /must require TLS/);
+  assert.match(result.stderr, /exact HTTPS origin/);
+  assert.match(result.stderr, /KOVIAN_GEMINI_ENABLED must be false/);
+});
+
+test("production preflight rejects shared runtime and migration database users", () => {
+  const result = run({
+    ...process.env,
+    ...base,
+    KOVIAN_FLYWAY_DATABASE_USERNAME: "kovian_runtime",
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /must differ from the Flyway migration user/);
+});
