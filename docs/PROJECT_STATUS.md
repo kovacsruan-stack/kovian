@@ -1,6 +1,45 @@
 # Kovian Project Status
 
-Updated: 2026-10-16
+Updated: 2026-10-21
+
+
+## Live production readiness snapshot — 2026-10-21
+
+- Vercel `kovian-app` currently lists zero environment variables; `VITE_KOVIAN_API_BASE_URL`, OIDC authority and OIDC client ID are therefore still missing.
+- Read-only Supabase counts: zero Auth users, internal users, tenants, tenant memberships, workspace provisioning requests and platform admins. The owner account/workspace does not exist yet.
+- Catalog check: all 54 public tables have RLS enabled; none has FORCE RLS; 14 RLS-enabled tables have no policy and need an intentional policy/default-deny review before a least-privilege runtime database role can be approved.
+- Latest observed Actions workflows for `efab10222000c678042982d435d7bf84406e1d0f` all concluded `failure`; logs were not retrievable through the GitHub connector, so no pass is claimed.
+- No production configuration or database data was changed in that read-only check. See `docs/PRODUCTION_READINESS_GATES.md` for next gates.
+
+
+## Production environment preflight — 2026-10-21
+
+- Added `scripts/check-production-env.mjs` to validate required production configuration without printing secrets: PostgreSQL JDBC/TLS settings, external credentials excluded from the JDBC URL, HTTPS OIDC issuer, exact HTTPS CORS origins, a single API audience, and distinct runtime/Flyway database usernames.
+- The preflight rejects enabling API docs, Gemini, email or Stripe live billing for the initial release gate.
+- Added nine regression tests covering valid configuration, missing identity/database values, insecure settings, reused database roles, non-HTTPS issuers/ambiguous audiences, missing database name, duplicate TLS-mode parameters, blank/non-false feature flags, and case/whitespace ambiguity in database role names.
+- Wired the test into `npm test`, both control-plane/application validation workflows, and added operator instructions to the README and production release guide.
+- The preflight checks configuration shape only. It does not prove provider connectivity, valid credentials, actual PostgreSQL grants, OIDC token acceptance, or tenant isolation. Run it with intended variables injected securely; never commit production secrets.
+- GitHub Actions jobs for the latest head `35c2a0c8460382e53b56f8229750d479d2a776f5` completed as failures without step lists or job logs exposed. Failed jobs were re-run, but retries again returned no steps and the job-log endpoint returned a missing-log artifact response. This points to an Actions evidence/runner issue that cannot be diagnosed through the available integration; it does not establish that the code passes. Do not merge until a current-head run exposes actionable results and required checks pass.
+
+## Read-only database audit — 2026-10-21
+
+- Added `scripts/audit-production-db-roles.sql`, a read-only PostgreSQL report for runtime role flags and memberships, runtime-owned public tables, tables with RLS disabled, tenant_id tables missing RLS, policy inventory, and direct table grants.
+- Added `tests/production-db-audit-contract.test.mjs` and wired it into the root test command and control-plane workflow. The application CI path filter now also watches the SQL audit script.
+- The SQL is diagnostic only: review results, shared/global tables, role inheritance and grants manually, and perform real cross-tenant tests using the exact runtime role. It does not change grants or prove production isolation.
+- This work is in PR #47; no live database was queried or changed, and CI must still provide actionable logs and pass before merge.
+
+## Production readiness work — 2026-10-21
+
+- Added `docs/PRODUCTION_READINESS_GATES.md` as the release checklist for OIDC, the correct API deployment, the least-privilege database runtime role, cross-tenant isolation, owner provisioning and production smoke tests.
+- Updated the Render Blueprint to require an explicit OIDC issuer and CORS allowlist, keep API docs, email, Gemini and live Stripe billing disabled by default, and separate Flyway migration credentials from runtime database credentials.
+- Added source-contract tests for the deployment settings and wired them into the root Node test script and control-plane workflow.
+- Added a regression assertion that database connection details are not exposed by the readiness endpoint's error response.
+- The PR branch is `chore/production-readiness-gates-20261021` and the changes are tracked in PR #47. The branch is not merged to `main`.
+- GitHub Actions runs for this branch have ended in failure with no step details exposed by the GitHub integration. Treat these as **unverified**, not as passing tests or confirmed code defects. Re-run CI in GitHub and inspect actual runner/job logs before merging.
+- No production OIDC provider, Vercel environment, live API deployment, runtime PostgreSQL role, owner membership, payment configuration, or email provider was changed by this work.
+- The frontend correction preventing fabricated local business identities and silent demo redirects is already on `main` (commit `753a538`) and its Vercel deployment was observed in READY state. That is not proof of end-to-end login readiness.
+- Real-user launch remains blocked until all gates in `docs/PRODUCTION_READINESS_GATES.md` have evidence.
+
 
 ## Latest GitHub-only pricing hardening — 2026-10-16
 

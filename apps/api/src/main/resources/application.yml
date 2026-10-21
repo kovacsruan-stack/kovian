@@ -21,6 +21,9 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
+    # Use a dedicated migration role in production; local dev falls back to datasource credentials.
+    user: ${KOVIAN_FLYWAY_DATABASE_USERNAME:${KOVIAN_DATABASE_USERNAME:kovian}}
+    password: ${KOVIAN_FLYWAY_DATABASE_PASSWORD:${KOVIAN_DATABASE_PASSWORD}}
 
 kovian:
   security:

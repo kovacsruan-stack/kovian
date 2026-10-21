@@ -52,3 +52,12 @@ test("removes duplicate demo actions and collapses advanced scheduling settings"
   assert.match(styles, /live-advanced-settings>summary/);
   assert.doesNotMatch(gate, /workspace-select-row[^\n]*<button className="secondary-button" onClick=\{\(\) => void refresh\(\)\} disabled=\{loading\}><RefreshCw size=\{14\}/);
 });
+
+
+test("customer-facing dashboard copy avoids internal workspace jargon and redundant API badges", () => {
+  assert.doesNotMatch(gate, /t\("Workspace autorizado", "Authorized workspace"\)/);
+  assert.doesNotMatch(gate, /<span>API<\/span>/);
+  assert.doesNotMatch(gate, /dados da API|API data/);
+  assert.match(gate, /t\("Empresa", "Company"\)/);
+  assert.match(gate, /O KOVIAN reúne clientes, agenda, serviços, contratos e financeiro em uma navegação única/);
+});

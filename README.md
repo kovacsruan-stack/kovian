@@ -38,7 +38,27 @@ O **Kovian** foi reescrito como uma aplicação web moderna em **React + TypeScr
 
 ## Estado de produção
 
-O build do frontend e o container podem ser validados no CI, mas isso não significa que o SaaS esteja homologado para clientes reais. Antes de usar em produção, configure e teste a API, PostgreSQL, OIDC, provisionamento de workspace, isolamento entre empresas, persistência compartilhada, TLS/HSTS no proxy externo, backups/restore e testes reais de navegador. Consulte `docs/PROJECT_STATUS.md` para os bloqueios conhecidos. Não use o modo de demonstração como agenda operacional.
+O build do frontend e o container podem ser validados no CI, mas isso não significa que o SaaS esteja homologado para clientes reais. Antes de usar em produção, configure e teste a API, PostgreSQL, OIDC, provisionamento de workspace, isolamento entre empresas, persistência compartilhada, TLS/HSTS no proxy externo, backups/restore e testes reais de navegador. Consulte [`docs/PROJECT_STATUS.md`](docs/PROJECT_STATUS.md) para os bloqueios conhecidos e [`docs/PRODUCTION_READINESS_GATES.md`](docs/PRODUCTION_READINESS_GATES.md) para a sequência obrigatória de configuração e homologação. Não use o modo de demonstração como agenda operacional.
+
+## Preflight de configuração de produção
+
+Antes de criar um deploy, preencha as variáveis exigidas pelo guia de produção e execute localmente em um shell seguro (não cole valores secretos em tickets ou logs):
+
+```bash
+node scripts/check-production-env.mjs
+```
+
+O comando valida formato de issuer OIDC, TLS/URL JDBC, origens CORS exatas, separação entre usuário runtime e usuário Flyway e mantém integrações opcionais desativadas. Ele não imprime valores secretos e não testa conectividade, permissões PostgreSQL, configuração do provedor OIDC nem isolamento entre tenants. Nunca use credenciais reais em arquivos `.env` versionados.
+
+## Auditoria somente leitura do PostgreSQL
+
+Antes da liberação, execute a auditoria com uma conexão administrativa aprovada e somente leitura, apontando para o banco correto e informando o nome do usuário usado pela API:
+
+```bash
+psql "$KOVIAN_AUDIT_DATABASE_URL" -v runtime_role='kovian_runtime' -f scripts/audit-production-db-roles.sql
+```
+
+O script não altera o banco. Ele lista atributos privilegiados e memberships do usuário runtime, tabelas que ele possui, tabelas públicas sem RLS, tabelas com `tenant_id` sem RLS, políticas e privilégios de tabela concedidos diretamente. Revise cada resultado: a consulta não decide automaticamente se tabelas globais ou exceções são seguras e não substitui testes de isolamento entre dois tenants usando o próprio usuário runtime. Não grave a URL de auditoria nem credenciais no repositório.
 
 ## Como Executar
 

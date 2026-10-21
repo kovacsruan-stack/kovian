@@ -33,5 +33,9 @@ class ReadinessControllerTest {
 
         assertEquals(503, exception.getStatusCode().value());
         assertEquals("Service is not ready.", exception.getReason());
+        org.junit.jupiter.api.Assertions.assertFalse(
+            exception.getMessage().contains("private connection details"),
+            "readiness errors must not expose database connection details"
+        );
     }
 }

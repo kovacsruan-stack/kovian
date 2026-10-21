@@ -127,7 +127,7 @@ export function CompanyLoginPage({ onNavigate, oidcConfigured = false, onOidcLog
                 <ShieldCheck size={13} />
                 {isRegisterMode
                   ? t("NOVA EMPRESA · CADASTRO SIMPLIFICADO", "NEW BUSINESS · QUICK SIGNUP")
-                  : t("ACESSO UNIFICADO · KOVIAN", "UNIFIED ACCESS · KOVIAN")}
+                  : t("ACESSO SEGURO", "SECURE ACCESS")}
               </span>
             </div>
 
@@ -140,12 +140,12 @@ export function CompanyLoginPage({ onNavigate, oidcConfigured = false, onOidcLog
             <p className="auth-split-subtitle">
               {isRegisterMode
                 ? t(
-                    "Crie o workspace da sua empresa em segundos e acerte a gestão da sua equipe e atendimentos.",
-                    "Create your company workspace in seconds and streamline team and service management.",
+                    "Crie a conta da sua empresa e organize sua equipe e seus atendimentos.",
+                    "Create your company account and streamline team and service management.",
                   )
                 : t(
-                    "Entre com seu e-mail e senha. O sistema reconhece automaticamente seu nível de acesso.",
-                    "Sign in with your email and password. Your role and workspace are resolved automatically.",
+                    "Entre com seu e-mail e senha. Seu acesso será identificado automaticamente.",
+                    "Sign in with your email and password. Your access level is identified automatically.",
                   )}
             </p>
 
@@ -259,8 +259,8 @@ export function CompanyLoginPage({ onNavigate, oidcConfigured = false, onOidcLog
                   <UserCheck size={16} style={{ flexShrink: 0, marginTop: "1px", color: "#008F78" }} />
                   <span>
                     {t(
-                      "Para criar a empresa principal, primeiro entre com sua identidade verificada. Depois do login, voc? poder? criar o workspace e configurar os dados da empresa. Nenhuma conta ser? criada apenas neste navegador.",
-                      "To create your primary company, first sign in with your verified identity. After signing in, you can create a workspace and configure your business. No account will be created only in this browser.",
+                      "Para criar a empresa principal, primeiro entre com sua identidade verificada. Depois do login, voc? poder? configurar os dados da empresa. Nenhuma conta ser? criada apenas neste navegador.",
+                      "To create your primary company, first sign in with your verified identity. After signing in, you can configure your business. No account will be created only in this browser.",
                     )}
                   </span>
                 </div>
@@ -386,7 +386,7 @@ export function CompanyLoginPage({ onNavigate, oidcConfigured = false, onOidcLog
           {/* Bottom Brand Footer */}
           <div className="auth-brand-footer">
             <span>&copy; {new Date().getFullYear()} KOVIAN · Todos os direitos reservados</span>
-            <span>Segurança e Isolamento por Workspace</span>
+            <span>Segurança e proteção de dados</span>
           </div>
         </aside>
       </div>

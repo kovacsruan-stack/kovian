@@ -3,10 +3,10 @@ name: Kovian Application CI
 on:
   push:
     branches: [main]
-    paths: ['src/**', 'apps/api/**', 'deploy/**', 'Dockerfile', 'tests/**', 'package.json', 'tsconfig.json', 'vite.config.ts', 'scripts/validate-platform-contracts.mjs', 'registry/**', '.github/workflows/kovian-apps.yml']
+    paths: ['src/**', 'apps/api/**', 'deploy/**', 'Dockerfile', 'tests/**', 'package.json', 'tsconfig.json', 'vite.config.ts', 'scripts/validate-platform-contracts.mjs', 'scripts/check-production-env.mjs', 'scripts/audit-production-db-roles.sql', 'registry/**', '.github/workflows/kovian-apps.yml']
   pull_request:
     branches: [main]
-    paths: ['src/**', 'apps/api/**', 'deploy/**', 'Dockerfile', 'tests/**', 'package.json', 'tsconfig.json', 'vite.config.ts', 'scripts/validate-platform-contracts.mjs', 'registry/**', '.github/workflows/kovian-apps.yml']
+    paths: ['src/**', 'apps/api/**', 'deploy/**', 'Dockerfile', 'tests/**', 'package.json', 'tsconfig.json', 'vite.config.ts', 'scripts/validate-platform-contracts.mjs', 'scripts/check-production-env.mjs', 'scripts/audit-production-db-roles.sql', 'registry/**', '.github/workflows/kovian-apps.yml']
   workflow_dispatch:
 
 permissions:
