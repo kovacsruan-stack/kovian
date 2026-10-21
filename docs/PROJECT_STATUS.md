@@ -2,6 +2,16 @@
 
 Updated: 2026-10-21
 
+
+## Live production readiness snapshot — 2026-10-21
+
+- Vercel `kovian-app` currently lists zero environment variables; `VITE_KOVIAN_API_BASE_URL`, OIDC authority and OIDC client ID are therefore still missing.
+- Read-only Supabase counts: zero Auth users, internal users, tenants, tenant memberships, workspace provisioning requests and platform admins. The owner account/workspace does not exist yet.
+- Catalog check: all 54 public tables have RLS enabled; none has FORCE RLS; 14 RLS-enabled tables have no policy and need an intentional policy/default-deny review before a least-privilege runtime database role can be approved.
+- Latest observed Actions workflows for `efab10222000c678042982d435d7bf84406e1d0f` all concluded `failure`; logs were not retrievable through the GitHub connector, so no pass is claimed.
+- No production configuration or database data was changed in that read-only check. See `docs/PRODUCTION_READINESS_GATES.md` for next gates.
+
+
 ## Production environment preflight — 2026-10-21
 
 - Added `scripts/check-production-env.mjs` to validate required production configuration without printing secrets: PostgreSQL JDBC/TLS settings, external credentials excluded from the JDBC URL, HTTPS OIDC issuer, exact HTTPS CORS origins, a single API audience, and distinct runtime/Flyway database usernames.
