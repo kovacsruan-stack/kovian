@@ -2,6 +2,12 @@
 
 This integration uses Supabase Auth for sign-in and the existing Spring Boot API as the resource server.
 
+## Current integration boundary
+
+This change adds the API-side identity endpoint and documents resource-server configuration; it does **not** yet replace the current browser login. The existing frontend uses `oidc-client-ts` and expects an OIDC authorization-code flow. Do not treat Supabase Auth as wired end-to-end until the frontend login/session lifecycle is migrated and verified against this project's Supabase configuration.
+
+No production variables, Supabase Auth settings, tenant memberships, or live deployments are changed by this code change. Keep the API fail-closed until all of the required follow-up steps below are complete.
+
 ## API environment
 
 Set these on the API host (Railway or another backend host), not in the browser:
