@@ -15,6 +15,8 @@ test("auth session endpoint exposes only a minimal verified JWT identity snapsho
   assert.match(controller, /"subject", safeClaim\(jwt, "sub"\)/);
   assert.match(controller, /"issuer", jwt.getIssuer\(\) == null/);
   assert.match(controller, /"tokenRole", safeClaim\(jwt, "role"\)/);
+  assert.match(controller, /safeClaim\(jwt, "sub"\)\.isBlank\(\)/);
+  assert.match(controller, /HttpStatus\.UNAUTHORIZED/);
   assert.doesNotMatch(controller, /"access_token"|"app_metadata"|"user_metadata"/);
 });
 
