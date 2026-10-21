@@ -25,7 +25,7 @@ public class AuthSessionController {
             "issuer", jwt.getIssuer() == null ? "" : jwt.getIssuer().toString(),
             "email", safeClaim(jwt, "email"),
             "emailVerified", Boolean.TRUE.equals(jwt.getClaim("email_verified")),
-            "role", safeClaim(jwt, "role")
+            "tokenRole", safeClaim(jwt, "role")
         );
     }
 
