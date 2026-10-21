@@ -1,12 +1,11 @@
 # ==============================================================================
 # KOVIAN SaaS — Blueprint de Infraestrutura Render (render.yaml)
 # ==============================================================================
-# Este arquivo define a publicação automatizada no Render (https://render.com).
-# Para publicar: Conecte o repositório no Render Dashboard e selecione "New Blueprint Instance".
+# Este arquivo prepara a infraestrutura; não prova que ela esteja publicada.
+# O API deve usar o repositório kovian, não o serviço legado kovian-finance.
 # ==============================================================================
 
 services:
-  # Backend Spring Boot 3.4 API
   - type: web
     name: kovian-api
     runtime: docker
@@ -30,25 +29,26 @@ services:
         fromDatabase:
           name: kovian-postgres
           property: password
+      - key: KOVIAN_OIDC_ISSUER_URI
+        sync: false # Configurar com o issuer OIDC real; vazio mantém rotas protegidas bloqueadas.
+      - key: KOVIAN_API_AUDIENCE
+        value: kovian-api
       - key: KOVIAN_CORS_ALLOWED_ORIGINS
-        sync: false # Preencher no dashboard com a URL do frontend (ex: https://kovian.vercel.app)
+        sync: false # URL(s) HTTPS exatas do frontend, sem barra final nem wildcard.
+      - key: KOVIAN_API_DOCS_ENABLED
+        value: "false"
       - key: KOVIAN_PLATFORM_ADMIN_ALLOWED_EMAILS
         value: kovacsruan@gmail.com
       - key: KOVIAN_PLATFORM_ADMIN_BOOTSTRAP_TOKEN
-        generateValue: true # Gera um segredo forte (>=16 chars) para provisionamento inicial
-      - key: GEMINI_API_KEY
-        sync: false # Preencher no dashboard com a chave do Google AI Studio
+        generateValue: true # Remover/rotacionar depois do provisionamento inicial.
       - key: KOVIAN_GEMINI_ENABLED
         value: "false"
-      - key: GEMINI_MODEL
-        value: gemini-3.8-flash
       - key: KOVIAN_EMAIL_ENABLED
         value: "false"
       - key: KOVIAN_STRIPE_LIVE_BILLING_ENABLED
         value: "false"
 
 databases:
-  # PostgreSQL 16 Gerenciado
   - name: kovian-postgres
     plan: starter
     databaseName: kovian
