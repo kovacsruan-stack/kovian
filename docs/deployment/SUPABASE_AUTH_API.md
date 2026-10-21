@@ -30,7 +30,7 @@ GET /api/auth/me
 Authorization: Bearer <supabase-access-token>
 ```
 
-The response is a minimal verified identity snapshot. It is not a workspace authorization grant.
+The response is a minimal verified identity snapshot. It is not a workspace authorization grant. Tokens without a non-empty `sub` are rejected with `401 Unauthorized`; `tokenRole` is the provider's token claim, not a Kovian workspace role.
 
 ## Required follow-up before real customer use
 
