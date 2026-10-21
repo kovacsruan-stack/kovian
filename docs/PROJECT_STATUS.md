@@ -2,6 +2,15 @@
 
 Updated: 2026-10-21
 
+## Production environment preflight — 2026-10-21
+
+- Added `scripts/check-production-env.mjs` to validate required production configuration without printing secrets: PostgreSQL JDBC/TLS settings, external credentials excluded from the JDBC URL, HTTPS OIDC issuer, exact HTTPS CORS origins, a single API audience, and distinct runtime/Flyway database usernames.
+- The preflight rejects enabling API docs, Gemini, email or Stripe live billing for the initial release gate.
+- Added four regression tests covering a valid configuration, missing identity/database values, insecure settings, and reuse of the same database user.
+- Wired the test into `npm test`, both control-plane/application validation workflows, and added operator instructions to the README and production release guide.
+- The preflight checks configuration shape only. It does not prove provider connectivity, valid credentials, actual PostgreSQL grants, OIDC token acceptance, or tenant isolation. Run it with intended variables injected securely; never commit production secrets.
+- Latest PR #47 head: `cc1f8104b77e590c75ea8e509d3228b11fbe4514`. New workflow runs had not yet appeared at the time of this update. CI is still unverified and the PR remains unmerged.
+
 ## Production readiness work — 2026-10-21
 
 - Added `docs/PRODUCTION_READINESS_GATES.md` as the release checklist for OIDC, the correct API deployment, the least-privilege database runtime role, cross-tenant isolation, owner provisioning and production smoke tests.
