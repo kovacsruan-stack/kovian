@@ -2819,3 +2819,9 @@ td small{display:block;color:#667085;font-size:9px;margin-top:5px}
     padding-bottom: 80px !important;
   }
 }
+
+
+/* Mobile login cleanup: the compact banner already contains the product mark. */
+@media (max-width: 960px) {
+  .auth-split-topbar .auth-split-brand-header { display: none !important; }
+}
