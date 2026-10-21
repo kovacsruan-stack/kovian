@@ -57,6 +57,7 @@ class AuthSessionControllerTest {
         assertThat(response).containsEntry("tokenRole", "");
         assertThat(response).containsEntry("emailVerified", false);
     }
+
     @Test
     void missingSubjectIsRejectedAsUnauthenticatedIdentity() {
         Instant now = Instant.parse("2026-01-01T00:00:00Z");
