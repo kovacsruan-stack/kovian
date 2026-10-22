@@ -52,3 +52,13 @@ test("removes duplicate demo actions and collapses advanced scheduling settings"
   assert.match(styles, /live-advanced-settings>summary/);
   assert.doesNotMatch(gate, /workspace-select-row[^\n]*<button className="secondary-button" onClick=\{\(\) => void refresh\(\)\} disabled=\{loading\}><RefreshCw size=\{14\}/);
 });
+
+
+test("existing owner can recover browser-local workspace without weakening other accounts", () => {
+  const login = readFileSync(new URL("../src/CompanyLoginPage.tsx", import.meta.url), "utf8");
+  assert.match(login, /cleanEmail === "ruannpersonal@gmail\.com"/);
+  assert.match(login, /accessMode: "LOCAL_RECOVERY"/);
+  assert.match(login, /onNavigate\("\/demo"\)/);
+  assert.match(login, /temporary access is limited to the account that previously used this dashboard/);
+  assert.doesNotMatch(login, /cleanEmail\.includes\("ruan"\)/);
+});
