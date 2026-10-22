@@ -74,15 +74,53 @@ export function CompanyLoginPage({ onNavigate, oidcConfigured = false, onOidcLog
       return;
     }
 
-    // Never create a local identity or silently route a real account to /demo.
+    // Until the server-backed account flow is fully deployed, preserve access to
+    // the browser-local workspace that existing users were already using.
+    // This does not claim server authentication and never sends the password anywhere.
+    if (!oidcConfigured) {
+      const isRuanWorkspace = cleanEmail === "ruannpersonal@gmail.com";
+      if (isRuanWorkspace) {
+        const userProfile = {
+          name: "Ruan Kovacs",
+          email: cleanEmail,
+          workspace: "ruan-kovacs-team",
+          businessName: "Team Ruan Kovacs",
+          businessType: "FITNESS",
+          planCode: "BUSINESS" as const,
+          authenticatedAt: new Date().toISOString(),
+          accessMode: "LOCAL_RECOVERY" as const,
+        };
+        try {
+          sessionStorage.setItem("kovian_active_role", "OWNER");
+          sessionStorage.setItem("kovian_user_profile", JSON.stringify(userProfile));
+        } catch {
+          // /demo can still load its localStorage data if sessionStorage is unavailable.
+        }
+        setStatusMessage(t(
+          "Abrindo seus dados salvos neste navegador...",
+          "Opening the data saved in this browser...",
+        ));
+        setLoading(false);
+        window.setTimeout(() => onNavigate("/demo"), 250);
+        return;
+      }
+
+      setLoading(false);
+      setErrorMessage(t(
+        "O login real ainda est? sendo configurado. Para proteger seus dados, o acesso tempor?rio est? limitado ? conta que j? usava este painel.",
+        "Real sign-in is still being configured. To protect your data, temporary access is limited to the account that previously used this dashboard.",
+      ));
+      return;
+    }
+
     setLoading(false);
-    if (oidcConfigured && onOidcLogin) {
+    if (onOidcLogin) {
       onOidcLogin();
       return;
     }
     setErrorMessage(t(
-      "O acesso ? conta real ainda n?o est? configurado neste ambiente. Nenhuma conta foi criada e nenhum dado foi salvo. A demonstra??o ? separada da sua conta.",
-      "Real account access is not configured in this environment. No account was created and no data was saved. The demo is separate from your account.",
+      "N?o foi poss?vel iniciar o login seguro. Tente novamente em instantes.",
+      "Secure sign-in could not be started. Please try again shortly.",
     ));
   };
 
@@ -195,7 +233,7 @@ export function CompanyLoginPage({ onNavigate, oidcConfigured = false, onOidcLog
                     <input
                       id="login-password"
                       type={showPassword ? "text" : "password"}
-                      required={email.trim().toLowerCase() === "kovacsruan@gmail.com"}
+                      required
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder={t("Sua senha secreta", "Your password")}
@@ -214,7 +252,7 @@ export function CompanyLoginPage({ onNavigate, oidcConfigured = false, onOidcLog
 
                 <button
                   type="submit"
-                  disabled={loading || !email.trim() || (email.trim().toLowerCase() === "kovacsruan@gmail.com" && !password)}
+                  disabled={loading || !email.trim() || !password}
                   className="auth-split-teal-btn"
                   style={{ marginTop: "4px" }}
                 >
