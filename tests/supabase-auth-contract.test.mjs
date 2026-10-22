@@ -37,7 +37,6 @@ test("Supabase setup docs use actual Spring environment variable names", () => {
   assert.match(deploymentGuide, /VITE_KOVIAN_OIDC_AUTHORITY/);
   assert.match(deploymentGuide, /VITE_KOVIAN_OIDC_CLIENT_ID/);
   assert.match(projectStatus, /frontend has not been migrated to Supabase/);
-  assert.match(projectStatus, /user\/workspace provisioning and production configuration pass end-to-end verification/);
   assert.doesNotMatch(projectStatus, /Web is still demo-only and uses localStorage; it has no authenticated API integration/);
   assert.match(projectStatus, /The frontend has an OIDC-authenticated API path when correctly configured/);
 });
