@@ -22,7 +22,7 @@ O KOVIAN SaaS foi projetado para operar com desacoplamento estrito entre camadas
                   ▼ Chamadas REST (JSON / HTTPS com CORS restrito)
      ┌────────────────────────┐
      │   Backend API Java 21  │  -> Google Cloud Run / Render Web Service
-     │   (Spring Boot 3.4)    │     Domínio: https://api.kovian.com.br
+     │   (Spring Boot 3.5)    │     Domínio: https://api.kovian.com.br
      └────────────────────────┘
          │          │         │
          │          │         └─► [ Google AI Studio / Gemini API ] (Server-side)
@@ -34,7 +34,7 @@ O KOVIAN SaaS foi projetado para operar com desacoplamento estrito entre camadas
          ▼ Conexão JDBC Pool HikariCP (SSL Obrigatório)
      ┌────────────────────────┐
      │ PostgreSQL 16 Gerenc.  │  -> Render PG / Google Cloud SQL / Supabase
-     │ (24 Migrações Flyway)  │     Tabelas multi-tenant com constraints
+     │ (28 Migrações Flyway)  │     Tabelas multi-tenant com constraints
      └────────────────────────┘
 ```
 
@@ -51,12 +51,14 @@ O repositório já inclui o arquivo [`render.yaml`](file:///D:/GitHub/kovian-mai
 4. O Render detectará automaticamente o arquivo `render.yaml` e provisionará:
    - **Banco de Dados**: `kovian-postgres` (PostgreSQL 16 Gerenciado).
    - **Backend Web Service**: `kovian-api` (Docker a partir de `apps/api/Dockerfile`).
-5. Configure as variáveis de ambiente sensíveis no painel do Web Service:
-   - `KOVIAN_CORS_ALLOWED_ORIGINS`: URL final do frontend (ex: `https://kovian.vercel.app` ou `https://app.kovian.com.br`).
+5. Configure as variáveis de ambiente no painel do Web Service:
+   - `KOVIAN_CORS_ALLOWED_ORIGINS`: origem HTTPS exata do frontend (sem caminho ou barra final).
+   - `KOVIAN_OIDC_ISSUER_URI`: issuer exato do provedor OIDC escolhido. Se ficar vazio, a API mantém as rotas protegidas em modo fail-closed.
+   - `KOVIAN_API_AUDIENCE`: audience esperada no claim `aud`; confirme o valor no token emitido antes de ativar o serviço. Não use `authenticated` automaticamente: isso depende do provedor.
    - `GEMINI_API_KEY`: Sua chave obtida no [Google AI Studio](https://aistudio.google.com/).
    - `KOVIAN_GEMINI_ENABLED`: Mude para `true` para ativar o assistente.
    - `KOVIAN_PLATFORM_ADMIN_ALLOWED_EMAILS`: `kovacsruan@gmail.com`.
-6. O Render inicializará o contêiner e executará automaticamente as 24 migrações do Flyway.
+6. O Render inicializará o contêiner e executará automaticamente as 28 migrações do Flyway.
 7. O endpoint de saúde responderá em `https://kovian-api.onrender.com/api/health/ready`.
 
 ---
@@ -98,9 +100,14 @@ O repositório inclui a especificação Knative em [`cloudrun-service.yaml`](fil
    - **Build Command**: `npm run build`
    - **Output Directory**: `dist`
 3. Configure as Variáveis de Ambiente no painel do frontend:
-   - `VITE_KOVIAN_API_BASE_URL`: URL HTTPS pública do backend (ex: `https://kovian-api.onrender.com` ou `https://api.kovian.com.br`).
-4. Execute o Deploy.
-5. Para roteamento SPA (garantir que URLs diretas como `/#faq`, `/login`, `/admin` funcionem), o Vite e o Vercel utilizam por padrão a reescrita de rotas para `/index.html`.
+   - `VITE_KOVIAN_API_BASE_URL`: URL HTTPS pública da API.
+   - `VITE_KOVIAN_OIDC_AUTHORITY`: issuer/authority do provedor OIDC atualmente adotado pelo projeto.
+   - `VITE_KOVIAN_OIDC_CLIENT_ID`: identificador do cliente SPA registrado no provedor (não é um client secret).
+   - `VITE_KOVIAN_OIDC_REDIRECT_URI` (opcional): callback exato; por padrão, `<frontend-origin>/auth/callback`.
+   - `VITE_KOVIAN_OIDC_POST_LOGOUT_REDIRECT_URI` (opcional): retorno após logout; por padrão, a origem do frontend.
+4. No painel do provedor OIDC, registre o callback HTTPS exato e a URL de retorno após logout para cada domínio de produção/preview autorizado. Confirme também que o issuer/audience configurados na API validam os tokens emitidos por esse mesmo provedor.
+5. Execute o Deploy e teste login, callback, recarga da página, expiração/logout e acesso a um workspace autorizado. Não preencha esses valores com placeholders nem habilite modo demo em produção. A integração Supabase descrita separadamente ainda exige migração do frontend e não substitui automaticamente a configuração OIDC atual.
+6. Para roteamento SPA (garantir que URLs diretas como `/#faq`, `/login`, `/admin` funcionem), o Vite e o Vercel utilizam por padrão a reescrita de rotas para `/index.html`.
 
 ---
 

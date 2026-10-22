@@ -6,7 +6,7 @@
 # ==============================================================================
 
 services:
-  # Backend Spring Boot 3.4 API
+  # Backend Spring Boot 3.5 API
   - type: web
     name: kovian-api
     runtime: docker
@@ -32,6 +32,10 @@ services:
           property: password
       - key: KOVIAN_CORS_ALLOWED_ORIGINS
         sync: false # Preencher no dashboard com a URL do frontend (ex: https://kovian.vercel.app)
+      - key: KOVIAN_OIDC_ISSUER_URI
+        sync: false # Configurar apenas com o issuer exato do provedor OIDC adotado
+      - key: KOVIAN_API_AUDIENCE
+        sync: false # Deve corresponder ao claim aud dos tokens emitidos pelo provedor
       - key: KOVIAN_PLATFORM_ADMIN_ALLOWED_EMAILS
         value: kovacsruan@gmail.com
       - key: KOVIAN_PLATFORM_ADMIN_BOOTSTRAP_TOKEN
