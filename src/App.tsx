@@ -11,7 +11,7 @@ import { CompactLanguageSwitch } from "./components/CompactLanguageSwitch";
 import { CsvImportModal } from "./components/CsvImportModal";
 import { downloadCsvFile, generateSampleCsv } from "./lib/csvImport";
 
-type Customer = { id: number; name: string; email: string; phone: string; countryCode: string; status: "Ativo" | "Lead" | "Arquivado" };
+type Customer = { id: number; name: string; email: string; phone: string; countryCode: string; notes?: string; status: "Ativo" | "Lead" | "Arquivado" };
 type Booking = { id: number; customer: string; service: string; date: string; time: string; status: "Confirmado" | "Aguardando" | "Concluído" | "Cancelado" | "Ausente" };
 type Entry = { id: number; description: string; type: "Receita" | "Despesa"; amount: number; date: string; status: "Recebido" | "Pendente"; category?: string };
 type Service = { id: number; name: string; duration: number; price: number; category: string; active?: boolean };
@@ -2240,15 +2240,19 @@ export function DemoDashboard() {
           existingCustomers={customers.map(c => ({ fullName: c.name, email: c.email, phone: c.phone }))}
           onSuccess={(count, newItems) => {
             if (newItems && newItems.length > 0) {
-              const formatted: Customer[] = newItems.map((item, idx) => ({
-                id: Date.now() + idx,
-                name: item.fullName,
-                email: item.email || "",
-                phone: item.phone || "",
-                countryCode: "BR",
-                status: (item.status === "LEAD" ? "Lead" : item.status === "ARCHIVED" ? "Arquivado" : "Ativo") as Customer["status"],
-              }));
-              setCustomers(prev => [...prev, ...formatted]);
+              setCustomers(prev => {
+                const nextId = prev.reduce((maxId, customer) => Math.max(maxId, customer.id), 0) + 1;
+                const formatted: Customer[] = newItems.map((item, idx) => ({
+                  id: nextId + idx,
+                  name: item.fullName.trim(),
+                  email: item.email?.trim() || "",
+                  phone: item.phone?.trim() || "",
+                  countryCode: "BR",
+                  notes: item.notes?.trim() || "",
+                  status: (item.status === "LEAD" ? "Lead" : item.status === "ARCHIVED" ? "Arquivado" : "Ativo") as Customer["status"],
+                }));
+                return [...prev, ...formatted];
+              });
             }
             setNotice(language === "en" ? `${count} customers successfully imported!` : `${count} clientes importados com sucesso!`);
             setCsvImportOpen(false);
