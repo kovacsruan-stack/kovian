@@ -95,3 +95,15 @@ test('tenant database controllers establish a validated transaction-local RLS co
     assert.match(controller, /@TenantScoped\s+public class/);
   }
 });
+
+const optimizedTenantRls = readFileSync(new URL('../apps/api/src/main/resources/db/migration/V29__optimize_tenant_rls_context_evaluation.sql', import.meta.url), 'utf8');
+
+test('tenant RLS predicates use initplan-safe context lookup without weakening isolation', () => {
+  assert.match(optimizedTenantRls, /DROP POLICY %I ON public\.%I/);
+  assert.match(optimizedTenantRls, /CREATE POLICY %I ON public\.%I FOR ALL USING/);
+  assert.match(optimizedTenantRls, /\(SELECT NULLIF\(current_setting\(''kovian\.tenant_id'', true\), ''\)\:\:uuid\)/);
+  assert.match(optimizedTenantRls, /WITH CHECK/);
+  assert.match(optimizedTenantRls, /kovian_tenant_isolation/);
+  assert.match(optimizedTenantRls, /kovian_membership_onboarding_tenant_isolation/);
+  assert.match(optimizedTenantRls, /m\.tenant_id = \(SELECT NULLIF\(current_setting/);
+});
