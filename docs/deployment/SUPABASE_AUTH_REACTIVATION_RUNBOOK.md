@@ -83,9 +83,9 @@ Após concluir a inspeção e aprovar o plano:
 1. Confirmar o método inicial de login; a proposta padrão é e-mail/senha.
 2. Manter cadastro público desabilitado para o piloto privado; criar o primeiro OWNER por fluxo administrativo controlado e verificado. Nunca permitir que um usuário escolha o próprio tenant ou papel privilegiado.
 3. Definir a URL canônica do frontend e URLs de callback exatas; não adicionar curingas.
-3. Planejar recuperação de senha e remetente de e-mail. Verificar os limites de envio do plano Free antes de depender do remetente padrão.
-4. Confirmar issuer e audience com um token de teste real, sem registrar o token em logs.
-5. Não alterar segredos legados nem rotacionar signing keys como parte da restauração.
+4. Planejar recuperação de senha e remetente de e-mail. Verificar os limites de envio do plano Free antes de depender do remetente padrão.
+5. Confirmar issuer e audience com um token de teste real, sem registrar o token em logs.
+6. Não alterar segredos legados nem rotacionar signing keys como parte da restauração.
 
 Valores candidatos a validar, não aplicar automaticamente:
 - Frontend: confirmar o domínio canônico vigente antes de incluí-lo.
