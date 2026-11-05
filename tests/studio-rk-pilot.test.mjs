@@ -36,3 +36,25 @@ test("workspace backup preserves payment configuration and attendance states", (
   assert.match(app, /setDemoPaymentProvider\(\(data\.demoPaymentProvider as typeof demoPaymentProvider \| undefined\) \?\? "NONE"\)/);
   assert.match(app, /\[1, 2\]\.includes\(Number\(data\.version\)\)/);
 });
+
+test("customer CSV import preserves notes and allocates collision-free sequential IDs", () => {
+  assert.match(app, /const nextId = prev\.reduce\(\(maxId, customer\) => Math\.max\(maxId, customer\.id\), 0\) \+ 1/);
+  assert.match(app, /notes: item\.notes\?\.trim\(\) \|\| ""/);
+  assert.match(app, /type Customer = \{[^\n]*notes\?: string/);
+});
+
+test("customer edit validates email, phone, duplicates, and exposes notes field", () => {
+  assert.match(app, /Informe um e-mail válido ou deixe o campo vazio/);
+  assert.match(app, /Informe um telefone válido com pelo menos 8 dígitos/);
+  assert.match(app, /Já existe outro cliente ativo com esse e-mail ou telefone/);
+  assert.match(app, /value=\{editingCustomer\.notes \?\? ""\}/);
+  assert.match(app, /maxLength=\{1000\}/);
+});
+
+test("CSV sample template is tailored to Studio RK services and avoids sensitive sample notes", () => {
+  const csv = await readFile(new URL("../src/lib/csvImport.ts", import.meta.url), "utf8");
+  assert.match(csv, /Turma Funcional - manhã/);
+  assert.match(csv, /Turma Funcional - noite/);
+  assert.match(csv, /Interesse no Funcional Kids/);
+  assert.doesNotMatch(csv, /Atestado médico entregue/);
+});
