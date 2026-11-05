@@ -420,8 +420,34 @@ export function DemoDashboard() {
     e.preventDefault();
     if (!editingCustomer) return;
     const name = editingCustomer.name.trim();
-    if (!name) { setNotice("O nome do cliente não pode ficar em branco."); return; }
-    setCustomers(old => old.map(c => c.id === editingCustomer.id ? { ...editingCustomer, name } : c));
+    const email = editingCustomer.email.trim().toLowerCase();
+    const phone = editingCustomer.phone.trim();
+    const phoneDigits = normalizePhoneDigits(phone);
+    if (!name || name.length < 2 || name.length > 180) {
+      setNotice("Informe um nome com pelo menos 2 e no máximo 180 caracteres.");
+      return;
+    }
+    if (email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+      setNotice("Informe um e-mail válido ou deixe o campo vazio.");
+      return;
+    }
+    if (phone && phoneDigits.length < 8) {
+      setNotice("Informe um telefone válido com pelo menos 8 dígitos ou deixe o campo vazio.");
+      return;
+    }
+    const duplicate = customers.some(customer =>
+      customer.id !== editingCustomer.id &&
+      customer.status !== "Arquivado" &&
+      ((email && customer.email.trim().toLowerCase() === email) ||
+        (phoneDigits && normalizePhoneDigits(customer.phone) === phoneDigits))
+    );
+    if (duplicate) {
+      setNotice("Já existe outro cliente ativo com esse e-mail ou telefone.");
+      return;
+    }
+    setCustomers(old => old.map(c => c.id === editingCustomer.id
+      ? { ...editingCustomer, name, email, phone, notes: editingCustomer.notes?.trim() ?? "" }
+      : c));
     setEditingCustomer(null);
     setNotice("Dados do cliente atualizados com sucesso.");
   };
