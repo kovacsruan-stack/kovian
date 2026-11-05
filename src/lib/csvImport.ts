@@ -399,10 +399,10 @@ export function escapeCsvCell(value: unknown): string {
 export function generateSampleCsv(delimiter = ";"): string {
   const headers = ["Nome Completo", "E-mail", "Telefone", "Status", "Observações"];
   const rows = [
-    ["João Carlos da Silva", "joao.silva@exemplo.com", "(11) 98765-4321", "Ativo", "Aluno de Pilates - Terça e Quinta"],
-    ["Maria Conceição Santos", "maria.santos@exemplo.com", "(21) 99887-1122", "Ativo", "Atestado médico entregue"],
-    ["Ana Beatriz Ferreira", "ana.ferreira@exemplo.com", "(31) 97654-3210", "Lead", "Interesse em sessões individuais"],
-    ["Carlos Eduardo Lima", "carlos.lima@exemplo.com", "(41) 98822-3344", "Ativo", "Plano trimestral"],
+    ["João Carlos da Silva", "joao.silva@exemplo.com", "(31) 98765-4321", "Ativo", "Turma Funcional - manhã"],
+    ["Maria Conceição Santos", "maria.santos@exemplo.com", "(38) 99887-1122", "Ativo", "Turma Funcional - noite"],
+    ["Ana Beatriz Ferreira", "ana.ferreira@exemplo.com", "(38) 97654-3210", "Lead", "Interesse no Funcional Kids"],
+    ["Carlos Eduardo Lima", "carlos.lima@exemplo.com", "(38) 98822-3344", "Ativo", "Personal Trainer"],
   ];
 
   const headerLine = headers.map(escapeCsvCell).join(delimiter);
