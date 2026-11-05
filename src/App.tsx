@@ -499,7 +499,7 @@ export function DemoDashboard() {
   };
 
   const exportWorkspaceBackup = () => {
-    const backup = { format: "kovian-demo-backup", version: 1, exportedAt: new Date().toISOString(), branding, customers, bookings, entries, services, memberships, groupSessions };
+    const backup = { format: "kovian-demo-backup", version: 2, exportedAt: new Date().toISOString(), branding, customers, bookings, entries, services, memberships, groupSessions, demoPaymentProvider };
     const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
@@ -519,7 +519,10 @@ export function DemoDashboard() {
       if (!parsed || typeof parsed !== "object") throw new Error("O arquivo não contém um backup válido.");
       const data = parsed as Record<string, unknown>;
       const isRecordArray = (value: unknown): value is Array<Record<string, unknown>> => Array.isArray(value) && value.every(item => item !== null && typeof item === "object" && !Array.isArray(item));
-      if (data.format !== "kovian-demo-backup" || data.version !== 1 || !data.branding || typeof data.branding !== "object" || !isRecordArray(data.customers) || !isRecordArray(data.bookings) || !isRecordArray(data.entries) || !isRecordArray(data.services) || !isRecordArray(data.memberships) || !isRecordArray(data.groupSessions)) throw new Error("Estrutura incompatível. Selecione um backup JSON exportado pelo KOVIAN.");
+      if (data.format !== "kovian-demo-backup" || ![1, 2].includes(Number(data.version)) || !data.branding || typeof data.branding !== "object" || !isRecordArray(data.customers) || !isRecordArray(data.bookings) || !isRecordArray(data.entries) || !isRecordArray(data.services) || !isRecordArray(data.memberships) || !isRecordArray(data.groupSessions)) throw new Error("Estrutura incompatível. Selecione um backup JSON exportado pelo KOVIAN.");
+      const validPaymentProvider = (value: unknown): value is "NONE" | "STRIPE_CONNECT" | "MERCADO_PAGO" | "ASAAS" | "PAGARME" =>
+        value === undefined || ["NONE", "STRIPE_CONNECT", "MERCADO_PAGO", "ASAAS", "PAGARME"].includes(String(value));
+      if (!validPaymentProvider(data.demoPaymentProvider)) throw new Error("O provedor de pagamento informado no backup é inválido.");
       const nextBranding = data.branding as TenantBranding;
       if (typeof nextBranding.businessName !== "string" || typeof nextBranding.shortName !== "string" || typeof nextBranding.accentColor !== "string" || !/^#[0-9a-fA-F]{6}$/.test(nextBranding.accentColor)) throw new Error("A identidade visual do backup é inválida.");
       const validDate = (value: unknown) => typeof value === "string" && (value === "" || /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`)) && new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value);
@@ -527,7 +530,7 @@ export function DemoDashboard() {
       const validId = (value: unknown) => typeof value === "number" && Number.isSafeInteger(value) && value > 0;
       const uniqueIds = (rows: Array<Record<string, unknown>>) => rows.every(row => validId(row.id)) && new Set(rows.map(row => row.id)).size === rows.length;
       const validCustomers = uniqueIds(data.customers) && data.customers.every(c => typeof c.name === "string" && c.name.trim().length > 0 && c.name.length <= 120 && typeof c.email === "string" && c.email.length <= 180 && typeof c.phone === "string" && c.phone.length <= 40 && typeof c.countryCode === "string" && c.countryCode.length <= 8 && ["Ativo", "Lead", "Arquivado"].includes(String(c.status)));
-      const validBookings = uniqueIds(data.bookings) && data.bookings.every(b => typeof b.customer === "string" && b.customer.trim().length > 0 && typeof b.service === "string" && b.service.trim().length > 0 && validDate(b.date) && validTime(b.time) && ["Confirmado", "Aguardando", "Concluído", "Cancelado"].includes(String(b.status)));
+      const validBookings = uniqueIds(data.bookings) && data.bookings.every(b => typeof b.customer === "string" && b.customer.trim().length > 0 && typeof b.service === "string" && b.service.trim().length > 0 && validDate(b.date) && validTime(b.time) && ["Confirmado", "Aguardando", "Concluído", "Cancelado", "Ausente"].includes(String(b.status)));
       const validEntries = uniqueIds(data.entries) && data.entries.every(e => typeof e.description === "string" && e.description.trim().length > 0 && e.description.length <= 140 && ["Receita", "Despesa"].includes(String(e.type)) && typeof e.amount === "number" && Number.isFinite(e.amount) && e.amount >= 0 && validDate(e.date) && ["Recebido", "Pendente"].includes(String(e.status)));
       const validServices = uniqueIds(data.services) && data.services.every(s => typeof s.name === "string" && s.name.trim().length > 0 && s.name.length <= 180 && typeof s.category === "string" && s.category.length <= 80 && typeof s.duration === "number" && Number.isInteger(s.duration) && s.duration >= 5 && s.duration <= 1440 && typeof s.price === "number" && Number.isFinite(s.price) && s.price >= 0 && (s.active === undefined || typeof s.active === "boolean"));
       const validMemberships = uniqueIds(data.memberships) && data.memberships.every(m => typeof m.customer === "string" && m.customer.trim().length > 0 && typeof m.plan === "string" && m.plan.trim().length > 0 && m.plan.length <= 120 && ["Semanal", "Mensal", "Trimestral", "Anual"].includes(String(m.interval)) && typeof m.price === "number" && Number.isFinite(m.price) && m.price >= 0 && validDate(m.startDate) && validDate(m.endDate) && ["Ativo", "Congelado", "Cancelado"].includes(String(m.status)));
@@ -538,7 +541,7 @@ export function DemoDashboard() {
       if (data.bookings.some(b => !customerNames.has(b.customer as string) || !serviceNames.has(b.service as string)) || data.memberships.some(m => !customerNames.has(m.customer as string)) || data.groupSessions.some(g => [...g.enrolledCustomers as string[], ...g.waitlistCustomers as string[], ...g.attendedCustomers as string[]].some(name => !customerNames.has(name)))) throw new Error("O backup contém referências a clientes ou serviços inexistentes. Nenhum dado foi alterado.");
       const proceed = typeof window !== "undefined" && typeof window.confirm === "function" ? window.confirm(`Importar este backup substituirá os dados locais atuais de ${branding.businessName || "Minha empresa"}. Essa ação não pode ser desfeita. Continuar?`) : true;
       if (!proceed) return;
-      setBranding(nextBranding); setCustomers(data.customers as Customer[]); setBookings(data.bookings as Booking[]); setEntries(data.entries as Entry[]); setServices(data.services as Service[]); setMemberships(data.memberships as Membership[]); setGroupSessions(data.groupSessions as GroupSession[]); setQuery(""); setActive("Visão geral");
+      setBranding(nextBranding); setCustomers(data.customers as Customer[]); setBookings(data.bookings as Booking[]); setEntries(data.entries as Entry[]); setServices(data.services as Service[]); setMemberships(data.memberships as Membership[]); setGroupSessions(data.groupSessions as GroupSession[]); setDemoPaymentProvider((data.demoPaymentProvider as typeof demoPaymentProvider | undefined) ?? "NONE"); setQuery(""); setActive("Visão geral");
       setNotice("Backup importado com sucesso para este navegador. Os dados não foram enviados ao servidor.");
     } catch (error) { setNotice(`Não foi possível importar o backup: ${error instanceof Error ? error.message : "arquivo inválido"}`); }
   };
