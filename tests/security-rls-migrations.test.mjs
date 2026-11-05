@@ -101,9 +101,8 @@ const optimizedTenantRls = readFileSync(new URL('../apps/api/src/main/resources/
 test('tenant RLS predicates use initplan-safe context lookup without weakening isolation', () => {
   assert.match(optimizedTenantRls, /DROP POLICY %I ON public\.%I/);
   assert.match(optimizedTenantRls, /CREATE POLICY %I ON public\.%I FOR ALL USING/);
-  assert.match(optimizedTenantRls, /\\(SELECT NULLIF\\(current_setting/);
+  assert.match(optimizedTenantRls, /\(SELECT NULLIF\(current_setting/);
   assert.match(optimizedTenantRls, /WITH CHECK/);
   assert.match(optimizedTenantRls, /kovian_tenant_isolation/);
   assert.match(optimizedTenantRls, /kovian_membership_onboarding_tenant_isolation/);
-  assert.match(optimizedTenantRls, /\\(SELECT NULLIF\\(current_setting/);
 });
