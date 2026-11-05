@@ -49,6 +49,17 @@ jobs:
           java-version: '21'
           cache: maven
           cache-dependency-path: apps/api/pom.xml
+      - name: Create Supabase-compatible roles in the ephemeral test database
+        shell: bash
+        run: |
+          set -euo pipefail
+          postgres_container="$(docker ps --filter ancestor=postgres:16 --format '{{.ID}}' | head -n 1)"
+          if [[ -z "$postgres_container" ]]; then
+            echo "PostgreSQL service container was not found." >&2
+            exit 1
+          fi
+          docker exec "$postgres_container" psql --username postgres --dbname kovian_test --set ON_ERROR_STOP=1 \
+            --command "CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN;"
       - name: Verify Spring Boot API
         run: mvn --batch-mode --no-transfer-progress -f apps/api/pom.xml verify
 
