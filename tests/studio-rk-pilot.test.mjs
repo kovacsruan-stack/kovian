@@ -51,7 +51,7 @@ test("customer edit validates email, phone, duplicates, and exposes notes field"
   assert.match(app, /maxLength=\{1000\}/);
 });
 
-test("CSV sample template is tailored to Studio RK services and avoids sensitive sample notes", () => {
+test("CSV sample template is tailored to Studio RK services and avoids sensitive sample notes", async () => {
   const csv = await readFile(new URL("../src/lib/csvImport.ts", import.meta.url), "utf8");
   assert.match(csv, /Turma Funcional - manhã/);
   assert.match(csv, /Turma Funcional - noite/);
