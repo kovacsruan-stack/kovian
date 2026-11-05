@@ -42,6 +42,8 @@ Antes de qualquer ação que possa gerar custo, conferir o preço/impacto inform
 
 ## Fase 2 — inspeção somente leitura
 
+**Atenção ao Supabase CLI v3:** desde novembro de 2026, comandos de banco e migrations usam o stack local por padrão; operações hospedadas exigem o sinalizador explícito `--remote`. Antes de qualquer comando, consultar `supabase --help` e o help do subcomando, confirmar o projeto-alvo e nunca depender de defaults. Essa observação não autoriza operações hospedadas.
+
 Antes de mudar qualquer configuração:
 1. Listar schemas, tabelas, colunas, chaves, índices e políticas RLS.
 2. Listar migrations registradas e comparar com as migrations Flyway do repositório.
