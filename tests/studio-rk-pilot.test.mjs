@@ -1,0 +1,30 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+
+const app = await readFile(new URL("../src/App.tsx", import.meta.url), "utf8");
+const entry = await readFile(new URL("../src/main.tsx", import.meta.url), "utf8");
+
+test("Studio RK pilot uses RK identity and does not preload fake operational records", () => {
+  assert.match(app, /businessName: "Studio RK", shortName: "RK", accentColor: "#16845B"/);
+  assert.match(app, /const seedCustomers: Customer\[\] = \[\]/);
+  assert.match(app, /const seedBookings: Booking\[\] = \[\]/);
+  assert.match(app, /const seedEntries: Entry\[\] = \[\]/);
+  assert.match(app, /const seedGroupSessions: GroupSession\[\] = \[\]/);
+  assert.match(app, /const seedMemberships: Membership\[\] = \[\]/);
+  assert.match(app, /name: "Funcional"/);
+  assert.match(app, /name: "Funcional Kids"/);
+  assert.match(app, /name: "Personal Trainer"/);
+});
+
+test("local persistence failures are surfaced to the operator", () => {
+  assert.match(app, /kovian-demo-storage-error/);
+  assert.match(app, /Não foi possível salvar/);
+  assert.match(app, /window\.removeEventListener\("kovian-demo-storage-error", onStorageError\)/);
+});
+
+test("private pilot keeps its explicit local-only safety notice", () => {
+  assert.match(entry, /Ambiente privado de avaliação/);
+  assert.match(entry, /localStorage/);
+  assert.match(entry, /Não cadastre dados reais de alunos/);
+});
