@@ -74,8 +74,11 @@ const readDemo = <T,>(key: string, fallback: T): T => {
 const writeDemo = (key: string, value: unknown) => {
   try {
     localStorage.setItem(key, JSON.stringify(value));
+    return true;
   } catch {
-    /* Demo remains usable if storage is unavailable or full. */
+    // Surface persistence failures so the operator does not mistake unsaved data for a successful save.
+    window.dispatchEvent(new CustomEvent("kovian-demo-storage-error", { detail: { key } }));
+    return false;
   }
 };
 
@@ -213,6 +216,17 @@ export function DemoDashboard() {
     serviceName: "", serviceDuration: "30", servicePrice: "", serviceCategory: "Atendimento",
     groupTitle: "", groupCapacity: "10", groupDate: today(), groupTime: "18:00"
   });
+
+  useEffect(() => {
+    const onStorageError = (event: Event) => {
+      const key = (event as CustomEvent<{ key?: string }>).detail?.key;
+      setNotice(key
+        ? `Não foi possível salvar "${key}" neste navegador. Exporte um backup e libere espaço antes de continuar.`
+        : "Não foi possível salvar os dados neste navegador. Exporte um backup e libere espaço antes de continuar.");
+    };
+    window.addEventListener("kovian-demo-storage-error", onStorageError);
+    return () => window.removeEventListener("kovian-demo-storage-error", onStorageError);
+  }, []);
 
   useEffect(() => { writeDemo("kovian-demo-customers", customers); }, [customers]);
   useEffect(() => {
