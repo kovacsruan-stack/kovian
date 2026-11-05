@@ -3,10 +3,10 @@ name: Kovian Application CI
 on:
   push:
     branches: [main]
-    paths: ['src/**', 'apps/api/**', 'deploy/**', 'Dockerfile', 'tests/**', 'package.json', 'tsconfig.json', 'vite.config.ts', 'scripts/validate-platform-contracts.mjs', 'registry/**', '.github/workflows/kovian-apps.yml']
+    paths: ['src/**', 'apps/api/**', 'deploy/**', 'Dockerfile', 'tests/**', 'package.json', 'tsconfig.json', 'vite.config.ts', 'scripts/validate-platform-contracts.mjs', 'scripts/check-production-env.mjs', 'scripts/audit-production-db-roles.sql', 'registry/**', '.github/workflows/kovian-apps.yml']
   pull_request:
     branches: [main]
-    paths: ['src/**', 'apps/api/**', 'deploy/**', 'Dockerfile', 'tests/**', 'package.json', 'tsconfig.json', 'vite.config.ts', 'scripts/validate-platform-contracts.mjs', 'registry/**', '.github/workflows/kovian-apps.yml']
+    paths: ['src/**', 'apps/api/**', 'deploy/**', 'Dockerfile', 'tests/**', 'package.json', 'tsconfig.json', 'vite.config.ts', 'scripts/validate-platform-contracts.mjs', 'scripts/check-production-env.mjs', 'scripts/audit-production-db-roles.sql', 'registry/**', '.github/workflows/kovian-apps.yml']
   workflow_dispatch:
 
 permissions:
@@ -21,6 +21,24 @@ jobs:
     name: API compile and unit tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      KOVIAN_TEST_DATABASE_URL: jdbc:postgresql://localhost:5432/kovian_test
+      KOVIAN_TEST_DATABASE_USERNAME: postgres
+      KOVIAN_TEST_DATABASE_PASSWORD: postgres
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: kovian_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d kovian_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,6 +49,17 @@ jobs:
           java-version: '21'
           cache: maven
           cache-dependency-path: apps/api/pom.xml
+      - name: Create Supabase-compatible roles in the ephemeral test database
+        shell: bash
+        run: |
+          set -euo pipefail
+          postgres_container="$(docker ps --filter ancestor=postgres:16 --format '{{.ID}}' | head -n 1)"
+          if [[ -z "$postgres_container" ]]; then
+            echo "PostgreSQL service container was not found." >&2
+            exit 1
+          fi
+          docker exec "$postgres_container" psql --username postgres --dbname kovian_test --set ON_ERROR_STOP=1 \
+            --command "CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN;"
       - name: Verify Spring Boot API
         run: mvn --batch-mode --no-transfer-progress -f apps/api/pom.xml verify
 
