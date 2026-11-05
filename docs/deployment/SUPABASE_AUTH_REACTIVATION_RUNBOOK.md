@@ -13,7 +13,7 @@ Restaurar de forma controlada o projeto Supabase existente e preparar o Supabase
 - URL do projeto: `https://rpvxcwhrqezietdmwvqa.supabase.co`
 - A operação de restore foi aceita pela plataforma.
 - O último status consultado pela API de gestão é `COMING_UP`; a inicialização ainda não foi concluída.
-- A API de gestão informa PostgreSQL 17.11.0.003.
+- A API de gestão informa PostgreSQL 17.11.0.003 e status `ACTIVE_HEALTHY` após a inicialização.
 - A URL do projeto e as chaves publicáveis foram recuperadas via ferramenta; os valores das chaves não são reproduzidos neste documento ou na conversa.
 - Consultas de tabelas e extensões falharam com “Database is possibly not accessible at the moment”.
 - A listagem de migrations retornou vazia enquanto o banco não estava acessível. Isso não comprova que o banco está vazio nem que não há histórico de migrations.
