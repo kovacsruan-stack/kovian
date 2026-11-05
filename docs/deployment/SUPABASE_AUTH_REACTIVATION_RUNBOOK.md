@@ -51,6 +51,30 @@ Antes de mudar qualquer configuração:
 6. Verificar issuer, audience e tipo de assinatura JWT sem rotacionar chaves.
 7. Produzir relatório de divergências antes de propor SQL ou migrações.
 
+## Resultado da auditoria read-only — 2026-11-05
+
+O projeto ficou `ACTIVE_HEALTHY` e o PostgreSQL tornou-se acessível. Foram feitas apenas consultas de leitura.
+
+- PostgreSQL: 17.11.0.003.
+- Schema `public`: 54 tabelas; todas com RLS habilitado.
+- Histórico Supabase de migrations: 28 entradas, com nomes correspondentes às versões V1–V28 existentes no repositório.
+- `auth.users`: 0 usuários.
+- Contagens exatas verificadas nas tabelas principais (`tenants`, `users`, `tenant_memberships`, `customers`, `services`, `bookings`, `scheduled_sessions`, `session_enrollments`, `membership_contracts`, `finance_documents`, `finance_journals`, `platform_admins` e `customer_accounts`): 0 registros em cada.
+- Políticas RLS em `public`: 40, cobrindo 40 tabelas. Outras 14 tabelas estão com RLS habilitado e sem política, coerente com a intenção de mantê-las restritas ao backend, mas isso deve ser confirmado pela revisão das permissões e do caminho de acesso.
+- Privilégios de tabela para os roles `anon` e `authenticated` em `public`: 0 concessões encontradas. Isso é compatível com a migration V25 de bloqueio de acesso direto pelo navegador.
+- Extensões: a listagem da plataforma reporta 78 disponíveis e 5 instaladas (`plpgsql`, `supabase_vault`, `pg_stat_statements`, `pgcrypto`, `uuid-ossp`). Disponíveis não significa instaladas.
+- Supabase Advisors: sem alertas de saúde no momento da consulta. Segurança informa 14 tabelas com RLS sem política (nível INFO). Desempenho informa 32 chaves estrangeiras sem índice de cobertura, 40 avisos `auth_rls_initplan` (nível WARN) e 53 índices ainda não utilizados. Como as tabelas estão vazias, índices não utilizados não devem ser removidos sem carga representativa e análise de consultas.
+
+### Tratamento recomendado dos achados
+
+1. Não inserir dados de produção nem criar o primeiro usuário até o fluxo de identidade e membership estar definido.
+2. Manter as 14 tabelas sem política inacessíveis aos roles de navegador; não adicionar políticas genéricas apenas para silenciar o Advisor.
+3. Criar migration versionada e testes para envolver o contexto de tenant nas expressões RLS com `(SELECT ...)`, visando corrigir o aviso `auth_rls_initplan`. Não aplicar diretamente ao banco hospedado.
+4. Avaliar índices de chaves estrangeiras por workload e plano de execução; priorizar relações usadas nas consultas de alunos, agenda e financeiro. Não remover os índices que ainda aparecem como não utilizados sem evidência de tráfego.
+5. Reexecutar Advisors e testes PostgreSQL depois da migration proposta, em ambiente descartável.
+
+Esses resultados não comprovam que o Supabase Auth está configurado. O inventário de configurações Auth e o teste de emissão/validação de JWT permanecem pendentes; nenhum usuário ou configuração foi alterado.
+
 ## Fase 3 — configuração de Auth, ainda sem tráfego de produção
 
 Após concluir a inspeção e aprovar o plano:
