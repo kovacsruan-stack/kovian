@@ -427,7 +427,7 @@ export function DemoDashboard() {
       setNotice("Informe um nome com pelo menos 2 e no máximo 180 caracteres.");
       return;
     }
-    if (email && !/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(email)) {
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       setNotice("Informe um e-mail válido ou deixe o campo vazio.");
       return;
     }
@@ -2027,6 +2027,16 @@ export function DemoDashboard() {
                   />
                 </label>
               </div>
+              <label>
+                Observações
+                <textarea
+                  rows={3}
+                  maxLength={1000}
+                  value={editingCustomer.notes ?? ""}
+                  onChange={e => setEditingCustomer({ ...editingCustomer, notes: e.target.value })}
+                  placeholder="Informações administrativas não sensíveis"
+                />
+              </label>
               <label>
                 Status do cliente
                 <select
