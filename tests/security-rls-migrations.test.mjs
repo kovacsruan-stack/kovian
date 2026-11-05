@@ -105,4 +105,5 @@ test('tenant RLS predicates use initplan-safe context lookup without weakening i
   assert.match(optimizedTenantRls, /WITH CHECK/);
   assert.match(optimizedTenantRls, /kovian_tenant_isolation/);
   assert.match(optimizedTenantRls, /kovian_membership_onboarding_tenant_isolation/);
+  assert.match(optimizedTenantRls, /m\\.tenant_id = \\(SELECT NULLIF\\(current_setting/);
 });
