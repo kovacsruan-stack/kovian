@@ -8,7 +8,7 @@ Permitir que o proprietário explore o painel online sem apresentar o login inte
 
 - O projeto Vercel `kovian-app` exige Vercel Authentication (SSO) em todos os alvos de deployment, incluindo domínios customizados.
 - No momento da configuração, o time Vercel tinha somente um membro confirmado, com papel OWNER. A proteção concede acesso a membros autenticados desse time; revisar a lista de membros antes de convidar qualquer pessoa.
-- A variável pública de build `VITE_KOVIAN_PRIVATE_PILOT=true` é aplicada somente ao Preview da branch `feat/private-studio-rk-pilot-access-20261105`.
+- A variável pública de build `VITE_KOVIAN_PRIVATE_PILOT=true` é aplicada somente ao Preview da branch `feat/private-studio-rk-pilot-access-20261105`. Ela seleciona a interface demonstrativa, mas não é um mecanismo de autenticação nem um segredo; a restrição de acesso é feita exclusivamente pelo Vercel SSO.
 - Sem a variável explícita, a aplicação mantém o fluxo normal de autenticação OIDC.
 - A API Spring Boot e o PostgreSQL não recebem autorização anônima por causa deste modo. Não adicionar bypass de segurança, endpoint público, token fixo ou segredo no bundle do frontend.
 
