@@ -43,40 +43,21 @@ const localDate = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 
-const seedCustomers: Customer[] = [
-  { id: 1, name: "Mariana Costa", email: "mariana@email.com", phone: "(31) 99912-3401", countryCode: "BR", status: "Ativo" },
-  { id: 2, name: "Rafael Alves", email: "rafael@email.com", phone: "(31) 99842-7110", countryCode: "BR", status: "Ativo" },
-  { id: 3, name: "Beatriz Ferreira", email: "beatriz@email.com", phone: "(31) 99123-8420", countryCode: "BR", status: "Lead" },
-  { id: 4, name: "Pedro Lima", email: "pedro@email.com", phone: "(31) 99765-1042", countryCode: "BR", status: "Ativo" },
-];
+const seedCustomers: Customer[] = [];
 
-const seedBookings: Booking[] = [
-  { id: 1, customer: "Mariana Costa", service: "Consultoria inicial", date: localDate(), time: "09:00", status: "Confirmado" },
-  { id: 2, customer: "Rafael Alves", service: "Sessão individual", date: localDate(), time: "10:30", status: "Concluído" },
-  { id: 3, customer: "Beatriz Ferreira", service: "Retorno", date: localDate(), time: "13:00", status: "Confirmado" },
-  { id: 4, customer: "Pedro Lima", service: "Retorno", date: localDate(), time: "14:30", status: "Aguardando" },
-];
+const seedBookings: Booking[] = [];
 
-const seedEntries: Entry[] = [
-  { id: 1, description: "Pacote de serviços", type: "Receita", amount: 1250, date: localDate(), status: "Recebido", category: "Serviços" },
-  { id: 2, description: "Aluguel do espaço", type: "Despesa", amount: 950, date: localDate(), status: "Recebido", category: "Infraestrutura" },
-  { id: 3, description: "Mensalidade de cliente", type: "Receita", amount: 280, date: localDate(), status: "Pendente", category: "Planos" },
-];
+const seedEntries: Entry[] = [];
 
 const seedServices: Service[] = [
-  { id: 1, name: "Consultoria inicial", duration: 60, price: 150, category: "Consultoria", active: true },
-  { id: 2, name: "Sessão individual", duration: 45, price: 90, category: "Atendimento", active: true },
-  { id: 3, name: "Consulta inicial", duration: 30, price: 60, category: "Consulta", active: true },
+  { id: 1, name: "Funcional", duration: 50, price: 0, category: "Aula em grupo", active: true },
+  { id: 2, name: "Funcional Kids", duration: 50, price: 0, category: "Aula em grupo", active: true },
+  { id: 3, name: "Personal Trainer", duration: 60, price: 0, category: "Treinamento individual", active: true },
 ];
 
-const seedGroupSessions: GroupSession[] = [
-  { id: 1, title: "Atendimento em grupo", date: localDate(), time: "18:00", capacity: 12, enrolledCustomers: ["Mariana Costa", "Rafael Alves", "Pedro Lima"], waitlistCustomers: [], attendedCustomers: [], status: "Agendada" },
-];
+const seedGroupSessions: GroupSession[] = [];
 
-const seedMemberships: Membership[] = [
-  { id: 1, customer: "Mariana Costa", plan: "Plano Essencial", interval: "Mensal", price: 180, startDate: localDate(), endDate: "", status: "Ativo" },
-  { id: 2, customer: "Rafael Alves", plan: "Plano Completo", interval: "Trimestral", price: 480, startDate: localDate(), endDate: "", status: "Ativo" },
-];
+const seedMemberships: Membership[] = [];
 
 const money = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const today = localDate;
@@ -194,8 +175,8 @@ export function DemoDashboard() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [csvImportOpen, setCsvImportOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [notice, setNotice] = useState("Demonstração: as alterações ficam salvas neste navegador.");
-  const [branding, setBranding] = useState<TenantBranding>(() => readDemo("kovian-demo-branding", { businessName: "Minha empresa", shortName: "ME", accentColor: "#008F78" }));
+  const [notice, setNotice] = useState("Studio RK: cadastros e alterações deste ambiente ficam salvos somente neste navegador.");
+  const [branding, setBranding] = useState<TenantBranding>(() => readDemo("kovian-demo-branding", { businessName: "Studio RK", shortName: "RK", accentColor: "#16845B" }));
   const [customers, setCustomers] = useState<Customer[]>(() => readDemo<Customer[]>("kovian-demo-customers", seedCustomers).map(c => ({ ...c, countryCode: c.countryCode || "BR" })));
   const [bookings, setBookings] = useState<Booking[]>(() => readDemo("kovian-demo-bookings", seedBookings));
   const [entries, setEntries] = useState<Entry[]>(() => readDemo("kovian-demo-entries", seedEntries));
