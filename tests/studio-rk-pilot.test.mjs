@@ -28,3 +28,11 @@ test("private pilot keeps its explicit local-only safety notice", () => {
   assert.match(entry, /localStorage/);
   assert.match(entry, /Não cadastre dados reais de alunos/);
 });
+
+test("workspace backup preserves payment configuration and attendance states", () => {
+  assert.match(app, /format: "kovian-demo-backup", version: 2/);
+  assert.match(app, /groupSessions, demoPaymentProvider/);
+  assert.match(app, /\["Confirmado", "Aguardando", "Concluído", "Cancelado", "Ausente"\]/);
+  assert.match(app, /setDemoPaymentProvider\(\(data\.demoPaymentProvider as typeof demoPaymentProvider \| undefined\) \?\? "NONE"\)/);
+  assert.match(app, /\[1, 2\]\.includes\(Number\(data\.version\)\)/);
+});
