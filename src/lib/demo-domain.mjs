@@ -16,6 +16,13 @@ function parseClockTime(value) {
   return hours * 60 + minutes;
 }
 
+export function isValidEmailAddress(value) {
+  const email = String(value ?? "").trim();
+  if (!email) return true;
+  if (email.length > 320) return false;
+  return /^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(email);
+}
+
 export function normalizePhoneDigits(value) {
   return String(value ?? "").split("").filter((char) => char >= "0" && char <= "9").join("");
 }
