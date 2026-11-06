@@ -316,7 +316,7 @@ export function DemoDashboard() {
 
   const openModal = (kind: "customer" | "booking" | "entry" | "membership" | "service" | "groupSession") => {
     setForm({
-      name: "", email: "", phone: "", countryCode: "BR",
+      name: "", email: "", phone: "", notes: "", countryCode: "BR",
       customer: customers.find(c => c.status !== "Arquivado")?.name ?? "",
       service: services.find(s => s.active !== false)?.name ?? "",
       date: today(), time: "15:00",
