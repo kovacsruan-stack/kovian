@@ -13,7 +13,6 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -50,15 +49,13 @@ public class CustomerAuthService {
      * Never fabricates delivery confirmation when no real email provider is configured.
      */
     public DeliveryResult evaluateEmailDelivery(String recipientEmail, String subject, String messageContent) {
-        if (!isEmailProviderConfigured()) {
-            return new DeliveryResult(
-                "PENDING",
-                "Provedor de e-mail não configurado no servidor (SMTP/serviço ausente). O link seguro deve ser copiado e enviado pelo operador.",
-                null
-            );
-        }
-        // If an email provider were configured, real network dispatch would occur here.
-        return new DeliveryResult("SENT", null, Instant.now());
+        // Configuration alone is not proof of delivery. The provider adapter must
+        // perform a real dispatch before this status can ever become SENT.
+        return new DeliveryResult(
+            "PENDING",
+            "Provedor de e-mail não configurado ou integração de envio ainda não implementada. A entrega não foi confirmada.",
+            null
+        );
     }
 
     @Transactional(readOnly = true)
@@ -135,32 +132,34 @@ public class CustomerAuthService {
             (rs, i) -> rs.getObject("id", UUID.class),
             normalizedEmail
         );
-        if (existingAccounts.isEmpty()) {
-            customerAccountId = UUID.randomUUID();
-            jdbc.update("""
-                INSERT INTO customer_accounts (id, email, full_name, password_hash, status)
-                VALUES (?, ?, ?, ?, 'ACTIVE')
-                """, customerAccountId, normalizedEmail, name, passwordHash);
-        } else {
-            customerAccountId = existingAccounts.get(0);
-            // Update password hash if requested during activation
-            jdbc.update("""
-                UPDATE customer_accounts SET password_hash = ?, full_name = ?, updated_at = now()
-                 WHERE id = ?
-                """, passwordHash, name, customerAccountId);
+        if (!existingAccounts.isEmpty()) {
+            // An invitation for an existing email must never reset a shared account's
+            // password. The authenticated account can link this tenant invitation below.
+            throw new ResponseStatusException(
+                HttpStatus.CONFLICT,
+                "Esta conta já existe. Entre com sua senha atual e vincule o convite à conta existente."
+            );
         }
 
-        // Link customer account to tenant customer profile via customer_portal_identities
-        try {
-            jdbc.update("""
-                INSERT INTO customer_portal_identities
-                    (tenant_id, customer_id, identity_issuer, external_subject)
-                VALUES (?, ?, ?, ?)
-                ON CONFLICT (tenant_id, customer_id) WHERE revoked_at IS NULL
-                DO UPDATE SET external_subject = EXCLUDED.external_subject, linked_at = now()
-                """, inv.tenantId(), inv.customerId(), ISSUER_KOVIAN_CUSTOMER, customerAccountId.toString());
-        } catch (DataIntegrityViolationException conflict) {
-            // Already linked to this external subject or customer
+        customerAccountId = UUID.randomUUID();
+        jdbc.update("""
+            INSERT INTO customer_accounts (id, email, full_name, password_hash, status)
+            VALUES (?, ?, ?, ?, 'ACTIVE')
+            """, customerAccountId, normalizedEmail, name, passwordHash);
+
+        // Never reassign an active customer identity during invitation activation.
+        int linked = jdbc.update("""
+            INSERT INTO customer_portal_identities
+                (tenant_id, customer_id, identity_issuer, external_subject)
+            VALUES (?, ?, ?, ?)
+            ON CONFLICT (tenant_id, customer_id) WHERE revoked_at IS NULL
+            DO NOTHING
+            """, inv.tenantId(), inv.customerId(), ISSUER_KOVIAN_CUSTOMER, customerAccountId.toString());
+        if (linked != 1) {
+            throw new ResponseStatusException(
+                HttpStatus.CONFLICT,
+                "Este cadastro já está vinculado a outra conta do portal."
+            );
         }
 
         // Consume invitation (single-use invariant)
@@ -176,6 +175,62 @@ public class CustomerAuthService {
 
         // Issue new customer session
         return createSession(customerAccountId, normalizedEmail, name);
+    }
+
+
+    @Transactional
+    public void linkInvitationToExistingAccount(String rawToken, UUID customerAccountId) {
+        ValidatedInvitation invitation = validateInvitation(rawToken);
+        List<String> emails = jdbc.query("""
+            SELECT email
+              FROM customer_accounts
+             WHERE id = ? AND status = 'ACTIVE'
+            """, (rs, row) -> rs.getString("email"), customerAccountId);
+        if (emails.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Conta de cliente inválida ou inativa.");
+        }
+
+        String accountEmail = emails.get(0);
+        if (accountEmail == null || !accountEmail.trim().equalsIgnoreCase(invitation.email())) {
+            throw new ResponseStatusException(
+                HttpStatus.FORBIDDEN,
+                "O convite precisa corresponder ao e-mail da conta autenticada."
+            );
+        }
+
+        String externalSubject = customerAccountId.toString();
+        int linked = jdbc.update("""
+            INSERT INTO customer_portal_identities
+                (tenant_id, customer_id, identity_issuer, external_subject)
+            VALUES (?, ?, ?, ?)
+            ON CONFLICT (tenant_id, customer_id) WHERE revoked_at IS NULL
+            DO NOTHING
+            """, invitation.tenantId(), invitation.customerId(), ISSUER_KOVIAN_CUSTOMER, externalSubject);
+
+        if (linked == 0) {
+            List<String> existingSubjects = jdbc.query("""
+                SELECT external_subject
+                  FROM customer_portal_identities
+                 WHERE tenant_id = ? AND customer_id = ? AND revoked_at IS NULL
+                """, (rs, row) -> rs.getString("external_subject"),
+                invitation.tenantId(), invitation.customerId());
+            if (existingSubjects.isEmpty() || !externalSubject.equals(existingSubjects.get(0))) {
+                throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Este cadastro já está vinculado a outra conta do portal."
+                );
+            }
+        }
+
+        int consumed = jdbc.update("""
+            UPDATE customer_portal_invitations
+               SET consumed_at = now(), delivery_status = 'ACTIVATED'
+             WHERE token_digest = ? AND consumed_at IS NULL
+               AND revoked_at IS NULL AND expires_at > now()
+            """, sha256(rawToken.trim()));
+        if (consumed != 1) {
+            throw new ResponseStatusException(HttpStatus.GONE, "O convite já foi utilizado, expirou ou foi revogado.");
+        }
     }
 
     @Transactional
@@ -307,34 +362,15 @@ public class CustomerAuthService {
         if (email == null || email.isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Informe o e-mail cadastrado.");
         }
-        String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
-        List<UUID> accounts = jdbc.query(
-            "SELECT id FROM customer_accounts WHERE lower(email) = ? AND status = 'ACTIVE'",
-            (rs, i) -> rs.getObject("id", UUID.class),
-            normalizedEmail
+
+        // Do not disclose account existence or return a password-reset bearer token
+        // in an unauthenticated API response. A real delivery adapter is required
+        // before issuing a reset token to the customer.
+        return new ForgotPasswordResponse(
+            true,
+            "Se o e-mail estiver cadastrado, as instruções serão processadas quando o serviço de e-mail estiver disponível.",
+            null
         );
-        if (accounts.isEmpty()) {
-            // Neutral message to avoid user enumeration
-            return new ForgotPasswordResponse(true, "Se o e-mail estiver cadastrado, as instruções serão processadas.", null);
-        }
-        UUID accountId = accounts.get(0);
-        byte[] tokenBytes = new byte[32];
-        RANDOM.nextBytes(tokenBytes);
-        String rawToken = Base64.getUrlEncoder().withoutPadding().encodeToString(tokenBytes);
-        byte[] digest = sha256(rawToken);
-        Instant expiresAt = Instant.now().plus(Duration.ofHours(2));
-
-        jdbc.update("""
-            INSERT INTO customer_password_resets (customer_account_id, token_digest, expires_at)
-            VALUES (?, ?, ?)
-            """, accountId, digest, Timestamp.from(expiresAt));
-
-        boolean emailConfigured = isEmailProviderConfigured();
-        String message = emailConfigured
-            ? "Instruções de recuperação enviadas para o e-mail."
-            : "Provedor de e-mail não configurado. Em ambiente local/operacional, utilize o token de recuperação emitido.";
-
-        return new ForgotPasswordResponse(true, message, emailConfigured ? null : rawToken);
     }
 
     @Transactional

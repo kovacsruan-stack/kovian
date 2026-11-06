@@ -178,12 +178,22 @@ public class CustomerPortalController {
 
     // Public Customer Portal Flow (Direct Email/Password Authentication & Activation)
     @GetMapping("/api/portal/invitations/validate")
-    public CustomerAuthService.ValidatedInvitation validateInvitation(@RequestParam String token) {
+    public CustomerAuthService.ValidatedInvitation validateInvitation(
+            @RequestParam String token,
+            HttpServletRequest request
+    ) {
+        rateLimiter.enforce("portal-invitation-validate-ip", request.getRemoteAddr(), 60, java.time.Duration.ofMinutes(15));
+        rateLimiter.enforce("portal-invitation-validate-token", token, 10, java.time.Duration.ofHours(1));
         return customerAuth.validateInvitation(token);
     }
 
     @PostMapping("/api/portal/invitations/activate")
-    public CustomerAuthService.CustomerSessionResponse activateInvitation(@Valid @RequestBody ActivateInvitationRequest req) {
+    public CustomerAuthService.CustomerSessionResponse activateInvitation(
+            @Valid @RequestBody ActivateInvitationRequest req,
+            HttpServletRequest request
+    ) {
+        rateLimiter.enforce("portal-invitation-activate-ip", request.getRemoteAddr(), 10, java.time.Duration.ofMinutes(15));
+        rateLimiter.enforce("portal-invitation-activate-token", req.token(), 5, java.time.Duration.ofHours(1));
         return customerAuth.activateInvitation(req.token(), req.password(), req.displayName());
     }
 
@@ -193,6 +203,9 @@ public class CustomerPortalController {
             HttpServletRequest request
     ) {
         String clientIp = request.getRemoteAddr();
+        String normalizedEmail = req.email() == null ? "" : req.email().trim().toLowerCase(Locale.ROOT);
+        rateLimiter.enforce("portal-login-ip", clientIp, 30, java.time.Duration.ofMinutes(15));
+        rateLimiter.enforce("portal-login-email", normalizedEmail, 10, java.time.Duration.ofMinutes(15));
         String userAgent = request.getHeader("User-Agent");
         return customerAuth.login(req.email(), req.password(), clientIp, userAgent);
     }
@@ -202,6 +215,20 @@ public class CustomerPortalController {
     public void logout(@RequestHeader(value = "X-Kovian-Customer-Token", required = false) String token) {
         customerAuth.logout(token);
     }
+
+    @PostMapping("/api/portal/auth/link-invitation")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void linkInvitation(
+            @RequestHeader("X-Kovian-Customer-Token") String token,
+            @Valid @RequestBody LinkInvitationRequest req,
+            HttpServletRequest request
+    ) {
+        CustomerAuthService.CustomerAccountView account = customerAuth.authenticateSessionToken(token);
+        rateLimiter.enforce("portal-invitation-link-ip", request.getRemoteAddr(), 10, java.time.Duration.ofMinutes(15));
+        rateLimiter.enforce("portal-invitation-link-account", account.id().toString(), 5, java.time.Duration.ofHours(1));
+        customerAuth.linkInvitationToExistingAccount(req.token(), account.id());
+    }
+
 
     @GetMapping("/api/portal/auth/me")
     public CustomerAuthService.CustomerSessionResponse meCustomer(@RequestHeader("X-Kovian-Customer-Token") String token) {
@@ -219,20 +246,35 @@ public class CustomerPortalController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void changePassword(
             @RequestHeader("X-Kovian-Customer-Token") String token,
-            @Valid @RequestBody ChangePasswordRequest req
+            @Valid @RequestBody ChangePasswordRequest req,
+            HttpServletRequest request
     ) {
         CustomerAuthService.CustomerAccountView account = customerAuth.authenticateSessionToken(token);
+        rateLimiter.enforce("portal-password-change-ip", request.getRemoteAddr(), 10, java.time.Duration.ofMinutes(15));
+        rateLimiter.enforce("portal-password-change-account", account.id().toString(), 5, java.time.Duration.ofHours(1));
         customerAuth.changePassword(account.id(), req.currentPassword(), req.newPassword());
     }
 
     @PostMapping("/api/portal/auth/forgot-password")
-    public CustomerAuthService.ForgotPasswordResponse forgotPassword(@Valid @RequestBody ForgotPasswordRequest req) {
+    public CustomerAuthService.ForgotPasswordResponse forgotPassword(
+            @Valid @RequestBody ForgotPasswordRequest req,
+            HttpServletRequest request
+    ) {
+        String clientIp = request.getRemoteAddr();
+        String normalizedEmail = req.email() == null ? "" : req.email().trim().toLowerCase(Locale.ROOT);
+        rateLimiter.enforce("portal-recovery-ip", clientIp, 20, java.time.Duration.ofHours(1));
+        rateLimiter.enforce("portal-recovery-email", normalizedEmail, 5, java.time.Duration.ofHours(1));
         return customerAuth.forgotPassword(req.email());
     }
 
     @PostMapping("/api/portal/auth/reset-password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void resetPassword(@Valid @RequestBody ResetPasswordRequest req) {
+    public void resetPassword(
+            @Valid @RequestBody ResetPasswordRequest req,
+            HttpServletRequest request
+    ) {
+        rateLimiter.enforce("portal-reset-ip", request.getRemoteAddr(), 10, java.time.Duration.ofMinutes(15));
+        rateLimiter.enforce("portal-reset-token", req.token(), 5, java.time.Duration.ofHours(1));
         customerAuth.resetPassword(req.token(), req.newPassword());
     }
 
@@ -498,6 +540,8 @@ public class CustomerPortalController {
     public record ResetPasswordRequest(
         @NotBlank @Size(min = 32, max = 128) String token,
         @NotBlank @Size(min = 8, max = 128) String newPassword) {}
+    public record LinkInvitationRequest(
+        @NotBlank @Size(min = 32, max = 128) @Pattern(regexp = "^[A-Za-z0-9_-]+$") String token) {}
     public record LinkedCustomerView(String tenantId, String customerId, String email) {}
     public record PortalProfile(String tenantId, String tenantSlug, String customerId, String fullName, String email) {}
     public record PortalBooking(String id, String serviceName, String startsAt, String endsAt, String status) {}
