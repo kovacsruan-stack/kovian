@@ -8,7 +8,9 @@ const styles = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8
 const liveE2e = readFileSync(new URL("./oidc-authenticated-browser-e2e.mjs", import.meta.url), "utf8");
 
 test("public landing exposes product value, plan comparison, demo and a guarded subscription handoff", () => {
-  assert.match(gate, /pathname === "\/demo".*<DemoDashboard \/>/);
+  assert.match(gate, /window\.location\.pathname === "\/demo"[\s\S]*?if \(!isDevelopmentBuild\)/);
+  assert.match(gate, /return <Suspense fallback=\{<KovianPageLoader \/>\}><DemoDashboard \/><\/Suspense>/);
+  assert.match(gate, /allowDemo=\{isDevelopmentBuild\}/);
   assert.match(gate, /CompanyLoginPage/);
   assert.match(gate, /ClientPortalEntry/);
   assert.match(landing, /id="recursos"/);
