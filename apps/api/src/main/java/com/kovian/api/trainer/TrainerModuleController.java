@@ -42,7 +42,7 @@ public class TrainerModuleController {
             membership.tenantSlug(),
             new MfitIntegrationView(
                 "NOT_CONNECTED",
-                "MCP_STREAMABLE_HTTP",
+                "MCP_UNVERIFIED_TRANSPORT",
                 "mcp.mfitpersonal.com.br",
                 "PENDING_SERVER_AUTHORIZATION_AND_SCHEMA_VALIDATION",
                 "O conector MFIT foi identificado, mas ainda não existe uma sessão MFIT autorizada pelo backend do KOVIAN. Esta consulta é somente informativa e não chama serviços externos."
