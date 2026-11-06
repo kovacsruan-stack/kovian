@@ -58,6 +58,30 @@ class CustomerPortalControllerTest {
         verifyNoInteractions(jdbc, tenantAccess);
     }
 
+    @Test
+    void passwordRecoveryIsRateLimitedByIpAndNormalizedEmail() {
+        org.springframework.mock.web.MockHttpServletRequest request =
+            new org.springframework.mock.web.MockHttpServletRequest();
+        request.setRemoteAddr("203.0.113.10");
+
+        var response = controller.forgotPassword(
+            new CustomerPortalController.ForgotPasswordRequest(" Cliente@Example.com "),
+            request
+        );
+
+        org.junit.jupiter.api.Assertions.assertTrue(response.success());
+        org.junit.jupiter.api.Assertions.assertNull(response.recoveryToken());
+        verify(rateLimiter).enforce(
+            eq("portal-recovery-ip"), eq("203.0.113.10"), eq(20),
+            eq(java.time.Duration.ofHours(1))
+        );
+        verify(rateLimiter).enforce(
+            eq("portal-recovery-email"), eq("cliente@example.com"), eq(5),
+            eq(java.time.Duration.ofHours(1))
+        );
+        verifyNoInteractions(jdbc);
+    }
+
     private static void authenticate(boolean emailVerified) {
         Jwt jwt = Jwt.withTokenValue("test-token")
             .header("alg", "RS256")
