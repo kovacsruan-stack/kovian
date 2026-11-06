@@ -4,14 +4,14 @@
 Preparar o workspace privado do KOVIAN para avaliação operacional do Studio RK, sem autenticação no fluxo de demonstração e sem escrever dados em serviços hospedados.
 
 ## Escopo já disponível na interface
-- Cadastro, edição, pesquisa, arquivamento e restauração de clientes.
-- Importação CSV com validação e proteção contra fórmulas em células.
+- Cadastro, edição, pesquisa, arquivamento e restauração de clientes, com validação de e-mail/telefone, prevenção de duplicidade e observações administrativas.
+- Importação CSV com validação, preservação de observações, IDs sequenciais sem colisão e proteção contra fórmulas em células.
 - Agenda com visualização em lista, dia e semana, filtros e navegação por datas.
 - Validação de conflitos de horário considerando a duração do serviço.
 - Catálogo de serviços e ativação/desativação.
-- Turmas/sessões em grupo, capacidade, lista de espera e registro de presença.
+- Turmas/sessões em grupo, capacidade, lista de espera e registro de presença; criação com data/hora futura válida e bloqueio de novas inscrições em sessões encerradas.
 - Planos/contratos e lançamentos financeiros demonstrativos.
-- Exportação CSV por módulo e backup/restauração JSON local.
+- Exportação CSV por módulo e backup/restauração JSON local, com validação de contatos e observações antes de substituir o workspace.
 - Preferência de idioma e personalização de marca.
 
 ## Ajustes desta entrega
@@ -19,6 +19,15 @@ Preparar o workspace privado do KOVIAN para avaliação operacional do Studio RK
 - Dados fictícios de clientes, agenda, financeiro, turmas e contratos removidos dos dados iniciais.
 - Catálogo inicial adaptado para Funcional, Funcional Kids e Personal Trainer.
 - O workspace começa vazio para não confundir exemplos com alunos ou movimentações reais.
+
+## Regras de validação adicionadas nesta rodada
+
+- Cadastro e edição rejeitam e-mails malformados e telefones preenchidos com menos de 8 dígitos.
+- E-mail e telefone não podem duplicar outro cliente não arquivado, respeitando o código de país para telefone.
+- IDs de novos clientes, sessões e registros importados usam sequência baseada no maior ID atual, evitando colisões por múltiplas ações no mesmo milissegundo.
+- Observações têm limite de 1.000 caracteres e são preservadas na importação CSV e no backup.
+- Restauração JSON valida e-mail, telefone e observações antes de alterar qualquer estado.
+- Turmas não podem ser criadas em horários passados e não aceitam novas inscrições após cancelamento ou conclusão.
 
 ## Limites de segurança
 - O modo privado continua sendo uma demonstração local: registros ficam no armazenamento do navegador.
