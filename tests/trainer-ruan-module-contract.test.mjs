@@ -11,7 +11,7 @@ test("Treinador Ruan is exposed as a native authenticated workspace area", () =>
   assert.match(authGate, /"trainer"/);
   assert.match(authGate, /TrainerModulePanel/);
   assert.match(authGate, /Treinador/);
-  assert.match(styles, /data-active-area="trainer"\s*\[data-module\]:not\(\[data-module="trainer"\]\)/);
+  assert.ok(styles.includes('.live-content[data-active-area="trainer"] [data-module]:not([data-module="trainer"])'));
 });
 
 test("MFIT panel does not claim a live connection or execute external writes", () => {
