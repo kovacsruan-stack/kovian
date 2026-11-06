@@ -83,3 +83,11 @@ test("CSV import enforces bounded email, phone, and notes fields", () => {
   assert.match(csvImportCode, /Telefone excede o limite de 40 caracteres/);
   assert.match(csvImportCode, /Observações excedem o limite de 1\.000 caracteres/);
 });
+
+test("CSV modal ignores stale FileReader results and aborts reads when closed or unmounted", () => {
+  assert.match(csvModalCode, /activeReaderRef = useRef<FileReader \| null>\(null\)/);
+  assert.match(csvModalCode, /fileReadGenerationRef\.current \+= 1/);
+  assert.match(csvModalCode, /generation !== fileReadGenerationRef\.current/);
+  assert.match(csvModalCode, /activeReaderRef\.current\?\.abort\(\)/);
+  assert.match(csvModalCode, /useEffect\(\(\) => \(\) =>/);
+});
