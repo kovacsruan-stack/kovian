@@ -25,6 +25,12 @@ Preparar o workspace privado do KOVIAN para avaliação operacional do Studio RK
 - Cadastro e edição rejeitam e-mails malformados e telefones preenchidos com menos de 8 dígitos.
 - E-mail e telefone não podem duplicar outro cliente não arquivado, respeitando o código de país para telefone.
 - IDs de novos clientes, sessões e registros importados usam sequência baseada no maior ID atual, evitando colisões por múltiplas ações no mesmo milissegundo.
+
+- IDs de agendamentos, lançamentos financeiros, serviços e contratos também usam sequência baseada no maior ID atual.
+- Restaurar cliente arquivado verifica novamente duplicidade de e-mail e telefone antes de reativar.
+- Editar agendamento revalida cliente ativo, serviço ativo, data/horário futuro e conflito de duração.
+- Lançamentos financeiros exigem descrição, valor positivo e data válida; catálogo impede nomes duplicados ao editar e limita duração/categoria.
+- Importação CSV considera apenas clientes não arquivados para detecção de duplicidade e aplica o mesmo limite de 120 caracteres do cadastro.
 - Observações têm limite de 1.000 caracteres e são preservadas na importação CSV e no backup.
 - Restauração JSON valida e-mail, telefone e observações antes de alterar qualquer estado.
 - Restauração JSON rejeita contatos duplicados entre clientes ativos e listas de presença inconsistentes (capacidade, duplicidades, presença sem inscrição ou sobreposição entre lista de espera e inscritos).
