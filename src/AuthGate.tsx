@@ -420,7 +420,7 @@ function SetupError({
   onOpenDemo,
   onOpenBooking,
   missingConfiguration = [],
-  allowDemo = true,
+  allowDemo = false,
 }: {
   message: string;
   missingConfiguration?: string[];
