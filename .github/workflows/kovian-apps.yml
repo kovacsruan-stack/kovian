@@ -73,6 +73,12 @@ jobs:
           java-version: '21'
           cache: maven
           cache-dependency-path: apps/api/pom.xml
+      - name: Create Supabase-compatible database roles
+        run: |
+          postgres_container="$(docker ps -q --filter ancestor=postgres:16 | head -n 1)"
+          test -n "$postgres_container"
+          docker exec "$postgres_container" psql -v ON_ERROR_STOP=1 -U kovian_test -d kovian_test \
+            -c "CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN;"
       - name: Verify Spring Boot API
         run: mvn --batch-mode --no-transfer-progress -f apps/api/pom.xml verify
 
