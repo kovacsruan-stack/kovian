@@ -48,7 +48,7 @@ class CustomerAuthServiceTest {
 
         assertEquals("PENDING", result.status());
         assertNull(result.attemptedAt());
-        assertTrue(result.error().contains("não está integrado"));
+        assertTrue(result.error().contains("não implementada"));
     }
 
     @Test
