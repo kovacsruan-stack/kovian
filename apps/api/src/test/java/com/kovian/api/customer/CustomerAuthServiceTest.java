@@ -148,6 +148,7 @@ class CustomerAuthServiceTest {
 
         assertDoesNotThrow(() -> auth.linkInvitationToExistingAccount(token, accountId));
 
+        verify(jdbc).query(anyString(), any(RowMapper.class), eq(accountId));
         verify(jdbc).update(startsWith("INSERT INTO customer_portal_identities"), any(Object[].class));
         verify(jdbc).update(startsWith("UPDATE customer_portal_invitations"), any(Object[].class));
         verifyNoMoreInteractions(jdbc);
