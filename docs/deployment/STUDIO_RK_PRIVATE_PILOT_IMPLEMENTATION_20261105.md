@@ -29,6 +29,7 @@ Preparar o workspace privado do KOVIAN para avaliação operacional do Studio RK
 - Restauração JSON valida e-mail, telefone e observações antes de alterar qualquer estado.
 - Restauração JSON rejeita contatos duplicados entre clientes ativos e listas de presença inconsistentes (capacidade, duplicidades, presença sem inscrição ou sobreposição entre lista de espera e inscritos).
 - Importação CSV verifica e-mail e telefone independentemente, evitando importar duplicatas quando apenas um dos contatos coincide.
+- Importação CSV aplica limites de tamanho por campo e o modal cancela leituras antigas, descarta resultados obsoletos e limpa a prévia anterior ao selecionar outro arquivo.
 - Turmas não podem ser criadas em horários passados e não aceitam novas inscrições após cancelamento ou conclusão.
 
 ## Limites de segurança
