@@ -5,7 +5,7 @@ import {
   LayoutDashboard, Menu, Phone, Plus, RotateCcw, Search, Settings2, Sparkles,
   Users, Wallet, X
 } from "lucide-react";
-import { hasBookingConflict, isCsvFormulaLike, isValidFutureBookingTime, normalizePhoneDigits } from "./lib/demo-domain";
+import { hasBookingConflict, isCsvFormulaLike, isValidEmailAddress, isValidFutureBookingTime, normalizePhoneDigits } from "./lib/demo-domain";
 import { useKovianLanguage, type KovianLocale } from "./lib/i18n";
 import { CompactLanguageSwitch } from "./components/CompactLanguageSwitch";
 import { CsvImportModal } from "./components/CsvImportModal";
@@ -427,7 +427,7 @@ export function DemoDashboard() {
       setNotice("Informe um nome com pelo menos 2 e no máximo 180 caracteres.");
       return;
     }
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (email && !isValidEmailAddress(email).test(email)) {
       setNotice("Informe um e-mail válido ou deixe o campo vazio.");
       return;
     }
