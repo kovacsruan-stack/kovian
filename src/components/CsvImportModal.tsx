@@ -1,4 +1,4 @@
-import { useState, useRef, type ChangeEvent } from "react";
+import { useEffect, useState, useRef, type ChangeEvent } from "react";
 import {
   FileSpreadsheet,
   Upload,
@@ -51,6 +51,8 @@ export function CsvImportModal({
 }: CsvImportModalProps) {
   const { t } = useKovianLanguage();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const activeReaderRef = useRef<FileReader | null>(null);
+  const fileReadGenerationRef = useRef(0);
 
   const [step, setStep] = useState<Step>(1);
   const [file, setFile] = useState<File | null>(null);
@@ -70,6 +72,18 @@ export function CsvImportModal({
     rejected: number;
   } | null>(null);
 
+  useEffect(() => {
+    if (isOpen) return;
+    fileReadGenerationRef.current += 1;
+    activeReaderRef.current?.abort();
+    activeReaderRef.current = null;
+  }, [isOpen]);
+
+  useEffect(() => () => {
+    fileReadGenerationRef.current += 1;
+    activeReaderRef.current?.abort();
+  }, []);
+
   if (!isOpen) return null;
 
   // STEP 1: Handle File Selection
@@ -88,9 +102,14 @@ export function CsvImportModal({
       return;
     }
 
+    activeReaderRef.current?.abort();
+    const generation = ++fileReadGenerationRef.current;
     setFile(selected);
     const reader = new FileReader();
+    activeReaderRef.current = reader;
     reader.onload = (event) => {
+      if (generation !== fileReadGenerationRef.current) return;
+      activeReaderRef.current = null;
       const content = (event.target?.result as string) || "";
       setCsvRawText(content);
 
@@ -119,6 +138,8 @@ export function CsvImportModal({
     };
 
     reader.onerror = () => {
+      if (generation !== fileReadGenerationRef.current) return;
+      activeReaderRef.current = null;
       setErrorMsg(t("Não foi possível ler o arquivo selecionado.", "Could not read the selected file."));
     };
 
