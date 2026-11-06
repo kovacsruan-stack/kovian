@@ -238,7 +238,7 @@ export function AuthGate() {
   const publicBookingMatch = /^\/book\/([a-z0-9][a-z0-9-]{0,78}[a-z0-9]|[a-z0-9])\/?$/i.exec(currentPath);
   if (publicBookingMatch) return <PublicBookingNotice tenantSlug={publicBookingMatch[1].toLowerCase()} onNavigate={navigateTo} />;
   const customerPortalSlug = customerPortalSlugFromPath(currentPath);
-  if (customerPortalSlug && !liveConfigComplete) return <SetupError message={t("O portal do cliente exige autenticação OIDC e API configuradas neste ambiente.", "The customer portal requires OIDC authentication and API configuration in this environment.")} missingConfiguration={missingLiveConfiguration} />;
+  if (customerPortalSlug && !liveConfigComplete) return <SetupError message={t("O portal do cliente exige autenticação OIDC e API configuradas neste ambiente.", "The customer portal requires OIDC authentication and API configuration in this environment.")} missingConfiguration={missingLiveConfiguration} allowDemo={false} />;
   if (customerPortalSlug) return <LiveWorkspace config={config} portalSlug={customerPortalSlug} />;
   if (window.location.pathname === "/demo" || currentPath === "/demo" || currentPath === "/demo/") {
     if (!isDevelopmentBuild) {
@@ -308,7 +308,7 @@ export function AuthGate() {
   return <LiveWorkspace
     config={config}
     onOpenLanding={handleOpenLanding}
-    onOpenDemo={() => navigateTo("/demo")}
+    onOpenDemo={isDevelopmentBuild ? () => navigateTo("/demo") : undefined}
     onOpenBooking={() => navigateTo("/cliente")}
   />;
 }
@@ -1678,8 +1678,9 @@ function LiveWorkspace({
   if (configError) return <SetupError
     message={configError}
     onOpenLanding={onOpenLanding}
-    onOpenDemo={onOpenDemo}
+    onOpenDemo={isDevelopmentBuild ? onOpenDemo : undefined}
     onOpenBooking={onOpenBooking}
+    allowDemo={isDevelopmentBuild}
   />;
   if (portalSlug && loading && !user) return <main className="auth-shell"><section className="auth-card"><span className="auth-mark"><ShieldCheck size={24}/></span><h1>{t("Verificando sessão", "Checking session")}</h1><p>{t("Validando a sessão OIDC e preparando o portal.", "Validating the OIDC session and preparing the portal.")}</p></section></main>;
   if (portalSlug) return <CustomerPortalPage tenantSlug={portalSlug} accessToken={user?.access_token} onSignIn={token => void signIn(token)} onSignOut={() => void signOut()} />;
