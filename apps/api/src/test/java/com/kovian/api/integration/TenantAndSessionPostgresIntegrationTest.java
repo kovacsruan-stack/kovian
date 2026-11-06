@@ -524,7 +524,7 @@ class TenantAndSessionPostgresIntegrationTest {
             """, serviceId, tenant.id(), "Booking service " + serviceId);
         var controller = new com.kovian.api.booking.BookingController(jdbc, tenantAccess);
         JwtAuthenticationToken auth = authentication(tenant.subject());
-        OffsetDateTime startsAt = OffsetDateTime.now(ZoneOffset.UTC).plusDays(2).withNano(0);
+        OffsetDateTime startsAt = java.time.LocalDate.now(ZoneOffset.UTC).plusDays(2).atTime(15, 0).atOffset(ZoneOffset.UTC);
         var request = new com.kovian.api.booking.BookingController.CreateBookingRequest(
             customerId, serviceId, startsAt, startsAt.plusHours(1), "First appointment", "request-key-001", List.of());
 
