@@ -107,6 +107,33 @@ class CustomerAuthServiceTest {
         verifyNoMoreInteractions(jdbc);
     }
 
+
+    @Test
+    void activationNeverReassignsAnExistingTenantCustomerIdentity() {
+        String token = "e".repeat(43);
+        UUID tenantId = UUID.randomUUID();
+        UUID customerId = UUID.randomUUID();
+        var invitation = new CustomerAuthService.ValidatedInvitation(
+            UUID.randomUUID(), tenantId, "studio", "Studio", customerId,
+            "Cliente", "cliente@example.com", Instant.now().plus(1, ChronoUnit.HOURS).toString()
+        );
+        CustomerAuthService auth = spy(new CustomerAuthService(jdbc, "", ""));
+        doReturn(invitation).when(auth).validateInvitation(token);
+        when(jdbc.query(anyString(), any(RowMapper.class), eq("cliente@example.com")))
+            .thenReturn(List.of());
+        doReturn(1).when(jdbc).update(startsWith("INSERT INTO customer_accounts"), any(Object[].class));
+        doReturn(0).when(jdbc).update(startsWith("INSERT INTO customer_portal_identities"), any(Object[].class));
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+            () -> auth.activateInvitation(token, "NovaSenhaForte123!", "Cliente"));
+
+        assertEquals(HttpStatus.CONFLICT, ex.getStatusCode());
+        verify(jdbc).query(anyString(), any(RowMapper.class), eq("cliente@example.com"));
+        verify(jdbc).update(startsWith("INSERT INTO customer_accounts"), any(Object[].class));
+        verify(jdbc).update(startsWith("INSERT INTO customer_portal_identities"), any(Object[].class));
+        verifyNoMoreInteractions(jdbc);
+    }
+
     @Test
     void existingAccountInvitationLinkRequiresTheAuthenticatedAccountEmail() {
         String token = "b".repeat(43);
