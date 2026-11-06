@@ -9,6 +9,7 @@ const CompanyLoginPage = lazy(() => import("./CompanyLoginPage").then(m => ({ de
 const PlatformAdminLoginPage = lazy(() => import("./PlatformAdminLoginPage").then(m => ({ default: m.PlatformAdminLoginPage })));
 const PlatformAdminDashboard = lazy(() => import("./PlatformAdminDashboard").then(m => ({ default: m.PlatformAdminDashboard })));
 import { MakeupCreditsPanel } from "./MakeupCreditsPanel";
+import { TrainerModulePanel } from "./components/TrainerModulePanel";
 import { CustomerPortalPage } from "./CustomerPortalPage";
 import { CustomerPaymentsPanel } from "./CustomerPaymentsPanel";
 const CustomerLoginPage = lazy(() => import("./CustomerLoginPage").then(m => ({ default: m.CustomerLoginPage })));
@@ -658,7 +659,7 @@ function LiveWorkspace({
   const [publicBookingSettings, setPublicBookingSettings] = useState<PublicBookingSettings>({ enabled: false, maxDaysAhead: 90, minimumNoticeMinutes: 60, holdMinutes: 5 });
   const [publicBookingSettingsUnavailable, setPublicBookingSettingsUnavailable] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [activeArea, setActiveArea] = useState<"overview" | "customers" | "agenda" | "services" | "plans" | "finance" | "management">("overview");
+  const [activeArea, setActiveArea] = useState<"overview" | "customers" | "trainer" | "agenda" | "services" | "plans" | "finance" | "management">("overview");
   const [onboarding, setOnboarding] = useState({ tenantSlug: "", dismissed: false, guideOpen: false, guideStep: 0 });
   const [onboardingHydratedTenant, setOnboardingHydratedTenant] = useState("");
   const [dataRefresh, setDataRefresh] = useState(0);
@@ -1705,12 +1706,14 @@ function LiveWorkspace({
     {selected && <nav className="live-module-nav" aria-label={t("Navegação principal do KOVIAN", "KOVIAN main navigation")}>
       <button type="button" className={activeArea==="overview"?"active":""} aria-current={activeArea==="overview"?"page":undefined} onClick={()=>setActiveArea("overview")}><LayoutDashboard size={18}/>{t("Início", "Home")}</button>
       <button type="button" className={activeArea==="customers"?"active":""} aria-current={activeArea==="customers"?"page":undefined} onClick={()=>setActiveArea("customers")}><Users size={18}/>{t("Alunos", "Students")}</button>
+       <button type="button" className={activeArea==="trainer"?"active":""} aria-current={activeArea==="trainer"?"page":undefined} onClick={()=>setActiveArea("trainer")}><Activity size={18}/>{t("Treinador", "Trainer")}</button>
       <button type="button" className={activeArea==="agenda"?"active":""} aria-current={activeArea==="agenda"?"page":undefined} onClick={()=>setActiveArea("agenda")}><CalendarDays size={18}/>{t("Agenda", "Schedule")}</button>
       <button type="button" className={activeArea==="finance"?"active":""} aria-current={activeArea==="finance"?"page":undefined} onClick={()=>setActiveArea("finance")}><Wallet size={18}/>{t("Dinheiro", "Money")}</button>
       <button type="button" className={activeArea==="services"?"active":""} aria-current={activeArea==="services"?"page":undefined} onClick={()=>setActiveArea("services")}><Activity size={18}/>{t("Serviços", "Services")}</button>
       <button type="button" className={activeArea==="plans"?"active":""} aria-current={activeArea==="plans"?"page":undefined} onClick={()=>setActiveArea("plans")}><CreditCard size={18}/>{t("Planos e contratos", "Plans & contracts")}</button>
       {selected && ["OWNER","ADMIN"].includes(selected.role) && <button type="button" className={activeArea==="management"?"active":""} aria-current={activeArea==="management"?"page":undefined} onClick={()=>setActiveArea("management")}><Settings2 size={18}/>{t("Gestão", "Management")}</button>}
     </nav>}
+    {selected && apiOptions && <TrainerModulePanel tenantSlug={selected.tenantSlug} apiOptions={apiOptions} />}
     {error && <p className="auth-error" role="alert"><AlertTriangle size={16}/>{error}</p>}{notice && <p className="auth-notice" role="status">{notice}</p>}
     <details className="live-workspace-switcher">
       <summary>{t("Espaço e acesso", "Workspace and access")} <small>{selected?.displayName ?? t("Escolher espaço", "Choose workspace")}</small></summary>
