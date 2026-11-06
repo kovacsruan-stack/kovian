@@ -54,13 +54,12 @@ test("removes duplicate demo actions and collapses advanced scheduling settings"
 });
 
 
-test("primary navigation uses everyday language and keeps secondary modules behind More", () => {
+test("primary navigation uses everyday language without a More menu", () => {
   assert.match(gate, /t\("Início", "Home"\)/);
   assert.match(gate, /t\("Alunos", "Students"\)/);
   assert.match(gate, /t\("Agenda", "Schedule"\)/);
   assert.match(gate, /t\("Dinheiro", "Money"\)/);
-  assert.match(gate, /showMoreModules &&/);
-  assert.match(gate, /t\("Mais", "More"\)/);
+  assert.doesNotMatch(gate, /showMoreModules|more-modules-toggle|t\("Mais", "More"\)/);
   assert.match(gate, /className="live-workspace-switcher"/);
   assert.match(gate, /O que vamos organizar hoje\?/);
 });
@@ -72,13 +71,13 @@ test("mobile navigation respects safe areas and remains reachable above page con
   assert.match(styles, /padding:22px 0 calc\(104px \+ env\(safe-area-inset-bottom\)\)/);
 });
 
-test("demo app uses the same simple primary navigation and groups secondary modules under More", () => {
+test("demo app keeps every module directly visible without a More menu", () => {
   assert.match(demoApp, /displayLabel: "Início"/);
   assert.match(demoApp, /displayLabel: "Alunos"/);
   assert.match(demoApp, /displayLabel: "Dinheiro"/);
   assert.match(demoApp, /const secondaryNavigation = \[/);
-  assert.match(demoApp, /showMoreModules &&/);
-  assert.match(demoApp, /t\("Mais", "More"\)/);
-  assert.match(demoApp, /aria-expanded=\{showMoreModules\}/);
-  assert.doesNotMatch(demoApp, /nav-caption tools-caption/);
+  assert.match(demoApp, /t\("GESTÃO", "MANAGEMENT"\)/);
+  assert.match(demoApp, /secondaryNavigation\.map/);
+  assert.doesNotMatch(demoApp, /showMoreModules|more-modules-toggle|t\("Mais", "More"\)/);
+  assert.doesNotMatch(demoApp, /secondary-navigation/);
 });
