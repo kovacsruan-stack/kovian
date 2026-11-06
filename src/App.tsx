@@ -702,6 +702,17 @@ export function DemoDashboard() {
     setNotice(`Presença registrada para ${customerName}.`);
   };
 
+  const removeGroupEnrollment = (id: number, customerName: string) => {
+    const session = groupSessions.find((item) => item.id === id);
+    if (!session || session.status !== "Agendada" || !session.enrolledCustomers.includes(customerName)) return;
+    setGroupSessions((old) => old.map((item) => item.id === id ? {
+      ...item,
+      enrolledCustomers: item.enrolledCustomers.filter(name => name !== customerName),
+      attendedCustomers: item.attendedCustomers.filter(name => name !== customerName),
+    } : item));
+    setNotice(`${customerName} removido(a) da turma. A vaga ficou disponível para a lista de espera.`);
+  };
+
   const promoteWaitlistCustomer = (id: number) => {
     const session = groupSessions.find((item) => item.id === id);
     if (!session || session.status !== "Agendada") return;
@@ -1434,6 +1445,15 @@ export function DemoDashboard() {
                                 style={{ background: session.attendedCustomers.includes(name) ? "#dcfce7" : "#fff", border: "1px solid #e5e7eb", padding: "3px 7px", borderRadius: "4px", fontSize: "10px", cursor: "pointer" }}
                               >
                                 {name} {session.attendedCustomers.includes(name) ? "✓ Presente" : "· Marcar presença"}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => removeGroupEnrollment(session.id, name)}
+                                disabled={session.status !== "Agendada"}
+                                aria-label={`Remover ${name} da turma`}
+                                style={{ background: "#fff", border: "1px solid #fecaca", color: "#b91c1c", padding: "3px 7px", borderRadius: "4px", fontSize: "10px", cursor: "pointer" }}
+                              >
+                                Remover
                               </button>
                             ))}
                           </div>
