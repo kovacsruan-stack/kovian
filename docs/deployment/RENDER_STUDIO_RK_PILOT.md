@@ -1,6 +1,6 @@
 # Render — API de homologação do Studio RK
 
-Este Blueprint descreve um serviço de homologação gratuito e isolado. O commit do arquivo não cria recursos no Render; a criação só ocorre se o proprietário importar e aplicar explicitamente o Blueprint.
+Este Blueprint descreve um serviço de homologação gratuito e isolado. Ele fica em `deploy/render/studio-rk-pilot.yaml` para preservar intacto o Blueprint de produção em `render.yaml`. O commit do arquivo não cria recursos no Render; a criação só ocorre se o proprietário importar explicitamente `deploy/render/studio-rk-pilot.yaml` como caminho do Blueprint e aprovar sua aplicação.
 
 ## Configuração
 
