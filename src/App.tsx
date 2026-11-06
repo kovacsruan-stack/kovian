@@ -363,12 +363,19 @@ export function DemoDashboard() {
       if (conflict) {
         setNotice("Esse horário se sobrepõe a outro compromisso considerando a duração dos serviços. Escolha outro horário."); return;
       }
-      setBookings((old) => [...old, { id: Date.now(), customer: form.customer, service: form.service, date: form.date, time: form.time, status: "Confirmado" as Booking["status"] }].sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time)));
+      setBookings((old) => {
+        const id = old.reduce((maxId, booking) => Math.max(maxId, booking.id), 0) + 1;
+        return [...old, { id, customer: form.customer, service: form.service, date: form.date, time: form.time, status: "Confirmado" as Booking["status"] }]
+          .sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
+      });
       setActive("Agenda"); setNotice("Agendamento demonstrativo criado sem sobreposição de horário.");
     } else if (modal === "entry") {
       const amount = Number(form.amount);
       if (!Number.isFinite(amount) || amount <= 0) { setNotice("Informe um valor maior que zero."); return; }
-      setEntries((old) => [{ id: Date.now(), description: form.description.trim(), type: form.type as Entry["type"], amount, date: form.date, status: form.status as Entry["status"], category: form.type === "Receita" ? "Serviços" : "Geral" }, ...old]);
+      setEntries((old) => {
+        const id = old.reduce((maxId, entry) => Math.max(maxId, entry.id), 0) + 1;
+        return [{ id, description: form.description.trim(), type: form.type as Entry["type"], amount, date: form.date, status: form.status as Entry["status"], category: form.type === "Receita" ? "Serviços" : "Geral" }, ...old];
+      });
       setActive("Financeiro"); setNotice("Lançamento salvo apenas na demonstração local; não houve movimentação bancária.");
     } else if (modal === "service") {
       const duration = Number(form.serviceDuration);
@@ -380,7 +387,10 @@ export function DemoDashboard() {
       if (services.some(service => service.name.toLocaleLowerCase() === name.toLocaleLowerCase())) {
         setNotice("Já existe um serviço com esse nome. Use um nome diferente."); return;
       }
-      setServices(old => [...old, { id: Date.now(), name, duration, price, category: form.serviceCategory.trim() || "Geral", active: true }]);
+      setServices(old => {
+        const id = old.reduce((maxId, service) => Math.max(maxId, service.id), 0) + 1;
+        return [...old, { id, name, duration, price, category: form.serviceCategory.trim() || "Geral", active: true }];
+      });
       setActive("Serviços"); setNotice("Serviço adicionado aos dados demonstrativos. Nenhuma alteração foi enviada ao servidor.");
     } else if (modal === "membership") {
       if (!customers.some((customer) => customer.name === form.customer && customer.status !== "Arquivado")) {
@@ -393,7 +403,10 @@ export function DemoDashboard() {
       if (form.endsOn && form.endsOn < form.date) {
         setNotice("A data final não pode ser anterior ao início do contrato."); return;
       }
-      setMemberships((old) => [{ id: Date.now(), customer: form.customer, plan: form.planName.trim(), interval: form.billingInterval as Membership["interval"], price, startDate: form.date, endDate: form.endsOn, status: "Ativo" }, ...old]);
+      setMemberships((old) => {
+        const id = old.reduce((maxId, membership) => Math.max(maxId, membership.id), 0) + 1;
+        return [{ id, customer: form.customer, plan: form.planName.trim(), interval: form.billingInterval as Membership["interval"], price, startDate: form.date, endDate: form.endsOn, status: "Ativo" }, ...old];
+      });
       setActive("Planos e contratos"); setNotice("Contrato demonstrativo criado. Nenhuma cobrança foi lançada no Financeiro.");
     } else if (modal === "groupSession") {
       const title = form.groupTitle.trim();
