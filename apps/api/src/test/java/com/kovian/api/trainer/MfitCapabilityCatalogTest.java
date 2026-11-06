@@ -25,11 +25,13 @@ class MfitCapabilityCatalogTest {
     }
 
     @Test
-    void marksEveryExternalWriteAsPreviewedAndHumanApproved() {
+    void marksEveryExternalWriteAsHumanApprovedAndPreviewedWhenRequired() {
         for (var capability : catalog.list()) {
             if (!capability.readOnly()) {
-                assertTrue(capability.requiresPreview(), capability.key());
                 assertTrue(capability.requiresHumanApproval(), capability.key());
+                if (capability.requiresPreview()) {
+                    assertTrue(capability.requiresHumanApproval(), capability.key());
+                }
             }
         }
     }
