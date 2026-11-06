@@ -109,3 +109,25 @@ test("editing appointments revalidates customer, service, future time, and confl
   assert.match(editBooking, /isValidFutureBookingTime\(editingBooking\.date, editingBooking\.time, today\(\)\)/);
   assert.match(editBooking, /hasBookingConflict/);
 });
+
+test("finance entry validation covers description, amount, and date", () => {
+  const saveForm = app.slice(app.indexOf("const saveForm"), app.indexOf("const removeCustomer"));
+  assert.ok(saveForm.includes("description.length > 140"));
+  assert.ok(saveForm.includes("amount <= 0"));
+  assert.ok(saveForm.includes("parseCalendarDate(form.date) === null"));
+});
+
+test("service editing enforces unique names and catalog bounds", () => {
+  const editService = app.slice(app.indexOf("const saveEditedService"), app.indexOf("const saveEditedBooking"));
+  assert.ok(editService.includes("service.id !== editingService.id"));
+  assert.ok(editService.includes("editingService.duration > 1440"));
+  assert.ok(editService.includes("editingService.category.trim().length > 80"));
+  assert.ok(editService.includes("editingService.price < 0"));
+});
+
+test("membership creation validates interval and calendar dates", () => {
+  const saveForm = app.slice(app.indexOf("const saveForm"), app.indexOf("const removeCustomer"));
+  assert.ok(saveForm.includes('["Semanal", "Mensal", "Trimestral", "Anual"].includes(form.billingInterval)'));
+  assert.ok(saveForm.includes("parseCalendarDate(form.date) === null"));
+  assert.ok(saveForm.includes("parseCalendarDate(form.endsOn) === null"));
+});
