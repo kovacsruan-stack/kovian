@@ -9,8 +9,8 @@ const contracts = ["autonomous-factory-v1","agent-runtime-v1","knowledge-entry-v
 const productDefinition = json("registry/contracts/product-definition-v1.json");
 const moduleText = fs.readFileSync(path.join(root, "registry", "modules.yaml"), "utf8");
 const modules = new Set([...moduleText.matchAll(/id:\s*([a-z0-9-]+)/g)].map(m => m[1]));
-const moduleDefinitions = new Map([...moduleText.matchAll(/^\\s*-\\s*\\{([^}]+)\\}\\s*$/gm)].map(([, fields]) => {
-  const definition = Object.fromEntries([...fields.matchAll(/([A-Za-z][A-Za-z0-9]*):\\s*(?:"([^"]*)"|([^,]+))/g)]
+const moduleDefinitions = new Map([...moduleText.matchAll(/^\s*-\s*\{([^}]+)\}\s*$/gm)].map(([, fields]) => {
+  const definition = Object.fromEntries([...fields.matchAll(/([A-Za-z][A-Za-z0-9]*):\s*(?:"([^"]*)"|([^,]+))/g)]
     .map(([, key, quoted, plain]) => [key, (quoted ?? plain).trim()]));
   return [definition.id, definition];
 }));
