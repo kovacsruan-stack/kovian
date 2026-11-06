@@ -1,0 +1,70 @@
+package com.kovian.api.trainer;
+
+import com.kovian.api.tenant.TenantAccessService;
+import com.kovian.api.tenant.TenantAccessService.TenantMembership;
+import java.util.List;
+import org.springframework.security.core.annotation.CurrentSecurityContext;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * Read-only entry point for the native Treinador Ruan module.
+ * Every request is resolved against the authenticated workspace membership.
+ */
+@RestController
+@RequestMapping("/api/tenants/{tenantSlug}/trainer")
+public class TrainerModuleController {
+    private final TenantAccessService tenantAccess;
+    private final MfitCapabilityCatalog capabilityCatalog;
+
+    public TrainerModuleController(
+        TenantAccessService tenantAccess,
+        MfitCapabilityCatalog capabilityCatalog
+    ) {
+        this.tenantAccess = tenantAccess;
+        this.capabilityCatalog = capabilityCatalog;
+    }
+
+    @GetMapping("/overview")
+    public TrainerModuleOverview overview(
+        @CurrentSecurityContext(expression = "authentication") JwtAuthenticationToken authentication,
+        @PathVariable String tenantSlug
+    ) {
+        TenantMembership membership = tenantAccess.resolveActiveMembership(authentication, tenantSlug);
+
+        return new TrainerModuleOverview(
+            "trainer-ruan",
+            "Treinador Ruan IA",
+            "FOUNDATION_AVAILABLE",
+            membership.tenantSlug(),
+            new MfitIntegrationView(
+                "NOT_CONNECTED",
+                "MCP_STREAMABLE_HTTP",
+                "mcp.mfitpersonal.com.br",
+                "PENDING_SERVER_AUTHORIZATION_AND_SCHEMA_VALIDATION",
+                "O conector MFIT foi identificado, mas ainda não existe uma sessão MFIT autorizada pelo backend do KOVIAN. Esta consulta é somente informativa e não chama serviços externos."
+            ),
+            capabilityCatalog.list()
+        );
+    }
+
+    public record TrainerModuleOverview(
+        String moduleKey,
+        String moduleName,
+        String moduleStatus,
+        String workspaceSlug,
+        MfitIntegrationView mfit,
+        List<MfitCapabilityCatalog.MfitCapability> capabilities
+    ) {}
+
+    public record MfitIntegrationView(
+        String connectionStatus,
+        String transport,
+        String endpointHost,
+        String adapterStatus,
+        String message
+    ) {}
+}
