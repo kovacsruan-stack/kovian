@@ -1,0 +1,60 @@
+# Treinador Ruan IA — módulo nativo do KOVIAN
+
+**Estado:** fundação de integração implementada; conector MFIT do backend ainda não conectado.  
+**Branch de trabalho:** `feat/trainer-ruan-native-module-20261106`  
+**Base:** `feat/studio-rk-live-mvp-20261106`.
+
+## Decisão arquitetural
+
+Treinador Ruan IA passa a ser um módulo nativo do KOVIAN, não uma segunda aplicação. O KOVIAN permanece responsável por identidade, workspace, autorização, persistência, auditoria, interface e execução de ferramentas. O módulo de treinamento contém regras especializadas e depende das portas de integração do KOVIAN.
+
+A implementação inicial preserva o núcleo genérico do KOVIAN. Funcionalidades de treinamento, avaliações, exercícios e acompanhamento ficam isoladas no módulo Fitness/Treinador, sujeitas a permissões e disponibilidade do workspace.
+
+## Repositórios auditados
+
+- `kovacsruan-stack/kovian`: React + TypeScript + Vite; API Java 21 / Spring Boot 3.5.16; PostgreSQL e Flyway; autenticação OIDC e autorização por membership ativa.
+- `kovacsruan-stack/Treinador_Ruan_IA`: domínio TypeScript strict, contratos de aplicação, casos de uso, orquestrador determinístico e testes. O repositório ainda não possui API, banco, adaptador de transporte MFIT ou interface própria implementados.
+
+O módulo reutiliza os contratos e invariantes do projeto Treinador Ruan IA; não copia uma segunda aplicação nem duplica autenticação ou persistência.
+
+## MFIT MCP — evidências e limites
+
+Endpoint MCP identificado na auditoria: `https://mcp.mfitpersonal.com.br/mcp`.
+
+Famílias de operações documentadas: alunos, grupos, exercícios, treinos, avaliações, notificações, confirmação e cancelamento. A auditoria existente documenta limites relevantes, incluindo consulta individual de alunos, ausência de exportação/roster completo, paginação de treinos e fluxo de preview → aprovação explícita → confirmação.
+
+**Importante:** o conector disponível dentro do ChatGPT/Claude não compartilha automaticamente sua sessão ou credenciais com o backend KOVIAN. Não armazenar tokens do ChatGPT, não extrair cookies e não encaminhar credenciais pessoais. A conexão do backend exige fluxo oficial de autorização suportado pela MFIT para aplicações externas.
+
+A implementação não presume schemas JSON ausentes. Os DTOs concretos permanecem bloqueados até que os schemas oficiais de cada ação sejam confirmados.
+
+## Fundação entregue nesta branch
+
+- Endpoint tenant-scoped `GET /api/tenants/{tenantSlug}/trainer/overview`.
+- Validação de membership ativa usando a identidade OIDC autenticada.
+- Catálogo tipado das 17 capacidades identificadas na auditoria.
+- Cada capacidade é explicitamente marcada como `DOCUMENTED_NOT_CONNECTED` e `UNVERIFIED`; não é apresentada como integração funcional.
+- Operações de escrita são identificadas como preview e aprovação humana obrigatórios.
+- Painel web nativo Treinador Ruan IA na navegação autenticada.
+
+O endpoint é somente leitura e não chama o servidor MFIT.
+
+## Próximas entregas obrigatórias
+
+1. Confirmar com a MFIT o mecanismo oficial de autorização servidor-a-servidor ou OAuth para aplicações externas, escopos, renovação e revogação.
+2. Capturar/validar schemas de leitura em fixtures sintéticas e sanitizadas; nunca salvar dados pessoais reais.
+3. Implementar cliente MCP HTTP no backend com timeouts, limites de tamanho, validação de origem/TLS, sessão, renovação e tratamento de erros.
+4. Persistir vínculo de conta MFIT por tenant com segredo cifrado em KMS/secret manager, rotação e auditoria; nunca enviar credenciais ao frontend ou ao modelo.
+5. Implementar primeiro leituras individuais e snapshots com proveniência, completude, frescor e paginação.
+6. Implementar previews e aprovações específicas antes de qualquer confirmação externa.
+7. Conectar casos de uso do Treinador Ruan IA ao KOVI AI por ferramentas tipadas e permissões do servidor.
+8. Adicionar migrations, testes de isolamento multi-tenant, concorrência, falha parcial, idempotência e browser QA antes do piloto.
+
+## Invariantes
+
+- MFIT é a fonte oficial dos próprios registros de alunos, treinos e avaliações.
+- KOVIAN é a fonte oficial de CRM, agenda, financeiro gerencial, tarefas, consentimento, aprovações e auditoria próprios.
+- Não relacionar pessoas por nome/e-mail; usar identificadores externos estáveis.
+- Ausência de registro ou leitura parcial não prova ausência de atividade.
+- Nenhuma escrita MFIT ocorre sem leitura atual, preview, apresentação do impacto, aprovação específica, confirmação idempotente e reconciliação.
+- O modelo de IA nunca decide autorização nem recebe credenciais externas.
+- Nenhuma alteração em main, merge ou deploy de produção faz parte desta entrega.
