@@ -85,8 +85,8 @@ test("backup validation rejects duplicate active contacts and inconsistent group
   assert.match(app, /const uniqueActiveContacts = uniqueStrings\(activeNames\) && uniqueStrings\(activeEmails\) && uniqueStrings\(activePhones\)/);
   assert.match(app, /!uniqueActiveContacts/);
   assert.match(app, /g\.enrolledCustomers\.length <= g\.capacity/);
-  assert.match(app, /g\.attendedCustomers\.every\(name => g\.enrolledCustomers\.includes\(name\)\)/);
-  assert.match(app, /!g\.waitlistCustomers\.some\(name => g\.enrolledCustomers\.includes\(name\)\)/);
+  assert.match(app, /g\.attendedCustomers\.every\(name => \(g\.enrolledCustomers as string\[\]\)\.includes\(name\)\)/);
+  assert.match(app, /!g\.waitlistCustomers\.some\(name => \(g\.enrolledCustomers as string\[\]\)\.includes\(name\)\)/);
 });
 
 test("operational records use collision-free sequential IDs rather than millisecond timestamps", () => {
