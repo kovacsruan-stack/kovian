@@ -8,6 +8,7 @@ const publicBookingCss = readFileSync(new URL("../src/public-booking.css", impor
 test("published environments cannot enter local demo mode through auth or setup-error fallbacks", () => {
   assert.match(authGateCode, /if \(!isDevelopmentBuild\)/);
   assert.match(authGateCode, /allowDemo=\{false\}/);
+  assert.match(authGateCode, /allowDemo = false/);
   assert.match(authGateCode, /allowDemo=\{isDevelopmentBuild\}/);
   assert.match(authGateCode, /onOpenDemo=\{isDevelopmentBuild \? onOpenDemo : undefined\}/);
   assert.match(authGateCode, /onOpenDemo=\{isDevelopmentBuild \? \(\) => navigateTo\("\/demo"\) : undefined\}/);
