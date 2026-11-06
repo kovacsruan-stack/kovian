@@ -1,6 +1,7 @@
 import React, { Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { AuthGate } from "./AuthGate";
+import { PwaInstallPrompt } from "./components/PwaInstallPrompt";
 import { KovianErrorBoundary } from "./components/KovianErrorBoundary";
 import "./styles.css";
 
@@ -59,7 +60,10 @@ if ("serviceWorker" in navigator && import.meta.env.PROD) {
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <KovianErrorBoundary>
-      {demoModeEnabled ? <PrivatePilotShell /> : <AuthGate />}
+      <>
+        <PwaInstallPrompt />
+        {demoModeEnabled ? <PrivatePilotShell /> : <AuthGate />}
+      </>
     </KovianErrorBoundary>
   </React.StrictMode>,
 );
