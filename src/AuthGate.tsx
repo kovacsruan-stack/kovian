@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
-import { LogOut, RefreshCw, ShieldCheck, Building2, Users, CalendarDays, Activity, AlertTriangle, Download, FileSpreadsheet, LayoutDashboard, Wallet, CreditCard, Settings2, ChevronRight } from "lucide-react"
+import { LogOut, RefreshCw, ShieldCheck, Building2, Users, CalendarDays, Activity, AlertTriangle, Download, FileSpreadsheet, LayoutDashboard, Wallet, CreditCard, Settings2, ChevronRight, Menu } from "lucide-react"
 import { User, UserManager, WebStorageStateStore } from "oidc-client-ts";
 import { createCustomerPortalInvitation, createStripeCheckoutSession, getStripeBillingStatus, createStripeBillingPortal, type CustomerPortalInvitation, type StripeBillingStatus } from "./lib/api";
 import { getMarketByCurrency, SUPPORTED_CHECKOUT_CURRENCIES, type SupportedCheckoutCurrency } from "./lib/market";
@@ -48,6 +48,11 @@ const liveConfigStarted = Boolean(config.authority || config.clientId || config.
 const isDevelopmentBuild = import.meta.env.DEV;
 
 const liveConfigComplete = Boolean(config.authority && config.clientId && config.apiBaseUrl);
+const missingLiveConfiguration = [
+  !config.authority ? "VITE_KOVIAN_OIDC_AUTHORITY" : null,
+  !config.clientId ? "VITE_KOVIAN_OIDC_CLIENT_ID" : null,
+  !config.apiBaseUrl ? "VITE_KOVIAN_API_BASE_URL" : null,
+].filter((key): key is string => key !== null);
 
 function customerPortalSlugFromPath(path: string): string | null {
   const parts = path.split("/");
@@ -233,7 +238,7 @@ export function AuthGate() {
   const publicBookingMatch = /^\/book\/([a-z0-9][a-z0-9-]{0,78}[a-z0-9]|[a-z0-9])\/?$/i.exec(currentPath);
   if (publicBookingMatch) return <PublicBookingNotice tenantSlug={publicBookingMatch[1].toLowerCase()} onNavigate={navigateTo} />;
   const customerPortalSlug = customerPortalSlugFromPath(currentPath);
-  if (customerPortalSlug && !liveConfigComplete) return <SetupError message={t("O portal do cliente exige autenticação OIDC e API configuradas neste ambiente.", "The customer portal requires OIDC authentication and API configuration in this environment.")} />;
+  if (customerPortalSlug && !liveConfigComplete) return <SetupError message={t("O portal do cliente exige autenticação OIDC e API configuradas neste ambiente.", "The customer portal requires OIDC authentication and API configuration in this environment.")} missingConfiguration={missingLiveConfiguration} />;
   if (customerPortalSlug) return <LiveWorkspace config={config} portalSlug={customerPortalSlug} />;
   if (window.location.pathname === "/demo" || currentPath === "/demo" || currentPath === "/demo/") return <Suspense fallback={<KovianPageLoader />}><DemoDashboard /></Suspense>;
   if (currentPath === "/admin/login" || currentPath === "/admin/login/") {
@@ -284,7 +289,8 @@ export function AuthGate() {
     ? <Suspense fallback={<KovianPageLoader />}><LandingPage canSubscribe={false} /></Suspense>
     : <Suspense fallback={<KovianPageLoader />}><LandingPage canSubscribe={false} notice={t("A contratação estará disponível em breve neste ambiente.", "Subscriptions will be available soon in this environment.")} /></Suspense>;
   if (!liveConfigComplete) return <SetupError
-    message={t("Este ambiente ainda não está pronto para acessar contas reais. Tente novamente mais tarde ou entre em contato com o suporte.", "This environment is not ready for real accounts yet. Please try again later or contact support.")}
+    message={t("Este ambiente ainda não está pronto para acessar contas reais. Configure os parâmetros de conexão abaixo e gere um novo Preview.", "This environment is not ready for real accounts yet. Configure the connection settings below and create a new Preview.")}
+    missingConfiguration={missingLiveConfiguration}
     onOpenLanding={handleOpenLanding}
     onOpenDemo={() => navigateTo("/demo")}
     onOpenBooking={() => navigateTo("/cliente")}
@@ -403,8 +409,10 @@ function SetupError({
   onOpenLanding,
   onOpenDemo,
   onOpenBooking,
+  missingConfiguration = [],
 }: {
   message: string;
+  missingConfiguration?: string[];
   onOpenLanding?: () => void;
   onOpenDemo?: () => void;
   onOpenBooking?: () => void;
@@ -422,6 +430,15 @@ function SetupError({
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}><p className="auth-eyebrow">KOVIAN | {t("CONFIGURAÇÃO SEGURA", "SECURE CONFIGURATION")}</p><label style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 12 }}><span aria-hidden="true">🌐</span><select aria-label={t("Idioma", "Language")} value={locale} onChange={event => changeLocale(event.target.value as KovianLocale)}><option value="pt-BR">Português (Brasil)</option><option value="en-US">English (United States)</option><option value="en-GB">English (United Kingdom)</option><option value="en-CA">English (Canada)</option></select></label></div>
         <h1>{t("Configuração necessária", "Configuration required")}</h1>
         <p>{message}</p>
+        {missingConfiguration.length > 0 && (
+          <div role="status" aria-live="polite" style={{ marginTop: 14, padding: 14, borderRadius: 12, background: "#fff7ed", border: "1px solid #fed7aa", color: "#7c2d12", fontSize: 13 }}>
+            <strong>{t("Variáveis de ambiente ausentes no Vercel Preview:", "Environment variables missing from the Vercel Preview:")}</strong>
+            <ul style={{ margin: "8px 0 0", paddingLeft: 20 }}>
+              {missingConfiguration.map(key => <li key={key}><code>{key}</code></li>)}
+            </ul>
+            <p style={{ margin: "8px 0 0" }}>{t("Esses valores devem ser configurados no ambiente Preview do projeto. Não adicione chaves secretas ao frontend.", "Configure these values in the project's Preview environment. Never add secret keys to frontend variables.")}</p>
+          </div>
+        )}
 
         <div style={{ marginTop: "18px", padding: "14px", borderRadius: "12px", background: "#f8f9fc", border: "1px solid #e2e5ec", fontSize: "12px", color: "#475467", lineHeight: "1.6" }}>
           <strong>{t("Validação de segurança em ambiente HTTPS:", "Security validation in an HTTPS environment:")}</strong>
@@ -1669,18 +1686,21 @@ function LiveWorkspace({
   /></Suspense>;
 
   return <main className="live-shell"><header className="live-header"><div className="live-brand"><span className="auth-mark"><ShieldCheck size={21}/></span><div><strong>{branding?.businessName || selected?.displayName || "Kovian"}</strong><small>{t("Workspace autenticado · dados da API", "Authenticated workspace · API data")}</small></div></div><div className="live-actions"><CompactLanguageSwitch /><div className="sr-only" aria-hidden="true" style={{ display: "none" }}><select aria-label={t("Idioma", "Language")} value={locale} onChange={event => changeLocale(event.target.value as KovianLocale)}><option value="pt-BR">Português (Brasil)</option><option value="en-US">English (United States)</option><option value="en-GB">English (United Kingdom)</option><option value="en-CA">English (Canada)</option></select></div><button className="secondary-button" onClick={() => void refresh()} disabled={loading}><RefreshCw size={15}/> {t("Atualizar acesso", "Refresh access")}</button><button className="secondary-button" onClick={() => void signOut()}><LogOut size={15}/> {t("Sair", "Sign out")}</button></div></header>
-    <section className="live-content" data-active-area={activeArea}><div className="live-welcome"><div><p className="auth-eyebrow">{t("PAINEL OPERACIONAL", "OPERATIONS DASHBOARD")}</p><h1>{t("Seus dados, com acesso validado", "Your data, with verified access")}</h1><p>{t("Identidade confirmada pelo provedor OIDC. A lista de workspaces respeita as associações ativas do usuário.", "Identity verified by the OIDC provider. The workspace list respects the user's active memberships.")}</p></div><span className="live-secure"><ShieldCheck size={16}/> {t("Sessão OIDC", "OIDC session")}</span></div>
+    <section className="live-content" data-active-area={activeArea}><div className="live-welcome"><div><p className="auth-eyebrow">{t("SEU ESPAÇO", "YOUR SPACE")}</p><h1>{t("O que vamos organizar hoje?", "What would you like to organize today?")}</h1><p>{t("Alunos, treinos, horários e dinheiro em um só lugar.", "Students, training, schedule, and money in one place.")}</p></div><span className="live-secure"><ShieldCheck size={16}/> {t("Acesso seguro", "Secure access")}</span></div>
     {selected && <nav className="live-module-nav" aria-label={t("Navegação principal do KOVIAN", "KOVIAN main navigation")}>
-      <button type="button" className={activeArea==="overview"?"active":""} aria-current={activeArea==="overview"?"page":undefined} onClick={()=>setActiveArea("overview")}><LayoutDashboard size={16}/>{t("Visão geral", "Overview")}</button>
-      <button type="button" className={activeArea==="customers"?"active":""} aria-current={activeArea==="customers"?"page":undefined} onClick={()=>setActiveArea("customers")}><Users size={16}/>{t("Clientes", "Customers")}</button>
-      <button type="button" className={activeArea==="agenda"?"active":""} aria-current={activeArea==="agenda"?"page":undefined} onClick={()=>setActiveArea("agenda")}><CalendarDays size={16}/>{t("Agenda", "Schedule")}</button>
-      <button type="button" className={activeArea==="services"?"active":""} aria-current={activeArea==="services"?"page":undefined} onClick={()=>setActiveArea("services")}><Activity size={16}/>{t("Serviços", "Services")}</button>
-      <button type="button" className={activeArea==="plans"?"active":""} aria-current={activeArea==="plans"?"page":undefined} onClick={()=>setActiveArea("plans")}><CreditCard size={16}/>{t("Planos e contratos", "Plans & contracts")}</button>
-      <button type="button" className={activeArea==="finance"?"active":""} aria-current={activeArea==="finance"?"page":undefined} onClick={()=>setActiveArea("finance")}><Wallet size={16}/>{t("Financeiro", "Finance")}</button>
-      {selected && ["OWNER","ADMIN"].includes(selected.role) && <button type="button" className={activeArea==="management"?"active":""} aria-current={activeArea==="management"?"page":undefined} onClick={()=>setActiveArea("management")}><Settings2 size={16}/>{t("Gestão", "Management")}</button>}
+      <button type="button" className={activeArea==="overview"?"active":""} aria-current={activeArea==="overview"?"page":undefined} onClick={()=>setActiveArea("overview")}><LayoutDashboard size={18}/>{t("Início", "Home")}</button>
+      <button type="button" className={activeArea==="customers"?"active":""} aria-current={activeArea==="customers"?"page":undefined} onClick={()=>setActiveArea("customers")}><Users size={18}/>{t("Alunos", "Students")}</button>
+      <button type="button" className={activeArea==="agenda"?"active":""} aria-current={activeArea==="agenda"?"page":undefined} onClick={()=>setActiveArea("agenda")}><CalendarDays size={18}/>{t("Agenda", "Schedule")}</button>
+      <button type="button" className={activeArea==="finance"?"active":""} aria-current={activeArea==="finance"?"page":undefined} onClick={()=>setActiveArea("finance")}><Wallet size={18}/>{t("Dinheiro", "Money")}</button>
+      <button type="button" className={activeArea==="services"?"active":""} aria-current={activeArea==="services"?"page":undefined} onClick={()=>setActiveArea("services")}><Activity size={18}/>{t("Serviços", "Services")}</button>
+      <button type="button" className={activeArea==="plans"?"active":""} aria-current={activeArea==="plans"?"page":undefined} onClick={()=>setActiveArea("plans")}><CreditCard size={18}/>{t("Planos e contratos", "Plans & contracts")}</button>
+      {selected && ["OWNER","ADMIN"].includes(selected.role) && <button type="button" className={activeArea==="management"?"active":""} aria-current={activeArea==="management"?"page":undefined} onClick={()=>setActiveArea("management")}><Settings2 size={18}/>{t("Gestão", "Management")}</button>}
     </nav>}
     {error && <p className="auth-error" role="alert"><AlertTriangle size={16}/>{error}</p>}{notice && <p className="auth-notice" role="status">{notice}</p>}
+    <details className="live-workspace-switcher">
+      <summary>{t("Espaço e acesso", "Workspace and access")} <small>{selected?.displayName ?? t("Escolher espaço", "Choose workspace")}</small></summary>
     <section className="live-panel"><label className="live-label" htmlFor="workspace-choice">{t("Workspace autorizado", "Authorized workspace")}</label><div className="workspace-select-row"><Building2 size={18}/><select id="workspace-choice" value={selectedSlug} onChange={event => setSelectedSlug(event.target.value)} disabled={!workspaces.length || loading}>{workspaces.map(item => <option key={item.membershipId} value={item.tenantSlug}>{item.displayName} · {item.role}</option>)}</select></div>{!loading && workspaces.length === 0 && <p>{t("Nenhum workspace ativo foi encontrado para esta identidade. Se você recebeu um convite, use o formulário abaixo.", "No active workspace was found for this identity. If you received an invitation, use the form below.")}</p>}{!loading && <form className="live-inline-form" onSubmit={submitInvitationRedemption}><h3>{t("Entrar em outro workspace por convite", "Join another workspace by invitation")}</h3><label>{t("Token do convite", "Invitation token")}<input required minLength={32} maxLength={128} autoComplete="off" value={invitationTokenToRedeem} onChange={event=>setInvitationTokenToRedeem(event.target.value)} placeholder={t("Cole o token recebido", "Paste the invitation token")}/></label><button className="primary-button" disabled={saving||!invitationTokenToRedeem.trim()}>{t("Aceitar convite", "Accept invitation")}</button><p className="live-help-note">{t("Entre com o e-mail verificado que recebeu o convite. O token é usado apenas nesta solicitação; a associação só é ativada após a validação pelo servidor.", "Sign in with the verified email that received the invitation. The token is used only for this request; membership is activated only after server validation.")}</p></form>}{!loading && workspaces.length > 0 && <button type="button" className="secondary-button" onClick={() => setShowCreateWorkspace(value => !value)}>{showCreateWorkspace ? t("Cancelar novo workspace", "Cancel new workspace") : t("Criar novo workspace", "Create workspace")}</button>}{!loading && (showCreateWorkspace || workspaces.length === 0) && <form className="live-inline-form live-workspace-create" onSubmit={submitWorkspaceCreation}><h3>{t("Comece seu workspace", "Set up your workspace")}</h3><p className="live-help-note">{t("Cria o espaço do negócio e sua associação de proprietário. Use o e-mail verificado da conta conectada; não é necessário informar senha ou dados de cartão aqui.", "Creates the business workspace and owner membership. Use the verified email of the connected account; you do not need to enter a password or card details here.")}</p><label>{t("Nome do negócio", "Business name")}<input required minLength={2} maxLength={180} value={workspaceForm.businessName} onChange={event => setWorkspaceForm(old => ({...old,businessName:event.target.value}))} placeholder={t("Ex.: Studio Movimento", "e.g. Movement Studio")}/></label><label>{t("Segmento", "Business type")}<select required value={workspaceForm.businessType} onChange={event => setWorkspaceForm(old => ({...old,businessType:event.target.value as CreateWorkspaceRequest["businessType"]}))}><option value="GENERAL">{t("Serviços em geral", "General services")}</option><option value="FITNESS">{t("Fitness e atividade física", "Fitness and physical activity")}</option><option value="BEAUTY">{t("Beleza e estética", "Beauty and aesthetics")}</option><option value="HEALTH">{t("Saúde", "Healthcare")}</option><option value="EDUCATION">{t("Educação", "Education")}</option><option value="CONSULTING">{t("Consultoria", "Consulting")}</option><option value="OTHER">{t("Outro", "Other")}</option></select></label><label>{t("Fuso horário", "Time zone")}<select required value={workspaceForm.timezone} onChange={event => setWorkspaceForm(old => ({...old,timezone:event.target.value}))}><option value="America/Sao_Paulo">Brasília (America/Sao_Paulo)</option><option value="America/Manaus">Manaus (America/Manaus)</option><option value="America/Belem">Belém (America/Belem)</option><option value="America/Fortaleza">Fortaleza (America/Fortaleza)</option><option value="America/Rio_Branco">Rio Branco (America/Rio_Branco)</option><option value="Europe/Lisbon">Lisboa (Europe/Lisbon)</option><option value="UTC">UTC</option></select></label><label>{t("Telefone comercial", "Business phone")}<input type="tel" maxLength={40} value={workspaceForm.phone} onChange={event => setWorkspaceForm(old => ({...old,phone:event.target.value}))} placeholder={t("Opcional", "Optional")}/></label><label>{t("Site do negócio", "Business website")}<input type="url" maxLength={500} value={workspaceForm.website} onChange={event => setWorkspaceForm(old => ({...old,website:event.target.value}))} placeholder="https://yourwebsite.com"/></label><button className="primary-button" disabled={saving||!workspaceForm.businessName.trim()}>{saving ? t("Criando workspace…", "Creating workspace…") : t("Criar workspace e continuar", "Create workspace and continue")}</button></form>}</section>
+    </details>
     {selected && onboarding.dismissed && <div className="live-onboarding-restore"><button type="button" className="secondary-button" onClick={() => setOnboarding(old => ({ ...old, dismissed: false }))}>{t("Mostrar primeiros passos", "Show getting started")} </button></div>}
     {selected && <>
       {!onboarding.dismissed && <section className="live-panel live-onboarding" aria-labelledby="onboarding-title">

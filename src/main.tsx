@@ -1,10 +1,13 @@
 import React, { Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { AuthGate } from "./AuthGate";
+import { PwaInstallPrompt } from "./components/PwaInstallPrompt";
 import { KovianErrorBoundary } from "./components/KovianErrorBoundary";
 import "./styles.css";
 
-const privatePilotEnabled = import.meta.env.VITE_KOVIAN_PRIVATE_PILOT === "true";
+// Demo mode is deliberately separate from the private-pilot deployment flag.
+// A stale Vercel variable must never route an operational Preview to localStorage.
+const demoModeEnabled = import.meta.env.VITE_KOVIAN_DEMO_MODE === "true";
 const PrivatePilotDashboard = React.lazy(() =>
   import("./App").then(module => ({ default: module.DemoDashboard })),
 );
@@ -57,7 +60,10 @@ if ("serviceWorker" in navigator && import.meta.env.PROD) {
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <KovianErrorBoundary>
-      {privatePilotEnabled ? <PrivatePilotShell /> : <AuthGate />}
+      <>
+        <PwaInstallPrompt />
+        {demoModeEnabled ? <PrivatePilotShell /> : <AuthGate />}
+      </>
     </KovianErrorBoundary>
   </React.StrictMode>,
 );

@@ -120,10 +120,13 @@ const demoMessageTranslations: Record<string, string> = {
 };
 
 const navigation = [
-  { label: "Visão geral", icon: LayoutDashboard },
-  { label: "Clientes", icon: Users },
-  { label: "Agenda", icon: CalendarDays },
-  { label: "Financeiro", icon: Wallet },
+  { label: "Visão geral", displayLabel: "Início", icon: LayoutDashboard },
+  { label: "Clientes", displayLabel: "Alunos", icon: Users },
+  { label: "Agenda", displayLabel: "Agenda", icon: CalendarDays },
+  { label: "Financeiro", displayLabel: "Dinheiro", icon: Wallet },
+];
+
+const secondaryNavigation = [
   { label: "Serviços", icon: Activity },
   { label: "Planos e contratos", icon: CreditCard },
   { label: "Pagamentos", icon: Wallet },
@@ -667,7 +670,8 @@ export function DemoDashboard() {
       const validServices = uniqueIds(data.services) && data.services.every(s => typeof s.name === "string" && s.name.trim().length > 0 && s.name.length <= 180 && typeof s.category === "string" && s.category.length <= 80 && typeof s.duration === "number" && Number.isInteger(s.duration) && s.duration >= 5 && s.duration <= 1440 && typeof s.price === "number" && Number.isFinite(s.price) && s.price >= 0 && (s.active === undefined || typeof s.active === "boolean"));
       const validMemberships = uniqueIds(data.memberships) && data.memberships.every(m => typeof m.customer === "string" && m.customer.trim().length > 0 && typeof m.plan === "string" && m.plan.trim().length > 0 && m.plan.length <= 120 && ["Semanal", "Mensal", "Trimestral", "Anual"].includes(String(m.interval)) && typeof m.price === "number" && Number.isFinite(m.price) && m.price >= 0 && validDate(m.startDate) && validDate(m.endDate) && ["Ativo", "Congelado", "Cancelado"].includes(String(m.status)));
       const validGroups = uniqueIds(data.groupSessions) && data.groupSessions.every(g => typeof g.title === "string" && g.title.trim().length > 0 && g.title.length <= 140 && validDate(g.date) && validTime(g.time) && typeof g.capacity === "number" && Number.isInteger(g.capacity) && g.capacity > 0 && isStringArray(g.enrolledCustomers) && uniqueStrings(g.enrolledCustomers) && g.enrolledCustomers.length <= g.capacity && isStringArray(g.waitlistCustomers) && uniqueStrings(g.waitlistCustomers) && isStringArray(g.attendedCustomers) && uniqueStrings(g.attendedCustomers) && g.attendedCustomers.every(name => (g.enrolledCustomers as string[]).includes(name)) && !g.waitlistCustomers.some(name => (g.enrolledCustomers as string[]).includes(name)) && ["Agendada", "Cancelada", "Concluída"].includes(String(g.status)));
-      if (!validCustomers || !uniqueActiveContacts || !validBookings || !validEntries || !validServices || !validMemberships || !validGroups) throw new Error("Há registros com campos inválidos, datas incorretas ou IDs duplicados. Nenhum dado foi alterado.");
+      if (!uniqueActiveContacts) throw new Error("Não foi possível restaurar: outro cliente ativo já utiliza esse nome, e-mail ou telefone. Nenhum dado foi alterado.");
+      if (!validCustomers || !validBookings || !validEntries || !validServices || !validMemberships || !validGroups) throw new Error("Há registros com campos inválidos, datas incorretas ou IDs duplicados. Nenhum dado foi alterado.");
       const customerNames = new Set(data.customers.map(c => c.name));
       const serviceNames = new Set(data.services.map(s => s.name));
       if (data.bookings.some(b => !customerNames.has(b.customer as string) || !serviceNames.has(b.service as string)) || data.memberships.some(m => !customerNames.has(m.customer as string)) || data.groupSessions.some(g => [...g.enrolledCustomers as string[], ...g.waitlistCustomers as string[], ...g.attendedCustomers as string[]].some(name => !customerNames.has(name)))) throw new Error("O backup contém referências a clientes ou serviços inexistentes. Nenhum dado foi alterado.");
@@ -791,21 +795,32 @@ export function DemoDashboard() {
 
         <div className="nav-caption">{t("ESPAÇO DE TRABALHO", "WORKSPACE")}</div>
         <nav className="navigation" aria-label={t("Navegação principal", "Main navigation")}>
-          {navigation.map(({ label, icon: Icon }) => (
+          {navigation.map(({ label, displayLabel, icon: Icon }) => (
             <button
               key={label}
               className={`nav-item ${active === label ? "active" : ""}`}
               onClick={() => { setActive(label); setMenuOpen(false); setQuery(""); }}
             >
               <Icon size={18} />
-              <span>{language === "en" ? ({ "Visão geral": "Overview", "Clientes": "Customers", "Agenda": "Schedule", "Financeiro": "Finance", "Serviços": "Services", "Planos e contratos": "Plans & contracts", "Pagamentos": "Payments" } as Record<string, string>)[label] ?? label : label}</span>
+              <span>{language === "en" ? ({ "Início": "Home", "Alunos": "Students", "Agenda": "Schedule", "Dinheiro": "Money" } as Record<string, string>)[displayLabel] ?? displayLabel : displayLabel}</span>
               {label === "Agenda" && <span className="nav-count tabular-nums">{todayBookings.length}</span>}
             </button>
           ))}
         </nav>
 
-        <div className="nav-caption tools-caption">{t("FERRAMENTAS", "TOOLS")}</div>
-        <nav className="navigation" aria-label={t("Ferramentas", "Tools")}>
+        <div className="nav-caption tools-caption">{t("GESTÃO", "MANAGEMENT")}</div>
+        <nav className="navigation" aria-label={t("Gestão", "Management")}>
+          {secondaryNavigation.map(({ label, icon: Icon }) => (
+            <button
+              key={label}
+              type="button"
+              className={`nav-item ${active === label ? "active" : ""}`}
+              onClick={() => { setActive(label); setMenuOpen(false); setQuery(""); }}
+            >
+              <Icon size={18} />
+              <span>{language === "en" ? ({ "Serviços": "Services", "Planos e contratos": "Plans & contracts", "Pagamentos": "Payments" } as Record<string, string>)[label] : label}</span>
+            </button>
+          ))}
           <button className={`nav-item ${active === "Configurações" ? "active" : ""}`} onClick={() => { setActive("Configurações"); setMenuOpen(false); }}>
             <Settings2 size={18} /><span>{t("Configurações", "Settings")}</span>
           </button>

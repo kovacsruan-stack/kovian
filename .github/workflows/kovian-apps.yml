@@ -2,7 +2,7 @@ name: Kovian Application CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'feat/studio-rk-mvp-foundation-20261105', 'feat/studio-rk-live-mvp-20261106']
     paths: ['src/**', 'apps/api/**', 'deploy/**', 'Dockerfile', 'tests/**', 'package.json', 'tsconfig.json', 'vite.config.ts', 'scripts/validate-platform-contracts.mjs', 'registry/**', '.github/workflows/kovian-apps.yml']
   pull_request:
     branches: [main]
@@ -18,9 +18,28 @@ concurrency:
 
 jobs:
   api:
-    name: API compile and unit tests
+    name: API compile and PostgreSQL integration tests
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: kovian_test
+          POSTGRES_USER: kovian_test
+          POSTGRES_PASSWORD: kovian_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U kovian_test -d kovian_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      KOVIAN_TEST_DATABASE_URL: jdbc:postgresql://localhost:5432/kovian_test
+      KOVIAN_TEST_DATABASE_USERNAME: kovian_test
+      KOVIAN_TEST_DATABASE_PASSWORD: kovian_test
+      CI: "true"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,6 +50,14 @@ jobs:
           java-version: '21'
           cache: maven
           cache-dependency-path: apps/api/pom.xml
+      - name: Provision Supabase-compatible PostgreSQL roles
+        run: |
+          postgres_container="$(docker ps --filter ancestor=postgres:16 --format '{{.ID}}' | head -n 1)"
+          test -n "$postgres_container"
+          docker exec "$postgres_container" psql -v ON_ERROR_STOP=1 -U kovian_test -d kovian_test -c 'CREATE ROLE anon NOLOGIN'
+          docker exec "$postgres_container" psql -v ON_ERROR_STOP=1 -U kovian_test -d kovian_test -c 'CREATE ROLE authenticated NOLOGIN'
+          docker exec "$postgres_container" psql -v ON_ERROR_STOP=1 -U kovian_test -d kovian_test -c 'CREATE ROLE service_role NOLOGIN BYPASSRLS'
+          docker exec "$postgres_container" psql -v ON_ERROR_STOP=1 -U kovian_test -d kovian_test -c "SELECT rolname FROM pg_roles WHERE rolname IN ('anon', 'authenticated', 'service_role') ORDER BY rolname"
       - name: Verify Spring Boot API
         run: mvn --batch-mode --no-transfer-progress -f apps/api/pom.xml verify
 

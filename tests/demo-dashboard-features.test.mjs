@@ -137,7 +137,7 @@ test("Language changes synchronize components and use locale-aware formatters", 
   assert.match(authGateCode, /Accept invitation/);
   assert.match(authGateCode, /useKovianLanguage/);
   assert.match(authGateCode, /Authenticated workspace · API data/);
-  assert.match(authGateCode, /t\("Visão geral", "Overview"\)/);
+  assert.match(authGateCode, /t\("Início", "Home"\)/);
   assert.match(authGateCode, /t\("Workspace autorizado", "Authorized workspace"\)/);
   assert.match(authGateCode, /t\("Criar workspace e continuar", "Create workspace and continue"\)/);
   assert.match(authGateCode, /validateHostedCheckoutUrl\(checkout\.checkoutUrl\)/);

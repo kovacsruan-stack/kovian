@@ -134,11 +134,11 @@ test("authenticated browser E2E covers workspace creation through the UI and ver
 
 test("demo workspace backup exports all local modules and validates restore before replacing state", () => {
   const app = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
-  assert.match(app, /format: "kovian-demo-backup", version: 1/);
+  assert.match(app, /format: "kovian-demo-backup", version: 2/);
   assert.match(app, /exportWorkspaceBackup/);
   assert.match(app, /importWorkspaceBackup/);
   assert.match(app, /file\.size > 5 \* 1024 \* 1024/);
-  assert.match(app, /data\.format !== "kovian-demo-backup" \|\| data\.version !== 1/);
+  assert.match(app, /data\.format !== "kovian-demo-backup" \|\| !\[1, 2\]\.includes\(Number\(data\.version\)\)/);
   assert.match(app, /window\.confirm\(/);
   assert.match(app, /Nenhum dado foi alterado/);
   assert.match(app, /const uniqueIds =/);

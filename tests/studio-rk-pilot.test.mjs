@@ -82,11 +82,11 @@ test("backup import validates customer email, phone, and optional notes before r
 });
 
 test("backup validation rejects duplicate active contacts and inconsistent group rosters", () => {
-  assert.match(app, /const uniqueActiveContacts = uniqueStrings\(activeEmails\) && uniqueStrings\(activePhones\)/);
+  assert.match(app, /const uniqueActiveContacts = uniqueStrings\(activeNames\) && uniqueStrings\(activeEmails\) && uniqueStrings\(activePhones\)/);
   assert.match(app, /!uniqueActiveContacts/);
   assert.match(app, /g\.enrolledCustomers\.length <= g\.capacity/);
-  assert.match(app, /g\.attendedCustomers\.every\(name => g\.enrolledCustomers\.includes\(name\)\)/);
-  assert.match(app, /!g\.waitlistCustomers\.some\(name => g\.enrolledCustomers\.includes\(name\)\)/);
+  assert.match(app, /g\.attendedCustomers\.every\(name => \(g\.enrolledCustomers as string\[\]\)\.includes\(name\)\)/);
+  assert.match(app, /!g\.waitlistCustomers\.some\(name => \(g\.enrolledCustomers as string\[\]\)\.includes\(name\)\)/);
 });
 
 test("operational records use collision-free sequential IDs rather than millisecond timestamps", () => {
@@ -98,7 +98,7 @@ test("operational records use collision-free sequential IDs rather than millisec
 });
 
 test("customer restoration cannot reintroduce duplicate active contact details", () => {
-  assert.match(app, /Não foi possível restaurar: outro cliente ativo já utiliza esse e-mail ou telefone/);
+  assert.match(app, /Não foi possível restaurar: outro cliente ativo já utiliza esse nome, e-mail ou telefone/);
   assert.match(app, /item\.countryCode === customer\.countryCode && normalizePhoneDigits\(item\.phone\) === phoneDigits/);
 });
 

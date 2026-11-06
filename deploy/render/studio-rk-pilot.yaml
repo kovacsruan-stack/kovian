@@ -1,0 +1,38 @@
+# KOVIAN — Render Blueprint para homologação privada do Studio RK.
+# Importar este arquivo como Blueprint path customizado no Render.
+# Não altera o Blueprint de produção existente em ./render.yaml.
+
+services:
+  - type: web
+    name: kovian-api-studio-rk-pilot
+    runtime: docker
+    plan: free
+    region: oregon
+    branch: feat/studio-rk-live-mvp-20261106
+    dockerfilePath: ./apps/api/Dockerfile
+    dockerContext: ./apps/api
+    healthCheckPath: /api/health/ready
+    autoDeploy: false
+    envVars:
+      - key: PORT
+        value: "8080"
+      - key: KOVIAN_DATABASE_URL
+        sync: false
+      - key: KOVIAN_DATABASE_USERNAME
+        sync: false
+      - key: KOVIAN_DATABASE_PASSWORD
+        sync: false
+      - key: KOVIAN_OIDC_ISSUER_URI
+        sync: false
+      - key: KOVIAN_API_AUDIENCE
+        value: kovian-api
+      - key: KOVIAN_CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: KOVIAN_STRIPE_LIVE_BILLING_ENABLED
+        value: "false"
+      - key: KOVIAN_EMAIL_ENABLED
+        value: "false"
+      - key: KOVIAN_GEMINI_ENABLED
+        value: "false"
+      - key: KOVIAN_API_DOCS_ENABLED
+        value: "false"
