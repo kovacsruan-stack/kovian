@@ -98,7 +98,7 @@ test("operational records use collision-free sequential IDs rather than millisec
 });
 
 test("customer restoration cannot reintroduce duplicate active contact details", () => {
-  assert.match(app, /Não foi possível restaurar: outro cliente ativo já utiliza esse e-mail ou telefone/);
+  assert.match(app, /Não foi possível restaurar: outro cliente ativo já utiliza esse nome, e-mail ou telefone/);
   assert.match(app, /item\.countryCode === customer\.countryCode && normalizePhoneDigits\(item\.phone\) === phoneDigits/);
 });
 
