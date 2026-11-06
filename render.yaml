@@ -1,56 +1,38 @@
-# ==============================================================================
-# KOVIAN SaaS — Blueprint de Infraestrutura Render (render.yaml)
-# ==============================================================================
-# Este arquivo define a publicação automatizada no Render (https://render.com).
-# Para publicar: Conecte o repositório no Render Dashboard e selecione "New Blueprint Instance".
-# ==============================================================================
+# KOVIAN — Render Blueprint para homologação privada do Studio RK.
+# Não cria PostgreSQL gerenciado, não usa plano pago e não faz deploy automático.
+# A aplicação do Blueprint no Render exige ação explícita do proprietário.
 
 services:
-  # Backend Spring Boot 3.4 API
   - type: web
-    name: kovian-api
+    name: kovian-api-studio-rk-pilot
     runtime: docker
+    plan: free
+    region: ohio
+    branch: feat/studio-rk-live-mvp-20261106
     dockerfilePath: ./apps/api/Dockerfile
     dockerContext: ./apps/api
-    plan: starter
-    region: oregon
     healthCheckPath: /api/health/ready
+    autoDeploy: false
     envVars:
       - key: PORT
-        value: 8080
+        value: "8080"
       - key: KOVIAN_DATABASE_URL
-        fromDatabase:
-          name: kovian-postgres
-          property: connectionString
+        sync: false
       - key: KOVIAN_DATABASE_USERNAME
-        fromDatabase:
-          name: kovian-postgres
-          property: user
+        sync: false
       - key: KOVIAN_DATABASE_PASSWORD
-        fromDatabase:
-          name: kovian-postgres
-          property: password
+        sync: false
+      - key: KOVIAN_OIDC_ISSUER_URI
+        sync: false
+      - key: KOVIAN_API_AUDIENCE
+        value: kovian-api
       - key: KOVIAN_CORS_ALLOWED_ORIGINS
-        sync: false # Preencher no dashboard com a URL do frontend (ex: https://kovian.vercel.app)
-      - key: KOVIAN_PLATFORM_ADMIN_ALLOWED_EMAILS
-        value: kovacsruan@gmail.com
-      - key: KOVIAN_PLATFORM_ADMIN_BOOTSTRAP_TOKEN
-        generateValue: true # Gera um segredo forte (>=16 chars) para provisionamento inicial
-      - key: GEMINI_API_KEY
-        sync: false # Preencher no dashboard com a chave do Google AI Studio
-      - key: KOVIAN_GEMINI_ENABLED
-        value: "false"
-      - key: GEMINI_MODEL
-        value: gemini-3.8-flash
-      - key: KOVIAN_EMAIL_ENABLED
-        value: "false"
+        sync: false
       - key: KOVIAN_STRIPE_LIVE_BILLING_ENABLED
         value: "false"
-
-databases:
-  # PostgreSQL 16 Gerenciado
-  - name: kovian-postgres
-    plan: starter
-    databaseName: kovian
-    user: kovian
-    postgresMajorVersion: 16
+      - key: KOVIAN_EMAIL_ENABLED
+        value: "false"
+      - key: KOVIAN_GEMINI_ENABLED
+        value: "false"
+      - key: KOVIAN_API_DOCS_ENABLED
+        value: "false"
