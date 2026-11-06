@@ -209,7 +209,7 @@ export function DemoDashboard() {
   const [membershipStatusFilter, setMembershipStatusFilter] = useState("Todos");
 
   const [form, setForm] = useState({
-    name: "", email: "", phone: "", countryCode: "BR",
+    name: "", email: "", phone: "", notes: "", countryCode: "BR",
     customer: "", service: "", date: today(), time: "15:00",
     description: "", type: "Receita", amount: "", status: "Recebido",
     planName: "", billingInterval: "Mensal", endsOn: "",
@@ -334,14 +334,19 @@ export function DemoDashboard() {
       const name = form.name.trim();
       const email = form.email.trim().toLocaleLowerCase();
       const phoneDigits = normalizePhoneDigits(form.phone);
-      if (!name) { setNotice("Informe o nome do cliente."); return; }
-      if (email && customers.some(customer => customer.email.trim().toLocaleLowerCase() === email && customer.status !== "Arquivado")) {
+      if (name.length < 2 || name.length > 120) { setNotice("Informe um nome com pelo menos 2 e no máximo 120 caracteres."); return; }
+      if (!isValidEmailAddress(email)) { setNotice("Informe um e-mail válido ou deixe o campo vazio."); return; }
+      if (form.phone.trim() && phoneDigits.length < 8) { setNotice("Informe um telefone válido com pelo menos 8 dígitos ou deixe o campo vazio."); return; }
+      if (email && customers.some(customer => customer.email.trim().toLowerCase() === email && customer.status !== "Arquivado")) {
         setNotice("Já existe um cliente ativo com esse e-mail."); return;
       }
-      if (phoneDigits.length >= 8 && customers.some(customer => customer.countryCode === form.countryCode && normalizePhoneDigits(customer.phone) === phoneDigits && customer.status !== "Arquivado")) {
+      if (phoneDigits && customers.some(customer => customer.countryCode === form.countryCode && normalizePhoneDigits(customer.phone) === phoneDigits && customer.status !== "Arquivado")) {
         setNotice("Já existe um cliente ativo com esse telefone."); return;
       }
-      setCustomers((old) => [...old, { id: Date.now(), name, email: form.email.trim(), phone: form.phone.trim(), countryCode: form.countryCode, status: "Lead" }]);
+      setCustomers(old => {
+        const id = old.reduce((maxId, customer) => Math.max(maxId, customer.id), 0) + 1;
+        return [...old, { id, name, email, phone: form.phone.trim(), countryCode: form.countryCode, notes: form.notes.trim(), status: "Lead" }];
+      });
       setActive("Clientes"); setNotice("Cliente adicionado aos dados demonstrativos.");
     } else if (modal === "booking") {
       if (!customers.some(customer => customer.name === form.customer && customer.status !== "Arquivado")) {
@@ -1787,6 +1792,10 @@ export function DemoDashboard() {
                   <label>
                     E-mail
                     <input type="email" maxLength={180} value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} placeholder="cliente@email.com" />
+                  </label>
+                  <label>
+                    Observações
+                    <textarea rows={3} maxLength={1000} value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} placeholder="Informações administrativas não sensíveis" />
                   </label>
                   <label>
                     País do cliente
