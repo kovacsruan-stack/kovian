@@ -80,3 +80,11 @@ test("backup import validates customer email, phone, and optional notes before r
   assert.match(app, /normalizePhoneDigits\(c\.phone\)\.length >= 8/);
   assert.match(app, /c\.notes === undefined \|\| typeof c\.notes === "string" && c\.notes\.length <= 1000/);
 });
+
+test("backup validation rejects duplicate active contacts and inconsistent group rosters", () => {
+  assert.match(app, /const uniqueActiveContacts = uniqueStrings\(activeEmails\) && uniqueStrings\(activePhones\)/);
+  assert.match(app, /!uniqueActiveContacts/);
+  assert.match(app, /g\.enrolledCustomers\.length <= g\.capacity/);
+  assert.match(app, /g\.attendedCustomers\.every\(name => g\.enrolledCustomers\.includes\(name\)\)/);
+  assert.match(app, /!g\.waitlistCustomers\.some\(name => g\.enrolledCustomers\.includes\(name\)\)/);
+});
