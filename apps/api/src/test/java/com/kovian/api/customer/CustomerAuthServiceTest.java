@@ -128,6 +128,31 @@ class CustomerAuthServiceTest {
         verifyNoMoreInteractions(jdbc);
     }
 
+
+    @Test
+    void matchingAuthenticatedAccountCanConsumeInvitationWithoutChangingItsPassword() {
+        String token = "d".repeat(43);
+        UUID accountId = UUID.randomUUID();
+        UUID tenantId = UUID.randomUUID();
+        UUID customerId = UUID.randomUUID();
+        var invitation = new CustomerAuthService.ValidatedInvitation(
+            UUID.randomUUID(), tenantId, "studio", "Studio", customerId,
+            "Cliente", "cliente@example.com", Instant.now().plus(1, ChronoUnit.HOURS).toString()
+        );
+        CustomerAuthService auth = spy(new CustomerAuthService(jdbc, "", ""));
+        doReturn(invitation).when(auth).validateInvitation(token);
+        when(jdbc.query(anyString(), any(RowMapper.class), eq(accountId)))
+            .thenReturn(List.of("cliente@example.com"));
+        doReturn(1).when(jdbc).update(startsWith("INSERT INTO customer_portal_identities"), any(Object[].class));
+        doReturn(1).when(jdbc).update(startsWith("UPDATE customer_portal_invitations"), any(Object[].class));
+
+        assertDoesNotThrow(() -> auth.linkInvitationToExistingAccount(token, accountId));
+
+        verify(jdbc).update(startsWith("INSERT INTO customer_portal_identities"), any(Object[].class));
+        verify(jdbc).update(startsWith("UPDATE customer_portal_invitations"), any(Object[].class));
+        verifyNoMoreInteractions(jdbc);
+    }
+
     @Test
     void loginWithWrongPasswordThrowsUnauthorized() {
         when(jdbc.query(anyString(), any(RowMapper.class), anyString()))
