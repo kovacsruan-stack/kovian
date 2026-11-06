@@ -398,10 +398,16 @@ export function DemoDashboard() {
     } else if (modal === "groupSession") {
       const title = form.groupTitle.trim();
       const capacity = Number(form.groupCapacity);
-      if (!title || !Number.isInteger(capacity) || capacity < 1 || capacity > 500) {
-        setNotice("Informe título da turma e capacidade entre 1 e 500 vagas."); return;
+      if (!title || title.length > 120 || !Number.isInteger(capacity) || capacity < 1 || capacity > 500) {
+        setNotice("Informe título da turma (até 120 caracteres) e capacidade entre 1 e 500 vagas."); return;
       }
-      setGroupSessions(old => [{ id: Date.now(), title, date: form.groupDate, time: form.groupTime, capacity, enrolledCustomers: [], waitlistCustomers: [], attendedCustomers: [], status: "Agendada" }, ...old]);
+      if (!isValidFutureBookingTime(form.groupDate, form.groupTime, today())) {
+        setNotice("Informe uma data futura ou de hoje e um horário válido que ainda não passou para a turma."); return;
+      }
+      setGroupSessions(old => {
+        const id = old.reduce((maxId, session) => Math.max(maxId, session.id), 0) + 1;
+        return [{ id, title, date: form.groupDate, time: form.groupTime, capacity, enrolledCustomers: [], waitlistCustomers: [], attendedCustomers: [], status: "Agendada" }, ...old];
+      });
       setActive("Agenda"); setNotice("Turma / sessão em grupo criada com sucesso.");
     }
     setModal(null);
@@ -580,6 +586,10 @@ export function DemoDashboard() {
   const enrollInGroupSession = (id: number) => {
     const session = groupSessions.find((item) => item.id === id);
     if (!session) return;
+    if (session.status !== "Agendada") {
+      setNotice("Inscrições disponíveis somente para sessões agendadas.");
+      return;
+    }
     const customer = customers.find((item) => item.status !== "Arquivado" && !session.enrolledCustomers.includes(item.name) && !session.waitlistCustomers.includes(item.name));
     if (!customer) { setNotice("Todos os clientes demonstrativos já estão inscritos ou na lista de espera."); return; }
     setGroupSessions((old) => old.map((item) => item.id !== id ? item : item.enrolledCustomers.length < item.capacity ? { ...item, enrolledCustomers: [...item.enrolledCustomers, customer.name] } : { ...item, waitlistCustomers: [...item.waitlistCustomers, customer.name] }));
