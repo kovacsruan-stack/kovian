@@ -301,13 +301,18 @@ export function validateImportRows(
 
     // Validation 2: Email format if provided
     if (email && !isValidEmail(email)) {
-      errors.push("Formato de e-mail inválido");
+      errors.push("Formato de e-mail inválido ou excede 320 caracteres");
     }
 
     // Validation 3: Phone format if provided
     const cleanPhone = normalizePhone(phone);
     if (phone && cleanPhone.replace(/\D/g, "").length < 8) {
       errors.push("Telefone inválido (mínimo 8 dígitos)");
+    } else if (phone && cleanPhone.length > 40) {
+      errors.push("Telefone excede o limite de 40 caracteres");
+    }
+    if (notes.length > 1000) {
+      errors.push("Observações excedem o limite de 1.000 caracteres");
     }
 
     // Check email and phone independently: one matching field is enough to identify a duplicate.
