@@ -305,34 +305,15 @@ public class CustomerAuthService {
         if (email == null || email.isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Informe o e-mail cadastrado.");
         }
-        String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
-        List<UUID> accounts = jdbc.query(
-            "SELECT id FROM customer_accounts WHERE lower(email) = ? AND status = 'ACTIVE'",
-            (rs, i) -> rs.getObject("id", UUID.class),
-            normalizedEmail
+
+        // Do not disclose account existence or return a password-reset bearer token
+        // in an unauthenticated API response. A real delivery adapter is required
+        // before issuing a reset token to the customer.
+        return new ForgotPasswordResponse(
+            true,
+            "Se o e-mail estiver cadastrado, as instruções serão processadas quando o serviço de e-mail estiver disponível.",
+            null
         );
-        if (accounts.isEmpty()) {
-            // Neutral message to avoid user enumeration
-            return new ForgotPasswordResponse(true, "Se o e-mail estiver cadastrado, as instruções serão processadas.", null);
-        }
-        UUID accountId = accounts.get(0);
-        byte[] tokenBytes = new byte[32];
-        RANDOM.nextBytes(tokenBytes);
-        String rawToken = Base64.getUrlEncoder().withoutPadding().encodeToString(tokenBytes);
-        byte[] digest = sha256(rawToken);
-        Instant expiresAt = Instant.now().plus(Duration.ofHours(2));
-
-        jdbc.update("""
-            INSERT INTO customer_password_resets (customer_account_id, token_digest, expires_at)
-            VALUES (?, ?, ?)
-            """, accountId, digest, Timestamp.from(expiresAt));
-
-        boolean emailConfigured = isEmailProviderConfigured();
-        String message = emailConfigured
-            ? "Instruções de recuperação enviadas para o e-mail."
-            : "Provedor de e-mail não configurado. Em ambiente local/operacional, utilize o token de recuperação emitido.";
-
-        return new ForgotPasswordResponse(true, message, emailConfigured ? null : rawToken);
     }
 
     @Transactional
