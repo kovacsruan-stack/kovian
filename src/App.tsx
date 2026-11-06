@@ -450,7 +450,7 @@ export function DemoDashboard() {
       customer.id !== editingCustomer.id &&
       customer.status !== "Arquivado" &&
       ((email && customer.email.trim().toLowerCase() === email) ||
-        (phoneDigits && normalizePhoneDigits(customer.phone) === phoneDigits))
+        (phoneDigits && customer.countryCode === editingCustomer.countryCode && normalizePhoneDigits(customer.phone) === phoneDigits))
     );
     if (duplicate) {
       setNotice("Já existe outro cliente ativo com esse e-mail ou telefone.");
@@ -569,7 +569,7 @@ export function DemoDashboard() {
       const uniqueStrings = (values: unknown[]) => values.every(value => typeof value === "string") && new Set(values).size === values.length;
       const activeCustomers = data.customers.filter(c => c.status !== "Arquivado");
       const activeEmails = activeCustomers.map(c => String(c.email ?? "").trim().toLowerCase()).filter(Boolean);
-      const activePhones = activeCustomers.map(c => normalizePhoneDigits(String(c.phone ?? ""))).filter(Boolean);
+      const activePhones = activeCustomers.map(c => `${String(c.countryCode ?? "").toUpperCase()}:${normalizePhoneDigits(String(c.phone ?? ""))}`).filter(value => !value.endsWith(":"));
       const uniqueActiveContacts = uniqueStrings(activeEmails) && uniqueStrings(activePhones);
       const validCustomers = uniqueIds(data.customers) && data.customers.every(c =>
         typeof c.name === "string" && c.name.trim().length >= 2 && c.name.length <= 120 &&
