@@ -48,6 +48,11 @@ const liveConfigStarted = Boolean(config.authority || config.clientId || config.
 const isDevelopmentBuild = import.meta.env.DEV;
 
 const liveConfigComplete = Boolean(config.authority && config.clientId && config.apiBaseUrl);
+const missingLiveConfiguration = [
+  !config.authority ? "VITE_KOVIAN_OIDC_AUTHORITY" : null,
+  !config.clientId ? "VITE_KOVIAN_OIDC_CLIENT_ID" : null,
+  !config.apiBaseUrl ? "VITE_KOVIAN_API_BASE_URL" : null,
+].filter((key): key is string => key !== null);
 
 function customerPortalSlugFromPath(path: string): string | null {
   const parts = path.split("/");
@@ -233,7 +238,7 @@ export function AuthGate() {
   const publicBookingMatch = /^\/book\/([a-z0-9][a-z0-9-]{0,78}[a-z0-9]|[a-z0-9])\/?$/i.exec(currentPath);
   if (publicBookingMatch) return <PublicBookingNotice tenantSlug={publicBookingMatch[1].toLowerCase()} onNavigate={navigateTo} />;
   const customerPortalSlug = customerPortalSlugFromPath(currentPath);
-  if (customerPortalSlug && !liveConfigComplete) return <SetupError message={t("O portal do cliente exige autenticação OIDC e API configuradas neste ambiente.", "The customer portal requires OIDC authentication and API configuration in this environment.")} />;
+  if (customerPortalSlug && !liveConfigComplete) return <SetupError message={t("O portal do cliente exige autenticação OIDC e API configuradas neste ambiente.", "The customer portal requires OIDC authentication and API configuration in this environment.")} missingConfiguration={missingLiveConfiguration} />;
   if (customerPortalSlug) return <LiveWorkspace config={config} portalSlug={customerPortalSlug} />;
   if (window.location.pathname === "/demo" || currentPath === "/demo" || currentPath === "/demo/") return <Suspense fallback={<KovianPageLoader />}><DemoDashboard /></Suspense>;
   if (currentPath === "/admin/login" || currentPath === "/admin/login/") {
@@ -284,7 +289,8 @@ export function AuthGate() {
     ? <Suspense fallback={<KovianPageLoader />}><LandingPage canSubscribe={false} /></Suspense>
     : <Suspense fallback={<KovianPageLoader />}><LandingPage canSubscribe={false} notice={t("A contratação estará disponível em breve neste ambiente.", "Subscriptions will be available soon in this environment.")} /></Suspense>;
   if (!liveConfigComplete) return <SetupError
-    message={t("Este ambiente ainda não está pronto para acessar contas reais. Tente novamente mais tarde ou entre em contato com o suporte.", "This environment is not ready for real accounts yet. Please try again later or contact support.")}
+    message={t("Este ambiente ainda não está pronto para acessar contas reais. Configure os parâmetros de conexão abaixo e gere um novo Preview.", "This environment is not ready for real accounts yet. Configure the connection settings below and create a new Preview.")}
+    missingConfiguration={missingLiveConfiguration}
     onOpenLanding={handleOpenLanding}
     onOpenDemo={() => navigateTo("/demo")}
     onOpenBooking={() => navigateTo("/cliente")}
@@ -403,8 +409,10 @@ function SetupError({
   onOpenLanding,
   onOpenDemo,
   onOpenBooking,
+  missingConfiguration = [],
 }: {
   message: string;
+  missingConfiguration?: string[];
   onOpenLanding?: () => void;
   onOpenDemo?: () => void;
   onOpenBooking?: () => void;
@@ -422,6 +430,15 @@ function SetupError({
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}><p className="auth-eyebrow">KOVIAN | {t("CONFIGURAÇÃO SEGURA", "SECURE CONFIGURATION")}</p><label style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 12 }}><span aria-hidden="true">🌐</span><select aria-label={t("Idioma", "Language")} value={locale} onChange={event => changeLocale(event.target.value as KovianLocale)}><option value="pt-BR">Português (Brasil)</option><option value="en-US">English (United States)</option><option value="en-GB">English (United Kingdom)</option><option value="en-CA">English (Canada)</option></select></label></div>
         <h1>{t("Configuração necessária", "Configuration required")}</h1>
         <p>{message}</p>
+        {missingConfiguration.length > 0 && (
+          <div role="status" aria-live="polite" style={{ marginTop: 14, padding: 14, borderRadius: 12, background: "#fff7ed", border: "1px solid #fed7aa", color: "#7c2d12", fontSize: 13 }}>
+            <strong>{t("Variáveis de ambiente ausentes no Vercel Preview:", "Environment variables missing from the Vercel Preview:")}</strong>
+            <ul style={{ margin: "8px 0 0", paddingLeft: 20 }}>
+              {missingConfiguration.map(key => <li key={key}><code>{key}</code></li>)}
+            </ul>
+            <p style={{ margin: "8px 0 0" }}>{t("Esses valores devem ser configurados no ambiente Preview do projeto. Não adicione chaves secretas ao frontend.", "Configure these values in the project's Preview environment. Never add secret keys to frontend variables.")}</p>
+          </div>
+        )}
 
         <div style={{ marginTop: "18px", padding: "14px", borderRadius: "12px", background: "#f8f9fc", border: "1px solid #e2e5ec", fontSize: "12px", color: "#475467", lineHeight: "1.6" }}>
           <strong>{t("Validação de segurança em ambiente HTTPS:", "Security validation in an HTTPS environment:")}</strong>
