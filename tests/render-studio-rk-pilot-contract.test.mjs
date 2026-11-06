@@ -3,6 +3,8 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 const blueprint = await readFile(new URL("../deploy/render/studio-rk-pilot.yaml", import.meta.url), "utf8");
+const apiConfig = await readFile(new URL("../apps/api/src/main/resources/application.yml", import.meta.url), "utf8");
+const readinessController = await readFile(new URL("../apps/api/src/main/java/com/kovian/api/health/ReadinessController.java", import.meta.url), "utf8");
 
 test("Studio RK Render pilot is isolated, free, and never deploys automatically", () => {
   assert.match(blueprint, /name: kovian-api-studio-rk-pilot/);
