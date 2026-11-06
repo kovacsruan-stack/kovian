@@ -310,7 +310,7 @@ export function validateImportRows(
       errors.push("Telefone inválido (mínimo 8 dígitos)");
     }
 
-    // Duplicate detection in file
+    // Check email and phone independently: one matching field is enough to identify a duplicate.
     let isDuplicateInFile = false;
     const normEmail = normalizeEmail(email);
     if (normEmail) {
@@ -320,32 +320,36 @@ export function validateImportRows(
       } else {
         seenEmails.add(normEmail);
       }
-    } else if (cleanPhone && fullName) {
-      const compositeKey = `${fullName.toLowerCase()}_${cleanPhone}`;
-      if (seenPhones.has(compositeKey)) {
+    }
+    if (cleanPhone) {
+      if (seenPhones.has(cleanPhone)) {
         isDuplicateInFile = true;
-        errors.push("Cliente com mesmo nome e telefone duplicado no arquivo");
+        errors.push("Telefone duplicado dentro do próprio arquivo");
       } else {
-        seenPhones.add(compositeKey);
+        seenPhones.add(cleanPhone);
       }
-    } else if (fullName) {
-      if (seenNames.has(fullName.toLowerCase())) {
+    }
+    if (!normEmail && !cleanPhone && fullName) {
+      const normalizedName = fullName.toLowerCase();
+      if (seenNames.has(normalizedName)) {
         isDuplicateInFile = true;
         errors.push("Nome duplicado no arquivo");
       } else {
-        seenNames.add(fullName.toLowerCase());
+        seenNames.add(normalizedName);
       }
     }
 
-    // Duplicate detection in existing database
+    // Compare each available contact field against existing records independently.
     let isDuplicateInExisting = false;
     if (normEmail && existingEmailSet.has(normEmail)) {
       isDuplicateInExisting = true;
       errors.push("E-mail já cadastrado na empresa");
-    } else if (cleanPhone && existingPhoneSet.has(cleanPhone)) {
+    }
+    if (cleanPhone && existingPhoneSet.has(cleanPhone)) {
       isDuplicateInExisting = true;
       errors.push("Telefone já cadastrado na empresa");
-    } else if (!normEmail && !cleanPhone && existingNameSet.has(fullName.toLowerCase())) {
+    }
+    if (!normEmail && !cleanPhone && existingNameSet.has(fullName.toLowerCase())) {
       isDuplicateInExisting = true;
       errors.push("Cliente com este nome já existe na empresa");
     }
