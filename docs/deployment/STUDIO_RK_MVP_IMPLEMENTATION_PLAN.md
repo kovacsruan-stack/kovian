@@ -1,6 +1,6 @@
 # KOVIAN — plano de implementação do sistema operacional pessoal
 
-**Status:** plano técnico atualizado conforme escopo aprovado para uso individual; funcionalidades só são consideradas concluídas após integração e testes.
+**Status:** plano técnico atualizado conforme decisões confirmadas em 06/11/2026: KOVI AI autônomo, alcance completo e acesso prioritário por app instalável. Funcionalidades só são consideradas concluídas após integração e testes.
 **Base:** preservar código, serviços e infraestrutura existentes; trabalhar em branches e PRs, sem merge ou deploy de produção.
 **Objetivo:** entregar um aplicativo integrado para administrar vida pessoal e profissional, Studio RK, alunos, treinamentos, finanças, agenda, estudos e projetos, com KOVI AI avançado.
 
@@ -12,10 +12,10 @@
 2. CRM e agenda: contatos, alunos, compromissos, sessões, disponibilidade e histórico.
 3. Fitness: alunos, avaliações, biblioteca, treinos, mesociclos, execução, progressão, frequência e relatórios.
 4. Finance: finanças pessoais e empresariais separadas, receitas, despesas, contas, cartões, recorrências, orçamento, metas, fluxo de caixa, mensalidades e inadimplência.
-5. KOVI AI: consultas entre domínios, relatórios, recomendações e execução de ferramentas autorizadas.
+5. KOVI AI: agente autônomo e proativo para consultas entre domínios, planejamento, execução multi-etapas, rotinas recorrentes, relatórios e recomendações.
 6. Produtividade: tarefas, projetos, metas, estudos, notas e documentos.
 7. Conteúdo: calendário editorial, rascunhos e comunicação, com aprovação antes de publicar ou enviar externamente.
-8. Aplicativo: interface responsiva e PWA instalável em celular e computador.
+8. Aplicativo: app como experiência principal, com PWA instalável em celular e computador como primeira entrega.
 9. Segurança, testes, observabilidade, backups e recuperação.
 
 ### Não priorizar agora
@@ -39,14 +39,15 @@
 - Nenhum segredo no bundle frontend, localStorage ou sessionStorage.
 - Nenhum fallback silencioso de API para dados de demonstração em modo operacional.
 
-## 3. KOVI AI — política de agente avançado
+## 3. KOVI AI — política de agente autônomo
 
-O agente deve usar ferramentas de domínio tipadas, não SQL irrestrito nem shell irrestrito.
+O agente deve usar ferramentas de domínio tipadas, não SQL irrestrito nem shell irrestrito. Ao receber um objetivo, deve decompor o trabalho em etapas, selecionar ferramentas permitidas, executar a sequência, verificar os resultados e comunicar a conclusão sem exigir que o usuário dite cada passo.
 
 ### Classes de operação
 
 - **Leitura:** pode executar automaticamente quando a identidade e o escopo estiverem autorizados.
-- **Baixo risco e reversível:** pode executar sob políticas e limites configurados, com registro de auditoria.
+- **Baixo risco e reversível:** executar autonomamente sob políticas e limites configurados, com registro de auditoria.
+- **Proativo e recorrente:** identificar pendências e executar rotinas previamente habilitadas, respeitando horários, escopo, orçamento e limites de frequência.
 - **Consequencial:** exige confirmação explícita antes da execução, incluindo pagamentos, transferências, exclusões, alterações de acesso, envio externo e operações irreversíveis.
 
 ### Requisitos por ferramenta
@@ -55,14 +56,18 @@ O agente deve usar ferramentas de domínio tipadas, não SQL irrestrito nem shel
 - Permissões mínimas e validação server-side de ownership.
 - Idempotency key para ações repetíveis.
 - Timeout, cancelamento, retry seguro e limites de concorrência/custo.
+- Planejamento multi-etapas com estado persistido, checkpoints, retomada segura e verificação pós-execução.
+- Idempotência por etapa e prevenção de duplicidade após interrupção ou retry.
+- Rotinas proativas com opt-in explícito, escopo mínimo, janela de execução e mecanismo simples de pausa/cancelamento.
 - Registro de ator, ferramenta, aprovação, resultado e correlation ID.
 - Proteção contra prompt injection em conteúdo recuperado.
 - Segredos e credenciais fora do contexto do modelo.
 - Testes de autorização, duplicidade, falha parcial e confirmação.
 
-## 4. Aplicativo instalável
+## 4. Aplicativo — app como experiência principal
 
-- Começar pela interface web React existente e evoluir para PWA.
+- Tratar o aplicativo instalável como canal principal de uso.
+- Começar pela interface web React existente e evoluir para PWA, evitando duplicar plataformas antes de validar necessidades nativas.
 - Implementar manifest, ícones, display standalone, instalação e atualização segura.
 - Responsividade para celular, tablet e desktop.
 - Definir cache por allowlist; não armazenar em cache respostas privadas ou sensíveis por padrão.
@@ -124,15 +129,19 @@ O agente deve usar ferramentas de domínio tipadas, não SQL irrestrito nem shel
 
 **Aceite:** saldos e relatórios reconciliam com lançamentos; filtros de ownership cobertos por testes.
 
-### Fase 5 — KOVI AI operacional
+### Fase 5 — KOVI AI autônomo e proativo
 
 - Definir catálogo de ferramentas por domínio e contratos tipados.
+- Implementar planejador de objetivos e orquestração multi-etapas com estado persistido.
+- Implementar execução autônoma de baixo risco, verificação de resultados, retomada e cancelamento.
+- Implementar rotinas proativas com opt-in, agenda, limites de custo/frequência e pausa.
 - Integrar consultas ao CRM, agenda, Fitness, Finance e produtividade.
 - Criar fluxo de aprovação para ações consequenciais.
 - Registrar histórico de execução, custo, latência, erros e decisões.
 - Testar prompt injection, limites, permissões, repetição e falha parcial.
+- Testar execução longa, retomada após falha, cancelamento, idempotência por etapa e prevenção de loops.
 
-**Aceite:** o agente realiza tarefas autorizadas sem exceder permissões e sem executar ação consequencial sem aprovação.
+**Aceite:** o agente recebe um objetivo e conclui autonomamente um fluxo multi-etapas de baixo risco, verifica cada resultado, retoma com segurança após falha e exige aprovação antes de qualquer ação consequencial.
 
 ### Fase 6 — produtividade e conhecimento
 
