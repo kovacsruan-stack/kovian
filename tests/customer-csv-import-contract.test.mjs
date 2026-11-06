@@ -77,3 +77,9 @@ test("CSV duplicate detection independently checks email and phone within file a
   assert.match(duplicateLogic, /if \(cleanPhone && existingPhoneSet\.has\(cleanPhone\)\)/);
   assert.doesNotMatch(duplicateLogic, /else if/);
 });
+
+test("CSV import enforces bounded email, phone, and notes fields", () => {
+  assert.match(csvImportCode, /Formato de e-mail inválido ou excede 320 caracteres/);
+  assert.match(csvImportCode, /Telefone excede o limite de 40 caracteres/);
+  assert.match(csvImportCode, /Observações excedem o limite de 1\.000 caracteres/);
+});
