@@ -32,9 +32,12 @@ for (const p of manifests) {
 const map = new Map(manifests.map(p => [p.id,p]));
 if (map.get("kovian")?.whiteLabel !== true) fail("Kovian must be white-label");
 if (map.get("kovi-ai")?.whiteLabel !== false) fail("KOVI AI is an embedded platform, not a white-label tenant product");
+if (map.get("kovi-ai")?.separateProductShell !== false) fail("KOVI AI must not introduce a separate product shell");
 if (map.get("kovian")?.sourceOfTruth !== "operations") fail("Kovian operations source-of-truth invariant");
 if (map.get("kovian")?.salesModel !== "service-and-contract-linked") fail("Kovian generic service/contract sales model invariant");
+if (map.get("kovian")?.finance?.sourceOfTruth !== "finance-domain") fail("Finance domain must remain the ledger source of truth");
 if (map.get("kovian")?.finance?.allowDirectLedgerWrites !== false) fail("Kovian must not allow direct ledger writes");
+if (map.get("kovian")?.finance?.requiresIdempotency !== true) fail("Finance mutations must require idempotency");
 if (!map.get("kovian")?.modules?.includes("enterprise-finance")) fail("Kovian must consume the shared enterprise-finance module");
 for (const personalModule of ["personal-finance", "transactions", "budgets", "goals"]) {
   if (map.get("kovian")?.modules?.includes(personalModule)) fail(`personal-finance module must not leak into Kovian core: ${personalModule}`);
@@ -49,6 +52,11 @@ for (const personalModule of ["personal-finance", "transactions", "budgets", "go
 }
 
 if (map.get("kovian")?.koviAI?.embedded !== true || map.get("kovian")?.koviAI?.requiresTenantContext !== true) fail("Kovi AI must be embedded and tenant-aware");
+if (map.get("kovian")?.koviAI?.requiresAudit !== true) fail("Kovi AI actions must be auditable");
+if (map.get("kovian")?.koviAI?.confirmConsequentialActions !== true) fail("Consequential Kovi AI actions must require confirmation");
+for (const platformModule of ["ai-orchestration", "agent-runtime", "project-factory", "autonomous-development", "evaluation", "knowledge"]) {
+  requireModuleContract(platformModule, { owner: "kovi-ai", scope: "platform", whiteLabelSafe: true });
+}
 for (const excluded of ["workout-prescriptions","fitness-assessments","nutrition-plans","body-measurements"]) {
   if (!map.get("kovian")?.excludedFromCore?.includes(excluded)) fail(`fitness-specific capability must be excluded: ${excluded}`);
 }
