@@ -66,3 +66,11 @@ Essa alteração não cria autenticação, não configura a API e não habilita 
 - Nenhuma alteração em variáveis remotas Vercel/Render.
 - Nenhuma alteração em Auth, usuários, schema, migrations ou dados Supabase hospedados.
 - Nenhum dado real de aluno inserido.
+
+
+## Validação da alteração de 2026-11-06
+
+- PR de trabalho: https://github.com/kovacsruan-stack/kovian/pull/57 (draft, empilhada sobre a PR #56; não mergeada).
+- O check Vercel retornou falha apontando para o limite de builds/plano (URL com `upgradeToPro=build-rate-limit`). Isso não comprova falha de compilação nem sucesso de compilação.
+- Os workflows GitHub Actions existentes filtram eventos `pull_request` para a branch `main`; como esta PR é intencionalmente empilhada sobre `feat/studio-rk-mvp-foundation-20261105`, não houve execução automática dos workflows de CI para esta PR.
+- Consequentemente, o build TypeScript/Vite e a suíte Node não foram executados nesta sessão. A alteração deve ser considerada **ainda não validada por execução** até um ambiente de CI ou execução local produzir resultados verificáveis.
