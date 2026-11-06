@@ -82,7 +82,7 @@ test("backup import validates customer email, phone, and optional notes before r
 });
 
 test("backup validation rejects duplicate active contacts and inconsistent group rosters", () => {
-  assert.match(app, /const uniqueActiveContacts = uniqueStrings\(activeEmails\) && uniqueStrings\(activePhones\)/);
+  assert.match(app, /const uniqueActiveContacts = uniqueStrings\(activeNames\) && uniqueStrings\(activeEmails\) && uniqueStrings\(activePhones\)/);
   assert.match(app, /!uniqueActiveContacts/);
   assert.match(app, /g\.enrolledCustomers\.length <= g\.capacity/);
   assert.match(app, /g\.attendedCustomers\.every\(name => g\.enrolledCustomers\.includes\(name\)\)/);
