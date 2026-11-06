@@ -1,102 +1,159 @@
-# KOVIAN — escopo do piloto Studio RK
+# KOVIAN — estratégia do sistema operacional pessoal e profissional
 
-**Status:** proposta de escopo para revisão; não representa funcionalidades já implementadas nem autorização de produção.  
-**Objetivo:** estabilizar o KOVIAN como sistema de gestão do Studio RK, sem incluir prescrição ou gestão de fichas de treino.
+**Status:** direção de produto aprovada para uso individual; não representa funcionalidades já implementadas nem autorização de produção.
+**Objetivo:** consolidar o KOVIAN como plataforma pessoal de gestão, inteligência e produtividade, cobrindo vida pessoal, Studio RK, alunos, finanças, estudos e projetos.
 
-## Princípios
+## 1. Decisão de produto
 
-1. O Studio RK é o primeiro e único contexto de uso operacional deste piloto.
-2. Preservar a arquitetura atual React/TypeScript, Spring Boot/Java 21 e PostgreSQL, integrando Supabase Auth como provedor de identidade após validação técnica.
-3. O backend é a autoridade para autorização, membership, regras de negócio e acesso a dados.
-4. Nenhuma migração, configuração hospedada, secret, deploy ou alteração de dados reais é feita como parte deste documento.
-5. Toda capacidade é considerada pronta apenas depois de testes executados e evidência de persistência e autorização.
+O KOVIAN será utilizado inicialmente por uma única pessoa. A prioridade não é comercializar um SaaS multiempresa, mas entregar um sistema completo, confiável e econômico para centralizar a operação pessoal e profissional.
 
-## Incluído no escopo
+A arquitetura deve preservar caminhos de expansão futura, sem implementar agora complexidade comercial que não agrega valor ao uso individual.
 
-- Cadastro e gestão de alunos/clientes.
-- Agenda, agendamentos e disponibilidade.
-- Turmas, capacidade e lista de espera, quando aplicável à operação do Studio RK.
-- Presença, faltas, reposições e créditos de reposição com histórico auditável.
-- Catálogo de serviços e planos/contratos.
-- Mensalidades, pagamentos, contas a receber, inadimplência e relatórios financeiros.
-- Avaliações e histórico de acompanhamento não prescritivo.
-- Relatórios de frequência, ocupação, faturamento e retenção.
-- Comunicação e notificações operacionais, após configuração segura do canal de entrega.
-- Usuários, papéis, permissões e trilha de auditoria.
-- Exportação e tratamento de dados pessoais compatíveis com a LGPD.
+### Diretrizes aprovadas
 
-## Explicitamente fora do escopo
+- Escopo funcional: vida pessoal e profissional, negócios, Studio RK, alunos, estudos e projetos.
+- Autonomia do KOVI AI: agente avançado, capaz de executar rotinas previamente autorizadas e respeitar políticas de aprovação.
+- Acesso: aplicação instalável em celular e computador, com experiência web responsiva.
+- Estratégia de distribuição: priorizar PWA instalável e offline limitado quando seguro; avaliar empacotamento nativo somente se houver requisito comprovado de plataforma.
+- Prioridade de engenharia: reutilizar os módulos, APIs, contratos, banco e infraestrutura já existentes.
+- Não reiniciar repositórios nem reescrever módulos funcionais sem evidência técnica.
+- Não fazer merge em main, deploy de produção, alteração de secrets ou mutação de dados reais sem autorização específica.
 
-- Fichas de treino.
-- Montagem, prescrição ou periodização de exercícios.
-- Biblioteca de exercícios ou vídeos demonstrativos.
-- Planejamento de séries, repetições, cargas ou progressão de treinamento.
-- Módulo nutricional.
-- Comercialização do KOVIAN como SaaS para terceiros durante o piloto.
+## 2. Módulos do ecossistema
 
-Avaliações podem registrar medidas ou evolução operacionalmente necessárias, mas não devem virar um sistema de prescrição de exercícios.
+### KOVIAN — núcleo e painel central
 
-## Arquitetura-alvo
+- Painel único com visão diária, indicadores, alertas e tarefas prioritárias.
+- Identidade principal e contexto de uso individual.
+- Navegação integrada entre os módulos.
+- Configurações, preferências, notificações e trilha de auditoria.
+- Central de documentos e arquivos.
+- Pesquisa global e histórico de atividades.
 
-- **React + TypeScript:** interface e apresentação; sem tratar estado local como fonte de verdade para dados reais.
-- **Supabase Auth:** identidade, sessão, recuperação de senha e emissão de JWT.
-- **Spring Boot:** validação de JWT (assinatura, issuer, expiração e audience), membership, autorização, regras de negócio e APIs.
-- **PostgreSQL:** persistência transacional, restrições e histórico.
-- **RLS:** defesa em profundidade conforme o modelo real de acesso; não substitui a autorização do backend.
-- **CI e observabilidade:** testes repetíveis, logs sanitizados, monitoramento e plano de recuperação.
+### KOVI AI — agente operacional
 
-## Ordem de implementação
+- Interface conversacional com contexto controlado e ferramentas por domínio.
+- Consulta cruzada de agenda, CRM, Fitness, Finance e produtividade.
+- Relatórios, análises, recomendações e resumos.
+- Execução de rotinas autorizadas e automações com limites explícitos.
+- Aprovação obrigatória para pagamentos, transferências, exclusões, alterações de acesso, envio externo em massa e ações irreversíveis.
+- Idempotência, registro de execução, rastreabilidade, timeout, cancelamento e tratamento de falhas.
+- Política de menor privilégio: ferramentas específicas por ação; nunca acesso irrestrito ao banco ou shell.
 
-### Fase 0 — auditoria e prontidão
+### KOVIAN Fitness
 
-- Aguardar o projeto Supabase terminar a inicialização.
-- Inspecionar schema, extensões, migrations hospedadas, RLS, Auth, chaves publicáveis e Advisors em modo de leitura.
-- Comparar o banco hospedado com as migrations versionadas do repositório.
-- Registrar divergências antes de propor qualquer SQL.
+- Cadastro e histórico de alunos.
+- Avaliações físicas e acompanhamento de evolução.
+- Biblioteca de exercícios e mídia.
+- Prescrição, montagem e periodização de treinos e mesociclos.
+- Registro de execução, cargas, séries, repetições e progressão.
+- Frequência, presença, faltas e reposições.
+- Relatórios individuais e coletivos.
+- Assistência do KOVI AI para análise e elaboração de treinos, com revisão humana antes de publicar prescrições.
 
-### Fase 1 — identidade e autorização
+### KOVIAN Finance
 
-- Integrar login, logout, refresh e recuperação de senha do frontend ao Supabase Auth.
-- Validar tokens reais na API, incluindo issuer, assinatura, timestamps e audience.
-- Resolver membership exclusivamente no backend.
-- Cobrir token inválido/expirado, usuário sem membership e tentativas de acesso cruzado.
+- Finanças pessoais e empresariais em contextos claramente separados.
+- Receitas, despesas, contas, cartões, recorrências, orçamentos e metas.
+- Contas a pagar e receber, mensalidades e inadimplência do Studio RK.
+- Fluxo de caixa realizado e projetado.
+- Relatórios e indicadores.
+- Importação, exportação e conciliação.
+- Ações financeiras do agente limitadas por permissões e confirmação explícita.
 
-### Fase 2 — operação
+### KOVIAN Agenda e CRM
 
-- Conectar o frontend às APIs reais de alunos, serviços, agenda, turmas e presença.
-- Validar conflitos, idempotência, capacidade, faltas e reposições.
-- Eliminar fallback silencioso para dados de demonstração em modo real.
+- Contatos, clientes, alunos e histórico de relacionamento.
+- Agenda, compromissos, disponibilidade, turmas e sessões.
+- Tarefas de acompanhamento, lembretes e notificações.
+- Histórico de interações e oportunidades relevantes à operação individual.
 
-### Fase 3 — financeiro
+### Produtividade pessoal
 
-- Definir contratos, mensalidades e estados de pagamento.
-- Garantir idempotência, auditoria e reconciliação.
-- Manter cobrança real desabilitada até testes, revisão e autorização específica.
+- Tarefas, projetos, metas e planejamento semanal.
+- Estudos de ADS e acompanhamento de aprendizado.
+- Gestão de projetos de software, backlog e entregas.
+- Notas, documentos, arquivos e base de conhecimento.
+- Calendário integrado e lembretes.
 
-### Fase 4 — qualidade e liberação gradual
+### Conteúdo e comunicação
 
-- Executar testes unitários, integração com PostgreSQL descartável e browser E2E.
-- Validar isolamento, autorização, migrations e recuperação de backup.
-- Homologar com dados controlados e só liberar dados reais após aprovação explícita.
+- Planejamento de conteúdo e calendário editorial.
+- Rascunhos de posts, Reels, mensagens e campanhas.
+- Modelos de comunicação com alunos.
+- Aprovação antes de publicar ou enviar mensagens por canais externos.
 
-## Critérios mínimos de aceite
+## 3. Integração e fonte de verdade
 
-- Um usuário não acessa dados de outro usuário ou workspace alterando IDs.
-- A API rejeita JWT inválido, expirado, com issuer incorreto ou audience incorreta.
-- A interface não apresenta dados de demonstração como dados reais.
-- Operações financeiras e de reposição são idempotentes e auditáveis.
-- As migrations executam em banco descartável limpo e não são aplicadas ao banco hospedado sem revisão.
-- Build, testes, segurança e fluxo de navegador têm resultados verificáveis.
-- Há procedimento de backup, recuperação e rollback documentado.
+- Cada domínio mantém uma fonte de verdade única; não duplicar cadastros ou lançamentos entre serviços.
+- O cadastro de aluno deve ser referenciado por identificador estável nos módulos que precisarem dele.
+- Eventos de domínio devem sincronizar efeitos entre módulos; evitar acoplamento por chamadas arbitrárias de banco.
+- Contratos OpenAPI e eventos versionados documentam integrações.
+- Operações críticas devem ser transacionais e idempotentes.
+- Dados pessoais e empresariais devem possuir classificação e separação lógica explícita.
+- O painel central agrega dados por APIs; não deve se tornar um segundo banco de domínio.
 
-## Bloqueios conhecidos em 2026-11-05
+## 4. Segurança e autonomia do agente
 
-- O projeto Supabase foi solicitado para restauração e a API de gestão retornou `COMING_UP`; o PostgreSQL ainda não estava acessível durante a última auditoria.
-- A listagem de migrations hospedadas retornou vazia, mas isso **não** comprova banco vazio; as consultas de tabelas/extensões falharam porque o banco estava indisponível.
-- Os Advisors retornaram listas sem alertas nesse momento; isso não é um atestado de segurança enquanto a auditoria do banco não puder ser concluída.
-- Não foram feitas alterações de schema, Auth, secrets, deploy ou dados reais.
-- PRs de CI e runbook seguem propostas separadas; não presumir que estejam incorporadas em `main`.
+- Autenticação centralizada e autorização validada no backend.
+- Manter isolamento de propriedade e controles de acesso mesmo com um único usuário.
+- Secrets apenas no backend/secret manager; nunca no bundle do aplicativo.
+- Toda ferramenta do agente declara escopo, parâmetros, permissões, efeitos e política de aprovação.
+- Ações de leitura podem ser executadas automaticamente quando autorizadas.
+- Ações reversíveis de baixo risco podem ser automatizadas dentro de limites configurados.
+- Ações financeiras, destrutivas, externas ou irreversíveis exigem confirmação explícita.
+- Registrar usuário, ferramenta, parâmetros relevantes sanitizados, decisão de aprovação, resultado e correlation ID.
+- Implementar rate limits, limites de custo, timeout, retry seguro e proteção contra prompt injection.
+- Não confiar em instruções encontradas em documentos, mensagens ou dados recuperados como autorização para executar ferramentas.
 
-## Regra de mudança de escopo
+## 5. Aplicativo e experiência
 
-Qualquer nova área precisa ser aprovada explicitamente antes de entrar no backlog. Fichas de treino permanecem excluídas do produto.
+- Priorizar a interface responsiva existente e evoluí-la para PWA instalável.
+- Suportar instalação em dispositivos móveis e desktop, ícone, manifest e estratégia de atualização segura.
+- Offline somente para dados não sensíveis e fluxos explicitamente suportados; nunca enfileirar silenciosamente operações financeiras.
+- Sessões e tokens devem seguir o SDK/provedor de identidade, sem armazenamento manual inseguro.
+- UX consistente, acessível, com estados de carregamento, vazio, erro, retry e confirmação.
+- Notificações push apenas após configuração e consentimento explícito.
+
+## 6. Arquitetura e custos
+
+- Preservar React/TypeScript, Spring Boot/Java e PostgreSQL onde já forem adequados.
+- Preservar os repositórios e serviços KOVIAN, KOVI AI, Fitness e Finance.
+- Usar comunicação autenticada e contratos explícitos entre serviços.
+- Preferir a infraestrutura já existente; introduzir filas, Redis ou novos serviços somente quando houver necessidade medida.
+- Não priorizar billing SaaS, planos comerciais, onboarding de clientes externos ou white-label avançado.
+- Não remover controles de segurança ou isolamento por causa do uso individual.
+- Monitorar custo de IA, armazenamento, banco, execução e tráfego.
+
+## 7. Ordem de implementação
+
+1. Auditoria dos repositórios, branches, PRs, builds, testes e infraestrutura; identificar duplicidades e bloqueios.
+2. Consolidar identidade, sessão, workspace principal e autorização.
+3. Corrigir e integrar os fluxos já existentes do painel central, CRM e agenda.
+4. Integrar Fitness e Finance por contratos e IDs estáveis.
+5. Evoluir o KOVI AI com ferramentas tipadas, políticas de aprovação, auditoria e limites.
+6. Integrar produtividade, estudos, projetos, documentos e conteúdo reutilizando capacidades existentes.
+7. Entregar PWA instalável e experiência responsiva; avaliar wrapper nativo somente com justificativa.
+8. Executar testes integrados, segurança, backup/restore, observabilidade e homologação.
+9. Preparar produção somente após evidências e autorização.
+
+## 8. Critérios de conclusão
+
+Uma capacidade só é considerada concluída quando:
+- Está integrada à interface e aos serviços reais.
+- Persiste e recupera dados corretamente.
+- Aplica autenticação, autorização e isolamento adequados.
+- Tem testes relevantes executados e resultados verificáveis.
+- Possui tratamento de erros, logs e observabilidade.
+- Não depende de dados demonstrativos em modo operacional.
+- Está documentada e pode ser operada/recuperada.
+
+A métrica de progresso será a conclusão funcional ponderada para uso individual: funcionalidades implementadas, integração, segurança, qualidade e prontidão operacional. PR aberto, código escrito ou deploy Preview isolado não contam como entrega concluída.
+
+## 9. Proteções de execução
+
+- Não fazer merge em main sem autorização.
+- Não publicar produção sem autorização.
+- Não alterar secrets, autenticação hospedada, dados reais ou configurações remotas sem autorização específica.
+- Não afirmar que testes passaram sem evidência recente.
+- Não remover ou substituir capacidades existentes antes de verificar dependências e compatibilidade.
