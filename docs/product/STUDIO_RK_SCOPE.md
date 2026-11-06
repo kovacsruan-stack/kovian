@@ -42,6 +42,8 @@ A arquitetura deve preservar caminhos de expansão futura, sem implementar agora
 - Aprovação obrigatória para pagamentos, transferências, exclusões, alterações de acesso, envio externo em massa e ações irreversíveis.
 - Idempotência, registro de execução, rastreabilidade, timeout, cancelamento e tratamento de falhas.
 - Política de menor privilégio: ferramentas específicas por ação; nunca acesso irrestrito ao banco ou shell.
+- Allowlist de ferramentas por agente aplicada tanto na exposição ao modelo quanto no momento da execução; chamadas fora do escopo são bloqueadas no backend.
+- Instruções de sistema e seleção do agente são controladas pelo servidor; o cliente envia apenas a nova mensagem do usuário e o histórico permanece sob controle do backend.
 
 ### KOVIAN Fitness
 
