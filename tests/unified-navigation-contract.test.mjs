@@ -52,3 +52,22 @@ test("removes duplicate demo actions and collapses advanced scheduling settings"
   assert.match(styles, /live-advanced-settings>summary/);
   assert.doesNotMatch(gate, /workspace-select-row[^\n]*<button className="secondary-button" onClick=\{\(\) => void refresh\(\)\} disabled=\{loading\}><RefreshCw size=\{14\}/);
 });
+
+
+test("primary navigation uses everyday language and keeps secondary modules behind More", () => {
+  assert.match(gate, /t\("Início", "Home"\)/);
+  assert.match(gate, /t\("Alunos", "Students"\)/);
+  assert.match(gate, /t\("Agenda", "Schedule"\)/);
+  assert.match(gate, /t\("Dinheiro", "Money"\)/);
+  assert.match(gate, /showMoreModules &&/);
+  assert.match(gate, /t\("Mais", "More"\)/);
+  assert.match(gate, /className="live-workspace-switcher"/);
+  assert.match(gate, /O que vamos organizar hoje\?/);
+});
+
+test("mobile navigation respects safe areas and remains reachable above page content", () => {
+  assert.match(styles, /position:fixed;left:0;right:0;bottom:0;z-index:1000/);
+  assert.match(styles, /env\(safe-area-inset-bottom\)/);
+  assert.match(styles, /grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
+  assert.match(styles, /padding:22px 0 calc\(104px \+ env\(safe-area-inset-bottom\)\)/);
+});
