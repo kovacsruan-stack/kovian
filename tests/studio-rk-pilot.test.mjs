@@ -141,3 +141,9 @@ test("renaming a customer keeps booking, membership, and group-session reference
   assert.match(app, /attendedCustomers: item\.attendedCustomers\.map\(value => value === previousName/);
   assert.match(app, /Já existe outro cliente ativo com esse nome/);
 });
+
+test("customer names remain unique across active records and backup restore", () => {
+  assert.ok(app.includes("Já existe outro cliente ativo com esse nome"));
+  assert.ok(app.includes("uniqueStrings(activeNames)"));
+  assert.ok(app.includes("activeNames = activeCustomers.map"));
+});
