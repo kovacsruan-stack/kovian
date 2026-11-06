@@ -216,6 +216,20 @@ public class CustomerPortalController {
         customerAuth.logout(token);
     }
 
+    @PostMapping("/api/portal/auth/link-invitation")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void linkInvitation(
+            @RequestHeader("X-Kovian-Customer-Token") String token,
+            @Valid @RequestBody LinkInvitationRequest req,
+            HttpServletRequest request
+    ) {
+        CustomerAuthService.CustomerAccountView account = customerAuth.authenticateSessionToken(token);
+        rateLimiter.enforce("portal-invitation-link-ip", request.getRemoteAddr(), 10, java.time.Duration.ofMinutes(15));
+        rateLimiter.enforce("portal-invitation-link-account", account.id().toString(), 5, java.time.Duration.ofHours(1));
+        customerAuth.linkInvitationToExistingAccount(req.token(), account.id());
+    }
+
+
     @GetMapping("/api/portal/auth/me")
     public CustomerAuthService.CustomerSessionResponse meCustomer(@RequestHeader("X-Kovian-Customer-Token") String token) {
         CustomerAuthService.CustomerAccountView account = customerAuth.authenticateSessionToken(token);
@@ -526,6 +540,8 @@ public class CustomerPortalController {
     public record ResetPasswordRequest(
         @NotBlank @Size(min = 32, max = 128) String token,
         @NotBlank @Size(min = 8, max = 128) String newPassword) {}
+    public record LinkInvitationRequest(
+        @NotBlank @Size(min = 32, max = 128) @Pattern(regexp = "^[A-Za-z0-9_-]+$") String token) {}
     public record LinkedCustomerView(String tenantId, String customerId, String email) {}
     public record PortalProfile(String tenantId, String tenantSlug, String customerId, String fullName, String email) {}
     public record PortalBooking(String id, String serviceName, String startsAt, String endsAt, String status) {}
