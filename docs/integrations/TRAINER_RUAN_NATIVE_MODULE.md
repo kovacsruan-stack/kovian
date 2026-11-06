@@ -42,7 +42,7 @@ O endpoint é somente leitura e não chama o servidor MFIT.
 
 1. Confirmar com a MFIT o mecanismo oficial de autorização servidor-a-servidor ou OAuth para aplicações externas, escopos, renovação e revogação.
 2. Capturar/validar schemas de leitura em fixtures sintéticas e sanitizadas; nunca salvar dados pessoais reais.
-3. Implementar cliente MCP HTTP no backend com timeouts, limites de tamanho, validação de origem/TLS, sessão, renovação e tratamento de erros.
+3. Confirmar o transporte MCP oficialmente suportado e implementar o cliente no backend com timeouts, limites de tamanho, validação de origem/TLS, sessão, renovação e tratamento de erros.
 4. Persistir vínculo de conta MFIT por tenant com segredo cifrado em KMS/secret manager, rotação e auditoria; nunca enviar credenciais ao frontend ou ao modelo.
 5. Implementar primeiro leituras individuais e snapshots com proveniência, completude, frescor e paginação.
 6. Implementar previews e aprovações específicas antes de qualquer confirmação externa.
