@@ -65,3 +65,15 @@ test("Workspace and Demo render Importar CSV and Modelo CSV in the customer modu
   assert.match(appCode, /kovian-modelo-alunos-clientes\.csv/);
   assert.match(appCode, /<CsvImportModal/);
 });
+
+test("CSV duplicate detection independently checks email and phone within file and existing customers", () => {
+  const duplicateLogic = csvImportCode.slice(
+    csvImportCode.indexOf("// Check email and phone independently"),
+    csvImportCode.indexOf("const isValid = errors.length === 0;")
+  );
+  assert.match(duplicateLogic, /if \(normEmail\)/);
+  assert.match(duplicateLogic, /if \(cleanPhone\)/);
+  assert.match(duplicateLogic, /if \(normEmail && existingEmailSet\.has\(normEmail\)\)/);
+  assert.match(duplicateLogic, /if \(cleanPhone && existingPhoneSet\.has\(cleanPhone\)\)/);
+  assert.doesNotMatch(duplicateLogic, /else if/);
+});
