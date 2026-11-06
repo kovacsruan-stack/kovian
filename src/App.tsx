@@ -1416,9 +1416,7 @@ export function DemoDashboard() {
                         <button onClick={() => enrollInGroupSession(session.id)} disabled={session.status !== "Agendada"}>
                           <Plus size={15}/> Inscrever cliente
                         </button>
-                        <button onClick={() => checkInGroupSession(session.id)} disabled={session.status !== "Agendada"}>
-                          <Check size={15}/> Registrar presença
-                        </button>
+
                       </div>
                     </article>
                   ))}
