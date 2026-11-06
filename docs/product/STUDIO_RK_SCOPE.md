@@ -1,6 +1,6 @@
 # KOVIAN — estratégia do sistema operacional pessoal e profissional
 
-**Status:** direção de produto aprovada para uso individual; não representa funcionalidades já implementadas nem autorização de produção.
+**Status:** decisões confirmadas pelo usuário em 06/11/2026; direção de produto aprovada para uso individual. Este documento não representa funcionalidades já implementadas nem autorização de produção.
 **Objetivo:** consolidar o KOVIAN como plataforma pessoal de gestão, inteligência e produtividade, cobrindo vida pessoal, Studio RK, alunos, finanças, estudos e projetos.
 
 ## 1. Decisão de produto
@@ -12,8 +12,8 @@ A arquitetura deve preservar caminhos de expansão futura, sem implementar agora
 ### Diretrizes aprovadas
 
 - Escopo funcional: vida pessoal e profissional, negócios, Studio RK, alunos, estudos e projetos.
-- Autonomia do KOVI AI: agente avançado, capaz de executar rotinas previamente autorizadas e respeitar políticas de aprovação.
-- Acesso: aplicação instalável em celular e computador, com experiência web responsiva.
+- Autonomia do KOVI AI: **autônomo e proativo**, capaz de planejar e executar fluxos completos dentro de permissões concedidas, sem solicitar aprovação a cada etapa de baixo risco. Deve pedir confirmação apenas nos limites consequenciais definidos nesta estratégia.
+- Acesso: **app como experiência principal**, instalável em celular e computador; PWA responsiva como primeira entrega.
 - Estratégia de distribuição: priorizar PWA instalável e offline limitado quando seguro; avaliar empacotamento nativo somente se houver requisito comprovado de plataforma.
 - Prioridade de engenharia: reutilizar os módulos, APIs, contratos, banco e infraestrutura já existentes.
 - Não reiniciar repositórios nem reescrever módulos funcionais sem evidência técnica.
@@ -30,12 +30,15 @@ A arquitetura deve preservar caminhos de expansão futura, sem implementar agora
 - Central de documentos e arquivos.
 - Pesquisa global e histórico de atividades.
 
-### KOVI AI — agente operacional
+### KOVI AI — agente autônomo
 
 - Interface conversacional com contexto controlado e ferramentas por domínio.
 - Consulta cruzada de agenda, CRM, Fitness, Finance e produtividade.
 - Relatórios, análises, recomendações e resumos.
-- Execução de rotinas autorizadas e automações com limites explícitos.
+- Autonomia operacional: interpretar objetivos, planejar etapas, escolher ferramentas permitidas, executar sequências de ações e verificar resultados sem exigir comandos passo a passo.
+- Proatividade: identificar pendências e oportunidades nos dados autorizados, sugerir próximos passos e executar rotinas recorrentes previamente configuradas.
+- Planejamento com checkpoints: dividir tarefas longas, persistir progresso, retomar após falhas e informar somente decisões ou bloqueios que dependam do usuário.
+- Execução em segundo plano com limites de tempo, custo, concorrência e escopo; permitir interromper ou cancelar tarefas.
 - Aprovação obrigatória para pagamentos, transferências, exclusões, alterações de acesso, envio externo em massa e ações irreversíveis.
 - Idempotência, registro de execução, rastreabilidade, timeout, cancelamento e tratamento de falhas.
 - Política de menor privilégio: ferramentas específicas por ação; nunca acesso irrestrito ao banco ou shell.
@@ -101,7 +104,7 @@ A arquitetura deve preservar caminhos de expansão futura, sem implementar agora
 - Toda ferramenta do agente declara escopo, parâmetros, permissões, efeitos e política de aprovação.
 - Ações de leitura podem ser executadas automaticamente quando autorizadas.
 - Ações reversíveis de baixo risco podem ser automatizadas dentro de limites configurados.
-- Ações financeiras, destrutivas, externas ou irreversíveis exigem confirmação explícita.
+- Ações financeiras, destrutivas, externas ou irreversíveis exigem confirmação explícita antes da execução.
 - Registrar usuário, ferramenta, parâmetros relevantes sanitizados, decisão de aprovação, resultado e correlation ID.
 - Implementar rate limits, limites de custo, timeout, retry seguro e proteção contra prompt injection.
 - Não confiar em instruções encontradas em documentos, mensagens ou dados recuperados como autorização para executar ferramentas.
@@ -123,7 +126,7 @@ A interface deve esconder a complexidade técnica e apresentar somente o que aju
 - Preferir fluxos guiados curtos, preenchimento automático, dados previamente conhecidos, defaults seguros e poucas perguntas.
 - Evitar formulários longos. Dividir etapas somente quando isso reduzir erros ou esforço cognitivo.
 - Usar busca em linguagem natural para localizar alunos, compromissos, lançamentos, documentos e projetos.
-- O KOVI AI deve aceitar pedidos em linguagem natural e transformar solicitações em ações compreensíveis, apresentando resumo e confirmação apenas quando necessário.
+- O KOVI AI deve aceitar objetivos em linguagem natural, planejar e executar o trabalho de ponta a ponta, apresentar progresso de forma discreta e solicitar confirmação somente quando a política exigir ou houver ambiguidade material.
 - Erros devem explicar o que aconteceu em linguagem comum e oferecer uma próxima ação; nunca mostrar stack trace, SQL, códigos internos ou mensagens brutas.
 - Não exigir que o usuário escolha serviço, provedor, ambiente, ID, tipo técnico ou integração para realizar uma tarefa comum.
 - Preferir automação silenciosa no backend para sincronização, auditoria, retries, cache, idempotência, observabilidade, backups, políticas, permissões e validações.
