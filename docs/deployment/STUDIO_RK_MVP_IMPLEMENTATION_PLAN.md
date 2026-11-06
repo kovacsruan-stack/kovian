@@ -54,6 +54,9 @@ O agente deve usar ferramentas de domínio tipadas, não SQL irrestrito nem shel
 
 - Schema de entrada validado e saída tipada.
 - Permissões mínimas e validação server-side de ownership.
+- Política do agente selecionado aplicada pelo servidor também quando `agentId` não é informado.
+- Allowlist de ferramentas por agente aplicada antes de expor ferramentas ao modelo; agentes desabilitados não podem ser selecionados.
+- O cliente envia somente a nova mensagem `user`; histórico é recuperado pelo servidor e mensagens `system`/`assistant` recebidas do cliente são rejeitadas para evitar falsificação de contexto e duplicação de histórico.
 - Idempotency key para ações repetíveis.
 - Timeout, cancelamento, retry seguro e limites de concorrência/custo.
 - Planejamento multi-etapas com estado persistido, checkpoints, retomada segura e verificação pós-execução.
