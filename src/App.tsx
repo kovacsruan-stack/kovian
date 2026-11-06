@@ -435,7 +435,18 @@ export function DemoDashboard() {
 
   const restoreCustomer = (id: number) => {
     const customer = customers.find((item) => item.id === id);
-    if (!customer) return;
+    if (!customer || customer.status !== "Arquivado") return;
+    const email = customer.email.trim().toLowerCase();
+    const phoneDigits = normalizePhoneDigits(customer.phone);
+    const duplicate = customers.some(item =>
+      item.id !== id && item.status !== "Arquivado" &&
+      ((email && item.email.trim().toLowerCase() === email) ||
+        (phoneDigits && item.countryCode === customer.countryCode && normalizePhoneDigits(item.phone) === phoneDigits))
+    );
+    if (duplicate) {
+      setNotice("Não foi possível restaurar: outro cliente ativo já utiliza esse e-mail ou telefone. Atualize o cadastro arquivado primeiro.");
+      return;
+    }
     setCustomers((old) => old.map((item) => item.id === id ? { ...item, status: "Ativo" } : item));
     setNotice(`Cliente ${customer.name} restaurado para o status Ativo.`);
   };
@@ -447,7 +458,7 @@ export function DemoDashboard() {
     const email = editingCustomer.email.trim().toLowerCase();
     const phone = editingCustomer.phone.trim();
     const phoneDigits = normalizePhoneDigits(phone);
-    if (!name || name.length < 2 || name.length > 180) {
+    if (!name || name.length < 2 || name.length > 120) {
       setNotice("Informe um nome com pelo menos 2 e no máximo 180 caracteres.");
       return;
     }
@@ -491,6 +502,18 @@ export function DemoDashboard() {
   const saveEditedBooking = (e: FormEvent) => {
     e.preventDefault();
     if (!editingBooking) return;
+    if (!customers.some(customer => customer.name === editingBooking.customer && customer.status !== "Arquivado")) {
+      setNotice("Selecione um cliente ativo antes de atualizar o agendamento.");
+      return;
+    }
+    if (!services.some(service => service.name === editingBooking.service && service.active !== false)) {
+      setNotice("Selecione um serviço ativo antes de atualizar o agendamento.");
+      return;
+    }
+    if (!isValidFutureBookingTime(editingBooking.date, editingBooking.time, today())) {
+      setNotice("Informe uma data futura ou de hoje e um horário válido que ainda não passou.");
+      return;
+    }
     const durationFor = (serviceName: string) => services.find((service) => service.name === serviceName)?.duration ?? 30;
     const otherBookings = bookings.filter(b => b.id !== editingBooking.id);
     const conflict = hasBookingConflict(editingBooking.date, editingBooking.time, durationFor(editingBooking.service), otherBookings, durationFor);
