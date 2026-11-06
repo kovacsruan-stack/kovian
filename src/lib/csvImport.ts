@@ -274,7 +274,7 @@ export function validateImportRows(
     existingCustomers.map(c => normalizePhone(c.phone || "")).filter(Boolean)
   );
   const existingNameSet = new Set(
-    existingCustomers.map(c => c.fullName.trim().toLowerCase())
+    existingCustomers.map(c => c.fullName.trim().toLocaleLowerCase("pt-BR"))
   );
 
   let invalidCount = 0;
@@ -334,8 +334,8 @@ export function validateImportRows(
         seenPhones.add(cleanPhone);
       }
     }
-    if (!normEmail && !cleanPhone && fullName) {
-      const normalizedName = fullName.toLowerCase();
+    if (fullName) {
+      const normalizedName = fullName.trim().toLocaleLowerCase("pt-BR");
       if (seenNames.has(normalizedName)) {
         isDuplicateInFile = true;
         errors.push("Nome duplicado no arquivo");
@@ -354,7 +354,7 @@ export function validateImportRows(
       isDuplicateInExisting = true;
       errors.push("Telefone já cadastrado na empresa");
     }
-    if (!normEmail && !cleanPhone && existingNameSet.has(fullName.toLowerCase())) {
+    if (fullName && existingNameSet.has(fullName.trim().toLocaleLowerCase("pt-BR"))) {
       isDuplicateInExisting = true;
       errors.push("Cliente com este nome já existe na empresa");
     }
