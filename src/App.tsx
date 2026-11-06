@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   Activity, Archive, ArrowDownLeft, ArrowUpRight, CalendarDays, Check, CheckCircle2,
-  ChevronLeft, ChevronRight, Clock3, Command, CreditCard, Download, Edit3, Eye, FileSpreadsheet, Filter,
+  ChevronLeft, ChevronRight, ChevronDown, Clock3, Command, CreditCard, Download, Edit3, Eye, FileSpreadsheet, Filter,
   LayoutDashboard, Menu, Phone, Plus, RotateCcw, Search, Settings2, Sparkles,
   Users, Wallet, X
 } from "lucide-react";
@@ -120,10 +120,13 @@ const demoMessageTranslations: Record<string, string> = {
 };
 
 const navigation = [
-  { label: "Visão geral", icon: LayoutDashboard },
-  { label: "Clientes", icon: Users },
-  { label: "Agenda", icon: CalendarDays },
-  { label: "Financeiro", icon: Wallet },
+  { label: "Visão geral", displayLabel: "Início", icon: LayoutDashboard },
+  { label: "Clientes", displayLabel: "Alunos", icon: Users },
+  { label: "Agenda", displayLabel: "Agenda", icon: CalendarDays },
+  { label: "Financeiro", displayLabel: "Dinheiro", icon: Wallet },
+];
+
+const secondaryNavigation = [
   { label: "Serviços", icon: Activity },
   { label: "Planos e contratos", icon: CreditCard },
   { label: "Pagamentos", icon: Wallet },
@@ -175,7 +178,7 @@ export function DemoDashboard() {
   };
 
   const [active, setActive] = useState("Visão geral");
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);\n  const [showMoreModules, setShowMoreModules] = useState(false);
   const [csvImportOpen, setCsvImportOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [notice, setNotice] = useState("Studio RK: cadastros e alterações deste ambiente ficam salvos somente neste navegador.");
@@ -792,30 +795,50 @@ export function DemoDashboard() {
 
         <div className="nav-caption">{t("ESPAÇO DE TRABALHO", "WORKSPACE")}</div>
         <nav className="navigation" aria-label={t("Navegação principal", "Main navigation")}>
-          {navigation.map(({ label, icon: Icon }) => (
+          {navigation.map(({ label, displayLabel, icon: Icon }) => (
             <button
               key={label}
               className={`nav-item ${active === label ? "active" : ""}`}
               onClick={() => { setActive(label); setMenuOpen(false); setQuery(""); }}
             >
               <Icon size={18} />
-              <span>{language === "en" ? ({ "Visão geral": "Overview", "Clientes": "Customers", "Agenda": "Schedule", "Financeiro": "Finance", "Serviços": "Services", "Planos e contratos": "Plans & contracts", "Pagamentos": "Payments" } as Record<string, string>)[label] ?? label : label}</span>
+              <span>{language === "en" ? ({ "Início": "Home", "Alunos": "Students", "Agenda": "Schedule", "Dinheiro": "Money" } as Record<string, string>)[displayLabel] ?? displayLabel : displayLabel}</span>
               {label === "Agenda" && <span className="nav-count tabular-nums">{todayBookings.length}</span>}
             </button>
           ))}
-        </nav>
-
-        <div className="nav-caption tools-caption">{t("FERRAMENTAS", "TOOLS")}</div>
-        <nav className="navigation" aria-label={t("Ferramentas", "Tools")}>
-          <button className={`nav-item ${active === "Configurações" ? "active" : ""}`} onClick={() => { setActive("Configurações"); setMenuOpen(false); }}>
-            <Settings2 size={18} /><span>{t("Configurações", "Settings")}</span>
+          <button
+            type="button"
+            className={`nav-item more-modules-toggle ${showMoreModules ? "active" : ""}`}
+            aria-expanded={showMoreModules}
+            onClick={() => setShowMoreModules(value => !value)}
+          >
+            <ChevronDown size={18} />
+            <span>{t("Mais", "More")}</span>
+            <span className="nav-count">{showMoreModules ? "−" : "+"}</span>
           </button>
-          <button className="nav-item" onClick={() => { window.history.pushState({}, "", "/cliente"); window.dispatchEvent(new Event("popstate")); }}>
-            <Users size={18} /><span>{t("Portal do Cliente", "Customer Portal")}</span>
-          </button>
-          <button className="nav-item" onClick={() => { window.history.pushState({}, "", "/"); window.dispatchEvent(new Event("popstate")); }}>
-            <Command size={18} /><span>{t("Página institucional", "Landing page")}</span>
-          </button>
+          {showMoreModules && (
+            <div className="secondary-navigation" aria-label={t("Mais opções", "More options")}>
+              {secondaryNavigation.map(({ label, icon: Icon }) => (
+                <button
+                  key={label}
+                  type="button"
+                  className={`nav-item ${active === label ? "active" : ""}`}
+                  onClick={() => { setActive(label); setMenuOpen(false); setQuery(""); }}
+                >
+                  <Icon size={18} /><span>{language === "en" ? ({ "Serviços": "Services", "Planos e contratos": "Plans & contracts", "Pagamentos": "Payments" } as Record<string, string>)[label] : label}</span>
+                </button>
+              ))}
+              <button type="button" className={`nav-item ${active === "Configurações" ? "active" : ""}`} onClick={() => { setActive("Configurações"); setMenuOpen(false); }}>
+                <Settings2 size={18} /><span>{t("Configurações", "Settings")}</span>
+              </button>
+              <button type="button" className="nav-item" onClick={() => { window.history.pushState({}, "", "/cliente"); window.dispatchEvent(new Event("popstate")); }}>
+                <Users size={18} /><span>{t("Portal do Cliente", "Customer Portal")}</span>
+              </button>
+              <button type="button" className="nav-item" onClick={() => { window.history.pushState({}, "", "/"); window.dispatchEvent(new Event("popstate")); }}>
+                <Command size={18} /><span>{t("Página institucional", "Landing page")}</span>
+              </button>
+            </div>
+          )}
         </nav>
 
         <div className="sidebar-spacer" />
