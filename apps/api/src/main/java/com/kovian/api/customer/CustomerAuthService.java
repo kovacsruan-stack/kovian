@@ -50,15 +50,13 @@ public class CustomerAuthService {
      * Never fabricates delivery confirmation when no real email provider is configured.
      */
     public DeliveryResult evaluateEmailDelivery(String recipientEmail, String subject, String messageContent) {
-        if (!isEmailProviderConfigured()) {
-            return new DeliveryResult(
-                "PENDING",
-                "Provedor de e-mail não configurado no servidor (SMTP/serviço ausente). O link seguro deve ser copiado e enviado pelo operador.",
-                null
-            );
-        }
-        // If an email provider were configured, real network dispatch would occur here.
-        return new DeliveryResult("SENT", null, Instant.now());
+        // Configuration alone is not proof of delivery. The provider adapter must
+        // perform a real dispatch before this status can ever become SENT.
+        return new DeliveryResult(
+            "PENDING",
+            "Envio de e-mail ainda não está integrado. O sistema não confirmou nem simulou a entrega.",
+            null
+        );
     }
 
     @Transactional(readOnly = true)
