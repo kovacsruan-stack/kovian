@@ -27,7 +27,7 @@ export function isValidEmailAddress(value: string | null | undefined): boolean {
   const email = String(value ?? "").trim();
   if (!email) return true;
   if (email.length > 320) return false;
-  return /^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(email);
+  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
 }
 
 export function normalizePhoneDigits(value: string | null | undefined): string {
