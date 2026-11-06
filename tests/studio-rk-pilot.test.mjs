@@ -67,3 +67,10 @@ test("customer registration validates contact data, prevents duplicates, and ass
   assert.match(app, /value=\{form\.notes\}/);
   assert.match(app, /notes: "", countryCode: "BR"/);
 });
+
+test("group sessions reject invalid dates, oversized titles, and enrollment after closure", () => {
+  assert.match(app, /title\.length > 120/);
+  assert.match(app, /isValidFutureBookingTime\(form\.groupDate, form\.groupTime, today\(\)\)/);
+  assert.match(app, /Inscrições disponíveis somente para sessões agendadas/);
+  assert.match(app, /const id = old\.reduce\(\(maxId, session\) => Math\.max\(maxId, session\.id\), 0\) \+ 1/);
+});
