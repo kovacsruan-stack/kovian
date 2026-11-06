@@ -5,6 +5,14 @@ import { readFileSync } from "node:fs";
 const appCode = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
 const publicBookingCss = readFileSync(new URL("../src/public-booking.css", import.meta.url), "utf8");
 
+test("published environments cannot enter local demo mode through auth or setup-error fallbacks", () => {
+  assert.match(authGateCode, /if \(!isDevelopmentBuild\)/);
+  assert.match(authGateCode, /allowDemo=\{false\}/);
+  assert.match(authGateCode, /allowDemo=\{isDevelopmentBuild\}/);
+  assert.match(authGateCode, /onOpenDemo=\{isDevelopmentBuild \? onOpenDemo : undefined\}/);
+  assert.match(authGateCode, /onOpenDemo=\{isDevelopmentBuild \? \(\) => navigateTo\("\/demo"\) : undefined\}/);
+});
+
 test("DemoDashboard supports Day, Week and List views with date navigation", () => {
   assert.match(appCode, /agendaView === "list"/);
   assert.match(appCode, /agendaView === "day"/);
