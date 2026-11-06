@@ -1713,7 +1713,7 @@ function LiveWorkspace({
       <button type="button" className={activeArea==="plans"?"active":""} aria-current={activeArea==="plans"?"page":undefined} onClick={()=>setActiveArea("plans")}><CreditCard size={18}/>{t("Planos e contratos", "Plans & contracts")}</button>
       {selected && ["OWNER","ADMIN"].includes(selected.role) && <button type="button" className={activeArea==="management"?"active":""} aria-current={activeArea==="management"?"page":undefined} onClick={()=>setActiveArea("management")}><Settings2 size={18}/>{t("Gestão", "Management")}</button>}
     </nav>}
-    {selected && apiOptions && <TrainerModulePanel tenantSlug={selected.tenantSlug} apiOptions={apiOptions} />}
+    {selected && apiOptions && activeArea === "trainer" && <TrainerModulePanel tenantSlug={selected.tenantSlug} apiOptions={apiOptions} />}
     {error && <p className="auth-error" role="alert"><AlertTriangle size={16}/>{error}</p>}{notice && <p className="auth-notice" role="status">{notice}</p>}
     <details className="live-workspace-switcher">
       <summary>{t("Espaço e acesso", "Workspace and access")} <small>{selected?.displayName ?? t("Escolher espaço", "Choose workspace")}</small></summary>
