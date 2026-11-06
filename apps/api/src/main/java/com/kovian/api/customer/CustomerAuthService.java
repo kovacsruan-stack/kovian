@@ -13,7 +13,6 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -148,17 +147,19 @@ public class CustomerAuthService {
             VALUES (?, ?, ?, ?, 'ACTIVE')
             """, customerAccountId, normalizedEmail, name, passwordHash);
 
-        // Link customer account to tenant customer profile via customer_portal_identities
-        try {
-            jdbc.update("""
-                INSERT INTO customer_portal_identities
-                    (tenant_id, customer_id, identity_issuer, external_subject)
-                VALUES (?, ?, ?, ?)
-                ON CONFLICT (tenant_id, customer_id) WHERE revoked_at IS NULL
-                DO UPDATE SET external_subject = EXCLUDED.external_subject, linked_at = now()
-                """, inv.tenantId(), inv.customerId(), ISSUER_KOVIAN_CUSTOMER, customerAccountId.toString());
-        } catch (DataIntegrityViolationException conflict) {
-            // Already linked to this external subject or customer
+        // Never reassign an active customer identity during invitation activation.
+        int linked = jdbc.update("""
+            INSERT INTO customer_portal_identities
+                (tenant_id, customer_id, identity_issuer, external_subject)
+            VALUES (?, ?, ?, ?)
+            ON CONFLICT (tenant_id, customer_id) WHERE revoked_at IS NULL
+            DO NOTHING
+            """, inv.tenantId(), inv.customerId(), ISSUER_KOVIAN_CUSTOMER, customerAccountId.toString());
+        if (linked != 1) {
+            throw new ResponseStatusException(
+                HttpStatus.CONFLICT,
+                "Este cadastro já está vinculado a outra conta do portal."
+            );
         }
 
         // Consume invitation (single-use invariant)
