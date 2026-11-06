@@ -133,20 +133,20 @@ public class CustomerAuthService {
             (rs, i) -> rs.getObject("id", UUID.class),
             normalizedEmail
         );
-        if (existingAccounts.isEmpty()) {
-            customerAccountId = UUID.randomUUID();
-            jdbc.update("""
-                INSERT INTO customer_accounts (id, email, full_name, password_hash, status)
-                VALUES (?, ?, ?, ?, 'ACTIVE')
-                """, customerAccountId, normalizedEmail, name, passwordHash);
-        } else {
-            customerAccountId = existingAccounts.get(0);
-            // Update password hash if requested during activation
-            jdbc.update("""
-                UPDATE customer_accounts SET password_hash = ?, full_name = ?, updated_at = now()
-                 WHERE id = ?
-                """, passwordHash, name, customerAccountId);
+        if (!existingAccounts.isEmpty()) {
+            // An invitation for an existing email must never reset a shared account's
+            // password. The authenticated account can link this tenant invitation below.
+            throw new ResponseStatusException(
+                HttpStatus.CONFLICT,
+                "Esta conta já existe. Entre com sua senha atual e vincule o convite à conta existente."
+            );
         }
+
+        customerAccountId = UUID.randomUUID();
+        jdbc.update("""
+            INSERT INTO customer_accounts (id, email, full_name, password_hash, status)
+            VALUES (?, ?, ?, ?, 'ACTIVE')
+            """, customerAccountId, normalizedEmail, name, passwordHash);
 
         // Link customer account to tenant customer profile via customer_portal_identities
         try {
@@ -174,6 +174,62 @@ public class CustomerAuthService {
 
         // Issue new customer session
         return createSession(customerAccountId, normalizedEmail, name);
+    }
+
+
+    @Transactional
+    public void linkInvitationToExistingAccount(String rawToken, UUID customerAccountId) {
+        ValidatedInvitation invitation = validateInvitation(rawToken);
+        List<String> emails = jdbc.query("""
+            SELECT email
+              FROM customer_accounts
+             WHERE id = ? AND status = 'ACTIVE'
+            """, (rs, row) -> rs.getString("email"), customerAccountId);
+        if (emails.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Conta de cliente inválida ou inativa.");
+        }
+
+        String accountEmail = emails.get(0);
+        if (accountEmail == null || !accountEmail.trim().equalsIgnoreCase(invitation.email())) {
+            throw new ResponseStatusException(
+                HttpStatus.FORBIDDEN,
+                "O convite precisa corresponder ao e-mail da conta autenticada."
+            );
+        }
+
+        String externalSubject = customerAccountId.toString();
+        int linked = jdbc.update("""
+            INSERT INTO customer_portal_identities
+                (tenant_id, customer_id, identity_issuer, external_subject)
+            VALUES (?, ?, ?, ?)
+            ON CONFLICT (tenant_id, customer_id) WHERE revoked_at IS NULL
+            DO NOTHING
+            """, invitation.tenantId(), invitation.customerId(), ISSUER_KOVIAN_CUSTOMER, externalSubject);
+
+        if (linked == 0) {
+            List<String> existingSubjects = jdbc.query("""
+                SELECT external_subject
+                  FROM customer_portal_identities
+                 WHERE tenant_id = ? AND customer_id = ? AND revoked_at IS NULL
+                """, (rs, row) -> rs.getString("external_subject"),
+                invitation.tenantId(), invitation.customerId());
+            if (existingSubjects.isEmpty() || !externalSubject.equals(existingSubjects.get(0))) {
+                throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Este cadastro já está vinculado a outra conta do portal."
+                );
+            }
+        }
+
+        int consumed = jdbc.update("""
+            UPDATE customer_portal_invitations
+               SET consumed_at = now(), delivery_status = 'ACTIVATED'
+             WHERE token_digest = ? AND consumed_at IS NULL
+               AND revoked_at IS NULL AND expires_at > now()
+            """, sha256(rawToken.trim()));
+        if (consumed != 1) {
+            throw new ResponseStatusException(HttpStatus.GONE, "O convite já foi utilizado, expirou ou foi revogado.");
+        }
     }
 
     @Transactional
