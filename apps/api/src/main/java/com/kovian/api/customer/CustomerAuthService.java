@@ -54,7 +54,7 @@ public class CustomerAuthService {
         // perform a real dispatch before this status can ever become SENT.
         return new DeliveryResult(
             "PENDING",
-            "Envio de e-mail ainda não está integrado. O sistema não confirmou nem simulou a entrega.",
+            "Provedor de e-mail não configurado ou integração de envio ainda não implementada. A entrega não foi confirmada.",
             null
         );
     }
