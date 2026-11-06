@@ -2246,6 +2246,13 @@ export function DemoDashboard() {
                 </div>
               </div>
 
+              {customerDetail.notes?.trim() && (
+                <div style={{ background: "#f8f9fc", padding: "12px", borderRadius: "10px" }}>
+                  <strong style={{ fontSize: "12px", display: "block", marginBottom: "6px" }}>Observações</strong>
+                  <p style={{ fontSize: "12px", whiteSpace: "pre-wrap", margin: 0 }}>{customerDetail.notes}</p>
+                </div>
+              )}
+
               <div>
                 <strong style={{ fontSize: "12px", display: "block", marginBottom: "8px" }}>Histórico de agendamentos</strong>
                 <div style={{ maxHeight: "140px", overflowY: "auto", border: "1px solid #eceef3", borderRadius: "8px" }}>
