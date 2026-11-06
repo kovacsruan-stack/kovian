@@ -88,3 +88,24 @@ test("backup validation rejects duplicate active contacts and inconsistent group
   assert.match(app, /g\.attendedCustomers\.every\(name => g\.enrolledCustomers\.includes\(name\)\)/);
   assert.match(app, /!g\.waitlistCustomers\.some\(name => g\.enrolledCustomers\.includes\(name\)\)/);
 });
+
+test("operational records use collision-free sequential IDs rather than millisecond timestamps", () => {
+  assert.doesNotMatch(app, /id: Date\.now\(\)/);
+  assert.match(app, /const id = old\.reduce\(\(maxId, booking\) => Math\.max\(maxId, booking\.id\), 0\) \+ 1/);
+  assert.match(app, /const id = old\.reduce\(\(maxId, entry\) => Math\.max\(maxId, entry\.id\), 0\) \+ 1/);
+  assert.match(app, /const id = old\.reduce\(\(maxId, service\) => Math\.max\(maxId, service\.id\), 0\) \+ 1/);
+  assert.match(app, /const id = old\.reduce\(\(maxId, membership\) => Math\.max\(maxId, membership\.id\), 0\) \+ 1/);
+});
+
+test("customer restoration cannot reintroduce duplicate active contact details", () => {
+  assert.match(app, /Não foi possível restaurar: outro cliente ativo já utiliza esse e-mail ou telefone/);
+  assert.match(app, /item\.countryCode === customer\.countryCode && normalizePhoneDigits\(item\.phone\) === phoneDigits/);
+});
+
+test("editing appointments revalidates customer, service, future time, and conflicts", () => {
+  const editBooking = app.slice(app.indexOf("const saveEditedBooking"), app.indexOf("const updateBookingStatus"));
+  assert.match(editBooking, /customer\.status !== "Arquivado"/);
+  assert.match(editBooking, /service\.active !== false/);
+  assert.match(editBooking, /isValidFutureBookingTime\(editingBooking\.date, editingBooking\.time, today\(\)\)/);
+  assert.match(editBooking, /hasBookingConflict/);
+});
