@@ -38,6 +38,30 @@ class CustomerAuthServiceTest {
     }
 
     @Test
+    void configuredEmailProviderIsNotReportedAsSentWithoutDispatch() {
+        CustomerAuthService configuredService = new CustomerAuthService(jdbc, "resend", "");
+        assertTrue(configuredService.isEmailProviderConfigured());
+
+        CustomerAuthService.DeliveryResult result = configuredService.evaluateEmailDelivery(
+            "cliente@example.com", "Assunto", "corpo"
+        );
+
+        assertEquals("PENDING", result.status());
+        assertNull(result.attemptedAt());
+        assertTrue(result.error().contains("não está integrado"));
+    }
+
+    @Test
+    void forgotPasswordNeverReturnsBearerTokenOrRevealsAccountExistence() {
+        CustomerAuthService.ForgotPasswordResponse response = service.forgotPassword("cliente@example.com");
+
+        assertTrue(response.success());
+        assertNull(response.recoveryToken());
+        assertTrue(response.message().startsWith("Se o e-mail estiver cadastrado"));
+        verifyNoInteractions(jdbc);
+    }
+
+    @Test
     void validateInvitationRejectsMalformedToken() {
         ResponseStatusException ex = assertThrows(ResponseStatusException.class,
             () -> service.validateInvitation("short"));
