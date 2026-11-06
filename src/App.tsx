@@ -806,39 +806,30 @@ export function DemoDashboard() {
               {label === "Agenda" && <span className="nav-count tabular-nums">{todayBookings.length}</span>}
             </button>
           ))}
-          <button
-            type="button"
-            className={`nav-item more-modules-toggle ${showMoreModules ? "active" : ""}`}
-            aria-expanded={showMoreModules}
-            onClick={() => setShowMoreModules(value => !value)}
-          >
-            <ChevronDown size={18} />
-            <span>{t("Mais", "More")}</span>
-            <span className="nav-count">{showMoreModules ? "−" : "+"}</span>
+        </nav>
+
+        <div className="nav-caption tools-caption">{t("GESTÃO", "MANAGEMENT")}</div>
+        <nav className="navigation" aria-label={t("Gestão", "Management")}>
+          {secondaryNavigation.map(({ label, icon: Icon }) => (
+            <button
+              key={label}
+              type="button"
+              className={`nav-item ${active === label ? "active" : ""}`}
+              onClick={() => { setActive(label); setMenuOpen(false); setQuery(""); }}
+            >
+              <Icon size={18} />
+              <span>{language === "en" ? ({ "Serviços": "Services", "Planos e contratos": "Plans & contracts", "Pagamentos": "Payments" } as Record<string, string>)[label] : label}</span>
+            </button>
+          ))}
+          <button className={`nav-item ${active === "Configurações" ? "active" : ""}`} onClick={() => { setActive("Configurações"); setMenuOpen(false); }}>
+            <Settings2 size={18} /><span>{t("Configurações", "Settings")}</span>
           </button>
-          {showMoreModules && (
-            <div className="secondary-navigation" aria-label={t("Mais opções", "More options")}>
-              {secondaryNavigation.map(({ label, icon: Icon }) => (
-                <button
-                  key={label}
-                  type="button"
-                  className={`nav-item ${active === label ? "active" : ""}`}
-                  onClick={() => { setActive(label); setMenuOpen(false); setQuery(""); }}
-                >
-                  <Icon size={18} /><span>{language === "en" ? ({ "Serviços": "Services", "Planos e contratos": "Plans & contracts", "Pagamentos": "Payments" } as Record<string, string>)[label] : label}</span>
-                </button>
-              ))}
-              <button type="button" className={`nav-item ${active === "Configurações" ? "active" : ""}`} onClick={() => { setActive("Configurações"); setMenuOpen(false); }}>
-                <Settings2 size={18} /><span>{t("Configurações", "Settings")}</span>
-              </button>
-              <button type="button" className="nav-item" onClick={() => { window.history.pushState({}, "", "/cliente"); window.dispatchEvent(new Event("popstate")); }}>
-                <Users size={18} /><span>{t("Portal do Cliente", "Customer Portal")}</span>
-              </button>
-              <button type="button" className="nav-item" onClick={() => { window.history.pushState({}, "", "/"); window.dispatchEvent(new Event("popstate")); }}>
-                <Command size={18} /><span>{t("Página institucional", "Landing page")}</span>
-              </button>
-            </div>
-          )}
+          <button className="nav-item" onClick={() => { window.history.pushState({}, "", "/cliente"); window.dispatchEvent(new Event("popstate")); }}>
+            <Users size={18} /><span>{t("Portal do Cliente", "Customer Portal")}</span>
+          </button>
+          <button className="nav-item" onClick={() => { window.history.pushState({}, "", "/"); window.dispatchEvent(new Event("popstate")); }}>
+            <Command size={18} /><span>{t("Página institucional", "Landing page")}</span>
+          </button>
         </nav>
 
         <div className="sidebar-spacer" />
