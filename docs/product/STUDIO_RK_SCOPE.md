@@ -106,7 +106,50 @@ A arquitetura deve preservar caminhos de expansão futura, sem implementar agora
 - Implementar rate limits, limites de custo, timeout, retry seguro e proteção contra prompt injection.
 - Não confiar em instruções encontradas em documentos, mensagens ou dados recuperados como autorização para executar ferramentas.
 
-## 5. Aplicativo e experiência
+## 5. Experiência de uso — simplicidade extrema
+
+A interface deve esconder a complexidade técnica e apresentar somente o que ajuda o usuário a concluir uma tarefa. O usuário não deve precisar conhecer arquitetura, nomes internos de módulos ou conceitos de TI para operar o KOVIAN.
+
+### Regras obrigatórias de UX
+
+- Linguagem simples, cotidiana e orientada à tarefa. Evitar termos como workspace, tenant, webhook, endpoint, pipeline, token, provider, migration, payload, CRUD e outros termos internos.
+- Usar nomes compreensíveis: "Início", "Alunos", "Treinos", "Agenda", "Dinheiro", "Tarefas", "Projetos", "Documentos" e "Assistente".
+- Não expor nomes técnicos de serviços, microsserviços, bancos, filas, integrações ou infraestrutura na navegação.
+- Não criar telas para configurações internas, controles operacionais ou recursos que o usuário não precisa manipular no dia a dia.
+- Recursos exclusivamente técnicos devem permanecer no backend, com configuração segura e valores padrão sensatos.
+- A interface deve priorizar ações e resultados, não entidades técnicas ou menus extensos.
+- Uma tela deve ter uma finalidade principal, com uma ação primária clara e ações secundárias discretas.
+- Mostrar primeiro o essencial; detalhes avançados aparecem somente quando necessários e sob demanda.
+- Preferir fluxos guiados curtos, preenchimento automático, dados previamente conhecidos, defaults seguros e poucas perguntas.
+- Evitar formulários longos. Dividir etapas somente quando isso reduzir erros ou esforço cognitivo.
+- Usar busca em linguagem natural para localizar alunos, compromissos, lançamentos, documentos e projetos.
+- O KOVI AI deve aceitar pedidos em linguagem natural e transformar solicitações em ações compreensíveis, apresentando resumo e confirmação apenas quando necessário.
+- Erros devem explicar o que aconteceu em linguagem comum e oferecer uma próxima ação; nunca mostrar stack trace, SQL, códigos internos ou mensagens brutas.
+- Não exigir que o usuário escolha serviço, provedor, ambiente, ID, tipo técnico ou integração para realizar uma tarefa comum.
+- Preferir automação silenciosa no backend para sincronização, auditoria, retries, cache, idempotência, observabilidade, backups, políticas, permissões e validações.
+- Não ocultar decisões que afetem dinheiro, dados, privacidade ou comunicação externa: apresentar resumo claro e pedir confirmação.
+- Garantir legibilidade, alvos de toque confortáveis, responsividade e acessibilidade, com prioridade para uso no celular.
+- Evitar dashboards poluídos. Mostrar poucos indicadores realmente acionáveis e permitir aprofundamento quando solicitado.
+
+### Critério de aceite de cada tela
+
+Antes de aprovar uma tela, responder:
+1. Uma pessoa sem conhecimento técnico entende o que fazer sem explicação?
+2. A tela resolve uma tarefa real ou apenas expõe uma estrutura interna?
+3. É possível remover campos, botões, menus ou escolhas sem perder capacidade?
+4. O backend pode resolver automaticamente alguma decisão hoje pedida ao usuário?
+5. O texto de erro informa como continuar?
+6. A experiência funciona confortavelmente no celular?
+
+Se a resposta indicar complexidade desnecessária, simplificar antes de considerar a tela concluída.
+
+### Separação entre interface e backend
+
+Permanecem exclusivamente no backend, salvo necessidade operacional comprovada: gerenciamento de tokens e secrets, políticas de autorização, roteamento de serviços, retries, filas, idempotência, logs técnicos, tracing, métricas, health checks, migrations, cache, sincronização, validação de contratos, execução de ferramentas do agente e controles internos de segurança.
+
+A interface apresenta apenas preferências que façam sentido ao usuário e ações de negócio. Painéis técnicos e logs detalhados não fazem parte da experiência cotidiana; podem existir em observabilidade interna protegida, sem poluir a aplicação.
+
+## 6. Aplicativo e experiência
 
 - Priorizar a interface responsiva existente e evoluí-la para PWA instalável.
 - Suportar instalação em dispositivos móveis e desktop, ícone, manifest e estratégia de atualização segura.
@@ -115,7 +158,7 @@ A arquitetura deve preservar caminhos de expansão futura, sem implementar agora
 - UX consistente, acessível, com estados de carregamento, vazio, erro, retry e confirmação.
 - Notificações push apenas após configuração e consentimento explícito.
 
-## 6. Arquitetura e custos
+## 7. Arquitetura e custos
 
 - Preservar React/TypeScript, Spring Boot/Java e PostgreSQL onde já forem adequados.
 - Preservar os repositórios e serviços KOVIAN, KOVI AI, Fitness e Finance.
@@ -125,7 +168,7 @@ A arquitetura deve preservar caminhos de expansão futura, sem implementar agora
 - Não remover controles de segurança ou isolamento por causa do uso individual.
 - Monitorar custo de IA, armazenamento, banco, execução e tráfego.
 
-## 7. Ordem de implementação
+## 8. Ordem de implementação
 
 1. Auditoria dos repositórios, branches, PRs, builds, testes e infraestrutura; identificar duplicidades e bloqueios.
 2. Consolidar identidade, sessão, workspace principal e autorização.
@@ -137,7 +180,7 @@ A arquitetura deve preservar caminhos de expansão futura, sem implementar agora
 8. Executar testes integrados, segurança, backup/restore, observabilidade e homologação.
 9. Preparar produção somente após evidências e autorização.
 
-## 8. Critérios de conclusão
+## 9. Critérios de conclusão
 
 Uma capacidade só é considerada concluída quando:
 - Está integrada à interface e aos serviços reais.
@@ -150,7 +193,7 @@ Uma capacidade só é considerada concluída quando:
 
 A métrica de progresso será a conclusão funcional ponderada para uso individual: funcionalidades implementadas, integração, segurança, qualidade e prontidão operacional. PR aberto, código escrito ou deploy Preview isolado não contam como entrega concluída.
 
-## 9. Proteções de execução
+## 10. Proteções de execução
 
 - Não fazer merge em main sem autorização.
 - Não publicar produção sem autorização.
