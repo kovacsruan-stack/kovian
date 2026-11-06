@@ -5,7 +5,7 @@ import {
   LayoutDashboard, Menu, Phone, Plus, RotateCcw, Search, Settings2, Sparkles,
   Users, Wallet, X
 } from "lucide-react";
-import { hasBookingConflict, isCsvFormulaLike, isValidEmailAddress, isValidFutureBookingTime, normalizePhoneDigits } from "./lib/demo-domain";
+import { hasBookingConflict, isCsvFormulaLike, isValidEmailAddress, isValidFutureBookingTime, normalizePhoneDigits, parseCalendarDate } from "./lib/demo-domain";
 import { useKovianLanguage, type KovianLocale } from "./lib/i18n";
 import { CompactLanguageSwitch } from "./components/CompactLanguageSwitch";
 import { CsvImportModal } from "./components/CsvImportModal";
@@ -371,17 +371,21 @@ export function DemoDashboard() {
       setActive("Agenda"); setNotice("Agendamento demonstrativo criado sem sobreposição de horário.");
     } else if (modal === "entry") {
       const amount = Number(form.amount);
-      if (!Number.isFinite(amount) || amount <= 0) { setNotice("Informe um valor maior que zero."); return; }
+      const description = form.description.trim();
+      if (!description || description.length > 140 || !Number.isFinite(amount) || amount <= 0 || parseCalendarDate(form.date) === null) {
+        setNotice("Informe uma descrição (até 140 caracteres), valor maior que zero e uma data válida.");
+        return;
+      }
       setEntries((old) => {
         const id = old.reduce((maxId, entry) => Math.max(maxId, entry.id), 0) + 1;
-        return [{ id, description: form.description.trim(), type: form.type as Entry["type"], amount, date: form.date, status: form.status as Entry["status"], category: form.type === "Receita" ? "Serviços" : "Geral" }, ...old];
+        return [{ id, description, type: form.type as Entry["type"], amount, date: form.date, status: form.status as Entry["status"], category: form.type === "Receita" ? "Serviços" : "Geral" }, ...old];
       });
       setActive("Financeiro"); setNotice("Lançamento salvo apenas na demonstração local; não houve movimentação bancária.");
     } else if (modal === "service") {
       const duration = Number(form.serviceDuration);
       const price = Number(form.servicePrice);
       const name = form.serviceName.trim();
-      if (!name || !Number.isInteger(duration) || duration < 5 || duration > 1440 || !Number.isFinite(price) || price < 0) {
+      if (!name || name.length > 180 || form.serviceCategory.trim().length > 80 || !Number.isInteger(duration) || duration < 5 || duration > 1440 || !Number.isFinite(price) || price < 0) {
         setNotice("Informe nome, duração entre 5 e 1440 minutos e preço válido."); return;
       }
       if (services.some(service => service.name.toLocaleLowerCase() === name.toLocaleLowerCase())) {
@@ -397,8 +401,10 @@ export function DemoDashboard() {
         setNotice("Selecione um cliente válido para o contrato."); return;
       }
       const price = Number(form.amount);
-      if (!form.planName.trim() || !Number.isFinite(price) || price < 0) {
-        setNotice("Informe o nome do plano e um valor válido."); return;
+      if (!form.planName.trim() || form.planName.trim().length > 120 || !Number.isFinite(price) || price < 0 ||
+          !["Semanal", "Mensal", "Trimestral", "Anual"].includes(form.billingInterval) ||
+          parseCalendarDate(form.date) === null || (form.endsOn && parseCalendarDate(form.endsOn) === null)) {
+        setNotice("Informe um plano (até 120 caracteres), periodicidade, valor e datas válidas."); return;
       }
       if (form.endsOn && form.endsOn < form.date) {
         setNotice("A data final não pode ser anterior ao início do contrato."); return;
@@ -491,10 +497,15 @@ export function DemoDashboard() {
     e.preventDefault();
     if (!editingService) return;
     const name = editingService.name.trim();
-    if (!name || editingService.duration < 5 || editingService.price < 0) {
-      setNotice("Informe nome, duração válida (mín. 5 min) e preço válido."); return;
+    if (!name || name.length > 180 || editingService.category.trim().length > 80 ||
+        !Number.isInteger(editingService.duration) || editingService.duration < 5 || editingService.duration > 1440 ||
+        !Number.isFinite(editingService.price) || editingService.price < 0) {
+      setNotice("Informe nome (até 180 caracteres), categoria (até 80), duração entre 5 e 1440 minutos e preço válido."); return;
     }
-    setServices(old => old.map(s => s.id === editingService.id ? { ...editingService, name } : s));
+    if (services.some(service => service.id !== editingService.id && service.name.trim().toLocaleLowerCase() === name.toLocaleLowerCase())) {
+      setNotice("Já existe outro serviço com esse nome. Use um nome diferente."); return;
+    }
+    setServices(old => old.map(s => s.id === editingService.id ? { ...editingService, name, category: editingService.category.trim() } : s));
     setEditingService(null);
     setNotice("Serviço atualizado com sucesso no catálogo local.");
   };
