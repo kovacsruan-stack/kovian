@@ -1,4 +1,4 @@
-/** Pure domain rules shared by the local demo UI and its Node tests. */
+/** Pure domain rules shared by the local demo UI and its Node tests, including runtime email validation. */
 function parseCalendarDate(value) {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
   const [year, month, day] = value.split("-").map(Number);
