@@ -6,6 +6,7 @@ import {
   isValidEmailAddress,
   isValidFutureBookingTime,
   normalizePhoneDigits,
+  parseCalendarDate,
 } from "../src/lib/demo-domain.mjs";
 
 test("booking time validation rejects malformed, past-date, and elapsed same-day times", () => {
@@ -68,4 +69,13 @@ test("customer email validation accepts optional blank values and rejects malfor
   assert.equal(isValidEmailAddress("ruan@localhost"), false);
   assert.equal(isValidEmailAddress("ruan @example.com"), false);
   assert.equal(isValidEmailAddress("a".repeat(309) + "@example.com"), false);
+});
+
+test("calendar date parser rejects impossible dates and accepts valid leap days", () => {
+  assert.equal(parseCalendarDate("2024-02-29") !== null, true);
+  assert.equal(parseCalendarDate("2026-02-29"), null);
+  assert.equal(parseCalendarDate("2026-13-01"), null);
+  assert.equal(parseCalendarDate("2026-04-31"), null);
+  assert.equal(parseCalendarDate("2026-04-30") !== null, true);
+  assert.equal(parseCalendarDate(""), null);
 });
