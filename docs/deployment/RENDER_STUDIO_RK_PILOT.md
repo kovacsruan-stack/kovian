@@ -16,8 +16,8 @@ Este Blueprint descreve um serviço de homologação gratuito e isolado. Ele fic
 
 Preencha diretamente no dashboard; não grave valores secretos no Git:
 
-1. `KOVIAN_DATABASE_URL`: JDBC URL PostgreSQL de homologação, com SSL obrigatório.
-2. `KOVIAN_DATABASE_USERNAME` e `KOVIAN_DATABASE_PASSWORD`: credenciais do banco com privilégios para as migrations Flyway.
+1. `KOVIAN_DATABASE_URL`: JDBC URL PostgreSQL de homologação, com `sslmode=require`. Prefira o Session Pooler do Supabase (porta 5432); evite Transaction Pooler para o backend Spring Boot/Flyway.
+2. `KOVIAN_DATABASE_USERNAME` e `KOVIAN_DATABASE_PASSWORD`: credenciais do banco com privilégios para as migrations Flyway. Não reutilize a publishable key ou a service-role key como senha do PostgreSQL.
 3. `KOVIAN_OIDC_ISSUER_URI`: issuer HTTPS do provedor de identidade escolhido.
 4. `KOVIAN_CORS_ALLOWED_ORIGINS`: origem HTTPS exata do frontend Preview.
 
