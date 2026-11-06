@@ -14,5 +14,6 @@ test("live setup screen identifies only missing public OIDC/API configuration ke
 
 test("setup diagnostics do not expose secret values or enable demo fallback", () => {
   assert.doesNotMatch(source, /SUPABASE_SERVICE_ROLE_KEY|OIDC_CLIENT_SECRET|STRIPE_SECRET_KEY/);
-  assert.match(source, /<AuthGate \/>/);
+  assert.match(source, /if \(!liveConfigComplete\) return <SetupError/);
+  assert.doesNotMatch(source, /VITE_KOVIAN_DEMO_MODE/);
 });
