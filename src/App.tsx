@@ -335,6 +335,10 @@ export function DemoDashboard() {
       const email = form.email.trim().toLocaleLowerCase();
       const phoneDigits = normalizePhoneDigits(form.phone);
       if (name.length < 2 || name.length > 120) { setNotice("Informe um nome com pelo menos 2 e no máximo 120 caracteres."); return; }
+      if (customers.some(customer => customer.status !== "Arquivado" && customer.name.trim().toLocaleLowerCase("pt-BR") === name.toLocaleLowerCase("pt-BR"))) {
+        setNotice("Já existe outro cliente ativo com esse nome. Utilize um nome diferente.");
+        return;
+      }
       if (!isValidEmailAddress(email)) { setNotice("Informe um e-mail válido ou deixe o campo vazio."); return; }
       if (form.phone.trim() && phoneDigits.length < 8) { setNotice("Informe um telefone válido com pelo menos 8 dígitos ou deixe o campo vazio."); return; }
       if (email && customers.some(customer => customer.email.trim().toLowerCase() === email && customer.status !== "Arquivado")) {
@@ -447,10 +451,11 @@ export function DemoDashboard() {
     const duplicate = customers.some(item =>
       item.id !== id && item.status !== "Arquivado" &&
       ((email && item.email.trim().toLowerCase() === email) ||
-        (phoneDigits && item.countryCode === customer.countryCode && normalizePhoneDigits(item.phone) === phoneDigits))
+        (phoneDigits && item.countryCode === customer.countryCode && normalizePhoneDigits(item.phone) === phoneDigits) ||
+        item.name.trim().toLocaleLowerCase("pt-BR") === customer.name.trim().toLocaleLowerCase("pt-BR"))
     );
     if (duplicate) {
-      setNotice("Não foi possível restaurar: outro cliente ativo já utiliza esse e-mail ou telefone. Atualize o cadastro arquivado primeiro.");
+      setNotice("Não foi possível restaurar: outro cliente ativo já utiliza esse nome, e-mail ou telefone. Atualize o cadastro arquivado primeiro.");
       return;
     }
     setCustomers((old) => old.map((item) => item.id === id ? { ...item, status: "Ativo" } : item));
