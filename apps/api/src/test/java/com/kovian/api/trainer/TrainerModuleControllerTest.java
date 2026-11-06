@@ -1,0 +1,36 @@
+package com.kovian.api.trainer;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.mockito.Mockito.when;
+
+import com.kovian.api.tenant.TenantAccessService;
+import com.kovian.api.tenant.TenantAccessService.TenantMembership;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+
+@ExtendWith(MockitoExtension.class)
+class TrainerModuleControllerTest {
+    @Mock private TenantAccessService tenantAccess;
+    @Mock private JwtAuthenticationToken authentication;
+    @InjectMocks private TrainerModuleController controller;
+
+    @Test
+    void returnsInformationalOverviewOnlyForResolvedWorkspaceMembership() {
+        when(tenantAccess.resolveActiveMembership(authentication, "studio-rk"))
+            .thenReturn(new TenantMembership(UUID.randomUUID(), "studio-rk", "OWNER", UUID.randomUUID()));
+
+        var result = controller.overview(authentication, "studio-rk");
+
+        assertEquals("trainer-ruan", result.moduleKey());
+        assertEquals("studio-rk", result.workspaceSlug());
+        assertEquals("NOT_CONNECTED", result.mfit().connectionStatus());
+        assertEquals("PENDING_SERVER_AUTHORIZATION_AND_SCHEMA_VALIDATION", result.mfit().adapterStatus());
+        assertFalse(result.capabilities().isEmpty());
+    }
+}
