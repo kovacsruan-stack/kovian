@@ -3,10 +3,34 @@ name: Kovian Application CI
 on:
   push:
     branches: [main]
-    paths: ['src/**', 'apps/api/**', 'deploy/**', 'Dockerfile', 'tests/**', 'package.json', 'tsconfig.json', 'vite.config.ts', 'scripts/validate-platform-contracts.mjs', 'registry/**', '.github/workflows/kovian-apps.yml']
+    paths:
+      - 'src/**'
+      - 'apps/api/**'
+      - 'deploy/**'
+      - 'Dockerfile'
+      - 'tests/**'
+      - 'package.json'
+      - 'tsconfig.json'
+      - 'vite.config.ts'
+      - 'scripts/validate-platform-contracts.mjs'
+      - 'registry/**'
+      - '.github/workflows/kovian-apps.yml'
   pull_request:
-    branches: [main]
-    paths: ['src/**', 'apps/api/**', 'deploy/**', 'Dockerfile', 'tests/**', 'package.json', 'tsconfig.json', 'vite.config.ts', 'scripts/validate-platform-contracts.mjs', 'registry/**', '.github/workflows/kovian-apps.yml']
+    # Run on stacked feature branches as well as PRs targeting main.
+    # This prevents a draft PR based on another feature branch from silently
+    # skipping the API, web, container and platform validation jobs.
+    paths:
+      - 'src/**'
+      - 'apps/api/**'
+      - 'deploy/**'
+      - 'Dockerfile'
+      - 'tests/**'
+      - 'package.json'
+      - 'tsconfig.json'
+      - 'vite.config.ts'
+      - 'scripts/validate-platform-contracts.mjs'
+      - 'registry/**'
+      - '.github/workflows/kovian-apps.yml'
   workflow_dispatch:
 
 permissions:
