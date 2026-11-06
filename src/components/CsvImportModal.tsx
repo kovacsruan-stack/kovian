@@ -92,6 +92,17 @@ export function CsvImportModal({
     const selected = e.target.files?.[0];
     if (!selected) return;
 
+    activeReaderRef.current?.abort();
+    const generation = ++fileReadGenerationRef.current;
+    activeReaderRef.current = null;
+    setFile(null);
+    setCsvRawText("");
+    setHeaders([]);
+    setRawRows([]);
+    setMapping({});
+    setAnalysis(null);
+    setStep(1);
+
     if (!selected.name.toLowerCase().endsWith(".csv")) {
       setErrorMsg(t("Por favor, selecione um arquivo no formato CSV (.csv).", "Please select a CSV format file (.csv)."));
       return;
@@ -102,8 +113,6 @@ export function CsvImportModal({
       return;
     }
 
-    activeReaderRef.current?.abort();
-    const generation = ++fileReadGenerationRef.current;
     setFile(selected);
     const reader = new FileReader();
     activeReaderRef.current = reader;
