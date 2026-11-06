@@ -1439,8 +1439,8 @@ export function DemoDashboard() {
                           <span style={{ fontWeight: "600", color: "#4b5563" }}>Inscritos:</span>
                           <div style={{ display: "flex", flexWrap: "wrap", gap: "4px", marginTop: "4px" }}>
                             {session.enrolledCustomers.map(name => (
+                              <div key={name} style={{ display: "flex", gap: "4px", flexWrap: "wrap" }}>
                               <button
-                                key={name}
                                 type="button"
                                 onClick={() => checkInGroupSession(session.id, name)}
                                 disabled={session.status !== "Agendada" || session.attendedCustomers.includes(name)}
@@ -1458,6 +1458,7 @@ export function DemoDashboard() {
                               >
                                 Remover
                               </button>
+                              </div>
                             ))}
                           </div>
                         </div>
