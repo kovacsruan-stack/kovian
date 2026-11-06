@@ -37,6 +37,8 @@ Preparar o workspace privado do KOVIAN para avaliação operacional do Studio RK
 - Importação CSV verifica e-mail e telefone independentemente, evitando importar duplicatas quando apenas um dos contatos coincide.
 - Importação CSV aplica limites de tamanho por campo e o modal cancela leituras antigas, descarta resultados obsoletos e limpa a prévia anterior ao selecionar outro arquivo.
 - Turmas não podem ser criadas em horários passados e não aceitam novas inscrições após cancelamento ou conclusão.
+- Presença pode ser registrada individualmente por aluno; ações duplicadas são bloqueadas na interface.
+- Lista de espera tem promoção controlada quando existe vaga; turmas podem ser concluídas ou canceladas sem apagar o histórico.
 
 ## Limites de segurança
 - O modo privado continua sendo uma demonstração local: registros ficam no armazenamento do navegador.
