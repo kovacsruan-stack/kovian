@@ -240,7 +240,16 @@ export function AuthGate() {
   const customerPortalSlug = customerPortalSlugFromPath(currentPath);
   if (customerPortalSlug && !liveConfigComplete) return <SetupError message={t("O portal do cliente exige autenticação OIDC e API configuradas neste ambiente.", "The customer portal requires OIDC authentication and API configuration in this environment.")} missingConfiguration={missingLiveConfiguration} />;
   if (customerPortalSlug) return <LiveWorkspace config={config} portalSlug={customerPortalSlug} />;
-  if (window.location.pathname === "/demo" || currentPath === "/demo" || currentPath === "/demo/") return <Suspense fallback={<KovianPageLoader />}><DemoDashboard /></Suspense>;
+  if (window.location.pathname === "/demo" || currentPath === "/demo" || currentPath === "/demo/") {
+    if (!isDevelopmentBuild) {
+      return <SetupError
+        message={t("O modo de demonstração local foi bloqueado neste ambiente publicado para evitar que cadastros sejam confundidos com dados reais. Configure a autenticação e a API para acessar o workspace operacional.", "Local demo mode is blocked in this deployed environment so demo records cannot be mistaken for real data. Configure authentication and the API to access the operational workspace.")}
+        missingConfiguration={missingLiveConfiguration.length ? missingLiveConfiguration : ["VITE_KOVIAN_OIDC_AUTHORITY", "VITE_KOVIAN_OIDC_CLIENT_ID", "VITE_KOVIAN_API_BASE_URL"]}
+        allowDemo={false}
+      />;
+    }
+    return <Suspense fallback={<KovianPageLoader />}><DemoDashboard /></Suspense>;
+  }
   if (currentPath === "/admin/login" || currentPath === "/admin/login/") {
     return (
       <Suspense fallback={<KovianPageLoader />}>
@@ -292,8 +301,9 @@ export function AuthGate() {
     message={t("Este ambiente ainda não está pronto para acessar contas reais. Configure os parâmetros de conexão abaixo e gere um novo Preview.", "This environment is not ready for real accounts yet. Configure the connection settings below and create a new Preview.")}
     missingConfiguration={missingLiveConfiguration}
     onOpenLanding={handleOpenLanding}
-    onOpenDemo={() => navigateTo("/demo")}
+    onOpenDemo={isDevelopmentBuild ? () => navigateTo("/demo") : undefined}
     onOpenBooking={() => navigateTo("/cliente")}
+    allowDemo={isDevelopmentBuild}
   />;
   return <LiveWorkspace
     config={config}
@@ -410,9 +420,11 @@ function SetupError({
   onOpenDemo,
   onOpenBooking,
   missingConfiguration = [],
+  allowDemo = true,
 }: {
   message: string;
   missingConfiguration?: string[];
+  allowDemo?: boolean;
   onOpenLanding?: () => void;
   onOpenDemo?: () => void;
   onOpenBooking?: () => void;
@@ -448,13 +460,15 @@ function SetupError({
         </div>
 
         <div style={{ display: "grid", gap: "10px", marginTop: "22px" }}>
-          <button
-            type="button"
-            className="primary-button auth-primary"
-            onClick={() => (onOpenDemo ? onOpenDemo() : navigateTo("/demo"))}
-          >
-            {t("Acessar painel no modo de demonstração local", "Open local demo dashboard")}
-          </button>
+          {allowDemo && (
+            <button
+              type="button"
+              className="primary-button auth-primary"
+              onClick={() => (onOpenDemo ? onOpenDemo() : navigateTo("/demo"))}
+            >
+              {t("Acessar painel no modo de demonstração local", "Open local demo dashboard")}
+            </button>
+          )}
 
           <button
             type="button"
