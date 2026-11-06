@@ -295,8 +295,8 @@ export function validateImportRows(
       errors.push("Nome completo é obrigatório");
     } else if (fullName.length < 2) {
       errors.push("Nome deve ter pelo menos 2 caracteres");
-    } else if (fullName.length > 180) {
-      errors.push("Nome excede o limite de 180 caracteres");
+    } else if (fullName.length > 120) {
+      errors.push("Nome excede o limite de 120 caracteres");
     }
 
     // Validation 2: Email format if provided
