@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-const blueprint = await readFile(new URL("../render.yaml", import.meta.url), "utf8");
+const blueprint = await readFile(new URL("../deploy/render/studio-rk-pilot.yaml", import.meta.url), "utf8");
 
 test("Studio RK Render pilot is isolated, free, and never deploys automatically", () => {
   assert.match(blueprint, /name: kovian-api-studio-rk-pilot/);
