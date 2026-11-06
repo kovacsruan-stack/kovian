@@ -649,9 +649,10 @@ export function DemoDashboard() {
       const isStringArray = (value: unknown): value is string[] => Array.isArray(value) && value.every(item => typeof item === "string");
       const uniqueStrings = (values: string[]) => new Set(values).size === values.length;
       const activeCustomers = data.customers.filter(c => c.status !== "Arquivado");
+      const activeNames = activeCustomers.map(c => String(c.name ?? "").trim().toLocaleLowerCase("pt-BR")).filter(Boolean);
       const activeEmails = activeCustomers.map(c => String(c.email ?? "").trim().toLowerCase()).filter(Boolean);
       const activePhones = activeCustomers.map(c => `${String(c.countryCode ?? "").toUpperCase()}:${normalizePhoneDigits(String(c.phone ?? ""))}`).filter(value => !value.endsWith(":"));
-      const uniqueActiveContacts = uniqueStrings(activeEmails) && uniqueStrings(activePhones);
+      const uniqueActiveContacts = uniqueStrings(activeNames) && uniqueStrings(activeEmails) && uniqueStrings(activePhones);
       const validCustomers = uniqueIds(data.customers) && data.customers.every(c =>
         typeof c.name === "string" && c.name.trim().length >= 2 && c.name.length <= 120 &&
         typeof c.email === "string" && c.email.length <= 180 && isValidEmailAddress(c.email) &&
