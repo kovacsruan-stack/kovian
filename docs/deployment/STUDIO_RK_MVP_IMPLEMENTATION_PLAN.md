@@ -143,7 +143,42 @@ O agente deve usar ferramentas de domínio tipadas, não SQL irrestrito nem shel
 
 **Aceite:** tarefas e projetos podem ser consultados e atualizados pela interface e por ferramentas autorizadas do agente.
 
-### Fase 7 — PWA e experiência
+### Fase 7 — UX simples e PWA instalável
+
+#### Princípio de produto
+A experiência deve ser extremamente fácil para uma pessoa sem conhecimento técnico. O KOVIAN deve parecer uma ferramenta de trabalho simples, não um painel de infraestrutura ou um console de desenvolvedor.
+
+#### Requisitos obrigatórios
+- Navegação com nomes cotidianos e orientados a tarefas: Início, Alunos, Treinos, Agenda, Dinheiro, Tarefas, Projetos, Documentos e Assistente.
+- Não expor nomenclaturas técnicas, nomes de microsserviços, banco de dados, provedores, filas, APIs, tokens ou ambientes.
+- Esconder da interface recursos exclusivamente backend: sincronização, retries, filas, cache, idempotência, auditoria técnica, tracing, métricas, health checks, migrations, políticas de autorização e roteamento.
+- Remover telas, menus, campos e botões que não sejam necessários para uma tarefa real do usuário.
+- Cada tela deve ter uma finalidade principal, uma ação primária clara e poucas ações secundárias.
+- Revelação progressiva: começar com o essencial e mostrar detalhes sob demanda.
+- Preencher automaticamente dados conhecidos, usar padrões seguros e reduzir perguntas.
+- Busca global e comandos em linguagem natural pelo Assistente.
+- Mensagens de erro em linguagem comum, com instrução de recuperação; nunca exibir stack trace, SQL ou mensagens técnicas brutas.
+- Confirmação simples e explícita para ações financeiras, destrutivas, externas ou irreversíveis.
+- Layout mobile-first, acessível, com tipografia legível e áreas de toque confortáveis.
+- Painel inicial com poucos indicadores úteis e próximos passos; não transformar a home em um mural de gráficos.
+- Funcionalidades técnicas necessárias à operação ficam no backend e são configuradas por código/ambiente seguro, não por botões cotidianos.
+
+#### Critérios de aceite de UX
+1. Uma pessoa sem conhecimento de TI consegue concluir o fluxo sem treinamento.
+2. A interface não exige escolha de serviço, provedor, ambiente, ID ou configuração técnica.
+3. Campos e decisões que o backend pode resolver automaticamente não são solicitados ao usuário.
+4. Não há telas sem finalidade de negócio comprovada.
+5. Toda ação apresenta feedback claro e recuperável.
+6. A experiência é validada em celular e desktop.
+
+#### PWA
+- Manifest, ícones, instalação e modo standalone.
+- Layout responsivo, acessibilidade e navegação unificada.
+- Cache seguro, atualizações e comportamento de conectividade.
+- Push notifications somente se houver canal configurado e consentimento.
+
+**Aceite:** instalação e fluxos essenciais verificados em navegadores/dispositivos suportados, com linguagem simples e sem exposição de conceitos técnicos.
+
 
 - Manifest, ícones, instalação e modo standalone.
 - Layout responsivo, acessibilidade e navegação unificada.
