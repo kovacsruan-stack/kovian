@@ -85,6 +85,49 @@ class CustomerAuthServiceTest {
         assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
     }
 
+
+    @Test
+    void activationNeverResetsAnExistingCustomerAccountPassword() {
+        String token = "a".repeat(43);
+        UUID accountId = UUID.randomUUID();
+        var invitation = new CustomerAuthService.ValidatedInvitation(
+            UUID.randomUUID(), UUID.randomUUID(), "studio", "Studio", UUID.randomUUID(),
+            "Cliente", "cliente@example.com", Instant.now().plus(1, ChronoUnit.HOURS).toString()
+        );
+        CustomerAuthService auth = spy(new CustomerAuthService(jdbc, "", ""));
+        doReturn(invitation).when(auth).validateInvitation(token);
+        when(jdbc.query(anyString(), any(RowMapper.class), eq("cliente@example.com")))
+            .thenReturn(List.of(accountId));
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+            () -> auth.activateInvitation(token, "NovaSenhaForte123!", "Cliente"));
+
+        assertEquals(HttpStatus.CONFLICT, ex.getStatusCode());
+        verify(jdbc).query(anyString(), any(RowMapper.class), eq("cliente@example.com"));
+        verifyNoMoreInteractions(jdbc);
+    }
+
+    @Test
+    void existingAccountInvitationLinkRequiresTheAuthenticatedAccountEmail() {
+        String token = "b".repeat(43);
+        UUID accountId = UUID.randomUUID();
+        var invitation = new CustomerAuthService.ValidatedInvitation(
+            UUID.randomUUID(), UUID.randomUUID(), "studio", "Studio", UUID.randomUUID(),
+            "Cliente", "cliente@example.com", Instant.now().plus(1, ChronoUnit.HOURS).toString()
+        );
+        CustomerAuthService auth = spy(new CustomerAuthService(jdbc, "", ""));
+        doReturn(invitation).when(auth).validateInvitation(token);
+        when(jdbc.query(anyString(), any(RowMapper.class), eq(accountId)))
+            .thenReturn(List.of("outra-pessoa@example.com"));
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+            () -> auth.linkInvitationToExistingAccount(token, accountId));
+
+        assertEquals(HttpStatus.FORBIDDEN, ex.getStatusCode());
+        verify(jdbc).query(anyString(), any(RowMapper.class), eq(accountId));
+        verifyNoMoreInteractions(jdbc);
+    }
+
     @Test
     void loginWithWrongPasswordThrowsUnauthorized() {
         when(jdbc.query(anyString(), any(RowMapper.class), anyString()))
