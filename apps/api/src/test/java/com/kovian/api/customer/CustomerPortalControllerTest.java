@@ -135,6 +135,37 @@ class CustomerPortalControllerTest {
         verify(customerAuth).resetPassword(token, "NewPassword123!");
     }
 
+
+    @Test
+    void linkingAnInvitationRequiresAnAuthenticatedCustomerAndAppliesRateLimits() {
+        UUID accountId = UUID.randomUUID();
+        String sessionToken = "customer-session-token";
+        String invitationToken = "c".repeat(43);
+        var account = new CustomerAuthService.CustomerAccountView(
+            accountId, "cliente@example.com", "Cliente", "ACTIVE", UUID.randomUUID()
+        );
+        when(customerAuth.authenticateSessionToken(sessionToken)).thenReturn(account);
+        org.springframework.mock.web.MockHttpServletRequest request =
+            new org.springframework.mock.web.MockHttpServletRequest();
+        request.setRemoteAddr("203.0.113.13");
+
+        controller.linkInvitation(
+            sessionToken,
+            new CustomerPortalController.LinkInvitationRequest(invitationToken),
+            request
+        );
+
+        verify(rateLimiter).enforce(
+            eq("portal-invitation-link-ip"), eq("203.0.113.13"), eq(10),
+            eq(java.time.Duration.ofMinutes(15))
+        );
+        verify(rateLimiter).enforce(
+            eq("portal-invitation-link-account"), eq(accountId.toString()), eq(5),
+            eq(java.time.Duration.ofHours(1))
+        );
+        verify(customerAuth).linkInvitationToExistingAccount(invitationToken, accountId);
+    }
+
     private static void authenticate(boolean emailVerified) {
         Jwt jwt = Jwt.withTokenValue("test-token")
             .header("alg", "RS256")
