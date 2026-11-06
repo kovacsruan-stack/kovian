@@ -3,10 +3,34 @@ name: Kovian Application CI
 on:
   push:
     branches: [main]
-    paths: ['src/**', 'apps/api/**', 'deploy/**', 'Dockerfile', 'tests/**', 'package.json', 'tsconfig.json', 'vite.config.ts', 'scripts/validate-platform-contracts.mjs', 'registry/**', '.github/workflows/kovian-apps.yml']
+    paths:
+      - 'src/**'
+      - 'apps/api/**'
+      - 'deploy/**'
+      - 'Dockerfile'
+      - 'tests/**'
+      - 'package.json'
+      - 'tsconfig.json'
+      - 'vite.config.ts'
+      - 'scripts/validate-platform-contracts.mjs'
+      - 'registry/**'
+      - '.github/workflows/kovian-apps.yml'
   pull_request:
-    branches: [main]
-    paths: ['src/**', 'apps/api/**', 'deploy/**', 'Dockerfile', 'tests/**', 'package.json', 'tsconfig.json', 'vite.config.ts', 'scripts/validate-platform-contracts.mjs', 'registry/**', '.github/workflows/kovian-apps.yml']
+    # Run on stacked feature branches as well as PRs targeting main.
+    # This prevents a draft PR based on another feature branch from silently
+    # skipping the API, web, container and platform validation jobs.
+    paths:
+      - 'src/**'
+      - 'apps/api/**'
+      - 'deploy/**'
+      - 'Dockerfile'
+      - 'tests/**'
+      - 'package.json'
+      - 'tsconfig.json'
+      - 'vite.config.ts'
+      - 'scripts/validate-platform-contracts.mjs'
+      - 'registry/**'
+      - '.github/workflows/kovian-apps.yml'
   workflow_dispatch:
 
 permissions:
@@ -20,7 +44,25 @@ jobs:
   api:
     name: API compile and unit tests
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: kovian_test
+          POSTGRES_USER: kovian_test
+          POSTGRES_PASSWORD: kovian_test_ci_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U kovian_test -d kovian_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      KOVIAN_TEST_DATABASE_URL: jdbc:postgresql://localhost:5432/kovian_test
+      KOVIAN_TEST_DATABASE_USERNAME: kovian_test
+      KOVIAN_TEST_DATABASE_PASSWORD: kovian_test_ci_password
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,6 +73,12 @@ jobs:
           java-version: '21'
           cache: maven
           cache-dependency-path: apps/api/pom.xml
+      - name: Create Supabase-compatible database roles
+        run: |
+          postgres_container="$(docker ps -q --filter ancestor=postgres:16 | head -n 1)"
+          test -n "$postgres_container"
+          docker exec "$postgres_container" psql -v ON_ERROR_STOP=1 -U kovian_test -d kovian_test \
+            -c "CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN;"
       - name: Verify Spring Boot API
         run: mvn --batch-mode --no-transfer-progress -f apps/api/pom.xml verify
 
