@@ -1397,9 +1397,16 @@ export function DemoDashboard() {
                           <span style={{ fontWeight: "600", color: "#4b5563" }}>Inscritos:</span>
                           <div style={{ display: "flex", flexWrap: "wrap", gap: "4px", marginTop: "4px" }}>
                             {session.enrolledCustomers.map(name => (
-                              <span key={name} style={{ background: "#fff", border: "1px solid #e5e7eb", padding: "2px 6px", borderRadius: "4px", fontSize: "10px" }}>
-                                {name} {session.attendedCustomers.includes(name) ? "✓" : ""}
-                              </span>
+                              <button
+                                key={name}
+                                type="button"
+                                onClick={() => checkInGroupSession(session.id, name)}
+                                disabled={session.status !== "Agendada" || session.attendedCustomers.includes(name)}
+                                aria-label={session.attendedCustomers.includes(name) ? `Presença registrada: ${name}` : `Registrar presença de ${name}`}
+                                style={{ background: session.attendedCustomers.includes(name) ? "#dcfce7" : "#fff", border: "1px solid #e5e7eb", padding: "3px 7px", borderRadius: "4px", fontSize: "10px", cursor: "pointer" }}
+                              >
+                                {name} {session.attendedCustomers.includes(name) ? "✓ Presente" : "· Marcar presença"}
+                              </button>
                             ))}
                           </div>
                         </div>
