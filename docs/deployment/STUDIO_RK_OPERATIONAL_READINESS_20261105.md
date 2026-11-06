@@ -74,3 +74,26 @@ Essa alteração não cria autenticação, não configura a API e não habilita 
 - O check Vercel retornou falha apontando para o limite de builds/plano (URL com `upgradeToPro=build-rate-limit`). Isso não comprova falha de compilação nem sucesso de compilação.
 - Os workflows GitHub Actions existentes filtram eventos `pull_request` para a branch `main`; como esta PR é intencionalmente empilhada sobre `feat/studio-rk-mvp-foundation-20261105`, não houve execução automática dos workflows de CI para esta PR.
 - Consequentemente, o build TypeScript/Vite e a suíte Node não foram executados nesta sessão. A alteração deve ser considerada **ainda não validada por execução** até um ambiente de CI ou execução local produzir resultados verificáveis.
+
+## Atualização após autorização do workspace Render — 2026-11-06
+
+### API e CI
+- Confirmada a existência de uma API Spring Boot 3.5.16 / Java 21 com PostgreSQL, Flyway, Docker e endpoints tenant-scoped para clientes.
+- A documentação da API dizia Spring Boot 3.4.x; corrigida para 3.5.16, alinhada ao `pom.xml`.
+- O workflow `Validate KOVIAN Control Plane` executou com sucesso no commit `8b1db056cd8d1b039860346f0e83fc9b450bb638`.
+- O workflow de aplicação `kovian-apps.yml` estava limitado a PRs destinadas à `main`. Atualizado para também executar nos branches `feat/studio-rk-mvp-foundation-20261105` e `feat/studio-rk-live-mvp-20261106`.
+- O novo workflow de validação está em andamento no commit `0f7864860f254b242f10f36220a358ef730fbb53`; build de aplicação, testes API e frontend ainda aguardam resultado.
+
+### Render — bloqueio de acesso
+- O usuário autorizou explicitamente o workspace My Workspace.
+- `list_workspaces` retornou o identificador `tea-daht8q7qj5pc73afbrt0`.
+- As chamadas read-only `list_services` e `list_postgres_instances`, assim como `select_workspace`, retornaram HTTP 404: owner não encontrado para esse identificador.
+- Nenhum serviço, banco ou recurso foi criado; nenhuma variável remota foi alterada; nenhum deploy foi iniciado.
+- Não houve cobrança nem recurso pago criado nesta etapa. A criação fica suspensa até a integração Render resolver o acesso ao workspace e os custos dos planos serem exibidos/confirmados.
+
+### Próximas ações
+1. Resolver o erro de identificação/acesso do workspace Render.
+2. Listar serviços e bancos existentes para evitar duplicação.
+3. Revisar Dockerfile, health checks e variáveis obrigatórias.
+4. Somente após inventário e confirmação explícita de custo, criar recursos de homologação.
+5. Validar autenticação OIDC e persistência PostgreSQL antes de dados reais.
