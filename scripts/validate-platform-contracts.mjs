@@ -9,6 +9,21 @@ const contracts = ["autonomous-factory-v1","agent-runtime-v1","knowledge-entry-v
 const productDefinition = json("registry/contracts/product-definition-v1.json");
 const moduleText = fs.readFileSync(path.join(root, "registry", "modules.yaml"), "utf8");
 const modules = new Set([...moduleText.matchAll(/id:\s*([a-z0-9-]+)/g)].map(m => m[1]));
+const moduleDefinitions = new Map([...moduleText.matchAll(/^\\s*-\\s*\\{([^}]+)\\}\\s*$/gm)].map(([, fields]) => {
+  const definition = Object.fromEntries([...fields.matchAll(/([A-Za-z][A-Za-z0-9]*):\\s*(?:"([^"]*)"|([^,]+))/g)]
+    .map(([, key, quoted, plain]) => [key, (quoted ?? plain).trim()]));
+  return [definition.id, definition];
+}));
+const requireModuleContract = (id, expected) => {
+  const definition = moduleDefinitions.get(id);
+  if (!definition) {
+    fail(`required module contract missing: ${id}`);
+    return;
+  }
+  for (const [key, value] of Object.entries(expected)) {
+    if (definition[key] !== String(value)) fail(`${id}: expected ${key}=${value}, received ${definition[key] ?? "undefined"}`);
+  }
+};
 const required = new Set(["kovian","kovi-ai"]);
 for (const p of manifests) {
   if (!required.has(p.id)) fail(`unknown canonical product ${p.id}`);
@@ -20,6 +35,19 @@ if (map.get("kovi-ai")?.whiteLabel !== false) fail("KOVI AI is an embedded platf
 if (map.get("kovian")?.sourceOfTruth !== "operations") fail("Kovian operations source-of-truth invariant");
 if (map.get("kovian")?.salesModel !== "service-and-contract-linked") fail("Kovian generic service/contract sales model invariant");
 if (map.get("kovian")?.finance?.allowDirectLedgerWrites !== false) fail("Kovian must not allow direct ledger writes");
+if (!map.get("kovian")?.modules?.includes("enterprise-finance")) fail("Kovian must consume the shared enterprise-finance module");
+for (const personalModule of ["personal-finance", "transactions", "budgets", "goals"]) {
+  if (map.get("kovian")?.modules?.includes(personalModule)) fail(`personal-finance module must not leak into Kovian core: ${personalModule}`);
+}
+for (const fitnessModule of ["fitness-training", "fitness-memberships", "fitness-assessments"]) {
+  if (map.get("kovian")?.modules?.includes(fitnessModule)) fail(`legacy Fitness module must not leak into generic Kovian core: ${fitnessModule}`);
+  requireModuleContract(fitnessModule, { owner: "kovian-fitness", scope: "migration-reference", lifecycle: "legacy-only", whiteLabelSafe: false });
+}
+requireModuleContract("enterprise-finance", { owner: "core", scope: "shared", whiteLabelSafe: true });
+for (const personalModule of ["personal-finance", "transactions", "budgets", "goals"]) {
+  requireModuleContract(personalModule, { owner: "kovian-finance", scope: "personal", whiteLabelSafe: false });
+}
+
 if (map.get("kovian")?.koviAI?.embedded !== true || map.get("kovian")?.koviAI?.requiresTenantContext !== true) fail("Kovi AI must be embedded and tenant-aware");
 for (const excluded of ["workout-prescriptions","fitness-assessments","nutrition-plans","body-measurements"]) {
   if (!map.get("kovian")?.excludedFromCore?.includes(excluded)) fail(`fitness-specific capability must be excluded: ${excluded}`);
