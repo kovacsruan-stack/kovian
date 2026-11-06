@@ -465,7 +465,7 @@ export function DemoDashboard() {
     const phone = editingCustomer.phone.trim();
     const phoneDigits = normalizePhoneDigits(phone);
     if (!name || name.length < 2 || name.length > 120) {
-      setNotice("Informe um nome com pelo menos 2 e no máximo 180 caracteres.");
+      setNotice("Informe um nome com pelo menos 2 e no máximo 120 caracteres.");
       return;
     }
     if (!isValidEmailAddress(email)) {
@@ -486,11 +486,39 @@ export function DemoDashboard() {
       setNotice("Já existe outro cliente ativo com esse e-mail ou telefone.");
       return;
     }
+    const currentCustomer = customers.find(customer => customer.id === editingCustomer.id);
+    if (!currentCustomer) {
+      setNotice("Este cliente não está mais disponível. Atualize a lista e tente novamente.");
+      setEditingCustomer(null);
+      return;
+    }
+    const previousName = currentCustomer.name;
+    const normalizedName = name.toLocaleLowerCase("pt-BR");
+    const duplicateName = customers.some(customer =>
+      customer.id !== editingCustomer.id && customer.status !== "Arquivado" &&
+      customer.name.trim().toLocaleLowerCase("pt-BR") === normalizedName
+    );
+    if (duplicateName) {
+      setNotice("Já existe outro cliente ativo com esse nome. Utilize um nome diferente.");
+      return;
+    }
     setCustomers(old => old.map(c => c.id === editingCustomer.id
       ? { ...editingCustomer, name, email, phone, notes: editingCustomer.notes?.trim() ?? "" }
       : c));
+    if (previousName !== name) {
+      // Keep all name-based demo relations consistent when a customer is renamed.
+      setBookings(old => old.map(item => item.customer === previousName ? { ...item, customer: name } : item));
+      setMemberships(old => old.map(item => item.customer === previousName ? { ...item, customer: name } : item));
+      setGroupSessions(old => old.map(item => ({
+        ...item,
+        enrolledCustomers: item.enrolledCustomers.map(value => value === previousName ? name : value),
+        waitlistCustomers: item.waitlistCustomers.map(value => value === previousName ? name : value),
+        attendedCustomers: item.attendedCustomers.map(value => value === previousName ? name : value),
+      })));
+      setCustomerDetail(current => current?.id === editingCustomer.id ? { ...current, name, email, phone, notes: editingCustomer.notes?.trim() ?? "" } : current);
+    }
     setEditingCustomer(null);
-    setNotice("Dados do cliente atualizados com sucesso.");
+    setNotice("Dados do cliente atualizados. Agendamentos, contratos e turmas vinculados também foram atualizados.");
   };
 
   const saveEditedService = (e: FormEvent) => {
