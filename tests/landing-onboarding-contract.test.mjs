@@ -138,7 +138,7 @@ test("demo workspace backup exports all local modules and validates restore befo
   assert.match(app, /exportWorkspaceBackup/);
   assert.match(app, /importWorkspaceBackup/);
   assert.match(app, /file\.size > 5 \* 1024 \* 1024/);
-  assert.match(app, /data\.format !== "kovian-demo-backup" \|\| data\.version !== 1/);
+  assert.match(app, /data\.format !== "kovian-demo-backup" \|\| ![1, 2].includes(Number(data.version))/);
   assert.match(app, /window\.confirm\(/);
   assert.match(app, /Nenhum dado foi alterado/);
   assert.match(app, /const uniqueIds =/);
