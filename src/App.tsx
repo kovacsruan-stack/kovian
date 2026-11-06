@@ -657,13 +657,42 @@ export function DemoDashboard() {
     setNotice(session.enrolledCustomers.length < session.capacity ? `${customer.name} inscrito na sessão.` : `${customer.name} adicionado à lista de espera.`);
   };
 
-  const checkInGroupSession = (id: number) => {
+  const checkInGroupSession = (id: number, customerName: string) => {
     const session = groupSessions.find((item) => item.id === id);
-    if (!session) return;
-    const next = session.enrolledCustomers.find((name) => !session.attendedCustomers.includes(name));
-    if (!next) { setNotice("Não há inscrições pendentes de presença nesta sessão."); return; }
-    setGroupSessions((old) => old.map((item) => item.id === id ? { ...item, attendedCustomers: [...item.attendedCustomers, next] } : item));
-    setNotice(`Presença registrada para ${next}.`);
+    if (!session || session.status !== "Agendada") return;
+    if (!session.enrolledCustomers.includes(customerName)) {
+      setNotice("Somente clientes inscritos podem ter presença registrada.");
+      return;
+    }
+    if (session.attendedCustomers.includes(customerName)) {
+      setNotice("A presença deste cliente já foi registrada.");
+      return;
+    }
+    setGroupSessions((old) => old.map((item) => item.id === id
+      ? { ...item, attendedCustomers: item.attendedCustomers.includes(customerName) ? item.attendedCustomers : [...item.attendedCustomers, customerName] }
+      : item));
+    setNotice(`Presença registrada para ${customerName}.`);
+  };
+
+  const promoteWaitlistCustomer = (id: number) => {
+    const session = groupSessions.find((item) => item.id === id);
+    if (!session || session.status !== "Agendada") return;
+    if (session.enrolledCustomers.length >= session.capacity || session.waitlistCustomers.length === 0) {
+      setNotice("Não há vaga disponível ou clientes aguardando nesta sessão.");
+      return;
+    }
+    const [nextCustomer, ...remaining] = session.waitlistCustomers;
+    setGroupSessions((old) => old.map((item) => item.id === id
+      ? { ...item, enrolledCustomers: [...item.enrolledCustomers, nextCustomer], waitlistCustomers: remaining }
+      : item));
+    setNotice(`${nextCustomer} promovido(a) da lista de espera.`);
+  };
+
+  const updateGroupSessionStatus = (id: number, status: GroupSession["status"]) => {
+    const session = groupSessions.find((item) => item.id === id);
+    if (!session || session.status !== "Agendada" || !["Cancelada", "Concluída"].includes(status)) return;
+    setGroupSessions((old) => old.map((item) => item.id === id ? { ...item, status } : item));
+    setNotice(status === "Cancelada" ? "Turma cancelada. Inscrições e presenças foram preservadas no histórico." : "Turma concluída. O histórico de presenças foi preservado.");
   };
 
   const shiftDate = (deltaDays: number) => {
