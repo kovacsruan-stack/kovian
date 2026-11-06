@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   hasBookingConflict,
   isCsvFormulaLike,
+  isValidEmailAddress,
   isValidFutureBookingTime,
   normalizePhoneDigits,
 } from "../src/lib/demo-domain.mjs";
@@ -56,4 +57,15 @@ test("CSV formula detection catches spreadsheet operators after leading whitespa
   assert.equal(isCsvFormulaLike("-12"), true);
   assert.equal(isCsvFormulaLike("@cmd"), true);
   assert.equal(isCsvFormulaLike("texto"), false);
+});
+
+test("customer email validation accepts optional blank values and rejects malformed or oversized addresses", () => {
+  assert.equal(isValidEmailAddress(""), true);
+  assert.equal(isValidEmailAddress("  "), true);
+  assert.equal(isValidEmailAddress("ruan@example.com"), true);
+  assert.equal(isValidEmailAddress("ruan+studio@example.com"), true);
+  assert.equal(isValidEmailAddress("invalid-email"), false);
+  assert.equal(isValidEmailAddress("ruan@localhost"), false);
+  assert.equal(isValidEmailAddress("ruan @example.com"), false);
+  assert.equal(isValidEmailAddress("a".repeat(309) + "@example.com"), false);
 });
