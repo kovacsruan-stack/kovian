@@ -255,7 +255,7 @@ export function DemoDashboard() {
   // Filtered queries
   const filteredCustomers = useMemo(() => {
     return customers.filter((c) => {
-      const matchSearch = `${c.name} ${c.email} ${c.phone}`.toLowerCase().includes(query.toLowerCase());
+      const matchSearch = `${c.name} ${c.email} ${c.phone} ${c.notes ?? ""}`.toLowerCase().includes(query.toLowerCase());
       const matchStatus = customerStatusFilter === "Todos" ? true : c.status === customerStatusFilter;
       return matchSearch && matchStatus;
     });
