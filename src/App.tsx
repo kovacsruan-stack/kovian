@@ -2349,7 +2349,7 @@ export function DemoDashboard() {
           isOpen={csvImportOpen}
           onClose={() => setCsvImportOpen(false)}
           isDemo={true}
-          existingCustomers={customers.map(c => ({ fullName: c.name, email: c.email, phone: c.phone }))}
+          existingCustomers={customers.filter(c => c.status !== "Arquivado").map(c => ({ fullName: c.name, email: c.email, phone: c.phone }))}
           onSuccess={(count, newItems) => {
             if (newItems && newItems.length > 0) {
               setCustomers(prev => {
