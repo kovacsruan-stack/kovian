@@ -427,7 +427,7 @@ export function DemoDashboard() {
       setNotice("Informe um nome com pelo menos 2 e no máximo 180 caracteres.");
       return;
     }
-    if (email && !isValidEmailAddress(email).test(email)) {
+    if (!isValidEmailAddress(email)) {
       setNotice("Informe um e-mail válido ou deixe o campo vazio.");
       return;
     }
