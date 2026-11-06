@@ -1,178 +1,194 @@
-# KOVIAN — plano de implantação do MVP Studio RK
+# KOVIAN — plano de implementação do sistema operacional pessoal
 
-**Status:** planejamento técnico executável; implementação funcional ainda não concluída.  
-**Base de trabalho:** branch privada de piloto, sem alterações em produção ou no Supabase hospedado.  
-**Objetivo:** colocar em operação, com segurança, os módulos de alunos, agenda, presença/reposições e financeiro para um único workspace do Studio RK.
+**Status:** plano técnico atualizado conforme escopo aprovado para uso individual; funcionalidades só são consideradas concluídas após integração e testes.
+**Base:** preservar código, serviços e infraestrutura existentes; trabalhar em branches e PRs, sem merge ou deploy de produção.
+**Objetivo:** entregar um aplicativo integrado para administrar vida pessoal e profissional, Studio RK, alunos, treinamentos, finanças, agenda, estudos e projetos, com KOVI AI avançado.
 
 ## 1. Decisões de escopo
 
-### Incluído no MVP
+### Incluído
 
-1. Alunos: cadastro, edição, consulta, arquivamento e importação CSV validada.
-2. Agenda: calendário, agendamentos, disponibilidade, prevenção de conflitos e cancelamento.
-3. Presença/reposições: sessões, lista de alunos, chamada, créditos e reserva de reposição.
-4. Financeiro: contratos/mensalidades, contas a receber, pagamentos, despesas e visão de caixa baseada em lançamentos confirmados.
-5. Acesso: uma identidade OWNER, autenticação real e autorização validada pela API.
+1. Núcleo KOVIAN: painel central, navegação, identidade, preferências, notificações, pesquisa e auditoria.
+2. CRM e agenda: contatos, alunos, compromissos, sessões, disponibilidade e histórico.
+3. Fitness: alunos, avaliações, biblioteca, treinos, mesociclos, execução, progressão, frequência e relatórios.
+4. Finance: finanças pessoais e empresariais separadas, receitas, despesas, contas, cartões, recorrências, orçamento, metas, fluxo de caixa, mensalidades e inadimplência.
+5. KOVI AI: consultas entre domínios, relatórios, recomendações e execução de ferramentas autorizadas.
+6. Produtividade: tarefas, projetos, metas, estudos, notas e documentos.
+7. Conteúdo: calendário editorial, rascunhos e comunicação, com aprovação antes de publicar ou enviar externamente.
+8. Aplicativo: interface responsiva e PWA instalável em celular e computador.
+9. Segurança, testes, observabilidade, backups e recuperação.
 
-### Fora do MVP
+### Não priorizar agora
 
-- Fichas de treino, prescrição ou periodização de exercícios.
-- Módulo nutricional.
-- SaaS multiempresa comercial, billing da plataforma e white-label avançado.
-- Integrações de pagamento automático e disparos externos sem uma etapa própria de autorização e homologação.
+- Billing SaaS, planos comerciais, onboarding de clientes externos e white-label avançado.
+- Infraestrutura para centenas de tenants sem necessidade medida.
+- Aplicativos nativos separados para iOS/Android/desktop antes de validar a PWA.
+- Novos microsserviços, filas ou bancos quando os componentes existentes atendem.
+- Integrações externas pagas sem benefício operacional demonstrado.
 
-## 2. Estado técnico observado na branch de piloto
+## 2. Princípios técnicos
 
-| Camada | Evidência existente | Situação |
-|---|---|---|
-| Frontend | `src/App.tsx` exporta o dashboard demonstrativo e contém dados de exemplo e persistência em `localStorage`. | Não serve como fonte de dados reais. |
-| Entrada/autenticação | `src/AuthGate.tsx` usa `oidc-client-ts` e configurações OIDC por ambiente. | OIDC existente; Supabase Auth não está conectado de ponta a ponta. |
-| Cliente HTTP | `src/lib/api.ts` injeta autenticação via opções do chamador e declara contratos tipados para recursos do domínio. | Reutilizar; não ler tokens de armazenamento do browser. |
-| Alunos | `CustomerController` expõe operações tenant-scoped para consulta, criação, edição e importação. | Backend existente; precisa de integração e testes ponta a ponta. |
-| Agenda | `BookingController`, `SchedulableResourceController`, `ScheduledSessionController` e `TenantAvailabilityController`. | Regras de disponibilidade e agendamento existentes; validar o fluxo de negócio real. |
-| Presença/reposição | `MakeupCreditController` e endpoints de sessões/matrículas. | Ledger de créditos existe; confirmar chamada e ciclo completo na interface. |
-| Financeiro | `EnterpriseFinanceController`, documentos, journals, contas e saldo. | Base contábil existe; falta comprovar o fluxo operacional de mensalidade e recebimento na interface. |
-| Banco | Flyway V1–V28 no baseline observado, PostgreSQL e políticas RLS/tenant. | Toda evolução deve ser migration versionada e validada em PostgreSQL descartável. |
+- Reutilizar os repositórios, contratos, APIs, migrations e componentes existentes.
+- Não reescrever um módulo funcional sem auditoria de dependências e justificativa mensurável.
+- Manter uma fonte de verdade por domínio; o painel agrega, não duplica.
+- Autenticação centralizada; autorização e propriedade dos dados verificadas no backend.
+- IDs estáveis entre serviços; nunca relacionar registros por nome ou e-mail.
+- APIs e eventos versionados, autenticação serviço-a-serviço e correlation IDs.
+- Escritas críticas transacionais e idempotentes.
+- Datas armazenadas como instantes com timezone de negócio explícito; valores monetários com decimal exato.
+- Nenhum segredo no bundle frontend, localStorage ou sessionStorage.
+- Nenhum fallback silencioso de API para dados de demonstração em modo operacional.
 
-A existência de controllers, métodos ou tipos não significa que o módulo esteja pronto para uso real. A conclusão depende de integração de interface, autorização, testes de persistência e comportamento transacional.
+## 3. KOVI AI — política de agente avançado
 
-## 3. Arquitetura de destino
+O agente deve usar ferramentas de domínio tipadas, não SQL irrestrito nem shell irrestrito.
 
-```text
-Browser
-  └─ React + Supabase Auth
-       └─ access token (memória do SDK; renovação controlada)
-            └─ Spring Boot Resource Server
-                 ├─ valida assinatura, issuer, audience e expiração
-                 ├─ resolve membership ativo no servidor
-                 ├─ autoriza papel e operação
-                 ├─ define contexto tenant para a transação
-                 └─ PostgreSQL + RLS + auditoria
-```
+### Classes de operação
 
-Regras obrigatórias:
+- **Leitura:** pode executar automaticamente quando a identidade e o escopo estiverem autorizados.
+- **Baixo risco e reversível:** pode executar sob políticas e limites configurados, com registro de auditoria.
+- **Consequencial:** exige confirmação explícita antes da execução, incluindo pagamentos, transferências, exclusões, alterações de acesso, envio externo e operações irreversíveis.
 
-- O frontend nunca decide ou concede o tenant. O slug é somente um seletor; a API valida a membership ativa associada ao `sub` do JWT.
-- Não confiar em e-mail, role do browser, tenant enviado no body ou feature flag como autorização.
-- Não armazenar bearer tokens manualmente em `localStorage` ou `sessionStorage`.
-- Não usar service-role key, senha de banco ou segredo no bundle Vite.
-- Erros de rede, 401, 403 ou falha de API nunca podem resultar em fallback para dados demonstrativos.
-- Toda query operacional deve ser tenant-scoped e toda escrita deve respeitar autorização, auditoria e constraints do banco.
-- Horários devem ser persistidos como instantes com timezone do Studio RK explicitamente configurado; não assumir UTC como horário de exibição.
-- Valores financeiros devem usar `BigDecimal` no backend e representação decimal segura; não usar ponto flutuante para cálculo contábil.
-- Escritas financeiras, chamada e movimentação de créditos devem ser transacionais e idempotentes quando houver risco de repetição.
+### Requisitos por ferramenta
 
-## 4. Sequência de execução
+- Schema de entrada validado e saída tipada.
+- Permissões mínimas e validação server-side de ownership.
+- Idempotency key para ações repetíveis.
+- Timeout, cancelamento, retry seguro e limites de concorrência/custo.
+- Registro de ator, ferramenta, aprovação, resultado e correlation ID.
+- Proteção contra prompt injection em conteúdo recuperado.
+- Segredos e credenciais fora do contexto do modelo.
+- Testes de autorização, duplicidade, falha parcial e confirmação.
 
-### Fase 0 — fundação segura de identidade
+## 4. Aplicativo instalável
 
-- Confirmar no painel Supabase o provider JWT ativo, issuer, audience e algoritmo/chaves, sem alterar configuração hospedada.
-- Revisar o endpoint de identidade da API e a resolução de membership.
-- Implementar o fluxo de login Supabase no frontend em substituição planejada ao OIDC, sem coexistência ambígua de sessões.
-- Criar procedimento administrativo controlado para a primeira conta OWNER e associação ao workspace Studio RK.
-- Testar token válido, token expirado, issuer/audience incorretos, usuário sem membership, membership inativa e papel insuficiente.
+- Começar pela interface web React existente e evoluir para PWA.
+- Implementar manifest, ícones, display standalone, instalação e atualização segura.
+- Responsividade para celular, tablet e desktop.
+- Definir cache por allowlist; não armazenar em cache respostas privadas ou sensíveis por padrão.
+- Offline limitado a telas e dados explicitamente seguros.
+- Nunca enfileirar operações financeiras ou destrutivas offline sem confirmação e protocolo de idempotência.
+- Push notifications somente após configuração, consentimento e testes.
+- Avaliar wrapper nativo somente se recursos nativos necessários não forem atendidos pela PWA.
 
-**Aceite:** somente a conta OWNER autorizada consegue acessar dados; ausência de configuração ou membership resulta em negação.
+## 5. Fases de execução e critérios de aceite
 
-### Fase 1 — alunos
+### Fase 0 — auditoria e consolidação
 
-- Adaptar listagem, pesquisa, filtros, paginação e formulários ao contrato de `CustomerController`.
-- Preservar IDs UUID do servidor; não usar nomes como chave relacional.
-- Implementar estados de carregamento, vazio, erro, retry e salvamento.
-- Validar e-mail, telefone, limites e duplicidade no servidor.
-- CSV: pré-visualização, relatório de linhas rejeitadas e confirmação antes de importar.
+- Inventariar repositórios, branches, PRs abertos, bases, dependências e commits.
+- Identificar PRs empilhados, conflitos, alterações redundantes e checks reais.
+- Verificar build/test/lint/typecheck e estado das integrações.
+- Classificar entregas em implementada, parcialmente integrada, bloqueada e ausente.
+- Atualizar matriz de progresso sem contar PR aberto como concluído.
 
-**Aceite:** criar, editar, pesquisar, arquivar e importar; recarregar a página mantém os dados vindos da API.
+**Aceite:** inventário reproduzível, riscos priorizados e ordem segura de integração.
 
-### Fase 2 — agenda
+### Fase 1 — identidade e núcleo KOVIAN
 
-- Consumir serviços, recursos, horários de funcionamento, exceções e disponibilidade.
-- Criar e editar agendamentos com chave de idempotência.
-- Exibir horário na timezone do Studio RK e persistir instante ISO-8601.
-- Tratar conflitos HTTP 409 sem duplicar agendamentos.
-- Validar cancelamento, reagendamento e estados permitidos.
+- Consolidar login, logout, refresh e sessão.
+- Resolver usuário principal e workspace no backend.
+- Validar assinatura, issuer, audience, expiração e membership.
+- Proteger rotas e APIs; testar usuário sem vínculo, token inválido e tentativa de acesso indevido.
+- Conectar painel a dados reais, eliminando mocks em modo operacional.
 
-**Aceite:** dois agendamentos concorrentes não ocupam indevidamente o mesmo recurso/horário; atualização do calendário reflete o banco.
+**Aceite:** sessão consistente e painel sem dados falsos apresentados como reais.
 
-### Fase 3 — presença e reposições
+### Fase 2 — CRM e agenda
 
-- Listar sessões e matrículas por data/turma.
-- Registrar chamada com status permitido e trilha de auditoria.
-- Definir política operacional de falta, cancelamento e reposição antes de conceder crédito.
-- Consultar saldo e histórico do ledger de créditos.
-- Reservar/resgatar crédito com idempotência e bloqueio transacional.
-- Não gerar crédito automaticamente só por cancelar uma aula.
+- Conectar contatos/alunos, pesquisa, paginação, formulários e importação validada.
+- Integrar agenda, disponibilidade, recursos, sessões e cancelamentos.
+- Resolver conflitos com HTTP 409 e idempotência.
+- Validar timezone e calendário local.
 
-**Aceite:** chamada é persistida; saldo não fica negativo em concorrência; repetição de requisição não duplica crédito nem presença.
+**Aceite:** fluxos completos persistem e são recuperados da API após reload.
 
-### Fase 4 — financeiro essencial
+### Fase 3 — Fitness
 
-- Definir o contrato operacional de mensalidade: competência, vencimento, valor, desconto, status, pagamento parcial e estorno.
-- Relacionar cobrança ao aluno e contrato por IDs.
-- Usar documentos/lançamentos do backend; não gravar valores diretamente no browser.
-- Distinguir previsto, pendente, recebido, vencido, cancelado e estornado.
-- Registrar autor, data, origem e chave de idempotência.
-- Não ativar gateway, checkout ou cobrança automática no MVP.
+- Confirmar contratos existentes antes de criar endpoints novos.
+- Integrar alunos, avaliações, biblioteca de exercícios, prescrição e mesociclos.
+- Integrar histórico de execução, cargas, séries, repetições e progressão.
+- Conectar presença e reposições sem duplicar o domínio de CRM/agenda.
+- Relatórios com paginação e agregações no banco quando necessário.
+- IA pode sugerir treinos, mas publicação exige revisão humana.
 
-**Aceite:** criar cobrança, registrar recebimento, listar pendências e reconciliar totais com os documentos/lançamentos do banco.
+**Aceite:** ciclo completo aluno → avaliação → treino → execução → histórico, com autorização e testes.
 
-### Fase 5 — homologação privada
+### Fase 4 — Finance
 
-- Testes unitários e integração com PostgreSQL descartável.
-- Testes de autorização e isolamento tenant com pelo menos dois tenants sintéticos.
-- E2E dos quatro fluxos principais em Preview protegido por SSO.
-- Backup/restore testado em ambiente descartável e auditoria de operações.
-- Revisão de acessibilidade, responsividade e erros de rede.
-- Checklist de rollback documentado.
+- Preservar separação entre financeiro pessoal e empresarial.
+- Conectar contas, categorias, lançamentos, cartões, recorrências, orçamentos e metas.
+- Integrar mensalidades e pagamentos do Studio RK sem duplicar aluno/contrato.
+- Conciliar fluxo de caixa, projeções e relatórios com dados persistidos.
+- Idempotência, trilha de auditoria e precisão decimal.
+- Ações financeiras do agente exigem confirmação.
 
-**Aceite:** todos os testes obrigatórios passam; nenhum dado de demonstração é confundido com dado real; sem falhas críticas ou altas abertas.
+**Aceite:** saldos e relatórios reconciliam com lançamentos; filtros de ownership cobertos por testes.
 
-## 5. Contratos funcionais mínimos
+### Fase 5 — KOVI AI operacional
 
-### Alunos
+- Definir catálogo de ferramentas por domínio e contratos tipados.
+- Integrar consultas ao CRM, agenda, Fitness, Finance e produtividade.
+- Criar fluxo de aprovação para ações consequenciais.
+- Registrar histórico de execução, custo, latência, erros e decisões.
+- Testar prompt injection, limites, permissões, repetição e falha parcial.
 
-- `GET /api/tenants/{tenantSlug}/customers`
-- `POST /api/tenants/{tenantSlug}/customers`
-- `PATCH /api/tenants/{tenantSlug}/customers/{customerId}`
-- `POST /api/tenants/{tenantSlug}/customers/import-csv`
+**Aceite:** o agente realiza tarefas autorizadas sem exceder permissões e sem executar ação consequencial sem aprovação.
 
-### Agenda
+### Fase 6 — produtividade e conhecimento
 
-- `/api/tenants/{tenantSlug}/bookings`
-- `/api/tenants/{tenantSlug}/availability` e endpoints de recursos/horários existentes — confirmar paths exatos no OpenAPI antes de conectar.
-- Usar endpoints de sessão quando o fluxo for aula/turma recorrente, não criar duplicidade conceitual com booking.
+- Reutilizar módulos existentes para tarefas, projetos, metas, estudos e notas.
+- Centralizar documentos e referências com controle de acesso.
+- Integrar calendário e lembretes.
+- Adicionar gestão de conteúdo e rascunhos; publicação sempre passa por confirmação.
 
-### Presença/reposições
+**Aceite:** tarefas e projetos podem ser consultados e atualizados pela interface e por ferramentas autorizadas do agente.
 
-- Endpoints de sessões/matrículas/check-in existentes — confirmar contratos e estados no OpenAPI.
-- `/api/tenants/{tenantSlug}/customers/{customerId}/makeup-credits`
-- Grants e redemptions devem usar chave de idempotência e autorização de staff/owner.
+### Fase 7 — PWA e experiência
 
-### Financeiro
+- Manifest, ícones, instalação e modo standalone.
+- Layout responsivo, acessibilidade e navegação unificada.
+- Cache seguro, atualizações e comportamento de conectividade.
+- Push notifications somente se houver canal configurado e consentimento.
 
-- Endpoints de contas, journals, documentos e relatórios do `EnterpriseFinanceController`.
-- Antes de ligar o frontend, confirmar se existe endpoint de mensalidade operacional ou se será necessário um adaptador de domínio específico.
+**Aceite:** instalação e fluxos essenciais verificados em navegadores/dispositivos suportados.
 
-## 6. Riscos e bloqueios conhecidos
+### Fase 8 — homologação e operação
 
-1. O projeto Supabase restaurado não tinha usuários Auth nem registros operacionais nas tabelas principais na última auditoria. A configuração Auth/issuer/audience ainda precisa ser verificada.
-2. A branch do piloto mantém um dashboard demonstrativo. O modo privado atual não é uma aplicação operacional e não deve receber dados reais.
-3. A PR de autenticação Supabase existente adiciona endpoint de identidade, mas documenta que o frontend ainda usa OIDC e que membership provisioning/E2E não estão concluídos.
-4. Há uma proposta separada de otimização RLS (V29), ainda não aplicada ao Supabase hospedado. Não aplicar migration remota como parte deste MVP.
-5. CI pode não executar jobs por indisponibilidade de runner/créditos. Não declarar testes aprovados sem saída real de execução local ou CI.
+- Testes unitários, integração com PostgreSQL descartável, contratos e E2E.
+- Testes de isolamento, ownership, idempotência e concorrência.
+- Scans de dependências e análise de segurança.
+- Logs estruturados, métricas, alertas e health checks.
+- Backup/restore e rollback testados em ambiente não produtivo.
+- Checklist de release e autorização explícita antes de produção.
 
-## 7. Proteções desta execução
+**Aceite:** nenhum bloqueador crítico/alto sem mitigação, evidência de testes, backup restaurável e operação documentada.
 
-- Branch de trabalho isolada da branch de piloto.
-- Não fazer merge em `main`.
-- Não publicar produção nem acionar deploy de produção.
-- Não alterar Supabase hospedado, Auth, usuários, secrets, migrations remotas ou dados.
-- Não alterar Render/Vercel settings nem variáveis existentes.
-- Previews, se gerados automaticamente pelo GitHub/Vercel, devem permanecer privados e ser tratados como homologação.
-- Toda mudança de infraestrutura remota ou provisionamento da primeira conta OWNER exige autorização específica.
+## 6. Ordem imediata de trabalho
 
-## 8. Próxima fatia de implementação
+1. Revisar PRs existentes e a ordem das branches empilhadas.
+2. Priorizar correções que bloqueiam build, testes e integração.
+3. Consolidar contratos de identidade/workspace entre KOVIAN, Fitness, Finance e KOVI AI.
+4. Conectar primeiro CRM/alunos e agenda, que sustentam Fitness e Finance.
+5. Validar o Finance e os fluxos de aluno/treino já existentes.
+6. Construir ferramentas operacionais do KOVI AI sobre contratos estáveis.
+7. Só então ampliar produtividade e PWA.
 
-A primeira entrega de código deve ser a autenticação real e o bootstrap seguro do workspace OWNER. Depois disso, conectar alunos primeiro, pois os demais módulos dependem da identidade do aluno. Em seguida, agenda, chamada/reposições e financeiro.
+## 7. Proteções
 
-A interface demonstrativa deve permanecer explicitamente separada até que cada tela seja substituída por dados da API e os testes de integração passem.
+- Não fazer merge em main nem deploy de produção sem autorização.
+- Não alterar Supabase hospedado, secrets, contas, dados reais ou configurações remotas sem autorização específica.
+- Não declarar testes aprovados sem logs ou status recente verificável.
+- Não considerar Vercel Preview success como aprovação de testes backend.
+- Não executar ações reais do KOVI AI durante testes.
+- Manter branches e PRs isolados, com commits pequenos e mensagens claras.
+
+## 8. Métrica de conclusão
+
+O progresso será calculado para o escopo individual, ponderando:
+- funcionalidade implementada;
+- integração real entre interface, API e persistência;
+- segurança e autorização;
+- testes executados;
+- prontidão operacional e documentação.
+
+Código em branch, PR aberto, tela demonstrativa ou Preview isolado não contam como entrega completa.
