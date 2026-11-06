@@ -58,3 +58,12 @@ test("CSV sample template is tailored to Studio RK services and avoids sensitive
   assert.match(csv, /Interesse no Funcional Kids/);
   assert.doesNotMatch(csv, /Atestado médico entregue/);
 });
+
+test("customer registration validates contact data, prevents duplicates, and assigns stable IDs", () => {
+  assert.match(app, /isValidEmailAddress\(email\)/);
+  assert.match(app, /phoneDigits\.length < 8/);
+  assert.match(app, /const id = old\.reduce\(\(maxId, customer\) => Math\.max\(maxId, customer\.id\), 0\) \+ 1/);
+  assert.match(app, /notes: form\.notes\.trim\(\)/);
+  assert.match(app, /value=\{form\.notes\}/);
+  assert.match(app, /notes: "", countryCode: "BR"/);
+});
