@@ -193,6 +193,9 @@ public class CustomerPortalController {
             HttpServletRequest request
     ) {
         String clientIp = request.getRemoteAddr();
+        String normalizedEmail = req.email() == null ? "" : req.email().trim().toLowerCase(Locale.ROOT);
+        rateLimiter.enforce("portal-login-ip", clientIp, 30, java.time.Duration.ofMinutes(15));
+        rateLimiter.enforce("portal-login-email", normalizedEmail, 10, java.time.Duration.ofMinutes(15));
         String userAgent = request.getHeader("User-Agent");
         return customerAuth.login(req.email(), req.password(), clientIp, userAgent);
     }
@@ -226,13 +229,24 @@ public class CustomerPortalController {
     }
 
     @PostMapping("/api/portal/auth/forgot-password")
-    public CustomerAuthService.ForgotPasswordResponse forgotPassword(@Valid @RequestBody ForgotPasswordRequest req) {
+    public CustomerAuthService.ForgotPasswordResponse forgotPassword(
+            @Valid @RequestBody ForgotPasswordRequest req,
+            HttpServletRequest request
+    ) {
+        String clientIp = request.getRemoteAddr();
+        String normalizedEmail = req.email() == null ? "" : req.email().trim().toLowerCase(Locale.ROOT);
+        rateLimiter.enforce("portal-recovery-ip", clientIp, 20, java.time.Duration.ofHours(1));
+        rateLimiter.enforce("portal-recovery-email", normalizedEmail, 5, java.time.Duration.ofHours(1));
         return customerAuth.forgotPassword(req.email());
     }
 
     @PostMapping("/api/portal/auth/reset-password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void resetPassword(@Valid @RequestBody ResetPasswordRequest req) {
+    public void resetPassword(
+            @Valid @RequestBody ResetPasswordRequest req,
+            HttpServletRequest request
+    ) {
+        rateLimiter.enforce("portal-reset-ip", request.getRemoteAddr(), 10, java.time.Duration.ofMinutes(15));
         customerAuth.resetPassword(req.token(), req.newPassword());
     }
 
