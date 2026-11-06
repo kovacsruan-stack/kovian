@@ -1444,7 +1444,15 @@ export function DemoDashboard() {
                         <button onClick={() => enrollInGroupSession(session.id)} disabled={session.status !== "Agendada"}>
                           <Plus size={15}/> Inscrever cliente
                         </button>
-
+                        <button onClick={() => promoteWaitlistCustomer(session.id)} disabled={session.status !== "Agendada" || session.enrolledCustomers.length >= session.capacity || session.waitlistCustomers.length === 0}>
+                          <Users size={15}/> Promover espera
+                        </button>
+                        <button onClick={() => updateGroupSessionStatus(session.id, "Concluída")} disabled={session.status !== "Agendada"}>
+                          <Check size={15}/> Concluir turma
+                        </button>
+                        <button onClick={() => updateGroupSessionStatus(session.id, "Cancelada")} disabled={session.status !== "Agendada"}>
+                          <X size={15}/> Cancelar turma
+                        </button>
                       </div>
                     </article>
                   ))}
