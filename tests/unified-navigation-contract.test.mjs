@@ -71,3 +71,14 @@ test("mobile navigation respects safe areas and remains reachable above page con
   assert.match(styles, /grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
   assert.match(styles, /padding:22px 0 calc\(104px \+ env\(safe-area-inset-bottom\)\)/);
 });
+
+test("demo app uses the same simple primary navigation and groups secondary modules under More", () => {
+  assert.match(demoApp, /displayLabel: "Início"/);
+  assert.match(demoApp, /displayLabel: "Alunos"/);
+  assert.match(demoApp, /displayLabel: "Dinheiro"/);
+  assert.match(demoApp, /const secondaryNavigation = \[/);
+  assert.match(demoApp, /showMoreModules &&/);
+  assert.match(demoApp, /t\("Mais", "More"\)/);
+  assert.match(demoApp, /aria-expanded=\{showMoreModules\}/);
+  assert.doesNotMatch(demoApp, /nav-caption tools-caption/);
+});
