@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   Activity, Archive, ArrowDownLeft, ArrowUpRight, CalendarDays, Check, CheckCircle2,
-  ChevronLeft, ChevronRight, ChevronDown, Clock3, Command, CreditCard, Download, Edit3, Eye, FileSpreadsheet, Filter,
+  ChevronLeft, ChevronRight, Clock3, Command, CreditCard, Download, Edit3, Eye, FileSpreadsheet, Filter,
   LayoutDashboard, Menu, Phone, Plus, RotateCcw, Search, Settings2, Sparkles,
   Users, Wallet, X
 } from "lucide-react";
@@ -178,7 +178,7 @@ export function DemoDashboard() {
   };
 
   const [active, setActive] = useState("Visão geral");
-  const [menuOpen, setMenuOpen] = useState(false);\n  const [showMoreModules, setShowMoreModules] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [csvImportOpen, setCsvImportOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [notice, setNotice] = useState("Studio RK: cadastros e alterações deste ambiente ficam salvos somente neste navegador.");
