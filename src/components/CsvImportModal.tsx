@@ -91,6 +91,7 @@ export function CsvImportModal({
     setErrorMsg("");
     const selected = e.target.files?.[0];
     if (!selected) return;
+    e.target.value = "";
 
     activeReaderRef.current?.abort();
     const generation = ++fileReadGenerationRef.current;
