@@ -2819,3 +2819,27 @@ td small{display:block;color:#667085;font-size:9px;margin-top:5px}
     padding-bottom: 80px !important;
   }
 }
+
+
+/* Personal workspace: keep everyday actions visible and move administration out of the way. */
+.live-workspace-switcher{margin:0 0 16px;border:1px solid #e7e9f0;border-radius:14px;background:#fff}
+.live-workspace-switcher>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 16px;cursor:pointer;list-style:none;font-size:13px;font-weight:700;color:#344054}
+.live-workspace-switcher>summary::-webkit-details-marker{display:none}
+.live-workspace-switcher>summary:after{content:"+";color:#008f78;font-size:18px}
+.live-workspace-switcher[open]>summary:after{content:"−"}
+.live-workspace-switcher>summary small{margin-left:auto;color:#667085;font-size:12px;font-weight:500}
+.live-workspace-switcher>.live-panel{border:0;border-top:1px solid #eceef3;border-radius:0 0 14px 14px;box-shadow:none}
+.live-module-nav{align-items:center}
+.live-module-nav button{min-height:42px}
+@media(max-width:700px){
+  .live-content{width:calc(100% - 24px);padding:22px 0 calc(104px + env(safe-area-inset-bottom))}
+  .live-welcome{align-items:flex-start;gap:10px;margin-bottom:18px}
+  .live-welcome h1{font-size:clamp(23px,7vw,30px)}
+  .live-secure{font-size:10px;padding:7px 9px}
+  .live-module-nav{position:fixed;left:0;right:0;bottom:0;z-index:1000;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;margin:0;padding:8px 8px calc(8px + env(safe-area-inset-bottom));border:0;border-top:1px solid #e5e7eb;border-radius:16px 16px 0 0;background:rgba(255,255,255,.97);box-shadow:0 -8px 28px rgba(16,24,40,.08);backdrop-filter:blur(14px)}
+  .live-module-nav button{display:flex;min-width:0;min-height:54px;flex-direction:column;justify-content:center;gap:4px;padding:5px 2px;font-size:10px;line-height:1.15;text-align:center}
+  .live-module-nav button svg{width:19px;height:19px}
+  .live-module-nav button.active{background:#e6fbf4;color:#006b5b}
+  .live-module-nav button:nth-child(n+6){grid-column:span 2;min-height:42px;flex-direction:row}
+  .live-workspace-switcher>summary{padding:12px}
+}
