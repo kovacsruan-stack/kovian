@@ -131,3 +131,13 @@ test("membership creation validates interval and calendar dates", () => {
   assert.ok(saveForm.includes("parseCalendarDate(form.date) === null"));
   assert.ok(saveForm.includes("parseCalendarDate(form.endsOn) === null"));
 });
+
+test("renaming a customer keeps booking, membership, and group-session references consistent", () => {
+  assert.match(app, /const previousName = currentCustomer\.name/);
+  assert.match(app, /setBookings\(old => old\.map\(item => item\.customer === previousName/);
+  assert.match(app, /setMemberships\(old => old\.map\(item => item\.customer === previousName/);
+  assert.match(app, /enrolledCustomers: item\.enrolledCustomers\.map\(value => value === previousName/);
+  assert.match(app, /waitlistCustomers: item\.waitlistCustomers\.map\(value => value === previousName/);
+  assert.match(app, /attendedCustomers: item\.attendedCustomers\.map\(value => value === previousName/);
+  assert.match(app, /Já existe outro cliente ativo com esse nome/);
+});
