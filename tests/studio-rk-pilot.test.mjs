@@ -74,3 +74,9 @@ test("group sessions reject invalid dates, oversized titles, and enrollment afte
   assert.match(app, /Inscrições disponíveis somente para sessões agendadas/);
   assert.match(app, /const id = old\.reduce\(\(maxId, session\) => Math\.max\(maxId, session\.id\), 0\) \+ 1/);
 });
+
+test("backup import validates customer email, phone, and optional notes before restoring", () => {
+  assert.match(app, /isValidEmailAddress\(c\.email\)/);
+  assert.match(app, /normalizePhoneDigits\(c\.phone\)\.length >= 8/);
+  assert.match(app, /c\.notes === undefined \|\| typeof c\.notes === "string" && c\.notes\.length <= 1000/);
+});
