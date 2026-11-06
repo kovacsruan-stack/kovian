@@ -193,7 +193,7 @@ class CommercialProductLifecycleIntegrationTest {
 
         // Ativação da senha pelo cliente
         var actReq = new CustomerPortalController.ActivateInvitationRequest(invite.invitationToken(), "SenhaForte@2026", "Mariana Silva");
-        var actResp = transactions.execute(status -> portalCtrl.activateInvitation(actReq));
+        var actResp = transactions.execute(status -> portalCtrl.activateInvitation(actReq, new MockHttpServletRequest()));
         assertNotNull(actResp);
         assertNotNull(actResp.token());
 
