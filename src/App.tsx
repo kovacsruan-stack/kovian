@@ -566,7 +566,15 @@ export function DemoDashboard() {
       const validTime = (value: unknown) => typeof value === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
       const validId = (value: unknown) => typeof value === "number" && Number.isSafeInteger(value) && value > 0;
       const uniqueIds = (rows: Array<Record<string, unknown>>) => rows.every(row => validId(row.id)) && new Set(rows.map(row => row.id)).size === rows.length;
-      const validCustomers = uniqueIds(data.customers) && data.customers.every(c => typeof c.name === "string" && c.name.trim().length > 0 && c.name.length <= 120 && typeof c.email === "string" && c.email.length <= 180 && typeof c.phone === "string" && c.phone.length <= 40 && typeof c.countryCode === "string" && c.countryCode.length <= 8 && ["Ativo", "Lead", "Arquivado"].includes(String(c.status)));
+      const validCustomers = uniqueIds(data.customers) && data.customers.every(c =>
+        typeof c.name === "string" && c.name.trim().length >= 2 && c.name.length <= 120 &&
+        typeof c.email === "string" && c.email.length <= 180 && isValidEmailAddress(c.email) &&
+        typeof c.phone === "string" && c.phone.length <= 40 &&
+        (!c.phone.trim() || normalizePhoneDigits(c.phone).length >= 8) &&
+        typeof c.countryCode === "string" && c.countryCode.length <= 8 &&
+        (c.notes === undefined || typeof c.notes === "string" && c.notes.length <= 1000) &&
+        ["Ativo", "Lead", "Arquivado"].includes(String(c.status))
+      );
       const validBookings = uniqueIds(data.bookings) && data.bookings.every(b => typeof b.customer === "string" && b.customer.trim().length > 0 && typeof b.service === "string" && b.service.trim().length > 0 && validDate(b.date) && validTime(b.time) && ["Confirmado", "Aguardando", "Concluído", "Cancelado", "Ausente"].includes(String(b.status)));
       const validEntries = uniqueIds(data.entries) && data.entries.every(e => typeof e.description === "string" && e.description.trim().length > 0 && e.description.length <= 140 && ["Receita", "Despesa"].includes(String(e.type)) && typeof e.amount === "number" && Number.isFinite(e.amount) && e.amount >= 0 && validDate(e.date) && ["Recebido", "Pendente"].includes(String(e.status)));
       const validServices = uniqueIds(data.services) && data.services.every(s => typeof s.name === "string" && s.name.trim().length > 0 && s.name.length <= 180 && typeof s.category === "string" && s.category.length <= 80 && typeof s.duration === "number" && Number.isInteger(s.duration) && s.duration >= 5 && s.duration <= 1440 && typeof s.price === "number" && Number.isFinite(s.price) && s.price >= 0 && (s.active === undefined || typeof s.active === "boolean"));
