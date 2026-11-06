@@ -2734,7 +2734,7 @@ export type TrainerModuleOverview = {
   workspaceSlug: string;
   mfit: {
     connectionStatus: "NOT_CONNECTED" | "CONNECTED" | "ERROR";
-    transport: "MCP_STREAMABLE_HTTP";
+    transport: "MCP_UNVERIFIED_TRANSPORT";
     endpointHost: string;
     adapterStatus: string;
     message: string;
