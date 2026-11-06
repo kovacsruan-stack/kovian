@@ -91,3 +91,13 @@ test("CSV modal ignores stale FileReader results and aborts reads when closed or
   assert.match(csvModalCode, /activeReaderRef\.current\?\.abort\(\)/);
   assert.match(csvModalCode, /useEffect\(\(\) => \(\) =>/);
 });
+
+test("CSV modal clears previous preview before validating a newly selected file", () => {
+  const selection = csvModalCode.slice(csvModalCode.indexOf("const handleFileChange"), csvModalCode.indexOf("const handleDownloadSample"));
+  assert.match(selection, /e\.target\.value = ""/);
+  assert.match(selection, /setFile\(null\)/);
+  assert.match(selection, /setCsvRawText\(""\)/);
+  assert.match(selection, /setHeaders\(\[\]\)/);
+  assert.match(selection, /setRawRows\(\[\]\)/);
+  assert.match(selection, /setAnalysis\(null\)/);
+});
