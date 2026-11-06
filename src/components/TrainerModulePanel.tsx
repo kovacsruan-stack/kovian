@@ -79,7 +79,7 @@ export function TrainerModulePanel({ tenantSlug, apiOptions }: TrainerModulePane
           <div className="live-panel-title"><h3>MFIT Personal</h3><LockKeyhole size={17} /></div>
           <strong>{overview.mfit.connectionStatus === "CONNECTED" ? "Conectado" : "Não conectado ao backend"}</strong>
           <p className="live-help-note">{overview.mfit.message}</p>
-          <small>Transporte previsto: MCP · {overview.mfit.endpointHost}</small>
+          <small>MCP · transporte a validar · {overview.mfit.endpointHost}</small>
         </article>
         <article className="live-panel">
           <div className="live-panel-title"><h3>Capacidades auditadas</h3><CheckCircle2 size={17} /></div>
