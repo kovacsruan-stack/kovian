@@ -645,7 +645,6 @@ function LiveWorkspace({
   const [publicBookingSettingsUnavailable, setPublicBookingSettingsUnavailable] = useState(false);
   const [saving, setSaving] = useState(false);
   const [activeArea, setActiveArea] = useState<"overview" | "customers" | "agenda" | "services" | "plans" | "finance" | "management">("overview");
-  const [showMoreModules, setShowMoreModules] = useState(false);
   const [onboarding, setOnboarding] = useState({ tenantSlug: "", dismissed: false, guideOpen: false, guideStep: 0 });
   const [onboardingHydratedTenant, setOnboardingHydratedTenant] = useState("");
   const [dataRefresh, setDataRefresh] = useState(0);
@@ -1693,12 +1692,9 @@ function LiveWorkspace({
       <button type="button" className={activeArea==="customers"?"active":""} aria-current={activeArea==="customers"?"page":undefined} onClick={()=>setActiveArea("customers")}><Users size={18}/>{t("Alunos", "Students")}</button>
       <button type="button" className={activeArea==="agenda"?"active":""} aria-current={activeArea==="agenda"?"page":undefined} onClick={()=>setActiveArea("agenda")}><CalendarDays size={18}/>{t("Agenda", "Schedule")}</button>
       <button type="button" className={activeArea==="finance"?"active":""} aria-current={activeArea==="finance"?"page":undefined} onClick={()=>setActiveArea("finance")}><Wallet size={18}/>{t("Dinheiro", "Money")}</button>
-      <button type="button" className={showMoreModules || ["services","plans","management"].includes(activeArea)?"active":""} aria-expanded={showMoreModules} onClick={()=>setShowMoreModules(value=>!value)}><Menu size={18}/>{t("Mais", "More")}</button>
-      {showMoreModules && <>
-        <button type="button" className={activeArea==="services"?"active":""} aria-current={activeArea==="services"?"page":undefined} onClick={()=>setActiveArea("services")}><Activity size={16}/>{t("Serviços", "Services")}</button>
-        <button type="button" className={activeArea==="plans"?"active":""} aria-current={activeArea==="plans"?"page":undefined} onClick={()=>setActiveArea("plans")}><CreditCard size={16}/>{t("Planos e contratos", "Plans & contracts")}</button>
-        {selected && ["OWNER","ADMIN"].includes(selected.role) && <button type="button" className={activeArea==="management"?"active":""} aria-current={activeArea==="management"?"page":undefined} onClick={()=>setActiveArea("management")}><Settings2 size={16}/>{t("Gestão", "Management")}</button>}
-      </>}
+      <button type="button" className={activeArea==="services"?"active":""} aria-current={activeArea==="services"?"page":undefined} onClick={()=>setActiveArea("services")}><Activity size={18}/>{t("Serviços", "Services")}</button>
+      <button type="button" className={activeArea==="plans"?"active":""} aria-current={activeArea==="plans"?"page":undefined} onClick={()=>setActiveArea("plans")}><CreditCard size={18}/>{t("Planos e contratos", "Plans & contracts")}</button>
+      {selected && ["OWNER","ADMIN"].includes(selected.role) && <button type="button" className={activeArea==="management"?"active":""} aria-current={activeArea==="management"?"page":undefined} onClick={()=>setActiveArea("management")}><Settings2 size={18}/>{t("Gestão", "Management")}</button>}
     </nav>}
     {error && <p className="auth-error" role="alert"><AlertTriangle size={16}/>{error}</p>}{notice && <p className="auth-notice" role="status">{notice}</p>}
     <details className="live-workspace-switcher">
