@@ -1452,7 +1452,7 @@ export function DemoDashboard() {
                               <button
                                 type="button"
                                 onClick={() => removeGroupEnrollment(session.id, name)}
-                                disabled={session.status !== "Agendada"}
+                                disabled={session.status !== "Agendada" || session.attendedCustomers.includes(name)}
                                 aria-label={`Remover ${name} da turma`}
                                 style={{ background: "#fff", border: "1px solid #fecaca", color: "#b91c1c", padding: "3px 7px", borderRadius: "4px", fontSize: "10px", cursor: "pointer" }}
                               >
