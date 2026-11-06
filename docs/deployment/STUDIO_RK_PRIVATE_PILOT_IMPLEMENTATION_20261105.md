@@ -27,6 +27,8 @@ Preparar o workspace privado do KOVIAN para avaliação operacional do Studio RK
 - IDs de novos clientes, sessões e registros importados usam sequência baseada no maior ID atual, evitando colisões por múltiplas ações no mesmo milissegundo.
 - Observações têm limite de 1.000 caracteres e são preservadas na importação CSV e no backup.
 - Restauração JSON valida e-mail, telefone e observações antes de alterar qualquer estado.
+- Restauração JSON rejeita contatos duplicados entre clientes ativos e listas de presença inconsistentes (capacidade, duplicidades, presença sem inscrição ou sobreposição entre lista de espera e inscritos).
+- Importação CSV verifica e-mail e telefone independentemente, evitando importar duplicatas quando apenas um dos contatos coincide.
 - Turmas não podem ser criadas em horários passados e não aceitam novas inscrições após cancelamento ou conclusão.
 
 ## Limites de segurança
