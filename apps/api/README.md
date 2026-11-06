@@ -5,7 +5,7 @@ This is an independently implemented API foundation for the unified Kovian SaaS.
 ## Stack
 
 - Java 21
-- Spring Boot 3.4.x
+- Spring Boot 3.5.16
 - Spring Web, Spring Data JPA, Bean Validation, Flyway and PostgreSQL
 
 ## Current scope
