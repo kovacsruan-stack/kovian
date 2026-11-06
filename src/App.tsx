@@ -705,10 +705,13 @@ export function DemoDashboard() {
   const removeGroupEnrollment = (id: number, customerName: string) => {
     const session = groupSessions.find((item) => item.id === id);
     if (!session || session.status !== "Agendada" || !session.enrolledCustomers.includes(customerName)) return;
+    if (session.attendedCustomers.includes(customerName)) {
+      setNotice("Não é possível remover uma inscrição após a presença ter sido registrada.");
+      return;
+    }
     setGroupSessions((old) => old.map((item) => item.id === id ? {
       ...item,
       enrolledCustomers: item.enrolledCustomers.filter(name => name !== customerName),
-      attendedCustomers: item.attendedCustomers.filter(name => name !== customerName),
     } : item));
     setNotice(`${customerName} removido(a) da turma. A vaga ficou disponível para a lista de espera.`);
   };
