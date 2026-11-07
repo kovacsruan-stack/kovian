@@ -56,6 +56,8 @@ test("Treinador Ruan is registered as an optional vertical module, not shared co
   assert.match(panel, /fitnessFederation/);
   assert.match(api, /fitness.get_student_context/);
   assert.equal(trainerContract.authorization.aiDirectDatabaseAccess, false);
+  assert.equal(trainerContract.authorization.federationIdentityMappingRequired, true);
+  assert.equal(trainerContract.authorization.identityMappingStatus, "pending-validation");
   assert.ok(productManifest.modules.includes("trainer-ruan"));
   assert.ok(productManifest.optionalVerticalModules.some(module => module.id === "trainer-ruan" && module.entitlement === "fitness-training"));
   assert.match(moduleRegistry, /id: trainer-ruan, version: "0.1.0", owner: kovian-fitness, scope: vertical/);
