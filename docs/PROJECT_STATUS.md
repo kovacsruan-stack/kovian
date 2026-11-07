@@ -1068,3 +1068,18 @@ This entry supersedes older statements above that said the frontend build and co
 - Improved the customer portal history: credit grant/redemption/restore types are localized in Portuguese/English, appointment start and end are both shown, and pending status is localized.
 - Added source-contract assertions for the migration, limits, atomic counter behavior, and UI labels. A separate static cross-file consistency pass checked 17 implementation/documentation invariants successfully; this is not execution of the Node suite. V11 has not been applied to PostgreSQL and Java/TypeScript builds remain unverified.
 - Product completion remains **39% provisional** pending executable validation. PR #27 remains open; no merge, deployment, or live billing activation.
+
+## Integração nativa Treinador Ruan IA — 2026-11-08
+
+- Módulo vertical opcional registrado no manifesto KOVIAN com feature flag declarada trainer-ruan-enabled e capacidades fitness-domain, trainer-ruan-intelligence e agent-runtime.
+- Painel autenticado no KOVIAN e endpoint tenant-scoped somente leitura GET /api/tenants/{tenantSlug}/trainer/overview.
+- Catálogo MFIT com 18 capacidades auditadas, incluindo preview, aprovação, idempotência, auditoria, reconciliação e política de retry.
+- Integração MFIT permanece discovered-not-connected; schemas e autorização server-to-server ainda não foram homologados.
+- A sessão MCP do ChatGPT não é compartilhada com o backend KOVIAN e nenhum token/cookie foi exportado.
+- KOVI AI PR #49 é a linha canônica de nove especialistas, com allowlists server-side, Student 360 read-only e gateway HMAC para especialistas de domínio único.
+- O mapeamento canônico entre tenant/user IDs KOVIAN e workspace/user IDs KOVI/Fitness permanece pendente; nenhuma igualdade entre bancos é presumida.
+- Feature flag declarada, mas enforcement runtime por workspace pendente; a navegação atual é preview de desenvolvimento.
+- Rota pública de agendamento montada sem autenticação e exportação financeira CSV limitada a relatórios do livro-razão.
+- Nenhuma escrita MFIT, mensagem, cobrança, importação de dados pessoais, merge ou deploy de produção foi executado.
+
+A integração não está pronta para produção. Próximos gates: enforcement de entitlement por workspace, identidade federada KOVIAN↔KOVI↔Fitness, runtime Student 360 homologado, autorização MFIT server-to-server, adaptador MCP, sincronização read-only e QA de navegador.
