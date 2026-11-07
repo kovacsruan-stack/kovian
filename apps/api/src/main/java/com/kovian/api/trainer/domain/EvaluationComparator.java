@@ -55,7 +55,7 @@ public final class EvaluationComparator {
         Objects.requireNonNull(evaluation.kind(), "evaluation kind is required");
         Objects.requireNonNull(evaluation.measurements(), "measurements are required");
         Instant measuredAt;
-        try { measuredAt = Instant.parse(evaluation.measuredAt()); }
+        try { measuredAt = Instant.parse(requireText(evaluation.measuredAt(), "measuredAt")); }
         catch (DateTimeParseException exception) {
             throw new IllegalArgumentException("Evaluation measuredAt must be a valid UTC ISO-8601 timestamp.", exception);
         }
