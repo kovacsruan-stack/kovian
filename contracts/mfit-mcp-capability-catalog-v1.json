@@ -49,7 +49,7 @@
     "auditRequired": true
   },
   "chatConnector": {
-    "status": "available-in-chatgpt",
+    "status": "available-in-current-assistant-session",
     "tools": [
       "mfit_clients",
       "mfit_groups",
@@ -60,7 +60,8 @@
       "mfit_confirm_change",
       "mfit_cancel_send"
     ],
-    "executionContext": "chatgpt-only"
+    "executionContext": "current-chatgpt-assistant-session-only",
+    "notPartOfKovianRuntime": true
   },
   "backendAdapter": {
     "status": "not-connected",
