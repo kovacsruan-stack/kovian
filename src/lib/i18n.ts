@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect } from "react";
 
 export type KovianLanguage = "pt" | "en";
 export type KovianLocale = "pt-BR" | "en-US" | "en-GB" | "en-CA";
@@ -37,40 +37,17 @@ function readStoredLocale(): KovianLocale {
 }
 
 export function useKovianLanguage() {
-  const [locale, setLocale] = useState<KovianLocale>(readStoredLocale);
-  const language = languageForLocale(locale);
+  const locale: KovianLocale = "pt-BR";
+  const language: KovianLanguage = "pt";
 
   useEffect(() => {
     if (typeof document !== "undefined") document.documentElement.lang = locale;
-  }, [locale]);
-
-  useEffect(() => {
-    const synchronize = () => setLocale(readStoredLocale());
-    window.addEventListener(LANGUAGE_EVENT, synchronize);
-    window.addEventListener("storage", synchronize);
-    return () => {
-      window.removeEventListener(LANGUAGE_EVENT, synchronize);
-      window.removeEventListener("storage", synchronize);
-    };
   }, []);
 
-  const changeLocale = useCallback((next: KovianLocale) => {
-    const normalized: KovianLocale = isKovianLocale(next) ? next : "pt-BR";
-    try {
-      window.localStorage.setItem(LOCALE_STORAGE_KEY, normalized);
-      window.localStorage.setItem(STORAGE_KEY, languageForLocale(normalized));
-    } catch {
-      // Keep the current session usable even if the preference cannot be persisted.
-    }
-    setLocale(normalized);
-    window.dispatchEvent(new Event(LANGUAGE_EVENT));
-  }, []);
-
-  const changeLanguage = useCallback((next: KovianLanguage) => {
-    changeLocale(next === "en" ? "en-US" : "pt-BR");
-  }, [changeLocale]);
-
-  const t = useCallback((pt: string, en: string) => language === "en" ? en : pt, [language]);
+  // The first release is intentionally Brazilian Portuguese only.
+  const changeLocale = useCallback((_next: KovianLocale) => undefined, []);
+  const changeLanguage = useCallback((_next: KovianLanguage) => undefined, []);
+  const t = useCallback((pt: string, _en: string) => pt, []);
 
   const formatMoney = useCallback((amount: number, currency: string) => {
     try {
@@ -78,23 +55,23 @@ export function useKovianLanguage() {
     } catch {
       return new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(amount) + " " + currency;
     }
-  }, [locale]);
+  }, []);
 
   const formatNumber = useCallback((value: number, options?: Intl.NumberFormatOptions) => {
     return new Intl.NumberFormat(locale, options).format(value);
-  }, [locale]);
+  }, []);
 
   const formatDateTime = useCallback((value: string | number | Date, options: Intl.DateTimeFormatOptions = { dateStyle: "medium", timeStyle: "short" }) => {
     const date = value instanceof Date ? value : new Date(value);
     if (Number.isNaN(date.getTime())) return typeof value === "string" ? value : "";
     return new Intl.DateTimeFormat(locale, options).format(date);
-  }, [locale]);
+  }, []);
 
   const formatDate = useCallback((value: string | number | Date, options: Intl.DateTimeFormatOptions = { dateStyle: "medium" }) => {
     const date = value instanceof Date ? value : new Date(value);
     if (Number.isNaN(date.getTime())) return typeof value === "string" ? value : "";
     return new Intl.DateTimeFormat(locale, options).format(date);
-  }, [locale]);
+  }, []);
 
   return { language, locale, changeLanguage, changeLocale, t, formatMoney, formatNumber, formatDateTime, formatDate } as const;
 }
