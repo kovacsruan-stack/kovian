@@ -15,7 +15,7 @@ A implementação inicial preserva o núcleo genérico do KOVIAN. Funcionalidade
 - `kovacsruan-stack/kovian`: React + TypeScript + Vite; API Java 21 / Spring Boot 3.5.16; PostgreSQL e Flyway; autenticação OIDC e autorização por membership ativa.
 - `kovacsruan-stack/Treinador_Ruan_IA`: domínio TypeScript strict, contratos de aplicação, casos de uso, orquestrador determinístico e testes. O repositório ainda não possui API, banco, adaptador de transporte MFIT ou interface própria implementados.
 
-O módulo reutiliza os contratos e invariantes do projeto Treinador Ruan IA; não copia uma segunda aplicação nem duplica autenticação ou persistência.
+A integração adota os limites de segurança e as regras de negócio documentadas no projeto Treinador Ruan IA. A portabilidade dos domínios e casos de uso TypeScript para o backend Java do KOVIAN ainda não foi concluída; esta branch entrega a primeira fundação nativa sem copiar uma segunda aplicação nem duplicar autenticação ou persistência.
 
 ## MFIT MCP — evidências e limites
 
