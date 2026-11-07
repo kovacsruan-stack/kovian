@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "id": "trainer-ruan-module-v1",
+  "module": "trainer-ruan",
+  "displayName": "Treinador Ruan IA",
+  "status": "foundation",
+  "hostProduct": "kovian",
+  "scope": "vertical",
+  "whiteLabelSafe": false,
+  "domainOwner": "kovian-fitness",
+  "reasoningOwner": "kovi-ai",
+  "providerBoundary": "kovian-integration-hub",
+  "externalProviders": [
+    "mfit-personal"
+  ],
+  "capabilities": [
+    "student-context",
+    "training-guidance",
+    "evaluation-analysis",
+    "training-load-analysis",
+    "operational-monitoring",
+    "communication-drafts"
+  ],
+  "authorization": {
+    "workspaceMembershipRequired": true,
+    "fitnessDomainAuthorizationRequired": true,
+    "tenantIsolationRequired": true,
+    "serverAuthorizesEveryRequest": true,
+    "aiDirectDatabaseAccess": false,
+    "federationIdentityMappingRequired": true,
+    "identityMappingStatus": "pending-validation"
+  },
+  "dataOwnership": {
+    "fitnessRecords": "kovian-fitness",
+    "mfitRecords": "mfit-personal",
+    "workspaceAndAudit": "kovian",
+    "financialRecords": "kovian-finance-or-enterprise-finance-domain",
+    "reasoningAndAgentState": "kovi-ai"
+  },
+  "externalWrites": {
+    "default": "disabled",
+    "requiresPreview": true,
+    "requiresExplicitHumanApproval": true,
+    "requiresIdempotency": true,
+    "requiresAudit": true,
+    "requiresReconciliation": true
+  },
+  "releaseGates": [
+    "official-mfit-authorization",
+    "mfit-schema-validation",
+    "fitness-federation-authorization-tests",
+    "tenant-isolation-tests",
+    "domain-equivalence-tests",
+    "ai-tool-permission-tests",
+    "browser-qa"
+  ],
+  "featureFlag": "trainer-ruan-enabled",
+  "requiredCapabilities": [
+    "fitness-domain",
+    "trainer-ruan-intelligence",
+    "agent-runtime"
+  ]
+}
