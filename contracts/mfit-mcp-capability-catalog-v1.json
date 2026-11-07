@@ -42,7 +42,8 @@
   },
   "integrationBoundary": {
     "owner": "kovian-integration-hub",
-    "domainConsumer": "trainer-ruan",
+    "domainConsumer": "kovian-fitness",
+    "reasoningConsumer": "kovi-ai",
     "executionPolicyOwner": "kovi-ai",
     "tenantIsolationRequired": true,
     "auditRequired": true
