@@ -106,4 +106,22 @@ class TrainerDomainTest {
         ));
     }
 
+    @Test
+    void profileWithOnlyNotApplicableFieldsHasNoPercentage() {
+        var result = ProfileCompleteness.assess(List.of(
+            new ProfileCompleteness.ProfileField("optional", "Opcional", ProfileCompleteness.Status.NOT_APPLICABLE, List.of())
+        ));
+        assertEquals(0, result.total());
+        assertEquals(null, result.percentage());
+    }
+
+    @Test
+    void activitySnapshotRejectsInvalidLastSessionDate() {
+        var window = new ActivitySnapshot.ActivityWindow("2026-01-01T00:00:00Z", "2026-01-31T23:59:59Z");
+        var invalidDate = new DataFact<>("2026-02-30", DataFact.Source.MFIT_MCP, DataFact.Confidence.OBSERVED,
+            "2026-02-01T00:00:00Z", DataFact.Completeness.COMPLETE);
+        assertThrows(IllegalArgumentException.class, () ->
+            new ActivitySnapshot(window, null, invalidDate, DataFact.Completeness.COMPLETE, List.of()));
+    }
+
 }
