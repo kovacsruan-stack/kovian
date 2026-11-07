@@ -1092,6 +1092,7 @@ A auditoria foi ampliada para incluir os repositórios de domínio e a camada de
 - `Treinador_Ruan_IA` fornece domínio, casos de uso e especialistas a portar; não deve criar persistência paralela nem um segundo orquestrador.
 
 A branch registra `trainer-ruan` como módulo vertical opcional do produto KOVIAN, com feature flag planejada `trainer-ruan-enabled`, capacidades obrigatórias `fitness-domain`, `trainer-ruan-intelligence` e `agent-runtime`, KOVIAN como host, KOVIAN Fitness como owner do domínio e KOVI AI como owner do raciocínio. A enforcement runtime do feature flag por workspace ainda não foi implementada; a navegação atual é apenas preview de desenvolvimento. As capacidades específicas de fitness continuam fora do núcleo genérico compartilhado.
+- O KOVI AI recebeu uma branch/PR Draft com nove especialistas Treinador Ruan e allowlists server-side: https://github.com/kovacsruan-stack/kovi-ai/pull/49. O módulo KOVIAN expõe esse estado como `DRAFT_PR`; os agentes ainda não estão homologados no runtime principal nem ligados ao workspace KOVIAN.
 
 A integração MFIT foi registrada como `discovered-not-connected`; o contrato mantém transporte e schemas não verificados. O adaptador deverá residir na fronteira Integration Hub e entregar dados ao domínio Fitness, com proveniência e reconciliação. A sessão MCP conectada ao ChatGPT não é reutilizável pelo backend.
 
