@@ -125,12 +125,6 @@ const navigation = [
   { label: "Financeiro", displayLabel: "Dinheiro", icon: Wallet },
 ];
 
-const secondaryNavigation = [
-  { label: "Serviços", icon: Activity },
-  { label: "Planos e contratos", icon: CreditCard },
-  { label: "Pagamentos", icon: Wallet },
-];
-
 export function DemoDashboard() {
   const { language, locale, changeLocale, t, formatMoney } = useKovianLanguage();
   const money = (value: number) => formatMoney(value, "BRL");
@@ -805,24 +799,6 @@ export function DemoDashboard() {
               {label === "Agenda" && <span className="nav-count tabular-nums">{todayBookings.length}</span>}
             </button>
           ))}
-        </nav>
-
-        <div className="nav-caption tools-caption">{t("GESTÃO", "MANAGEMENT")}</div>
-        <nav className="navigation" aria-label={t("Gestão", "Management")}>
-          {secondaryNavigation.map(({ label, icon: Icon }) => (
-            <button
-              key={label}
-              type="button"
-              className={`nav-item ${active === label ? "active" : ""}`}
-              onClick={() => { setActive(label); setMenuOpen(false); setQuery(""); }}
-            >
-              <Icon size={18} />
-              <span>{language === "en" ? ({ "Serviços": "Services", "Planos e contratos": "Plans & contracts", "Pagamentos": "Payments" } as Record<string, string>)[label] : label}</span>
-            </button>
-          ))}
-          <button className={`nav-item ${active === "Configurações" ? "active" : ""}`} onClick={() => { setActive("Configurações"); setMenuOpen(false); }}>
-            <Settings2 size={18} /><span>{t("Configurações", "Settings")}</span>
-          </button>
         </nav>
 
         <div className="sidebar-spacer" />
