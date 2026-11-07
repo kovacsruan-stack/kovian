@@ -30,6 +30,10 @@ class MfitCapabilityCatalogTest {
             if (!capability.readOnly()) {
                 assertTrue(capability.requiresPreview(), capability.key());
                 assertTrue(capability.requiresHumanApproval(), capability.key());
+                assertTrue(capability.requiresIdempotency(), capability.key());
+                assertTrue(capability.requiresAudit(), capability.key());
+                assertTrue(capability.requiresReconciliation(), capability.key());
+                assertEquals("RECONCILE_BEFORE_RETRY", capability.retryPolicy(), capability.key());
             }
         }
     }
@@ -40,6 +44,10 @@ class MfitCapabilityCatalogTest {
             if (capability.readOnly()) {
                 assertFalse(capability.requiresPreview(), capability.key());
                 assertFalse(capability.requiresHumanApproval(), capability.key());
+                assertFalse(capability.requiresIdempotency(), capability.key());
+                assertTrue(capability.requiresAudit(), capability.key());
+                assertFalse(capability.requiresReconciliation(), capability.key());
+                assertEquals("BOUNDED_READ_RETRY", capability.retryPolicy(), capability.key());
             }
         }
     }
