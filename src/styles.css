@@ -193,8 +193,7 @@ td small{display:block;color:#667085;font-size:9px;margin-top:5px}
 .marketing-plan ul{display:grid;gap:13px;list-style:none;padding:20px 0 24px;margin:0;flex:1}.marketing-plan li{display:flex;align-items:flex-start;gap:8px;color:#5f6678;font-size:11px;line-height:1.5}.marketing-plan li svg{flex-shrink:0;color:#29956b;margin-top:1px}.marketing-plan .marketing-button{width:100%}
 .marketing-plan-note{max-width:900px;margin:20px auto 0;color:#667085;font-size:11px;line-height:1.7;text-align:center}
 .marketing-final-cta{display:flex;align-items:center;justify-content:space-between;gap:28px;padding:45px clamp(22px,7vw,100px);background:#f2f0ff}.marketing-final-cta h2{max-width:630px;font-size:clamp(25px,3.2vw,36px)}.marketing-final-cta>div>p:last-child{color:#6c7385;font-size:12px;line-height:1.7}
-.marketing-footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:20px;padding:24px clamp(18px,5vw,76px);border-top:1px solid #eceef3;background:#fafbfd}.marketing-footer-brand{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.marketing-footer-brand>span,.marketing-footer>span,.marketing-footer>a:last-child{font-size:11px;color:#667085;text-decoration:none}.marketing-footer-links{display:flex;align-items:center;flex-wrap:wrap;gap:16px}.marketing-footer-links a,.marketing-footer-link{background:transparent;border:0;padding:0;font-size:12px;font-weight:600;color:#62697b;text-decoration:none;cursor:pointer}.marketing-footer-links a:hover,.marketing-footer-link:hover{color:var(--mk-purple)}.marketing-footer-preferences{display:flex;align-items:center;flex-wrap:wrap;gap:10px}.marketing-footer-preferences .kovian-language-switch{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:#667085}.marketing-footer-preferences select{min-height:32px;border-radius:8px;border:1px solid #d8dce5;padding:0 8px;background:#fff;color:#34394b;font-size:11px}
-.marketing-notice{position:fixed;z-index:30;bottom:18px;left:50%;transform:translateX(-50%);width:min(90vw,700px);padding:13px 16px;border:1px solid #f0dba2;border-radius:11px;background:#fff8e6;color:#76520c;box-shadow:0 8px 25px #20243618;font-size:12px;line-height:1.5}
+.marketing-footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:20px;padding:24px clamp(18px,5vw,76px);border-top:1px solid #eceef3;background:#fafbfd}.marketing-footer-brand{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.marketing-footer-brand>span,.marketing-footer>span,.marketing-footer>a:last-child{font-size:11px;color:#667085;text-decoration:none}.marketing-footer-links{display:flex;align-items:center;flex-wrap:wrap;gap:16px}.marketing-footer-links a,.marketing-footer-link{background:transparent;border:0;padding:0;font-size:12px;font-weight:600;color:#62697b;text-decoration:none;cursor:pointer}.marketing-footer-links a:hover,.marketing-footer-link:hover{color:var(--mk-purple)}.marketing-notice{position:fixed;z-index:30;bottom:18px;left:50%;transform:translateX(-50%);width:min(90vw,700px);padding:13px 16px;border:1px solid #f0dba2;border-radius:11px;background:#fff8e6;color:#76520c;box-shadow:0 8px 25px #20243618;font-size:12px;line-height:1.5}
 @media(max-width:900px){
   .marketing-hero{grid-template-columns:1fr;padding-top:65px}
   .marketing-hero-copy{max-width:760px}
@@ -347,24 +346,6 @@ td small{display:block;color:#667085;font-size:9px;margin-top:5px}
     color: #34394b !important;
     box-shadow: none !important;
   }
-  .marketing-mobile-lang-row {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    width: 100% !important;
-    padding: 8px 12px !important;
-    background: #f8fafc !important;
-    border: 1px solid #eef0f5 !important;
-    border-radius: 10px !important;
-    margin-top: 4px !important;
-    box-sizing: border-box !important;
-  }
-  .marketing-mobile-lang-label {
-    font-size: 12px !important;
-    color: #64748b !important;
-    font-weight: 600 !important;
-  }
-
   .marketing-safe{font-size:9px}
   .marketing-hero{padding:48px 20px 58px;gap:35px}
   .marketing-hero h1{font-size:42px}
