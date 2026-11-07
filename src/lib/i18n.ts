@@ -3,39 +3,6 @@ import { useCallback, useEffect } from "react";
 export type KovianLanguage = "pt" | "en";
 export type KovianLocale = "pt-BR" | "en-US" | "en-GB" | "en-CA";
 
-const STORAGE_KEY = "kovian-language";
-const LOCALE_STORAGE_KEY = "kovian-locale";
-const LANGUAGE_EVENT = "kovian:language-change";
-
-function isKovianLocale(value: string | null): value is KovianLocale {
-  return value === "pt-BR" || value === "en-US" || value === "en-GB" || value === "en-CA";
-}
-
-function languageForLocale(locale: KovianLocale): KovianLanguage {
-  return locale === "pt-BR" ? "pt" : "en";
-}
-
-function localeFromBrowser(language: string): KovianLocale {
-  const normalized = language.toLowerCase();
-  if (normalized.startsWith("pt")) return "pt-BR";
-  if (normalized === "en-gb" || normalized.startsWith("en-gb-")) return "en-GB";
-  if (normalized === "en-ca" || normalized.startsWith("en-ca-")) return "en-CA";
-  return "en-US";
-}
-
-function readStoredLocale(): KovianLocale {
-  try {
-    const savedLocale = window.localStorage.getItem(LOCALE_STORAGE_KEY);
-    if (isKovianLocale(savedLocale)) return savedLocale;
-    const savedLanguage = window.localStorage.getItem(STORAGE_KEY);
-    if (savedLanguage === "en") return "en-US";
-    if (savedLanguage === "pt") return "pt-BR";
-    return typeof navigator !== "undefined" ? localeFromBrowser(navigator.language) : "pt-BR";
-  } catch {
-    return typeof navigator !== "undefined" ? localeFromBrowser(navigator.language) : "pt-BR";
-  }
-}
-
 export function useKovianLanguage() {
   const locale: KovianLocale = "pt-BR";
   const language: KovianLanguage = "pt";
