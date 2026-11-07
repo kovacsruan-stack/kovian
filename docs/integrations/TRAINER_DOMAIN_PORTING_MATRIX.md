@@ -28,7 +28,7 @@
 | `domain/finance.ts`, casos de uso financeiros | KOVIAN Finance + financeiro empresarial KOVIAN | Manter domínios financeiros separados por finalidade; consumir eventos versionados e conciliar explicitamente | Mapeado; sem duplicar ledger |
 | `domain/whatsapp-authorization.ts` | `notifications.consent` | Reutilizar outbox/provedor KOVIAN quando disponível; persistir finalidade, template e opt-out | Mapeado; integração pendente |
 | `application/approval/*` | `kovi.approvals` / ferramentas governadas | Unificar proposta, fingerprint, decisão, idempotência e reconciliação | Mapeado; integração pendente |
-| `application/ai/*` | KOVI AI embutido no KOVIAN | Especialistas como módulos lógicos usando ferramentas federadas allowlisted; sem acesso direto ao banco Fitness/Finance | Mapeado; integração pendente |
+| `application/ai/*` | KOVI AI embutido no KOVIAN | Portar especialistas para o runtime KOVI AI existente; reutilizar `fitness.get_student_context` e ferramentas allowlisted, sem acesso direto ao banco | Mapeado; integração pendente |
 | `knowledge-reference.ts` e casos de uso | `trainer.knowledge` / conhecimento KOVIAN | Referências versionadas e evidências recuperáveis | Mapeado; não portado |
 | `application/ports/*` | Portas de aplicação Java | Adaptar interfaces para repositórios JDBC e gateways externos | Mapeado; não portado |
 
