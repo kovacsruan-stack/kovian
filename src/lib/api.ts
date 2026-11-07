@@ -2746,8 +2746,6 @@ export type TrainerModuleOverview = {
   };
   mfit: {
     connectionStatus: "NOT_CONNECTED" | "CONNECTED" | "ERROR";
-    chatConnectorStatus: "AVAILABLE_IN_CHATGPT" | "UNAVAILABLE";
-    chatTools: string[];
     transport: "MCP_UNVERIFIED_TRANSPORT";
     endpointHost: string;
     adapterStatus: string;
