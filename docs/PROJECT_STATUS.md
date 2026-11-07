@@ -1097,3 +1097,11 @@ A integração MFIT foi registrada como `discovered-not-connected`; o contrato m
 
 A auditoria dos commits MFIT de `kovian-fitness` encontrou um companion interno com persistência/serviços para avaliações, treinos extras, feedback e páginas comerciais. Isso não prova conexão ao MCP externo. A integração MCP permanece não conectada. Também foi identificada sobreposição documental de ownership de aluno/aula entre Fitness e Finance; nenhum dado foi sincronizado. O manifesto KOVIAN separa `enterprise-finance` (ledger empresarial) de `kovian-finance` (finanças pessoais), e os pagamentos operacionais Fitness deverão ser reconciliados por eventos, sem duplicar lançamentos.
 
+## 2026-11-06 — Fundação nativa Treinador Ruan IA
+
+- Adicionado o painel autenticado do módulo Treinador Ruan IA e o endpoint informativo tenant-scoped `GET /api/tenants/{tenantSlug}/trainer/overview`.
+- O módulo é vertical opcional; a lógica fitness continua pertencendo a KOVIAN Fitness e o raciocínio especializado a KOVI AI. Não foi criada segunda fonte de verdade para alunos, treinos, avaliações ou histórico.
+- Catálogo MFIT atualizado para 18 capacidades auditadas. As operações de escrita exigem preview, aprovação humana, idempotência, auditoria e reconciliação antes de retry.
+- O MCP MFIT está disponível nesta sessão do ChatGPT por oito ferramentas, mas a sessão não é compartilhada com o backend KOVIAN. O adapter servidor-a-servidor continua não conectado e não foram executadas alterações na conta MFIT.
+- Auditoria cruzada documentou a sobreposição de ownership entre Fitness e Finance e preservou a separação entre finanças pessoais, ledger empresarial e pagamentos operacionais.
+- PR draft #60 permanece aberto, sem merge ou deploy. Vercel Preview está bloqueado por limite de deployments; a validação de código depende do CI GitHub Actions do KOVIAN.
