@@ -75,13 +75,12 @@ test("mobile navigation respects safe areas and remains reachable above page con
   assert.match(styles, /padding:22px 0 calc\(104px \+ env\(safe-area-inset-bottom\)\)/);
 });
 
-test("demo app keeps every module directly visible without a More menu", () => {
+test("demo app exposes only the four everyday modules", () => {
   assert.match(demoApp, /displayLabel: "Início"/);
   assert.match(demoApp, /displayLabel: "Alunos"/);
   assert.match(demoApp, /displayLabel: "Dinheiro"/);
   assert.doesNotMatch(demoApp, /secondaryNavigation|tools-caption|Página institucional|Configurações/);
 
-  assert.match(demoApp, /secondaryNavigation\.map/);
   assert.doesNotMatch(demoApp, /showMoreModules|more-modules-toggle|t\("Mais", "More"\)|Portal do Cliente|Área do Cliente/);
   assert.doesNotMatch(demoApp, /secondary-navigation/);
 });
