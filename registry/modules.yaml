@@ -12,8 +12,8 @@ modules:
   - { id: enterprise-finance, version: "1.0.0", owner: core, scope: shared, whiteLabelSafe: true, contract: enterprise-finance-v1 }
   - { id: personal-finance, version: "1.0.0", owner: kovian, scope: personal, whiteLabelSafe: true }
   - { id: fitness-training, version: "1.0.0", owner: kovian, scope: internal, lifecycle: active-development, whiteLabelSafe: true }
-  - { id: fitness-memberships, version: "1.0.0", owner: kovian-fitness, scope: migration-reference, lifecycle: legacy-only, whiteLabelSafe: false }
-  - { id: fitness-assessments, version: "1.0.0", owner: kovian-fitness, scope: migration-reference, lifecycle: legacy-only, whiteLabelSafe: false }
+  - { id: fitness-memberships, version: "1.0.0", owner: kovian, scope: internal, lifecycle: active-development, whiteLabelSafe: true }
+  - { id: fitness-assessments, version: "1.0.0", owner: kovian, scope: internal, lifecycle: active-development, whiteLabelSafe: true }
   - { id: white-label, version: "1.0.0", owner: core, scope: shared, whiteLabelSafe: true }
   - { id: analytics, version: "1.0.0", owner: core, scope: shared, whiteLabelSafe: true }
   - { id: workflows, version: "1.0.0", owner: core, scope: shared, whiteLabelSafe: true }
@@ -26,6 +26,6 @@ modules:
   - { id: knowledge, version: "1.0.0", owner: kovi-ai, scope: platform, whiteLabelSafe: true }
   - { id: notifications, version: "1.0.0", owner: core, scope: shared, whiteLabelSafe: true }
   - { id: transactions, version: "1.0.0", owner: kovian, scope: personal, whiteLabelSafe: true }
-  - { id: budgets, version: "1.0.0", owner: kovian-finance, scope: personal, whiteLabelSafe: false }
-  - { id: goals, version: "1.0.0", owner: kovian-finance, scope: personal, whiteLabelSafe: false }
+  - { id: budgets, version: "1.0.0", owner: kovian, scope: personal, whiteLabelSafe: true }
+  - { id: goals, version: "1.0.0", owner: kovian, scope: personal, whiteLabelSafe: true }
   - { id: trainer-ruan, version: "0.1.0", owner: kovian, domainOwner: kovian.training, scope: internal, lifecycle: active-development, featureFlag: trainer-ruan-enabled, requiredCapabilities: [fitness-domain, trainer-ruan-intelligence, agent-runtime], whiteLabelSafe: true, contract: trainer-ruan-module-v1 }
