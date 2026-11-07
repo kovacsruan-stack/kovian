@@ -11,8 +11,6 @@ import {
   ChevronDown,
   ChevronRight,
   CirclePlay,
-  Globe,
-  HelpCircle,
   Layers,
   Lock,
   Menu,
