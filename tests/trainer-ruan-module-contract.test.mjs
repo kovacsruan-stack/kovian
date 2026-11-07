@@ -21,7 +21,9 @@ test("Treinador Ruan is exposed as a native authenticated workspace area", () =>
 
 test("MFIT panel does not claim a live connection or execute external writes", () => {
   assert.match(panel, /runtime a homologar/);
-  assert.match(panel, /Não conectado ao backend/);
+  assert.match(panel, /backend não conectado/);
+  assert.match(panel, /MCP disponível no ChatGPT/);
+  assert.match(api, /AVAILABLE_IN_CHATGPT/);
   assert.match(panel, /não compartilha automaticamente credenciais/);
   assert.match(panel, /Nenhuma consulta ou alteração externa é executada/);
   assert.match(api, /getTrainerModuleOverview/);
