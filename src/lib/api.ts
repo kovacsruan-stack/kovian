@@ -2732,6 +2732,14 @@ export type TrainerModuleOverview = {
   moduleName: string;
   moduleStatus: "FOUNDATION_AVAILABLE";
   workspaceSlug: string;
+  fitnessFederation: {
+    status: "DOCUMENTED_IMPLEMENTED_RUNTIME_UNVERIFIED";
+    tool: "fitness.get_student_context";
+    accessMode: "READ_ONLY";
+    studentScope: "EXPLICIT_STUDENT_UUID_REQUIRED";
+    domainOwner: "kovian-fitness";
+    message: string;
+  };
   mfit: {
     connectionStatus: "NOT_CONNECTED" | "CONNECTED" | "ERROR";
     transport: "MCP_UNVERIFIED_TRANSPORT";
