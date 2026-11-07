@@ -71,7 +71,7 @@ export function TrainerModulePanel({ tenantSlug, apiOptions }: TrainerModulePane
         <span>Fundação disponível</span>
       </div>
       <p>
-        Gestão especializada de alunos, treinos, avaliações e acompanhamento, integrada à identidade e ao workspace do KOVIAN.
+        Estrutura nativa preparada para reunir acompanhamento de alunos, treinamento, avaliações e operação do Studio. As conexões com Fitness, KOVI AI e MFIT continuam em homologação e são identificadas abaixo sem simular dados ou operações.
       </p>
 
       <div className="live-data-grid">
