@@ -80,8 +80,8 @@
     "FitHub is the starting application skeleton and donor reference; port selected behavior incrementally, never wholesale-overlay it.",
     "Kovian Fitness, Gestão and Finance capabilities converge into this one application; their source repositories are migration references, not separate product shells.",
     "Generic scheduling and contract capabilities are shared across service industries.",
-    "Fitness-only workout prescriptions, physical assessments, nutrition and progress tracking are excluded from the shared product.",
-    "Finance owns transactions, balances, payments, refunds, reversals and reconciliation; other modules use its domain API.",
+    "Training prescriptions, assessments, exercise library, nutrition and progress tracking are included as internal KOVIAN modules.",
+    "The internal KOVIAN finance domain owns transactions, balances, payments, refunds, reversals and reconciliation; other modules use its domain API.",
     "Kovi AI is embedded across the application and inherits the requesting user's tenant and permissions.",
     "Training, assessments, exercise library, nutrition and progress tracking are internal KOVIAN modules; they are not separate products.",
     "The KOVIAN platform has one canonical operational database and one student/customer identity."
