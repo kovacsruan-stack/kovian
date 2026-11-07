@@ -1,3 +1,17 @@
+# Decisão de produto — plataforma única KOVIAN
+
+> Esta decisão prevalece sobre trechos históricos deste documento que usem “domínio interno de treinamento”, “domínio interno financeiro” ou outros nomes como se fossem produtos, aplicações, bancos ou plataformas independentes.
+
+O produto é **um único KOVIAN**, com uma única experiência, identidade, autenticação, workspace, navegação, API e banco de dados operacional. Treinamento, avaliações, exercícios, nutrição, CRM, agenda e financeiro são módulos/domínios internos da mesma plataforma, não produtos separados. “Treinador Ruan IA” é a experiência inteligente de treinamento dentro do KOVIAN, não uma aplicação paralela.
+
+Os limites de domínio continuam existindo no código para manter coesão, autorização e evolução independente, mas não autorizam:
+- criar aplicações ou shells independentes para Fitness, Finance ou Treinador Ruan;
+- criar bancos de dados paralelos ou cadastros duplicados de alunos/clientes;
+- manter autenticação, workspaces ou permissões separados;
+- exigir sincronização entre produtos internos como se fossem sistemas externos.
+
+A persistência deve convergir para o banco PostgreSQL canônico do KOVIAN, com tabelas e/ou schemas internos e ownership explícito por domínio. Migrações dos repositórios históricos devem preservar IDs de origem e proveniência, deduplicar por identificadores estáveis e ser executadas em etapas auditáveis. O MFIT é um provedor externo: sua integração entra pela Integration Hub do KOVIAN e alimenta os módulos internos autorizados. O KOVIAN mantém os próprios registros operacionais e referências externas, sem replicar cegamente o banco do MFIT.
+
 # Treinador Ruan IA — módulo nativo do KOVIAN
 
 **Estado:** fundação de integração implementada; conector MFIT do backend ainda não conectado.  
@@ -6,13 +20,13 @@
 
 ## Decisão arquitetural
 
-Treinador Ruan IA passa a ser um módulo vertical opcional da experiência KOVIAN, não uma segunda aplicação. A declaração de feature flag e capacidades já existe no manifesto; a enforcement runtime de entitlement por workspace ainda está pendente e esta navegação deve ser tratada como preview de desenvolvimento. O KOVIAN principal hospeda a interface, identidade, workspace, permissões, navegação e KOVI AI. O KOVIAN Fitness continua sendo o proprietário do domínio de alunos, treinadores, treinos, avaliações e operação fitness; KOVI acessa esse domínio por contratos federados. KOVIAN Finance continua responsável pelo seu domínio financeiro. O módulo Treinador Ruan IA contém especialistas e regras de apoio, sem criar uma segunda fonte de verdade.
+Treinador Ruan IA passa a ser um módulo vertical opcional da experiência KOVIAN, não uma segunda aplicação. A declaração de feature flag e capacidades já existe no manifesto; a enforcement runtime de entitlement por workspace ainda está pendente e esta navegação deve ser tratada como preview de desenvolvimento. O KOVIAN hospeda a interface, identidade, workspace, permissões, navegação, KOVI AI e todos os módulos operacionais. Treinamento, alunos, avaliações e financeiro são domínios internos da mesma plataforma e compartilham a identidade e a persistência canônicas. O módulo Treinador Ruan IA contém especialistas e regras de apoio, sem criar uma segunda fonte de verdade.
 
 A implementação inicial preserva o núcleo genérico do KOVIAN. Funcionalidades de treinamento, avaliações, exercícios e acompanhamento ficam isoladas no módulo Fitness/Treinador, sujeitas a permissões e disponibilidade do workspace.
 
 ## Auditoria dos produtos do ecossistema
 
-Além de KOVIAN e Treinador Ruan IA, foram inspecionados os READMEs, arquiteturas e instruções operacionais de `kovian-fitness` e `kovian-finance`.
+Além de KOVIAN e Treinador Ruan IA, foram inspecionados os READMEs, arquiteturas e instruções operacionais de `módulo interno de treinamento` e `módulo interno financeiro`.
 
 - Fitness declara ownership de alunos, treinadores, treinos, avaliações e operações fitness.
 - Finance declara ownership financeiro e também um domínio Gestão integrado com alunos, modalidades, aulas e pagamentos.
