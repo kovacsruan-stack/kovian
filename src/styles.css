@@ -2824,3 +2824,5 @@ td small{display:block;color:#667085;font-size:9px;margin-top:5px}
   .live-module-nav button:nth-child(n+6){grid-column:span 1;min-height:46px;flex-direction:column;font-size:9px}
   .live-workspace-switcher>summary{padding:12px}
 }
+
+.live-content[data-active-area="trainer"] [data-module]:not([data-module="trainer"]){display:none!important}
