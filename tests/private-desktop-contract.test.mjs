@@ -15,6 +15,16 @@ test("KOVIAN manifest defines the private Windows desktop edition", async () => 
   assert.equal(manifest.architecture.desktopShell, "tauri-v2");
   assert.equal(manifest.architecture.aiMode, "hybrid-local-and-remote-providers");
   assert.equal(manifest.architecture.backup.clientSideEncryptionRequired, true);
+  assert.equal(manifest.architecture.userModel, "single-owner");
+  assert.equal(manifest.modules.includes("white-label"), false);
+  assert.equal(manifest.modules.includes("team"), false);
+  assert.equal(manifest.capabilities.includes("tenant-branding"), false);
+});
+
+test("desktop development servers bind only to loopback", async () => {
+  const pkg = await readJson("../package.json");
+  assert.match(pkg.scripts.dev, /--host 127\\.0\\.0\\.1/);
+  assert.match(pkg.scripts.preview, /--host 127\\.0\\.0\\.1/);
 });
 
 test("Tauri bundle targets Windows installers and does not enable an unprovisioned updater", async () => {
