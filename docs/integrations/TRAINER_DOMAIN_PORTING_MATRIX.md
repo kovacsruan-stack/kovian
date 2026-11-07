@@ -4,6 +4,18 @@
 **Destino:** KOVIAN Fitness para domínio fitness; KOVI AI para raciocínio/orquestração; KOVIAN principal para identidade, workspace, UI e políticas; KOVIAN Finance para o domínio financeiro.  
 **Origem:** `kovacsruan-stack/Treinador_Ruan_IA`, branch `feat/core-domain-foundation`.
 
+## Auditoria cruzada dos produtos KOVIAN
+
+A auditoria ampliada identificou quatro repositórios relevantes:
+- `kovian`: shell SaaS, identidade/workspaces, CRM/agenda genéricos, API de integração e KOVI AI.
+- `kovian-fitness`: aplicação de domínio fitness; seu README declara Fitness como fonte de verdade para alunos, treinadores, treinos, avaliações e dados operacionais fitness. Backend Java 21 / Spring Boot 4, PostgreSQL/Flyway e Redis. O projeto declara GitHub Actions indisponível e exige validação local.
+- `kovian-finance`: aplicação financeira e inteligência; seu README/arquitetura declara também um domínio integrado de Gestão com alunos, modalidades, aulas e pagamentos. Backend Java 21 / Spring Boot 4, PostgreSQL/Flyway e Redis. O projeto também declara GitHub Actions indisponível e exige validação local.
+- `Treinador_Ruan_IA`: domínio e orquestração especializada que está sendo incorporada.
+
+**Conflito de ownership que precisa ser resolvido antes de sincronizar registros:** Fitness declara ownership de alunos e operações fitness; Finance declara ownership de alunos, modalidades, aulas e pagamentos no domínio Gestão. Não foi feita migração nem sincronização entre esses produtos nesta etapa. A regra segura é preservar IDs externos e dados atuais, definir uma identidade canônica de pessoa/cliente e separar claramente perfil fitness, matrícula/gestão, agendamento/aula e fatos de treino. Finance não deve duplicar avaliações/treinos; Fitness não deve se tornar ledger financeiro. A decisão final de ownership dos registros de aluno/cliente e das aulas precisa ser documentada com os contratos existentes antes de habilitar escritas cruzadas.
+
+**Validação operacional:** não usar GitHub Actions para Fitness ou Finance; os dois repositórios declaram explicitamente que Actions não está disponível. As mudanças futuras nesses produtos exigem execução local dos comandos documentados em cada README e QA local. O CI do repositório `kovian` não valida automaticamente os outros dois repositórios.
+
 ## Regras de migração
 
 1. Preservar invariantes, testes e comportamento de domínio; não copiar a aplicação como segundo backend.
