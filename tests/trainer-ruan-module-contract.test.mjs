@@ -34,7 +34,7 @@ test("MFIT panel does not claim a live connection or execute external writes", (
 });
 
 test("MFIT is registered through the governed KOVIAN integration boundary", () => {
-  assert.ok(registry.includes("id: mfit-personal, producer: mfit-personal, consumer: [kovian, kovian-fitness, kovi-ai], mode: mcp-adapter"));
+  assert.ok(registry.includes("id: mfit-personal, producer: mfit-personal, consumer: kovian, mode: mcp-adapter"));
   assert.equal(mfitContract.id, "mfit-mcp-capability-catalog-v1");
   assert.equal(mfitContract.capabilities.length, 18);
   assert.ok(mfitContract.capabilities.includes("clients.profile.change.preview"));
@@ -50,18 +50,23 @@ test("MFIT is registered through the governed KOVIAN integration boundary", () =
   assert.equal(mfitContract.integrationBoundary.domainConsumer, "kovian-fitness");
 });
 
-test("Treinador Ruan is registered as an optional vertical module, not shared core", () => {
+test("Treinador Ruan is an internal module of the single KOVIAN product", () => {
   assert.equal(trainerContract.id, "trainer-ruan-module-v1");
   assert.equal(trainerContract.hostProduct, "kovian");
-  assert.equal(trainerContract.domainOwner, "kovian-fitness");
-  assert.equal(trainerContract.reasoningOwner, "kovi-ai");
+  assert.equal(trainerContract.domainOwner, "kovian.training");
+  assert.equal(trainerContract.reasoningOwner, "kovian.kovi-ai");
   assert.match(authGate, /TrainerModulePanel/);
   assert.match(panel, /fitnessFederation/);
   assert.match(api, /fitness.get_student_context/);
   assert.equal(trainerContract.authorization.aiDirectDatabaseAccess, false);
-  assert.equal(trainerContract.authorization.federationIdentityMappingRequired, true);
-  assert.equal(trainerContract.authorization.identityMappingStatus, "pending-validation");
+  assert.equal(trainerContract.authorization.federationIdentityMappingRequired, false);
+  assert.equal(trainerContract.authorization.identityMappingStatus, "shared-canonical-tenant-and-user-identities");
   assert.ok(productManifest.modules.includes("trainer-ruan"));
+  assert.equal(productManifest.architecture.applicationTopology, "single-kovian-application");
+  assert.equal(productManifest.architecture.databaseTopology, "single-canonical-postgresql-database");
+  assert.equal(productManifest.architecture.separateFitnessFinanceTrainerProducts, false);
+  assert.ok(productManifest.modules.includes("training"));
+  assert.ok(productManifest.modules.includes("personal-finance"));
   assert.ok(productManifest.optionalVerticalModules.some(module => module.id === "trainer-ruan" && module.featureFlag === "trainer-ruan-enabled" && module.requiredCapabilities.includes("trainer-ruan-intelligence")));
-  assert.match(moduleRegistry, /id: trainer-ruan, version: "0.1.0", owner: kovi-ai, domainOwner: kovian-fitness, scope: vertical/);
+  assert.match(moduleRegistry, /id: trainer-ruan, version: "0.1.0", owner: kovian, domainOwner: kovian.training, scope: internal/);
 });
