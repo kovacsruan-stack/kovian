@@ -1068,3 +1068,17 @@ This entry supersedes older statements above that said the frontend build and co
 - Improved the customer portal history: credit grant/redemption/restore types are localized in Portuguese/English, appointment start and end are both shown, and pending status is localized.
 - Added source-contract assertions for the migration, limits, atomic counter behavior, and UI labels. A separate static cross-file consistency pass checked 17 implementation/documentation invariants successfully; this is not execution of the Node suite. V11 has not been applied to PostgreSQL and Java/TypeScript builds remain unverified.
 - Product completion remains **39% provisional** pending executable validation. PR #27 remains open; no merge, deployment, or live billing activation.
+
+## Integração nativa Treinador Ruan IA — 2026-11-06
+
+- PR de trabalho: https://github.com/kovacsruan-stack/kovian/pull/60 (Draft; branch empilhada sobre `feat/studio-rk-live-mvp-20261106`).
+- Auditoria dos repositórios KOVIAN e Treinador_Ruan_IA concluída.
+- Implementado painel autenticado do módulo, endpoint tenant-scoped de overview e catálogo de 17 capacidades MFIT identificadas na auditoria.
+- O catálogo marca as capacidades como `DOCUMENTED_NOT_CONNECTED` e os schemas como `UNVERIFIED`.
+- O endpoint é informativo e não realiza chamadas externas ao MFIT.
+- A sessão MCP disponível no ChatGPT não é automaticamente utilizável pelo backend KOVIAN; fluxo oficial de autorização servidor-a-servidor e transporte ainda precisam ser validados.
+- Testes de contrato frontend e testes unitários Java foram adicionados, mas ainda não executados nesta branch.
+- O check Vercel falhou por limite de deployments do plano gratuito; isso não representa falha de build do código.
+- Nenhum merge, deploy de produção, alteração de configuração remota ou escrita em conta MFIT foi realizado.
+
+A integração não está pronta para produção. Próximos gates: CI executável, schemas oficiais, autorização MFIT para backend, adaptador MCP, persistência tenant-scoped, sincronização read-only, aprovação de escritas e QA de navegador.
