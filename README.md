@@ -71,3 +71,9 @@ npm run lint
 ## Preços regionais e idioma
 
 A landing page possui tabelas de preços propostas para Brasil (BRL), Europa (EUR), Estados Unidos (USD) e Canadá (CAD), com cobrança mensal/anual e seleção de idioma/região. Os valores em EUR, USD e CAD são apenas propostas: o checkout de assinatura continua habilitado apenas para BRL. Consulte [a documentação de preços regionais e detecção confiável de país](docs/REGIONAL_PRICING.md) antes de configurar o ambiente de produção.
+
+## Módulo Treinador Ruan IA
+
+O Treinador Ruan IA está sendo incorporado como módulo vertical opcional do KOVIAN. A integração mantém identidade, workspace, autorização, API, persistência e auditoria centralizados na plataforma.
+
+A fundação atual apresenta o catálogo auditado do MFIT MCP, sem declarar conexão ativa. Consulte [a arquitetura e os gates de integração](docs/integrations/TRAINER_RUAN_NATIVE_MODULE.md) e a [matriz de portabilidade do domínio](docs/integrations/TRAINER_DOMAIN_PORTING_MATRIX.md).
