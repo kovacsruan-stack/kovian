@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "id": "kovian",
   "name": "Kovian",
-  "edition": "unified-white-label-saas",
+  "edition": "private-windows-desktop",
   "lifecycle": "canonical",
-  "whiteLabel": true,
+  "whiteLabel": false,
   "repository": "kovacsruan-stack/kovian",
   "sourceOfTruth": "operations",
   "modules": [
@@ -48,7 +48,7 @@
   "excludedFromCore": [
     "crypto-payment-helpers"
   ],
-  "salesModel": "service-and-contract-linked",
+  "salesModel": "none",
   "branding": {
     "mode": "tenant-configured",
     "source": "authenticated-tenant",
@@ -99,21 +99,39 @@
     }
   ],
   "architecture": {
-    "applicationTopology": "single-kovian-application",
-    "identityAndWorkspace": "shared",
-    "apiTopology": "single-kovian-api-with-internal-domain-modules",
-    "databaseTopology": "single-canonical-postgresql-database",
-    "domainIsolation": "internal-schema-and-service-boundaries",
-    "separateFitnessFinanceTrainerProducts": false,
-    "duplicateStudentOrCustomerRegistries": false,
+    "applicationTopology": "single-user-windows-desktop",
+    "desktopShell": "tauri-v2",
+    "frontend": "react-typescript-vite",
+    "backend": "local-spring-boot-service",
+    "database": "local-canonical-database-postgresql-compatibility-phase",
+    "databaseMigrationTarget": "evaluate-sqlite-after-data-access-audit",
+    "browserClient": false,
+    "saas": false,
+    "multiTenant": false,
+    "userModel": "single-owner",
+    "aiMode": "hybrid-local-and-remote-providers",
+    "backup": {
+      "local": true,
+      "encryptedCloudCopy": true,
+      "clientSideEncryptionRequired": true
+    },
+    "updater": {
+      "channel": "signed-approved-releases",
+      "automatic": true,
+      "signingKeysProvisioned": false
+    },
     "externalProviders": [
       "mfit-personal"
     ],
     "notes": [
-      "Historical Fitness, Finance and Trainer Ruan repositories are migration/source references, not separate runtime products.",
-      "All internal modules use the same KOVIAN identity, workspace, authorization and canonical persistence.",
-      "Domain boundaries are code organization and authorization boundaries, not separate applications or databases.",
-      "MFIT is an external provider connected through the KOVIAN Integration Hub."
+      "Private single-user Windows desktop application; not a SaaS product.",
+      "All product modules share one local application and canonical local data store.",
+      "Tauri desktop shell hosts the existing React UI; browser is not an operational client.",
+      "Spring Boot runs locally and must bind only to loopback.",
+      "Hybrid AI supports remote providers and optional local model runtimes.",
+      "Backups are local plus optional client-side encrypted cloud copies.",
+      "Automatic updates are enabled only after signed updater keys and release pipeline are provisioned.",
+      "MFIT remains an external provider and requires explicit credentials."
     ]
   }
 }
