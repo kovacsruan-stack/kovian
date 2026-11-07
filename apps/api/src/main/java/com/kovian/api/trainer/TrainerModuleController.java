@@ -40,6 +40,14 @@ public class TrainerModuleController {
             "Treinador Ruan IA",
             "FOUNDATION_AVAILABLE",
             membership.tenantSlug(),
+            new FitnessFederationView(
+                "DOCUMENTED_IMPLEMENTED_RUNTIME_UNVERIFIED",
+                "fitness.get_student_context",
+                "READ_ONLY",
+                "EXPLICIT_STUDENT_UUID_REQUIRED",
+                "kovian-fitness",
+                "KOVI AI já documenta a ferramenta federada Student 360 somente leitura. A autorização do aluno é revalidada pelo domínio Fitness; a validação ponta a ponta do runtime permanece pendente."
+            ),
             new MfitIntegrationView(
                 "NOT_CONNECTED",
                 "MCP_UNVERIFIED_TRANSPORT",
@@ -56,8 +64,18 @@ public class TrainerModuleController {
         String moduleName,
         String moduleStatus,
         String workspaceSlug,
+        FitnessFederationView fitnessFederation,
         MfitIntegrationView mfit,
         List<MfitCapabilityCatalog.MfitCapability> capabilities
+    ) {}
+
+    public record FitnessFederationView(
+        String status,
+        String tool,
+        String accessMode,
+        String studentScope,
+        String domainOwner,
+        String message
     ) {}
 
     public record MfitIntegrationView(
