@@ -262,7 +262,7 @@ export function AuthGate() {
     ? <Suspense fallback={<KovianPageLoader />}><LandingPage canSubscribe={false} /></Suspense>
     : <Suspense fallback={<KovianPageLoader />}><LandingPage canSubscribe={false} notice={t("A contratação estará disponível em breve neste ambiente.", "Subscriptions will be available soon in this environment.")} /></Suspense>;
   if (!liveConfigComplete) return <SetupError
-    message={t("Este ambiente ainda não está pronto para acessar contas reais. Configure os parâmetros de conexão abaixo e gere um novo Preview.", "This environment is not ready for real accounts yet. Configure the connection settings below and create a new Preview.")}
+    message={t("O acesso ao seu negócio ainda está sendo preparado. Tente novamente mais tarde.", "Access to your business is still being prepared. Please try again later.")}
     missingConfiguration={missingLiveConfiguration}
     onOpenLanding={handleOpenLanding}
     onOpenDemo={isDevelopmentBuild ? () => navigateTo("/demo") : undefined}
@@ -298,9 +298,10 @@ function SetupError({
     <main className="auth-shell">
       <section className="auth-card">
         <span className="auth-mark"><ShieldCheck size={24}/></span>
-        <p className="auth-eyebrow">KOVIAN | {t("CONFIGURAÇÃO SEGURA", "SECURE CONFIGURATION")}</p>
-        <h1>{t("Configuração necessária", "Configuration required")}</h1>
+        <p className="auth-eyebrow">KOVIAN | {t("ACESSO AO SEU NEGÓCIO", "ACCESS TO YOUR BUSINESS")}</p>
+        <h1>{t("Estamos preparando seu acesso", "We are preparing your access")}</h1>
         <p>{message}</p>
+        <details className="live-advanced-settings"><summary>Detalhes técnicos</summary>
         {missingConfiguration.length > 0 && (
           <div role="status" aria-live="polite" style={{ marginTop: 14, padding: 14, borderRadius: 12, background: "#fff7ed", border: "1px solid #fed7aa", color: "#7c2d12", fontSize: 13 }}>
             <strong>{t("Variáveis de ambiente ausentes no Vercel Preview:", "Environment variables missing from the Vercel Preview:")}</strong>
@@ -317,6 +318,11 @@ function SetupError({
             {t("A autenticação OIDC real (Keycloak) e a API Spring Boot exigem URLs HTTPS válidas e acessíveis para esta origem. O frontend rejeita endpoints HTTP e URLs de exemplo para evitar falhas de conteúdo misto ou exposição de credenciais.", "Real OIDC authentication (Keycloak) and the Spring Boot API require valid HTTPS URLs accessible from this origin. The frontend rejects HTTP endpoints and example URLs to prevent mixed-content failures or credential exposure.")}
           </p>
         </div>
+
+        <p className="auth-help" style={{ marginTop: "20px" }}>
+          {t("Use o arquivo apps/web/.env.example como referência para produção. Não coloque segredos de cliente confidencial no frontend. No modo de demonstração, os dados são salvos apenas no seu navegador e não são enviados ao servidor.", "Use apps/web/.env.example as a production reference. Do not put confidential client secrets in the frontend. In demo mode, data is stored only in your browser and is not sent to the server.")}
+        </p>
+        </details>
 
         <div style={{ display: "grid", gap: "10px", marginTop: "22px" }}>
           {allowDemo && (
@@ -335,13 +341,11 @@ function SetupError({
             style={{ width: "100%", justifyContent: "center", minHeight: "42px" }}
             onClick={() => (onOpenLanding ? onOpenLanding() : navigateTo("/"))}
           >
-            {t("Ver página institucional (Landing Page)", "View landing page")}
+            {t("Voltar ao início", "Back to start")}
           </button>
         </div>
 
-        <p className="auth-help" style={{ marginTop: "20px" }}>
-          {t("Use o arquivo apps/web/.env.example como referência para produção. Não coloque segredos de cliente confidencial no frontend. No modo de demonstração, os dados são salvos apenas no seu navegador e não são enviados ao servidor.", "Use apps/web/.env.example as a production reference. Do not put confidential client secrets in the frontend. In demo mode, data is stored only in your browser and is not sent to the server.")}
-        </p>
+
       </section>
     </main>
   );
@@ -1486,7 +1490,7 @@ function LiveWorkspace({
   };
 
   if (configError) return <SetupError
-    message={configError}
+    message={t("A configuração do acesso precisa de ajustes. Consulte os detalhes técnicos ou peça ajuda.", "Access setup needs attention. Check the technical details or ask for help.")}
     onOpenLanding={onOpenLanding}
     onOpenDemo={isDevelopmentBuild ? onOpenDemo : undefined}
         allowDemo={isDevelopmentBuild}
