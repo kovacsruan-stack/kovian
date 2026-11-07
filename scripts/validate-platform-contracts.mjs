@@ -7,6 +7,8 @@ const fail = (message) => { console.error(`PLATFORM_CONTRACT_FAIL: ${message}`);
 const manifests = ["kovian","kovi-ai"].map(id => json(`products/${id}/manifest.json`));
 const contracts = ["autonomous-factory-v1","agent-runtime-v1","knowledge-entry-v1","digital-twin-v1","release-v1"].map(id => json(`contracts/${id}.json`));
 const productDefinition = json("registry/contracts/product-definition-v1.json");
+const trainerModuleContract = json("contracts/trainer-ruan-module-v1.json");
+const mfitCapabilityContract = json("contracts/mfit-mcp-capability-catalog-v1.json");
 const moduleText = fs.readFileSync(path.join(root, "registry", "modules.yaml"), "utf8");
 const modules = new Set([...moduleText.matchAll(/id:\s*([a-z0-9-]+)/g)].map(m => m[1]));
 const required = new Set(["kovian","kovi-ai"]);
@@ -21,6 +23,12 @@ if (map.get("kovian")?.sourceOfTruth !== "operations") fail("Kovian operations s
 if (map.get("kovian")?.salesModel !== "service-and-contract-linked") fail("Kovian generic service/contract sales model invariant");
 if (map.get("kovian")?.finance?.allowDirectLedgerWrites !== false) fail("Kovian must not allow direct ledger writes");
 if (map.get("kovian")?.koviAI?.embedded !== true || map.get("kovian")?.koviAI?.requiresTenantContext !== true) fail("Kovi AI must be embedded and tenant-aware");
+if (!map.get("kovian")?.modules?.includes("trainer-ruan")) fail("Treinador Ruan module must be registered in KOVIAN");
+if (!map.get("kovian")?.optionalVerticalModules?.some(module => module.id === "trainer-ruan" && module.entitlement === "fitness-training")) fail("Treinador Ruan must remain an optional fitness vertical");
+if (trainerModuleContract.id !== "trainer-ruan-module-v1" || trainerModuleContract.domainOwner !== "kovian-fitness" || trainerModuleContract.reasoningOwner !== "kovi-ai") fail("invalid Treinador Ruan domain ownership contract");
+if (trainerModuleContract.authorization?.aiDirectDatabaseAccess !== false) fail("Treinador Ruan AI must not have direct database access");
+if (mfitCapabilityContract.status !== "discovered-not-connected" || mfitCapabilityContract.schemaStatus !== "unverified") fail("MFIT adapter cannot be marked connected before authorization and schema validation");
+
 for (const excluded of ["workout-prescriptions","fitness-assessments","nutrition-plans","body-measurements"]) {
   if (!map.get("kovian")?.excludedFromCore?.includes(excluded)) fail(`fitness-specific capability must be excluded: ${excluded}`);
 }
