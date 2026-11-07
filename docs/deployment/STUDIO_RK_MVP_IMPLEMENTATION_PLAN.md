@@ -192,13 +192,6 @@ A experiência deve ser extremamente fácil para uma pessoa sem conhecimento té
 **Aceite:** instalação e fluxos essenciais verificados em navegadores/dispositivos suportados, com linguagem simples e sem exposição de conceitos técnicos.
 
 
-- Manifest, ícones, instalação e modo standalone.
-- Layout responsivo, acessibilidade e navegação unificada.
-- Cache seguro, atualizações e comportamento de conectividade.
-- Push notifications somente se houver canal configurado e consentimento.
-
-**Aceite:** instalação e fluxos essenciais verificados em navegadores/dispositivos suportados.
-
 ### Fase 8 — homologação e operação
 
 - Testes unitários, integração com PostgreSQL descartável, contratos e E2E.
@@ -209,6 +202,21 @@ A experiência deve ser extremamente fácil para uma pessoa sem conhecimento té
 - Checklist de release e autorização explícita antes de produção.
 
 **Aceite:** nenhum bloqueador crítico/alto sem mitigação, evidência de testes, backup restaurável e operação documentada.
+
+## Diretriz de interface da primeira versão (06/11/2026)
+
+A primeira versão operacional é focada no uso individual do responsável pelo Studio RK. A interface deve mostrar somente o que ajuda a executar a rotina diária.
+
+- **Idioma único:** Português do Brasil. Remover seletores de idioma e não tentar trocar idioma automaticamente pelo navegador ou localização.
+- **Navegação principal:** Início, Alunos, Agenda e Dinheiro.
+- **Área do Cliente pausada:** remover rotas, telas, convites, chamadas de navegação e divulgação pública da área do cliente. Manter contratos e capacidades de backend preservados para uma futura reativação, sem expor a funcionalidade nesta versão.
+- **Configuração avançada:** serviços, planos, identidade visual, equipe e configurações aparecem somente quando necessários à configuração inicial ou a uma tarefa específica, nunca como navegação diária.
+- **Workspace:** selecionar automaticamente o único espaço autorizado. Não exibir seletor, alternância ou detalhes técnicos depois que o espaço estiver ativo.
+- **Ações técnicas:** remover botões cotidianos de atualização manual de acesso, controles de idioma, status de API, nomes de provedores, IDs, endpoints e instruções de infraestrutura.
+- **Mobile:** navegação inferior com quatro destinos, alvos confortáveis, sem rolagem horizontal.
+- **Preservação:** esconder uma capacidade da interface não autoriza apagar tabelas, dados, contratos de API ou regras de segurança. Reativação futura exige nova decisão de produto e homologação.
+
+**Aceite:** o usuário entra e chega diretamente ao Início; conclui as tarefas comuns sem conhecer termos como workspace, API, OIDC, tenant, provider ou ambiente; nenhuma entrada da Área do Cliente ou seletor de idioma aparece na interface.
 
 ## 6. Ordem imediata de trabalho
 
