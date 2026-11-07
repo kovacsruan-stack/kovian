@@ -29,6 +29,17 @@ Além de KOVIAN e Treinador Ruan IA, foram inspecionados os READMEs, arquitetura
 
 A integração adota os limites de segurança e as regras de negócio documentadas no projeto Treinador Ruan IA. A portabilidade deve ocorrer para os módulos donos do domínio (principalmente KOVIAN Fitness) e para os especialistas do KOVI AI, não para um banco paralelo no KOVIAN principal. Essa portabilidade ainda não foi concluída; esta branch entrega a primeira fundação nativa sem duplicar autenticação ou persistência.
 
+### Integração MFIT existente em Fitness
+
+O repositório Fitness possui um roadmap de funcionalidades inspiradas em MFIT/TreinoAI e uma implementação chamada "MFIT companion" para recursos internos (avaliações, treinos extras, feedback e páginas comerciais). Os commits auditados mostram persistência e serviços internos; não demonstram conexão ao endpoint MCP externo nem autenticação de uma conta MFIT. Isso é reutilização de funcionalidades de produto, não integração/sincronização da conta MFIT.
+
+### Ownership financeiro
+
+- KOVIAN `enterprise-finance`: ledger empresarial do workspace, pagamentos, recebíveis, estornos e conciliação.
+- KOVIAN Finance: produto de finanças pessoais, com contas, transações, orçamentos e metas próprias.
+- Fitness: membership e pagamentos operacionais vinculados à operação fitness; eventos financeiros devem ser reconciliados no ledger empresarial, sem duplicar lançamentos.
+- A documentação Finance ainda cita um domínio Gestão com alunos, modalidades e aulas. Há sobreposição com o ownership de Fitness e com o manifesto atual do KOVIAN; não habilitar migração ou sincronização até existir contrato/ADR de ownership aprovado.
+
 ## KOVI AI + KOVIAN Fitness — fronteira existente
 
 A auditoria do repositório `kovacsruan-stack/kovi-ai` encontrou a ferramenta `fitness.get_student_context` documentada como implementada. Ela entrega Student 360 em modo somente leitura, com janela limitada, identidade federada assinada e escopo de aluno por UUID explícito. O KOVIAN Fitness revalida a autorização de treinador/aluno/workspace; KOVI AI é a camada de raciocínio e não recebe acesso direto ao banco.
