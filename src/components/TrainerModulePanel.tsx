@@ -82,6 +82,13 @@ export function TrainerModulePanel({ tenantSlug, apiOptions }: TrainerModulePane
           <small>{overview.fitnessFederation.tool} · exige UUID explícito do aluno</small>
         </article>
         <article className="live-panel">
+          <div className="live-panel-title"><h3>KOVI AI</h3><BrainCircuit size={17} /></div>
+          <strong>{overview.koviAi.agentCount} especialistas em revisão</strong>
+          <p className="live-help-note">{overview.koviAi.message}</p>
+          <small>Catálogo: {overview.koviAi.agentCatalogStatus} · integração: {overview.koviAi.connectionStatus}</small>
+          <a href={overview.koviAi.reviewUrl} target="_blank" rel="noopener noreferrer">Revisar PR dos especialistas</a>
+        </article>
+        <article className="live-panel">
           <div className="live-panel-title"><h3>MFIT Personal</h3><LockKeyhole size={17} /></div>
           <strong>{overview.mfit.connectionStatus === "CONNECTED" ? "Conectado ao backend" : "Não conectado ao backend"}</strong>
           <p className="live-help-note">{overview.mfit.message}</p>
