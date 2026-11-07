@@ -48,6 +48,10 @@ Essa é a primeira fronteira a reutilizar para o Treinador Ruan IA. A portabilid
 
 O README do KOVI AI registra os macroblocos 21–23 como implementados, mas a auditoria desta branch não executou uma validação ponta a ponta do runtime. O status exibido pelo módulo é, portanto, `DOCUMENTED_IMPLEMENTED_RUNTIME_UNVERIFIED`.
 
+### MCP MFIT acessível nesta sessão do ChatGPT
+
+A conexão MFIT Personal está efetivamente disponível no contexto do ChatGPT por oito ferramentas: `mfit_clients`, `mfit_groups`, `mfit_exercises`, `mfit_workouts`, `mfit_evaluations`, `mfit_notifications`, `mfit_confirm_change` e `mfit_cancel_send`. Os contratos/descrições do conector permitem identificar os fluxos de leitura, preview, confirmação e cancelamento. A integração no backend KOVIAN permanece separada e não conectada: o servidor não recebe a sessão, token ou contexto de autorização desta conversa. Portanto, o conector pode ser reaproveitado diretamente no ChatGPT para tarefas assistidas, mas a integração produto-a-produto exige autorização oficial independente e contrato server-side.
+
 ## MFIT MCP — evidências e limites
 
 O MFIT deve ser integrado pela fronteira de provedores do KOVIAN/KOVI Integration Hub, com catálogo de capacidades, autorização central, auditoria e política de execução. O adaptador entrega dados ao domínio autorizado do KOVIAN Fitness e capacidades read-only governadas ao KOVI AI. O módulo Treinador Ruan IA dependerá de portas de domínio normalizadas; não fará chamadas MCP diretamente a partir da interface.
