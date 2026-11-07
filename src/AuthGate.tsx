@@ -132,19 +132,6 @@ function consumeRedirectCallback(manager: UserManager): Promise<User> {
 
 // StrictMode may replay the callback effect. Consume the saved portal return target once
 // so a second callback continuation cannot replace the restored route with "/".
-let consumedPortalReturnPath: string | undefined;
-function consumePortalReturnPath(): string {
-  if (consumedPortalReturnPath !== undefined) return consumedPortalReturnPath;
-  let path = "";
-  try {
-    const saved = window.sessionStorage.getItem("kovian:portal-return-path") ?? "";
-    if (customerPortalSlugFromPath(saved)) path = saved;
-    window.sessionStorage.removeItem("kovian:portal-return-path");
-  } catch { /* The return target is optional; authentication remains valid. */ }
-  consumedPortalReturnPath = path;
-  return path;
-}
-
 function validateConfig(value: LiveConfig): string | null {
   try {
     const issuer = new URL(value.authority);
@@ -287,109 +274,7 @@ export function AuthGate() {
     config={config}
     onOpenLanding={handleOpenLanding}
     onOpenDemo={isDevelopmentBuild ? () => navigateTo("/demo") : undefined}
-    onOpenBooking={() => navigateTo("/cliente")}
   />;
-}
-
-function PublicBookingNotice({ tenantSlug, onNavigate }: { tenantSlug: string; onNavigate: (path: string) => void }) {
-  const { t } = useKovianLanguage();
-  return (
-    <main className="auth-shell">
-      <section className="auth-card" style={{ maxWidth: "520px" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "16px" }}>
-          <KovianLogo size={32} />
-          <strong>KOVIAN</strong>
-        </div>
-        <p className="auth-eyebrow">KOVIAN | {t("AGENDAMENTO SEGURO", "SECURE SCHEDULING")}</p>
-        <h1>{t("Agendamento pelo Portal do Cliente", "Booking via Customer Portal")}</h1>
-        <p>
-          {t(
-            "O Agendamento público anônimo foi descontinuado. Agora, todos os agendamentos são solicitados e gerenciados de forma segura dentro do seu Portal do Cliente exclusivo.",
-            "Anonymous public booking has been retired. All appointments are now requested and managed securely inside your private Customer Portal.",
-          )}
-        </p>
-        <div style={{ marginTop: "16px", padding: "12px 14px", borderRadius: "10px", background: "#f0fdf4", border: "1px solid #bbf7d0", fontSize: "13px", color: "#166534" }}>
-          {t("Para solicitar atendimento com", "To request an appointment with")} <strong>{tenantSlug}</strong>, {t("acesse sua conta ou ative seu convite.", "sign in or activate your invite.")}
-        </div>
-        <div style={{ display: "grid", gap: "10px", marginTop: "22px" }}>
-          <button
-            type="button"
-            className="primary-button auth-primary"
-            onClick={() => onNavigate("/cliente/login")}
-          >
-            {t("Entrar no Portal do Cliente", "Open Customer Portal")}
-          </button>
-          <button
-            type="button"
-            className="secondary-button"
-            style={{ width: "100%", justifyContent: "center", minHeight: "42px" }}
-            onClick={() => onNavigate("/cliente/login?action=activate")}
-          >
-            {t("Ativar meu convite com código", "Activate invite with code")}
-          </button>
-          <a
-            className="auth-back-link"
-            href="/"
-            onClick={(event) => { event.preventDefault(); onNavigate("/"); }}
-          >
-            {t("Voltar à página inicial", "Back to home page")}
-          </a>
-        </div>
-      </section>
-    </main>
-  );
-}
-
-function ClientPortalEntry({ onNavigate }: { onNavigate: (path: string) => void }) {
-  const { t } = useKovianLanguage();
-  const session = readStoredCustomerSession();
-
-  if (session && session.token) {
-    return <CustomerDashboardPage onNavigate={onNavigate} />;
-  }
-
-  return (
-    <main className="auth-shell">
-      <section className="auth-card" style={{ maxWidth: "480px" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "16px" }}>
-          <KovianLogo size={32} />
-          <strong>KOVIAN</strong>
-        </div>
-        <p className="auth-eyebrow">KOVIAN | {t("ÁREA DO CLIENTE", "CUSTOMER AREA")}</p>
-        <h1>{t("Portal do Cliente", "Customer Portal")}</h1>
-        <p>
-          {t(
-            "Consulte seus agendamentos, créditos de reposição e solicitações diretamente no seu portal exclusivo.",
-            "View appointments, make-up credits, and requests directly in your private portal.",
-          )}
-        </p>
-        <div style={{ display: "grid", gap: "12px", marginTop: "24px" }}>
-          <button
-            type="button"
-            className="primary-button auth-primary"
-            onClick={() => onNavigate("/cliente/login")}
-          >
-            {t("Entrar no meu portal", "Sign in to my portal")}
-          </button>
-          <button
-            type="button"
-            className="secondary-button"
-            style={{ width: "100%", justifyContent: "center", minHeight: "44px" }}
-            onClick={() => onNavigate("/cliente/ativar")}
-          >
-            {t("Ativar meu convite com código", "Activate invite with code")}
-          </button>
-          <a
-            className="auth-back-link"
-            href="/"
-            onClick={(event) => { event.preventDefault(); onNavigate("/"); }}
-          >
-            {t("Voltar à página inicial", "Back to home page")}
-          </a>
-        </div>
-      </section>
-    </main>
-  );
 }
 
 function SetupError({
