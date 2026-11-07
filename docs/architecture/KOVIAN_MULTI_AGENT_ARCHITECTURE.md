@@ -187,6 +187,9 @@ O contrato acima é conceitual: antes da implementação, mapear para os tipos e
 ## 6. Segurança e governança
 
 - Instruções de sistema, permissões e definições de agentes são controladas exclusivamente pelo backend.
+- O KOVI central não recebe diretamente ferramentas de Finance, Fitness ou Business; consultas desses domínios são delegadas aos especialistas correspondentes.
+- A lista pública de agentes não expõe prompts, allowlists ou regras internas de delegação.
+- O gateway interno também deve selecionar o especialista correspondente ao domínio assinado e aplicar a mesma allowlist do chat.
 - O cliente nunca escolhe ferramentas arbitrárias nem envia prompts de sistema.
 - Toda chamada de ferramenta é validada no momento da execução, não apenas na seleção do agente.
 - Agentes recebem somente os dados mínimos necessários à tarefa.
