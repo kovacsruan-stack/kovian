@@ -68,7 +68,7 @@ A implementação não presume schemas JSON ausentes. Os DTOs concretos permanec
 - Validação de membership ativa usando a identidade OIDC autenticada.
 - Catálogo tipado das 17 capacidades identificadas na auditoria.
 - Cada capacidade é explicitamente marcada como `DOCUMENTED_NOT_CONNECTED` e `UNVERIFIED`; não é apresentada como integração funcional.
-- Operações de escrita são identificadas como preview e aprovação humana obrigatórios.
+- Cada operação expõe política tipada de auditoria, preview, aprovação humana, idempotência, reconciliação e retry; escrita não pode ser repetida sem reconciliar um resultado desconhecido.
 - Painel web nativo Treinador Ruan IA na navegação autenticada.
 - Contrato registra o módulo como vertical opcional com entitlement `fitness-training`; a aplicação efetiva do entitlement no backend e a visibilidade por plano ainda são gates pendentes.
 - A ferramenta federada `fitness.get_student_context` é documentada como implementada no KOVI AI, mas o runtime ponta a ponta não foi homologado nesta branch; a UI explicita essa limitação.
