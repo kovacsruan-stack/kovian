@@ -10,7 +10,6 @@
   "modules": [
     "identity",
     "customers",
-    "team",
     "services",
     "booking",
     "contracts-subscriptions",
@@ -20,7 +19,6 @@
     "integrations",
     "workflows",
     "audit",
-    "white-label",
     "kovi-ai-integration",
     "trainer-ruan",
     "training",
@@ -41,8 +39,6 @@
     "service-catalog",
     "contracts-and-subscriptions",
     "receivables-and-payables",
-    "tenant-branding",
-    "custom-domains-after-verification",
     "permissioned-kovi-ai"
   ],
   "excludedFromCore": [
@@ -50,9 +46,9 @@
   ],
   "salesModel": "none",
   "branding": {
-    "mode": "tenant-configured",
-    "source": "authenticated-tenant",
-    "clientStorageIsPreviewOnly": true
+    "mode": "fixed-owner-branding",
+    "source": "local-application-configuration",
+    "clientStorageIsPreviewOnly": false
   },
   "finance": {
     "mode": "central-domain-api",
@@ -63,9 +59,9 @@
   },
   "koviAI": {
     "embedded": true,
-    "mode": "permissioned-domain-tools",
+    "mode": "permissioned-local-domain-tools",
     "separateProductShell": false,
-    "requiresTenantContext": true,
+    "requiresTenantContext": false,
     "requiresAudit": true,
     "confirmConsequentialActions": true
   },
@@ -82,7 +78,6 @@
     "Generic scheduling and contract capabilities are shared across service industries.",
     "Training prescriptions, assessments, exercise library, nutrition and progress tracking are included as internal KOVIAN modules.",
     "The internal KOVIAN finance domain owns transactions, balances, payments, refunds, reversals and reconciliation; other modules use its domain API.",
-    "Kovi AI is embedded across the application and inherits the requesting user's tenant and permissions.",
     "Training, assessments, exercise library, nutrition and progress tracking are internal KOVIAN modules; they are not separate products.",
     "The KOVIAN platform has one canonical operational database and one student/customer identity."
   ],
