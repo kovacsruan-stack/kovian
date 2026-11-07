@@ -6,7 +6,7 @@
 
 ## Decisão arquitetural
 
-Treinador Ruan IA passa a ser um módulo nativo do KOVIAN, não uma segunda aplicação. O KOVIAN permanece responsável por identidade, workspace, autorização, persistência, auditoria, interface e execução de ferramentas. O módulo de treinamento contém regras especializadas e depende das portas de integração do KOVIAN.
+Treinador Ruan IA passa a ser um módulo nativo da experiência KOVIAN, não uma segunda aplicação. O KOVIAN principal hospeda a interface, identidade, workspace, permissões, navegação e KOVI AI. O KOVIAN Fitness continua sendo o proprietário do domínio de alunos, treinadores, treinos, avaliações e operação fitness; KOVI acessa esse domínio por contratos federados. KOVIAN Finance continua responsável pelo seu domínio financeiro. O módulo Treinador Ruan IA contém especialistas e regras de apoio, sem criar uma segunda fonte de verdade.
 
 A implementação inicial preserva o núcleo genérico do KOVIAN. Funcionalidades de treinamento, avaliações, exercícios e acompanhamento ficam isoladas no módulo Fitness/Treinador, sujeitas a permissões e disponibilidade do workspace.
 
@@ -14,12 +14,14 @@ A implementação inicial preserva o núcleo genérico do KOVIAN. Funcionalidade
 
 - `kovacsruan-stack/kovian`: React + TypeScript + Vite; API Java 21 / Spring Boot 3.5.16; PostgreSQL e Flyway; autenticação OIDC e autorização por membership ativa.
 - `kovacsruan-stack/Treinador_Ruan_IA`: domínio TypeScript strict, contratos de aplicação, casos de uso, orquestrador determinístico e testes. O repositório ainda não possui API, banco, adaptador de transporte MFIT ou interface própria implementados.
+- `kovacsruan-stack/kovian-fitness`: domínio de fitness já existente, com API Java/Spring Boot, PostgreSQL/Flyway, módulos de usuário, treino, progresso e nutrição; contrato federado read-only `fitness.get_student_context` para KOVI.
+- `kovacsruan-stack/kovian-finance`: aplicação financeira própria, com limites explícitos de integração e domínio financeiro separado.
 
-A integração adota os limites de segurança e as regras de negócio documentadas no projeto Treinador Ruan IA. A portabilidade dos domínios e casos de uso TypeScript para o backend Java do KOVIAN ainda não foi concluída; esta branch entrega a primeira fundação nativa sem copiar uma segunda aplicação nem duplicar autenticação ou persistência.
+A integração adota os limites de segurança e as regras de negócio documentadas no projeto Treinador Ruan IA. A portabilidade deve ocorrer para os módulos donos do domínio (principalmente KOVIAN Fitness) e para os especialistas do KOVI AI, não para um banco paralelo no KOVIAN principal. Essa portabilidade ainda não foi concluída; esta branch entrega a primeira fundação nativa sem duplicar autenticação ou persistência.
 
 ## MFIT MCP — evidências e limites
 
-O MFIT deve ser integrado pela fronteira de provedores do KOVIAN/KOVI Integration Hub, com catálogo de capacidades, autorização central, auditoria e política de execução. O módulo Treinador Ruan IA dependerá de uma porta de domínio normalizada; não fará chamadas MCP diretamente a partir da interface.
+O MFIT deve ser integrado pela fronteira de provedores do KOVIAN/KOVI Integration Hub, com catálogo de capacidades, autorização central, auditoria e política de execução. O adaptador entrega dados ao domínio autorizado do KOVIAN Fitness e capacidades read-only governadas ao KOVI AI. O módulo Treinador Ruan IA dependerá de portas de domínio normalizadas; não fará chamadas MCP diretamente a partir da interface.
 
 Endpoint MCP identificado na auditoria: `https://mcp.mfitpersonal.com.br/mcp`.
 
@@ -43,6 +45,7 @@ O endpoint é somente leitura e não chama o servidor MFIT.
 ## Próximas entregas obrigatórias
 
 1. Confirmar com a MFIT o mecanismo oficial de autorização servidor-a-servidor ou OAuth para aplicações externas, escopos, renovação e revogação.
+2. Alinhar o adaptador MFIT com o contrato federado existente `fitness.get_student_context`; KOVIAN Fitness deve continuar validando autorização de treinador/aluno/workspace de forma independente.
 2. Capturar/validar schemas de leitura em fixtures sintéticas e sanitizadas; nunca salvar dados pessoais reais.
 3. Implementar o adaptador MFIT na Integration Hub do KOVIAN, com transporte oficialmente confirmado, timeouts, limites de tamanho, validação de origem/TLS, sessão, renovação e tratamento de erros.
 4. Persistir vínculo de conta MFIT por tenant com segredo cifrado em KMS/secret manager, rotação e auditoria; nunca enviar credenciais ao frontend ou ao modelo.
