@@ -51,6 +51,10 @@ public final class MfitCapabilityCatalog {
             readOnly,
             requiresPreview,
             requiresHumanApproval,
+            !readOnly,
+            true,
+            !readOnly,
+            readOnly ? "BOUNDED_READ_RETRY" : "RECONCILE_BEFORE_RETRY",
             "DOCUMENTED_NOT_CONNECTED",
             "UNVERIFIED"
         );
@@ -63,6 +67,10 @@ public final class MfitCapabilityCatalog {
         boolean readOnly,
         boolean requiresPreview,
         boolean requiresHumanApproval,
+        boolean requiresIdempotency,
+        boolean requiresAudit,
+        boolean requiresReconciliation,
+        String retryPolicy,
         String availabilityStatus,
         String schemaStatus
     ) {}
