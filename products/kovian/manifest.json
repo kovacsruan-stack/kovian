@@ -21,7 +21,17 @@
     "workflows",
     "audit",
     "white-label",
-    "kovi-ai-integration"
+    "kovi-ai-integration",
+    "trainer-ruan",
+    "training",
+    "fitness-assessments",
+    "exercise-library",
+    "nutrition",
+    "progress-tracking",
+    "personal-finance",
+    "transactions",
+    "budgets",
+    "goals"
   ],
   "capabilities": [
     "appointments",
@@ -36,14 +46,6 @@
     "permissioned-kovi-ai"
   ],
   "excludedFromCore": [
-    "workout-prescriptions",
-    "exercise-library",
-    "workout-logs",
-    "fitness-assessments",
-    "body-measurements",
-    "nutrition-plans",
-    "progress-photos",
-    "personal-records",
     "crypto-payment-helpers"
   ],
   "salesModel": "service-and-contract-linked",
@@ -78,8 +80,40 @@
     "FitHub is the starting application skeleton and donor reference; port selected behavior incrementally, never wholesale-overlay it.",
     "Kovian Fitness, Gestão and Finance capabilities converge into this one application; their source repositories are migration references, not separate product shells.",
     "Generic scheduling and contract capabilities are shared across service industries.",
-    "Fitness-only workout prescriptions, physical assessments, nutrition and progress tracking are excluded from the shared product.",
-    "Finance owns transactions, balances, payments, refunds, reversals and reconciliation; other modules use its domain API.",
-    "Kovi AI is embedded across the application and inherits the requesting user's tenant and permissions."
-  ]
+    "Training prescriptions, assessments, exercise library, nutrition and progress tracking are included as internal KOVIAN modules.",
+    "The internal KOVIAN finance domain owns transactions, balances, payments, refunds, reversals and reconciliation; other modules use its domain API.",
+    "Kovi AI is embedded across the application and inherits the requesting user's tenant and permissions.",
+    "Training, assessments, exercise library, nutrition and progress tracking are internal KOVIAN modules; they are not separate products.",
+    "The KOVIAN platform has one canonical operational database and one student/customer identity."
+  ],
+  "optionalVerticalModules": [
+    {
+      "id": "trainer-ruan",
+      "featureFlag": "trainer-ruan-enabled",
+      "requiredCapabilities": [
+        "fitness-domain",
+        "trainer-ruan-intelligence",
+        "agent-runtime"
+      ],
+      "contract": "trainer-ruan-module-v1"
+    }
+  ],
+  "architecture": {
+    "applicationTopology": "single-kovian-application",
+    "identityAndWorkspace": "shared",
+    "apiTopology": "single-kovian-api-with-internal-domain-modules",
+    "databaseTopology": "single-canonical-postgresql-database",
+    "domainIsolation": "internal-schema-and-service-boundaries",
+    "separateFitnessFinanceTrainerProducts": false,
+    "duplicateStudentOrCustomerRegistries": false,
+    "externalProviders": [
+      "mfit-personal"
+    ],
+    "notes": [
+      "Historical Fitness, Finance and Trainer Ruan repositories are migration/source references, not separate runtime products.",
+      "All internal modules use the same KOVIAN identity, workspace, authorization and canonical persistence.",
+      "Domain boundaries are code organization and authorization boundaries, not separate applications or databases.",
+      "MFIT is an external provider connected through the KOVIAN Integration Hub."
+    ]
+  }
 }

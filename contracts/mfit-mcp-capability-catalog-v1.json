@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "id": "mfit-mcp-capability-catalog-v1",
+  "provider": "mfit-personal",
+  "status": "discovered-not-connected",
+  "endpoint": "https://mcp.mfitpersonal.com.br/mcp",
+  "transportStatus": "unverified",
+  "authorization": {
+    "status": "official-provider-authorization-required",
+    "chatgptSessionReusableByBackend": false,
+    "credentialsMayEnterModelContext": false
+  },
+  "schemaStatus": "unverified",
+  "capabilities": [
+    "clients.search",
+    "clients.profile.read",
+    "clients.coaching-overview.read",
+    "clients.profile.change.preview",
+    "groups.search-read",
+    "groups.mutation.preview",
+    "exercises.catalog.read",
+    "exercises.custom.preview",
+    "workouts.list-read",
+    "workouts.metadata.preview",
+    "workouts.exercise-replacement.preview",
+    "workouts.structure.preview",
+    "workouts.presets.read-preview",
+    "evaluations.list-read-compare",
+    "evaluations.send.preview",
+    "notifications.preview-status",
+    "operations.confirm",
+    "operations.cancel-send"
+  ],
+  "constraints": {
+    "bulkRosterExport": "unsupported",
+    "crossStudentComparison": "unsupported",
+    "workoutStructuralEditsRequireCompleteRead": true,
+    "preserveWorkoutEditTokens": true,
+    "writesRequirePreviewAndHumanApproval": true,
+    "confirmOnlyExactPreviewedOperation": true,
+    "reconcileUnknownOutcomesBeforeRetry": true,
+    "noBlindRetryOnUnknownOutcome": true
+  },
+  "integrationBoundary": {
+    "owner": "kovian-integration-hub",
+    "domainConsumer": "kovian.training",
+    "reasoningConsumer": "kovi-ai",
+    "executionPolicyOwner": "kovi-ai",
+    "tenantIsolationRequired": true,
+    "auditRequired": true
+  },
+  "chatConnector": {
+    "status": "available-in-current-assistant-session",
+    "tools": [
+      "mfit_clients",
+      "mfit_groups",
+      "mfit_exercises",
+      "mfit_workouts",
+      "mfit_evaluations",
+      "mfit_notifications",
+      "mfit_confirm_change",
+      "mfit_cancel_send"
+    ],
+    "executionContext": "current-chatgpt-assistant-session-only",
+    "notPartOfKovianRuntime": true
+  },
+  "backendAdapter": {
+    "status": "not-connected",
+    "authorization": "not-provisioned",
+    "transport": "not-validated",
+    "schemaStatus": "tool-contracts-visible-in-chatgpt-provider-session"
+  }
+}
