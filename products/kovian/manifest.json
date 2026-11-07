@@ -87,7 +87,12 @@
   "optionalVerticalModules": [
     {
       "id": "trainer-ruan",
-      "entitlement": "fitness-training",
+      "featureFlag": "trainer-ruan-enabled",
+      "requiredCapabilities": [
+        "fitness-domain",
+        "trainer-ruan-intelligence",
+        "agent-runtime"
+      ],
       "contract": "trainer-ruan-module-v1"
     }
   ]
