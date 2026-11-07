@@ -1105,4 +1105,4 @@ A auditoria dos commits MFIT de `kovian-fitness` encontrou um companion interno 
 - Catálogo MFIT atualizado para 18 capacidades auditadas. As operações de escrita exigem preview, aprovação humana, idempotência, auditoria e reconciliação antes de retry.
 - O MCP MFIT está disponível nesta sessão do ChatGPT por oito ferramentas, mas a sessão não é compartilhada com o backend KOVIAN. O adapter servidor-a-servidor continua não conectado e não foram executadas alterações na conta MFIT.
 - Auditoria cruzada documentou a sobreposição de ownership entre Fitness e Finance e preservou a separação entre finanças pessoais, ledger empresarial e pagamentos operacionais.
-- PR draft #60 permanece aberto, sem merge ou deploy. Vercel Preview está bloqueado por limite de deployments; a validação de código depende do CI GitHub Actions do KOVIAN.
+- PR draft #60 permanece aberto, sem merge ou deploy. Vercel Preview está bloqueado por limite de deployments; a validação de código depende do CI GitHub Actions do KOVIAN. A branch base empilhada avançou 23 commits; GitHub informa `mergeable=false`, exigindo reconciliação/rebase revisado antes de merge.
