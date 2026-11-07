@@ -1068,3 +1068,17 @@ This entry supersedes older statements above that said the frontend build and co
 - Improved the customer portal history: credit grant/redemption/restore types are localized in Portuguese/English, appointment start and end are both shown, and pending status is localized.
 - Added source-contract assertions for the migration, limits, atomic counter behavior, and UI labels. A separate static cross-file consistency pass checked 17 implementation/documentation invariants successfully; this is not execution of the Node suite. V11 has not been applied to PostgreSQL and Java/TypeScript builds remain unverified.
 - Product completion remains **39% provisional** pending executable validation. PR #27 remains open; no merge, deployment, or live billing activation.
+
+## Integração nativa Treinador Ruan IA — 2026-11-07
+
+- Módulo vertical opcional registrado no manifesto KOVIAN com feature flag declarada trainer-ruan-enabled e capacidades fitness-domain, trainer-ruan-intelligence e agent-runtime.
+- O painel autenticado consulta somente GET /api/tenants/{tenantSlug}/trainer/overview; não executa chamadas externas.
+- O catálogo MFIT contém 18 capacidades auditadas, com idempotência, auditoria, preview, aprovação humana e reconciliação para operações de escrita.
+- A integração MFIT permanece discovered-not-connected; o endpoint MCP foi descoberto, mas schemas e autorização oficial para backend ainda não foram homologados.
+- A sessão MCP do ChatGPT não é compartilhada com o backend KOVIAN e nenhum token/cookie foi exportado.
+- KOVI AI PR #49 é a linha canônica de nove especialistas, com allowlists server-side e Student 360 read-only. O runtime ponta a ponta Fitness ainda precisa de evidência.
+- O backend KOVIAN ainda precisa confirmar o mapeamento canônico entre tenant/user IDs e workspace/user IDs KOVI/Fitness antes de invocar o gateway HMAC.
+- A feature flag foi declarada, mas sua enforcement runtime por workspace ainda está pendente; a navegação atual é preview de desenvolvimento.
+- Nenhuma escrita MFIT, mensagem, cobrança, importação de dados pessoais, merge ou deploy de produção foi executado.
+
+A integração não está pronta para produção. Próximos gates: enforcement de entitlement por workspace, identidade federada KOVIAN↔KOVI↔Fitness, runtime Student 360 homologado, autorização MFIT server-to-server, adaptador MCP, sincronização read-only e QA de navegador.
