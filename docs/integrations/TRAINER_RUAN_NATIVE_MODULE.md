@@ -6,7 +6,7 @@
 
 ## Decisão arquitetural
 
-Treinador Ruan IA passa a ser um módulo nativo da experiência KOVIAN, não uma segunda aplicação. O KOVIAN principal hospeda a interface, identidade, workspace, permissões, navegação e KOVI AI. O KOVIAN Fitness continua sendo o proprietário do domínio de alunos, treinadores, treinos, avaliações e operação fitness; KOVI acessa esse domínio por contratos federados. KOVIAN Finance continua responsável pelo seu domínio financeiro. O módulo Treinador Ruan IA contém especialistas e regras de apoio, sem criar uma segunda fonte de verdade.
+Treinador Ruan IA passa a ser um módulo vertical opcional da experiência KOVIAN, não uma segunda aplicação. A declaração de feature flag e capacidades já existe no manifesto; a enforcement runtime de entitlement por workspace ainda está pendente e esta navegação deve ser tratada como preview de desenvolvimento. O KOVIAN principal hospeda a interface, identidade, workspace, permissões, navegação e KOVI AI. O KOVIAN Fitness continua sendo o proprietário do domínio de alunos, treinadores, treinos, avaliações e operação fitness; KOVI acessa esse domínio por contratos federados. KOVIAN Finance continua responsável pelo seu domínio financeiro. O módulo Treinador Ruan IA contém especialistas e regras de apoio, sem criar uma segunda fonte de verdade.
 
 A implementação inicial preserva o núcleo genérico do KOVIAN. Funcionalidades de treinamento, avaliações, exercícios e acompanhamento ficam isoladas no módulo Fitness/Treinador, sujeitas a permissões e disponibilidade do workspace.
 
