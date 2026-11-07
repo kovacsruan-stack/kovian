@@ -18,9 +18,9 @@
 
 | Origem Treinador Ruan IA | Destino KOVIAN | Estratégia | Estado |
 |---|---|---|---|
-| `domain/student.ts`, `student-profile.ts`, `provenance.ts` | `kovian-fitness/modules/user` + `fitness.get_student_context` | Reutilizar entidades e autorização Fitness; adicionar proveniência MFIT e projeções auditáveis sem replicar o cadastro | Mapeado; não portado |
-| `domain/student-history.ts` | `kovian-fitness/modules/progress` + histórico operacional KOVIAN | Manter eventos de treino/avaliação no domínio Fitness; eventos genéricos de relacionamento no KOVIAN | Mapeado; não portado |
-| `domain/training.ts`, `training-plan.ts` | `kovian-fitness/modules/workout` | Reutilizar planos, sessões, execução, presença e autorização Fitness; integrar MFIT por adaptador e reconciliação | Mapeado; não portado |
+| `domain/student.ts`, `student-profile.ts`, `provenance.ts` | `kovian-fitness/modules/user` + `fitness.get_student_context` | Reutilizar entidades e autorização Fitness; adicionar proveniência MFIT e projeções auditáveis sem replicar o cadastro | Regras de referência, proveniência e completude portadas; persistência/API pendentes |
+| `domain/student-history.ts` | `kovian-fitness/modules/progress` + histórico operacional KOVIAN | Manter eventos de treino/avaliação no domínio Fitness; eventos genéricos de relacionamento no KOVIAN | Contrato de evento tenant-scoped portado; repositório e timeline persistida pendentes |
+| `domain/training.ts`, `training-plan.ts` | `kovian-fitness/modules/workout` | Reutilizar planos, sessões, execução, presença e autorização Fitness; integrar MFIT por adaptador e reconciliação | Validação de sessão e prescrição portadas; persistência, planos e integração pendentes |
 | `domain/evaluation.ts`, `remote-assessment.ts` | `kovian-fitness/modules/progress` | Reutilizar avaliações e medições existentes; preservar protocolo, unidade e comparabilidade | Mapeado; não portado |
 | `domain/training-load-analysis.ts` | Serviços de analytics do Fitness + especialista KOVI | Cálculos determinísticos no domínio Fitness; explicação e recomendação no KOVI AI | Mapeado; não portado |
 | `domain/client-monitoring.ts`, `operational-intelligence.ts` | `fitness.get_student_context` + KOVI AI | Usar Student 360 bounded read-only; alertas operacionais ficam no KOVIAN com proveniência e cobertura explícitas | Mapeado; não portado |
@@ -40,7 +40,7 @@
 - **KOVIAN Finance:** domínio financeiro próprio; eventos externos são candidatos à conciliação, não substituições silenciosas.
 - **KOVI AI:** raciocínio/orquestração; não é fonte de verdade nem autoridade de autorização.
 
-## Ordem de portabilidade recomendada
+## Progresso da portabilidade nesta branch\n\n- Portados para Java: `DataFact`, `StudentReference`, `ActivitySnapshot`, `ProfileCompleteness`, `StudentHistoryEvent` e `TrainingSession`.\n- Testes unitários JUnit cobrem validação de referência, proveniência, ausência versus zero, completude, cronologia, prescrição e gates de segurança.\n- Ainda não existem migrations nem endpoints CRUD para esses modelos. Nenhum dado real foi copiado do MFIT.\n\n## Ordem de portabilidade recomendada
 
 1. Aluno + proveniência + snapshots read-only.
 2. Timeline e histórico operacional.
