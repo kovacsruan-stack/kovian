@@ -34,6 +34,10 @@ class TrainerModuleControllerTest {
         assertEquals("DOCUMENTED_IMPLEMENTED_RUNTIME_UNVERIFIED", result.fitnessFederation().status());
         assertEquals("fitness.get_student_context", result.fitnessFederation().tool());
         assertEquals("READ_ONLY", result.fitnessFederation().accessMode());
+        assertEquals("NOT_CONNECTED", result.koviAi().connectionStatus());
+        assertEquals("DRAFT_PR", result.koviAi().agentCatalogStatus());
+        assertEquals(9, result.koviAi().agentCount());
+        assertEquals("https://github.com/kovacsruan-stack/kovi-ai/pull/49", result.koviAi().reviewUrl());
         assertEquals("NOT_CONNECTED", result.mfit().connectionStatus());
         assertEquals("PENDING_SERVER_AUTHORIZATION_AND_SCHEMA_VALIDATION", result.mfit().adapterStatus());
         assertEquals("DRAFT_PR", result.koviAi().agentCatalogStatus());
