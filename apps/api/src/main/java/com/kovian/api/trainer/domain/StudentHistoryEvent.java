@@ -31,7 +31,6 @@ public record StudentHistoryEvent(
         if (summary.length() > 500) throw new IllegalArgumentException("summary must not exceed 500 characters.");
         if (externalReference != null) {
             externalReference = requireText(externalReference, "externalReference");
-            if (externalReference.length() > 200) throw new IllegalArgumentException("externalReference must not exceed 200 characters.");
         }
     }
 
