@@ -100,7 +100,7 @@ test("workspace self-service is verified, idempotent, tenant-scoped and audited"
   assert.match(migration, /UNIQUE \(identity_issuer, external_subject, idempotency_key\)/);
   assert.match(migration, /tenant_business_profiles/);
   assert.match(gate, /submitWorkspaceCreation/);
-  assert.match(gate, /Criar workspace e continuar/);
+  assert.match(gate, /Criar meu negócio/);
   assert.match(gate, /submitBusinessProfile/);
   const preferences = readFileSync(new URL("../apps/api/src/main/java/com/kovian/api/tenant/TenantOnboardingPreferencesController.java", import.meta.url), "utf8");
   assert.match(preferences, /resolveActiveMembership/);
@@ -128,7 +128,7 @@ test("workspace creation selects the new tenant before applying a preserved pack
 
 test("authenticated browser E2E covers workspace creation through the UI and verifies the selected tenant", () => {
   assert.match(liveE2e, /form\.live-workspace-create/);
-  assert.match(liveE2e, /Criar workspace e continuar/);
+  assert.match(liveE2e, /Criar meu negócio/);
   assert.match(liveE2e, /document\.querySelector\('#workspace-choice'\)\?\.value === slug/);
   assert.match(gate, /setSelectedSlug\(created\.tenantSlug\)/);
 });
