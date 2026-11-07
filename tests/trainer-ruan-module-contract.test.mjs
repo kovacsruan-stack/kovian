@@ -34,6 +34,9 @@ test("MFIT panel does not claim a live connection or execute external writes", (
 test("MFIT is registered through the governed KOVIAN integration boundary", () => {
   assert.ok(registry.includes("id: mfit-personal, producer: mfit-personal, consumer: [kovian, kovian-fitness, kovi-ai], mode: mcp-adapter"));
   assert.equal(mfitContract.id, "mfit-mcp-capability-catalog-v1");
+  assert.equal(mfitContract.capabilities.length, 18);
+  assert.ok(mfitContract.capabilities.includes("clients.profile.change.preview"));
+  assert.ok(mfitContract.capabilities.includes("groups.mutation.preview"));
   assert.equal(mfitContract.status, "discovered-not-connected");
   assert.equal(mfitContract.chatConnector.status, "available-in-current-assistant-session");
   assert.equal(mfitContract.chatConnector.tools.length, 8);
