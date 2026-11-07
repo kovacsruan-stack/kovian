@@ -45,6 +45,24 @@ A arquitetura deve preservar caminhos de expansão futura, sem implementar agora
 - Allowlist de ferramentas por agente aplicada tanto na exposição ao modelo quanto no momento da execução; chamadas fora do escopo são bloqueadas no backend.
 - Instruções de sistema e seleção do agente são controladas pelo servidor; o cliente envia apenas a nova mensagem do usuário e o histórico permanece sob controle do backend.
 
+#### Equipe de agentes especialistas
+
+O KOVI central é a única porta de entrada padrão e coordena uma equipe de especialistas, sem exigir que o usuário navegue entre sistemas ou conversas independentes.
+
+Agentes iniciais:
+- **Financeiro:** finanças pessoais e empresariais, orçamento, contas, fluxo de caixa e projeções.
+- **Sócio/Empresarial:** estratégia, gestão, metas, indicadores, capacidade, precificação e crescimento do negócio.
+- **Agenda:** compromissos, disponibilidade, conflitos, lembretes e organização de horários.
+- **Treinamento:** alunos, avaliações, exercícios, prescrição, periodização e evolução.
+- **Nutricional:** educação nutricional geral, planejamento alimentar e hábitos, sem diagnóstico ou substituição de nutricionista.
+- **CRM e Atendimento:** leads, alunos, relacionamento, retenção e histórico.
+- **Projetos:** tarefas, prazos, dependências, prioridades e execução.
+- **Estudos e Tecnologia:** ADS, programação, arquitetura, revisão e documentação.
+- **Marketing:** estratégia, conteúdo, calendário editorial e campanhas.
+- **Pessoal:** rotina, objetivos, hábitos e organização pessoal.
+
+Cada agente terá identidade e instruções versionadas no backend, ferramentas permitidas por allowlist, permissões mínimas, limites de autonomia, memória de domínio restrita e trilha de auditoria. O KOVI poderá delegar subtarefas com contexto mínimo, consolidar resultados e verificar evidências. Especialistas sem integração operacional pronta permanecem consultivos e não podem simular acesso a dados. A delegação não pode contornar aprovações, isolamento de dados ou controles de domínio.
+
 ### KOVIAN Fitness
 
 - Cadastro e histórico de alunos.
