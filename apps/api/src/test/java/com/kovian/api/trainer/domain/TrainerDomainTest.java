@@ -73,4 +73,37 @@ class TrainerDomainTest {
         assertThrows(IllegalArgumentException.class, () ->
             new TrainingSession.ExercisePrescription("Supino", 21, 10, null, null, 60, null));
     }
+    @Test
+    void profileCompletenessExcludesNotApplicableButKeepsNotAssessedIncomplete() {
+        var fields = List.of(
+            new ProfileCompleteness.ProfileField("weight", "Peso", ProfileCompleteness.Status.PRESENT, List.of("progress")),
+            new ProfileCompleteness.ProfileField("height", "Altura", ProfileCompleteness.Status.NOT_ASSESSED, List.of("progress")),
+            new ProfileCompleteness.ProfileField("medical_notes", "Observações", ProfileCompleteness.Status.NOT_APPLICABLE, List.of())
+        );
+        var result = ProfileCompleteness.assess(fields);
+        assertEquals(2, result.total());
+        assertEquals(1, result.notAssessed());
+        assertEquals(1, result.notApplicable());
+        assertEquals(50, result.percentage());
+    }
+
+    @Test
+    void profileCompletenessRejectsDuplicateKeysIgnoringCase() {
+        assertThrows(IllegalArgumentException.class, () -> ProfileCompleteness.assess(List.of(
+            new ProfileCompleteness.ProfileField("Weight", "Peso", ProfileCompleteness.Status.PRESENT, List.of()),
+            new ProfileCompleteness.ProfileField("weight", "Peso 2", ProfileCompleteness.Status.MISSING, List.of())
+        )));
+    }
+
+    @Test
+    void historyEventRejectsInvalidChronology() {
+        assertThrows(IllegalArgumentException.class, () -> new StudentHistoryEvent(
+            java.util.UUID.randomUUID(), java.util.UUID.randomUUID(), java.util.UUID.randomUUID(),
+            StudentHistoryEvent.EventType.TRAINING_COMPLETED,
+            "2026-01-02T00:00:00Z", "2026-01-01T00:00:00Z",
+            DataFact.Source.MFIT_MCP, DataFact.Confidence.OBSERVED,
+            DataFact.Completeness.COMPLETE, "Treino concluído", null, null
+        ));
+    }
+
 }
