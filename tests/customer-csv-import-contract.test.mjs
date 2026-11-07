@@ -65,3 +65,39 @@ test("Workspace and Demo render Importar CSV and Modelo CSV in the customer modu
   assert.match(appCode, /kovian-modelo-alunos-clientes\.csv/);
   assert.match(appCode, /<CsvImportModal/);
 });
+
+test("CSV duplicate detection independently checks email and phone within file and existing customers", () => {
+  const duplicateLogic = csvImportCode.slice(
+    csvImportCode.indexOf("// Check email and phone independently"),
+    csvImportCode.indexOf("const isValid = errors.length === 0;")
+  );
+  assert.match(duplicateLogic, /if \(normEmail\)/);
+  assert.match(duplicateLogic, /if \(cleanPhone\)/);
+  assert.match(duplicateLogic, /if \(normEmail && existingEmailSet\.has\(normEmail\)\)/);
+  assert.match(duplicateLogic, /if \(cleanPhone && existingPhoneSet\.has\(cleanPhone\)\)/);
+  assert.doesNotMatch(duplicateLogic, /else if/);
+});
+
+test("CSV import enforces bounded email, phone, and notes fields", () => {
+  assert.match(csvImportCode, /Formato de e-mail inválido ou excede 320 caracteres/);
+  assert.match(csvImportCode, /Telefone excede o limite de 40 caracteres/);
+  assert.match(csvImportCode, /Observações excedem o limite de 1\.000 caracteres/);
+});
+
+test("CSV modal ignores stale FileReader results and aborts reads when closed or unmounted", () => {
+  assert.match(csvModalCode, /activeReaderRef = useRef<FileReader \| null>\(null\)/);
+  assert.match(csvModalCode, /fileReadGenerationRef\.current \+= 1/);
+  assert.match(csvModalCode, /generation !== fileReadGenerationRef\.current/);
+  assert.match(csvModalCode, /activeReaderRef\.current\?\.abort\(\)/);
+  assert.match(csvModalCode, /useEffect\(\(\) => \(\) =>/);
+});
+
+test("CSV modal clears previous preview before validating a newly selected file", () => {
+  const selection = csvModalCode.slice(csvModalCode.indexOf("const handleFileChange"), csvModalCode.indexOf("const handleDownloadSample"));
+  assert.match(selection, /e\.target\.value = ""/);
+  assert.match(selection, /setFile\(null\)/);
+  assert.match(selection, /setCsvRawText\(""\)/);
+  assert.match(selection, /setHeaders\(\[\]\)/);
+  assert.match(selection, /setRawRows\(\[\]\)/);
+  assert.match(selection, /setAnalysis\(null\)/);
+});

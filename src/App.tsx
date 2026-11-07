@@ -5,13 +5,13 @@ import {
   LayoutDashboard, Menu, Phone, Plus, RotateCcw, Search, Settings2, Sparkles,
   Users, Wallet, X
 } from "lucide-react";
-import { hasBookingConflict, isCsvFormulaLike, isValidFutureBookingTime, normalizePhoneDigits } from "./lib/demo-domain";
+import { hasBookingConflict, isCsvFormulaLike, isValidEmailAddress, isValidFutureBookingTime, normalizePhoneDigits, parseCalendarDate } from "./lib/demo-domain";
 import { useKovianLanguage, type KovianLocale } from "./lib/i18n";
 import { CompactLanguageSwitch } from "./components/CompactLanguageSwitch";
 import { CsvImportModal } from "./components/CsvImportModal";
 import { downloadCsvFile, generateSampleCsv } from "./lib/csvImport";
 
-type Customer = { id: number; name: string; email: string; phone: string; countryCode: string; status: "Ativo" | "Lead" | "Arquivado" };
+type Customer = { id: number; name: string; email: string; phone: string; countryCode: string; notes?: string; status: "Ativo" | "Lead" | "Arquivado" };
 type Booking = { id: number; customer: string; service: string; date: string; time: string; status: "Confirmado" | "Aguardando" | "Concluído" | "Cancelado" | "Ausente" };
 type Entry = { id: number; description: string; type: "Receita" | "Despesa"; amount: number; date: string; status: "Recebido" | "Pendente"; category?: string };
 type Service = { id: number; name: string; duration: number; price: number; category: string; active?: boolean };
@@ -43,40 +43,21 @@ const localDate = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 
-const seedCustomers: Customer[] = [
-  { id: 1, name: "Mariana Costa", email: "mariana@email.com", phone: "(31) 99912-3401", countryCode: "BR", status: "Ativo" },
-  { id: 2, name: "Rafael Alves", email: "rafael@email.com", phone: "(31) 99842-7110", countryCode: "BR", status: "Ativo" },
-  { id: 3, name: "Beatriz Ferreira", email: "beatriz@email.com", phone: "(31) 99123-8420", countryCode: "BR", status: "Lead" },
-  { id: 4, name: "Pedro Lima", email: "pedro@email.com", phone: "(31) 99765-1042", countryCode: "BR", status: "Ativo" },
-];
+const seedCustomers: Customer[] = [];
 
-const seedBookings: Booking[] = [
-  { id: 1, customer: "Mariana Costa", service: "Consultoria inicial", date: localDate(), time: "09:00", status: "Confirmado" },
-  { id: 2, customer: "Rafael Alves", service: "Sessão individual", date: localDate(), time: "10:30", status: "Concluído" },
-  { id: 3, customer: "Beatriz Ferreira", service: "Retorno", date: localDate(), time: "13:00", status: "Confirmado" },
-  { id: 4, customer: "Pedro Lima", service: "Retorno", date: localDate(), time: "14:30", status: "Aguardando" },
-];
+const seedBookings: Booking[] = [];
 
-const seedEntries: Entry[] = [
-  { id: 1, description: "Pacote de serviços", type: "Receita", amount: 1250, date: localDate(), status: "Recebido", category: "Serviços" },
-  { id: 2, description: "Aluguel do espaço", type: "Despesa", amount: 950, date: localDate(), status: "Recebido", category: "Infraestrutura" },
-  { id: 3, description: "Mensalidade de cliente", type: "Receita", amount: 280, date: localDate(), status: "Pendente", category: "Planos" },
-];
+const seedEntries: Entry[] = [];
 
 const seedServices: Service[] = [
-  { id: 1, name: "Consultoria inicial", duration: 60, price: 150, category: "Consultoria", active: true },
-  { id: 2, name: "Sessão individual", duration: 45, price: 90, category: "Atendimento", active: true },
-  { id: 3, name: "Consulta inicial", duration: 30, price: 60, category: "Consulta", active: true },
+  { id: 1, name: "Funcional", duration: 50, price: 0, category: "Aula em grupo", active: true },
+  { id: 2, name: "Funcional Kids", duration: 50, price: 0, category: "Aula em grupo", active: true },
+  { id: 3, name: "Personal Trainer", duration: 60, price: 0, category: "Treinamento individual", active: true },
 ];
 
-const seedGroupSessions: GroupSession[] = [
-  { id: 1, title: "Atendimento em grupo", date: localDate(), time: "18:00", capacity: 12, enrolledCustomers: ["Mariana Costa", "Rafael Alves", "Pedro Lima"], waitlistCustomers: [], attendedCustomers: [], status: "Agendada" },
-];
+const seedGroupSessions: GroupSession[] = [];
 
-const seedMemberships: Membership[] = [
-  { id: 1, customer: "Mariana Costa", plan: "Plano Essencial", interval: "Mensal", price: 180, startDate: localDate(), endDate: "", status: "Ativo" },
-  { id: 2, customer: "Rafael Alves", plan: "Plano Completo", interval: "Trimestral", price: 480, startDate: localDate(), endDate: "", status: "Ativo" },
-];
+const seedMemberships: Membership[] = [];
 
 const money = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const today = localDate;
@@ -93,8 +74,11 @@ const readDemo = <T,>(key: string, fallback: T): T => {
 const writeDemo = (key: string, value: unknown) => {
   try {
     localStorage.setItem(key, JSON.stringify(value));
+    return true;
   } catch {
-    /* Demo remains usable if storage is unavailable or full. */
+    // Surface persistence failures so the operator does not mistake unsaved data for a successful save.
+    window.dispatchEvent(new CustomEvent("kovian-demo-storage-error", { detail: { key } }));
+    return false;
   }
 };
 
@@ -194,8 +178,8 @@ export function DemoDashboard() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [csvImportOpen, setCsvImportOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [notice, setNotice] = useState("Demonstração: as alterações ficam salvas neste navegador.");
-  const [branding, setBranding] = useState<TenantBranding>(() => readDemo("kovian-demo-branding", { businessName: "Minha empresa", shortName: "ME", accentColor: "#008F78" }));
+  const [notice, setNotice] = useState("Studio RK: cadastros e alterações deste ambiente ficam salvos somente neste navegador.");
+  const [branding, setBranding] = useState<TenantBranding>(() => readDemo("kovian-demo-branding", { businessName: "Studio RK", shortName: "RK", accentColor: "#16845B" }));
   const [customers, setCustomers] = useState<Customer[]>(() => readDemo<Customer[]>("kovian-demo-customers", seedCustomers).map(c => ({ ...c, countryCode: c.countryCode || "BR" })));
   const [bookings, setBookings] = useState<Booking[]>(() => readDemo("kovian-demo-bookings", seedBookings));
   const [entries, setEntries] = useState<Entry[]>(() => readDemo("kovian-demo-entries", seedEntries));
@@ -225,13 +209,24 @@ export function DemoDashboard() {
   const [membershipStatusFilter, setMembershipStatusFilter] = useState("Todos");
 
   const [form, setForm] = useState({
-    name: "", email: "", phone: "", countryCode: "BR",
+    name: "", email: "", phone: "", notes: "", countryCode: "BR",
     customer: "", service: "", date: today(), time: "15:00",
     description: "", type: "Receita", amount: "", status: "Recebido",
     planName: "", billingInterval: "Mensal", endsOn: "",
     serviceName: "", serviceDuration: "30", servicePrice: "", serviceCategory: "Atendimento",
     groupTitle: "", groupCapacity: "10", groupDate: today(), groupTime: "18:00"
   });
+
+  useEffect(() => {
+    const onStorageError = (event: Event) => {
+      const key = (event as CustomEvent<{ key?: string }>).detail?.key;
+      setNotice(key
+        ? `Não foi possível salvar "${key}" neste navegador. Exporte um backup e libere espaço antes de continuar.`
+        : "Não foi possível salvar os dados neste navegador. Exporte um backup e libere espaço antes de continuar.");
+    };
+    window.addEventListener("kovian-demo-storage-error", onStorageError);
+    return () => window.removeEventListener("kovian-demo-storage-error", onStorageError);
+  }, []);
 
   useEffect(() => { writeDemo("kovian-demo-customers", customers); }, [customers]);
   useEffect(() => {
@@ -260,7 +255,7 @@ export function DemoDashboard() {
   // Filtered queries
   const filteredCustomers = useMemo(() => {
     return customers.filter((c) => {
-      const matchSearch = `${c.name} ${c.email} ${c.phone}`.toLowerCase().includes(query.toLowerCase());
+      const matchSearch = `${c.name} ${c.email} ${c.phone} ${c.notes ?? ""}`.toLowerCase().includes(query.toLowerCase());
       const matchStatus = customerStatusFilter === "Todos" ? true : c.status === customerStatusFilter;
       return matchSearch && matchStatus;
     });
@@ -321,7 +316,7 @@ export function DemoDashboard() {
 
   const openModal = (kind: "customer" | "booking" | "entry" | "membership" | "service" | "groupSession") => {
     setForm({
-      name: "", email: "", phone: "", countryCode: "BR",
+      name: "", email: "", phone: "", notes: "", countryCode: "BR",
       customer: customers.find(c => c.status !== "Arquivado")?.name ?? "",
       service: services.find(s => s.active !== false)?.name ?? "",
       date: today(), time: "15:00",
@@ -339,14 +334,23 @@ export function DemoDashboard() {
       const name = form.name.trim();
       const email = form.email.trim().toLocaleLowerCase();
       const phoneDigits = normalizePhoneDigits(form.phone);
-      if (!name) { setNotice("Informe o nome do cliente."); return; }
-      if (email && customers.some(customer => customer.email.trim().toLocaleLowerCase() === email && customer.status !== "Arquivado")) {
+      if (name.length < 2 || name.length > 120) { setNotice("Informe um nome com pelo menos 2 e no máximo 120 caracteres."); return; }
+      if (customers.some(customer => customer.status !== "Arquivado" && customer.name.trim().toLocaleLowerCase("pt-BR") === name.toLocaleLowerCase("pt-BR"))) {
+        setNotice("Já existe outro cliente ativo com esse nome. Utilize um nome diferente.");
+        return;
+      }
+      if (!isValidEmailAddress(email)) { setNotice("Informe um e-mail válido ou deixe o campo vazio."); return; }
+      if (form.phone.trim() && phoneDigits.length < 8) { setNotice("Informe um telefone válido com pelo menos 8 dígitos ou deixe o campo vazio."); return; }
+      if (email && customers.some(customer => customer.email.trim().toLowerCase() === email && customer.status !== "Arquivado")) {
         setNotice("Já existe um cliente ativo com esse e-mail."); return;
       }
-      if (phoneDigits.length >= 8 && customers.some(customer => customer.countryCode === form.countryCode && normalizePhoneDigits(customer.phone) === phoneDigits && customer.status !== "Arquivado")) {
+      if (phoneDigits && customers.some(customer => customer.countryCode === form.countryCode && normalizePhoneDigits(customer.phone) === phoneDigits && customer.status !== "Arquivado")) {
         setNotice("Já existe um cliente ativo com esse telefone."); return;
       }
-      setCustomers((old) => [...old, { id: Date.now(), name, email: form.email.trim(), phone: form.phone.trim(), countryCode: form.countryCode, status: "Lead" }]);
+      setCustomers(old => {
+        const id = old.reduce((maxId, customer) => Math.max(maxId, customer.id), 0) + 1;
+        return [...old, { id, name, email, phone: form.phone.trim(), countryCode: form.countryCode, notes: form.notes.trim(), status: "Lead" }];
+      });
       setActive("Clientes"); setNotice("Cliente adicionado aos dados demonstrativos.");
     } else if (modal === "booking") {
       if (!customers.some(customer => customer.name === form.customer && customer.status !== "Arquivado")) {
@@ -363,45 +367,70 @@ export function DemoDashboard() {
       if (conflict) {
         setNotice("Esse horário se sobrepõe a outro compromisso considerando a duração dos serviços. Escolha outro horário."); return;
       }
-      setBookings((old) => [...old, { id: Date.now(), customer: form.customer, service: form.service, date: form.date, time: form.time, status: "Confirmado" as Booking["status"] }].sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time)));
+      setBookings((old) => {
+        const id = old.reduce((maxId, booking) => Math.max(maxId, booking.id), 0) + 1;
+        return [...old, { id, customer: form.customer, service: form.service, date: form.date, time: form.time, status: "Confirmado" as Booking["status"] }]
+          .sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
+      });
       setActive("Agenda"); setNotice("Agendamento demonstrativo criado sem sobreposição de horário.");
     } else if (modal === "entry") {
       const amount = Number(form.amount);
-      if (!Number.isFinite(amount) || amount <= 0) { setNotice("Informe um valor maior que zero."); return; }
-      setEntries((old) => [{ id: Date.now(), description: form.description.trim(), type: form.type as Entry["type"], amount, date: form.date, status: form.status as Entry["status"], category: form.type === "Receita" ? "Serviços" : "Geral" }, ...old]);
+      const description = form.description.trim();
+      if (!description || description.length > 140 || !Number.isFinite(amount) || amount <= 0 || parseCalendarDate(form.date) === null) {
+        setNotice("Informe uma descrição (até 140 caracteres), valor maior que zero e uma data válida.");
+        return;
+      }
+      setEntries((old) => {
+        const id = old.reduce((maxId, entry) => Math.max(maxId, entry.id), 0) + 1;
+        return [{ id, description, type: form.type as Entry["type"], amount, date: form.date, status: form.status as Entry["status"], category: form.type === "Receita" ? "Serviços" : "Geral" }, ...old];
+      });
       setActive("Financeiro"); setNotice("Lançamento salvo apenas na demonstração local; não houve movimentação bancária.");
     } else if (modal === "service") {
       const duration = Number(form.serviceDuration);
       const price = Number(form.servicePrice);
       const name = form.serviceName.trim();
-      if (!name || !Number.isInteger(duration) || duration < 5 || duration > 1440 || !Number.isFinite(price) || price < 0) {
+      if (!name || name.length > 180 || form.serviceCategory.trim().length > 80 || !Number.isInteger(duration) || duration < 5 || duration > 1440 || !Number.isFinite(price) || price < 0) {
         setNotice("Informe nome, duração entre 5 e 1440 minutos e preço válido."); return;
       }
       if (services.some(service => service.name.toLocaleLowerCase() === name.toLocaleLowerCase())) {
         setNotice("Já existe um serviço com esse nome. Use um nome diferente."); return;
       }
-      setServices(old => [...old, { id: Date.now(), name, duration, price, category: form.serviceCategory.trim() || "Geral", active: true }]);
+      setServices(old => {
+        const id = old.reduce((maxId, service) => Math.max(maxId, service.id), 0) + 1;
+        return [...old, { id, name, duration, price, category: form.serviceCategory.trim() || "Geral", active: true }];
+      });
       setActive("Serviços"); setNotice("Serviço adicionado aos dados demonstrativos. Nenhuma alteração foi enviada ao servidor.");
     } else if (modal === "membership") {
       if (!customers.some((customer) => customer.name === form.customer && customer.status !== "Arquivado")) {
         setNotice("Selecione um cliente válido para o contrato."); return;
       }
       const price = Number(form.amount);
-      if (!form.planName.trim() || !Number.isFinite(price) || price < 0) {
-        setNotice("Informe o nome do plano e um valor válido."); return;
+      if (!form.planName.trim() || form.planName.trim().length > 120 || !Number.isFinite(price) || price < 0 ||
+          !["Semanal", "Mensal", "Trimestral", "Anual"].includes(form.billingInterval) ||
+          parseCalendarDate(form.date) === null || (form.endsOn && parseCalendarDate(form.endsOn) === null)) {
+        setNotice("Informe um plano (até 120 caracteres), periodicidade, valor e datas válidas."); return;
       }
       if (form.endsOn && form.endsOn < form.date) {
         setNotice("A data final não pode ser anterior ao início do contrato."); return;
       }
-      setMemberships((old) => [{ id: Date.now(), customer: form.customer, plan: form.planName.trim(), interval: form.billingInterval as Membership["interval"], price, startDate: form.date, endDate: form.endsOn, status: "Ativo" }, ...old]);
+      setMemberships((old) => {
+        const id = old.reduce((maxId, membership) => Math.max(maxId, membership.id), 0) + 1;
+        return [{ id, customer: form.customer, plan: form.planName.trim(), interval: form.billingInterval as Membership["interval"], price, startDate: form.date, endDate: form.endsOn, status: "Ativo" }, ...old];
+      });
       setActive("Planos e contratos"); setNotice("Contrato demonstrativo criado. Nenhuma cobrança foi lançada no Financeiro.");
     } else if (modal === "groupSession") {
       const title = form.groupTitle.trim();
       const capacity = Number(form.groupCapacity);
-      if (!title || !Number.isInteger(capacity) || capacity < 1 || capacity > 500) {
-        setNotice("Informe título da turma e capacidade entre 1 e 500 vagas."); return;
+      if (!title || title.length > 120 || !Number.isInteger(capacity) || capacity < 1 || capacity > 500) {
+        setNotice("Informe título da turma (até 120 caracteres) e capacidade entre 1 e 500 vagas."); return;
       }
-      setGroupSessions(old => [{ id: Date.now(), title, date: form.groupDate, time: form.groupTime, capacity, enrolledCustomers: [], waitlistCustomers: [], attendedCustomers: [], status: "Agendada" }, ...old]);
+      if (!isValidFutureBookingTime(form.groupDate, form.groupTime, today())) {
+        setNotice("Informe uma data futura ou de hoje e um horário válido que ainda não passou para a turma."); return;
+      }
+      setGroupSessions(old => {
+        const id = old.reduce((maxId, session) => Math.max(maxId, session.id), 0) + 1;
+        return [{ id, title, date: form.groupDate, time: form.groupTime, capacity, enrolledCustomers: [], waitlistCustomers: [], attendedCustomers: [], status: "Agendada" }, ...old];
+      });
       setActive("Agenda"); setNotice("Turma / sessão em grupo criada com sucesso.");
     }
     setModal(null);
@@ -416,7 +445,19 @@ export function DemoDashboard() {
 
   const restoreCustomer = (id: number) => {
     const customer = customers.find((item) => item.id === id);
-    if (!customer) return;
+    if (!customer || customer.status !== "Arquivado") return;
+    const email = customer.email.trim().toLowerCase();
+    const phoneDigits = normalizePhoneDigits(customer.phone);
+    const duplicate = customers.some(item =>
+      item.id !== id && item.status !== "Arquivado" &&
+      ((email && item.email.trim().toLowerCase() === email) ||
+        (phoneDigits && item.countryCode === customer.countryCode && normalizePhoneDigits(item.phone) === phoneDigits) ||
+        item.name.trim().toLocaleLowerCase("pt-BR") === customer.name.trim().toLocaleLowerCase("pt-BR"))
+    );
+    if (duplicate) {
+      setNotice("Não foi possível restaurar: outro cliente ativo já utiliza esse nome, e-mail ou telefone. Atualize o cadastro arquivado primeiro.");
+      return;
+    }
     setCustomers((old) => old.map((item) => item.id === id ? { ...item, status: "Ativo" } : item));
     setNotice(`Cliente ${customer.name} restaurado para o status Ativo.`);
   };
@@ -425,20 +466,79 @@ export function DemoDashboard() {
     e.preventDefault();
     if (!editingCustomer) return;
     const name = editingCustomer.name.trim();
-    if (!name) { setNotice("O nome do cliente não pode ficar em branco."); return; }
-    setCustomers(old => old.map(c => c.id === editingCustomer.id ? { ...editingCustomer, name } : c));
+    const email = editingCustomer.email.trim().toLowerCase();
+    const phone = editingCustomer.phone.trim();
+    const phoneDigits = normalizePhoneDigits(phone);
+    if (!name || name.length < 2 || name.length > 120) {
+      setNotice("Informe um nome com pelo menos 2 e no máximo 120 caracteres.");
+      return;
+    }
+    if (!isValidEmailAddress(email)) {
+      setNotice("Informe um e-mail válido ou deixe o campo vazio.");
+      return;
+    }
+    if (phone && phoneDigits.length < 8) {
+      setNotice("Informe um telefone válido com pelo menos 8 dígitos ou deixe o campo vazio.");
+      return;
+    }
+    const duplicate = customers.some(customer =>
+      customer.id !== editingCustomer.id &&
+      customer.status !== "Arquivado" &&
+      ((email && customer.email.trim().toLowerCase() === email) ||
+        (phoneDigits && customer.countryCode === editingCustomer.countryCode && normalizePhoneDigits(customer.phone) === phoneDigits))
+    );
+    if (duplicate) {
+      setNotice("Já existe outro cliente ativo com esse e-mail ou telefone.");
+      return;
+    }
+    const currentCustomer = customers.find(customer => customer.id === editingCustomer.id);
+    if (!currentCustomer) {
+      setNotice("Este cliente não está mais disponível. Atualize a lista e tente novamente.");
+      setEditingCustomer(null);
+      return;
+    }
+    const previousName = currentCustomer.name;
+    const normalizedName = name.toLocaleLowerCase("pt-BR");
+    const duplicateName = customers.some(customer =>
+      customer.id !== editingCustomer.id && customer.status !== "Arquivado" &&
+      customer.name.trim().toLocaleLowerCase("pt-BR") === normalizedName
+    );
+    if (duplicateName) {
+      setNotice("Já existe outro cliente ativo com esse nome. Utilize um nome diferente.");
+      return;
+    }
+    setCustomers(old => old.map(c => c.id === editingCustomer.id
+      ? { ...editingCustomer, name, email, phone, notes: editingCustomer.notes?.trim() ?? "" }
+      : c));
+    if (previousName !== name) {
+      // Keep all name-based demo relations consistent when a customer is renamed.
+      setBookings(old => old.map(item => item.customer === previousName ? { ...item, customer: name } : item));
+      setMemberships(old => old.map(item => item.customer === previousName ? { ...item, customer: name } : item));
+      setGroupSessions(old => old.map(item => ({
+        ...item,
+        enrolledCustomers: item.enrolledCustomers.map(value => value === previousName ? name : value),
+        waitlistCustomers: item.waitlistCustomers.map(value => value === previousName ? name : value),
+        attendedCustomers: item.attendedCustomers.map(value => value === previousName ? name : value),
+      })));
+      setCustomerDetail(current => current?.id === editingCustomer.id ? { ...current, name, email, phone, notes: editingCustomer.notes?.trim() ?? "" } : current);
+    }
     setEditingCustomer(null);
-    setNotice("Dados do cliente atualizados com sucesso.");
+    setNotice("Dados do cliente atualizados. Agendamentos, contratos e turmas vinculados também foram atualizados.");
   };
 
   const saveEditedService = (e: FormEvent) => {
     e.preventDefault();
     if (!editingService) return;
     const name = editingService.name.trim();
-    if (!name || editingService.duration < 5 || editingService.price < 0) {
-      setNotice("Informe nome, duração válida (mín. 5 min) e preço válido."); return;
+    if (!name || name.length > 180 || editingService.category.trim().length > 80 ||
+        !Number.isInteger(editingService.duration) || editingService.duration < 5 || editingService.duration > 1440 ||
+        !Number.isFinite(editingService.price) || editingService.price < 0) {
+      setNotice("Informe nome (até 180 caracteres), categoria (até 80), duração entre 5 e 1440 minutos e preço válido."); return;
     }
-    setServices(old => old.map(s => s.id === editingService.id ? { ...editingService, name } : s));
+    if (services.some(service => service.id !== editingService.id && service.name.trim().toLocaleLowerCase() === name.toLocaleLowerCase())) {
+      setNotice("Já existe outro serviço com esse nome. Use um nome diferente."); return;
+    }
+    setServices(old => old.map(s => s.id === editingService.id ? { ...editingService, name, category: editingService.category.trim() } : s));
     setEditingService(null);
     setNotice("Serviço atualizado com sucesso no catálogo local.");
   };
@@ -446,6 +546,18 @@ export function DemoDashboard() {
   const saveEditedBooking = (e: FormEvent) => {
     e.preventDefault();
     if (!editingBooking) return;
+    if (!customers.some(customer => customer.name === editingBooking.customer && customer.status !== "Arquivado")) {
+      setNotice("Selecione um cliente ativo antes de atualizar o agendamento.");
+      return;
+    }
+    if (!services.some(service => service.name === editingBooking.service && service.active !== false)) {
+      setNotice("Selecione um serviço ativo antes de atualizar o agendamento.");
+      return;
+    }
+    if (!isValidFutureBookingTime(editingBooking.date, editingBooking.time, today())) {
+      setNotice("Informe uma data futura ou de hoje e um horário válido que ainda não passou.");
+      return;
+    }
     const durationFor = (serviceName: string) => services.find((service) => service.name === serviceName)?.duration ?? 30;
     const otherBookings = bookings.filter(b => b.id !== editingBooking.id);
     const conflict = hasBookingConflict(editingBooking.date, editingBooking.time, durationFor(editingBooking.service), otherBookings, durationFor);
@@ -504,7 +616,7 @@ export function DemoDashboard() {
   };
 
   const exportWorkspaceBackup = () => {
-    const backup = { format: "kovian-demo-backup", version: 1, exportedAt: new Date().toISOString(), branding, customers, bookings, entries, services, memberships, groupSessions };
+    const backup = { format: "kovian-demo-backup", version: 2, exportedAt: new Date().toISOString(), branding, customers, bookings, entries, services, memberships, groupSessions, demoPaymentProvider };
     const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
@@ -524,26 +636,44 @@ export function DemoDashboard() {
       if (!parsed || typeof parsed !== "object") throw new Error("O arquivo não contém um backup válido.");
       const data = parsed as Record<string, unknown>;
       const isRecordArray = (value: unknown): value is Array<Record<string, unknown>> => Array.isArray(value) && value.every(item => item !== null && typeof item === "object" && !Array.isArray(item));
-      if (data.format !== "kovian-demo-backup" || data.version !== 1 || !data.branding || typeof data.branding !== "object" || !isRecordArray(data.customers) || !isRecordArray(data.bookings) || !isRecordArray(data.entries) || !isRecordArray(data.services) || !isRecordArray(data.memberships) || !isRecordArray(data.groupSessions)) throw new Error("Estrutura incompatível. Selecione um backup JSON exportado pelo KOVIAN.");
+      if (data.format !== "kovian-demo-backup" || ![1, 2].includes(Number(data.version)) || !data.branding || typeof data.branding !== "object" || !isRecordArray(data.customers) || !isRecordArray(data.bookings) || !isRecordArray(data.entries) || !isRecordArray(data.services) || !isRecordArray(data.memberships) || !isRecordArray(data.groupSessions)) throw new Error("Estrutura incompatível. Selecione um backup JSON exportado pelo KOVIAN.");
+      const validPaymentProvider = (value: unknown): value is "NONE" | "STRIPE_CONNECT" | "MERCADO_PAGO" | "ASAAS" | "PAGARME" =>
+        value === undefined || ["NONE", "STRIPE_CONNECT", "MERCADO_PAGO", "ASAAS", "PAGARME"].includes(String(value));
+      if (!validPaymentProvider(data.demoPaymentProvider)) throw new Error("O provedor de pagamento informado no backup é inválido.");
       const nextBranding = data.branding as TenantBranding;
       if (typeof nextBranding.businessName !== "string" || typeof nextBranding.shortName !== "string" || typeof nextBranding.accentColor !== "string" || !/^#[0-9a-fA-F]{6}$/.test(nextBranding.accentColor)) throw new Error("A identidade visual do backup é inválida.");
       const validDate = (value: unknown) => typeof value === "string" && (value === "" || /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`)) && new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value);
       const validTime = (value: unknown) => typeof value === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
       const validId = (value: unknown) => typeof value === "number" && Number.isSafeInteger(value) && value > 0;
       const uniqueIds = (rows: Array<Record<string, unknown>>) => rows.every(row => validId(row.id)) && new Set(rows.map(row => row.id)).size === rows.length;
-      const validCustomers = uniqueIds(data.customers) && data.customers.every(c => typeof c.name === "string" && c.name.trim().length > 0 && c.name.length <= 120 && typeof c.email === "string" && c.email.length <= 180 && typeof c.phone === "string" && c.phone.length <= 40 && typeof c.countryCode === "string" && c.countryCode.length <= 8 && ["Ativo", "Lead", "Arquivado"].includes(String(c.status)));
-      const validBookings = uniqueIds(data.bookings) && data.bookings.every(b => typeof b.customer === "string" && b.customer.trim().length > 0 && typeof b.service === "string" && b.service.trim().length > 0 && validDate(b.date) && validTime(b.time) && ["Confirmado", "Aguardando", "Concluído", "Cancelado"].includes(String(b.status)));
+      const isStringArray = (value: unknown): value is string[] => Array.isArray(value) && value.every(item => typeof item === "string");
+      const uniqueStrings = (values: string[]) => new Set(values).size === values.length;
+      const activeCustomers = data.customers.filter(c => c.status !== "Arquivado");
+      const activeNames = activeCustomers.map(c => String(c.name ?? "").trim().toLocaleLowerCase("pt-BR")).filter(Boolean);
+      const activeEmails = activeCustomers.map(c => String(c.email ?? "").trim().toLowerCase()).filter(Boolean);
+      const activePhones = activeCustomers.map(c => `${String(c.countryCode ?? "").toUpperCase()}:${normalizePhoneDigits(String(c.phone ?? ""))}`).filter(value => !value.endsWith(":"));
+      const uniqueActiveContacts = uniqueStrings(activeNames) && uniqueStrings(activeEmails) && uniqueStrings(activePhones);
+      const validCustomers = uniqueIds(data.customers) && data.customers.every(c =>
+        typeof c.name === "string" && c.name.trim().length >= 2 && c.name.length <= 120 &&
+        typeof c.email === "string" && c.email.length <= 180 && isValidEmailAddress(c.email) &&
+        typeof c.phone === "string" && c.phone.length <= 40 &&
+        (!c.phone.trim() || normalizePhoneDigits(c.phone).length >= 8) &&
+        typeof c.countryCode === "string" && c.countryCode.length <= 8 &&
+        (c.notes === undefined || typeof c.notes === "string" && c.notes.length <= 1000) &&
+        ["Ativo", "Lead", "Arquivado"].includes(String(c.status))
+      );
+      const validBookings = uniqueIds(data.bookings) && data.bookings.every(b => typeof b.customer === "string" && b.customer.trim().length > 0 && typeof b.service === "string" && b.service.trim().length > 0 && validDate(b.date) && validTime(b.time) && ["Confirmado", "Aguardando", "Concluído", "Cancelado", "Ausente"].includes(String(b.status)));
       const validEntries = uniqueIds(data.entries) && data.entries.every(e => typeof e.description === "string" && e.description.trim().length > 0 && e.description.length <= 140 && ["Receita", "Despesa"].includes(String(e.type)) && typeof e.amount === "number" && Number.isFinite(e.amount) && e.amount >= 0 && validDate(e.date) && ["Recebido", "Pendente"].includes(String(e.status)));
       const validServices = uniqueIds(data.services) && data.services.every(s => typeof s.name === "string" && s.name.trim().length > 0 && s.name.length <= 180 && typeof s.category === "string" && s.category.length <= 80 && typeof s.duration === "number" && Number.isInteger(s.duration) && s.duration >= 5 && s.duration <= 1440 && typeof s.price === "number" && Number.isFinite(s.price) && s.price >= 0 && (s.active === undefined || typeof s.active === "boolean"));
       const validMemberships = uniqueIds(data.memberships) && data.memberships.every(m => typeof m.customer === "string" && m.customer.trim().length > 0 && typeof m.plan === "string" && m.plan.trim().length > 0 && m.plan.length <= 120 && ["Semanal", "Mensal", "Trimestral", "Anual"].includes(String(m.interval)) && typeof m.price === "number" && Number.isFinite(m.price) && m.price >= 0 && validDate(m.startDate) && validDate(m.endDate) && ["Ativo", "Congelado", "Cancelado"].includes(String(m.status)));
-      const validGroups = uniqueIds(data.groupSessions) && data.groupSessions.every(g => typeof g.title === "string" && g.title.trim().length > 0 && g.title.length <= 140 && validDate(g.date) && validTime(g.time) && typeof g.capacity === "number" && Number.isInteger(g.capacity) && g.capacity > 0 && Array.isArray(g.enrolledCustomers) && g.enrolledCustomers.every(n => typeof n === "string") && Array.isArray(g.waitlistCustomers) && g.waitlistCustomers.every(n => typeof n === "string") && Array.isArray(g.attendedCustomers) && g.attendedCustomers.every(n => typeof n === "string") && ["Agendada", "Cancelada", "Concluída"].includes(String(g.status)));
-      if (!validCustomers || !validBookings || !validEntries || !validServices || !validMemberships || !validGroups) throw new Error("Há registros com campos inválidos, datas incorretas ou IDs duplicados. Nenhum dado foi alterado.");
+      const validGroups = uniqueIds(data.groupSessions) && data.groupSessions.every(g => typeof g.title === "string" && g.title.trim().length > 0 && g.title.length <= 140 && validDate(g.date) && validTime(g.time) && typeof g.capacity === "number" && Number.isInteger(g.capacity) && g.capacity > 0 && isStringArray(g.enrolledCustomers) && uniqueStrings(g.enrolledCustomers) && g.enrolledCustomers.length <= g.capacity && isStringArray(g.waitlistCustomers) && uniqueStrings(g.waitlistCustomers) && isStringArray(g.attendedCustomers) && uniqueStrings(g.attendedCustomers) && g.attendedCustomers.every(name => (g.enrolledCustomers as string[]).includes(name)) && !g.waitlistCustomers.some(name => (g.enrolledCustomers as string[]).includes(name)) && ["Agendada", "Cancelada", "Concluída"].includes(String(g.status)));
+      if (!validCustomers || !uniqueActiveContacts || !validBookings || !validEntries || !validServices || !validMemberships || !validGroups) throw new Error("Há registros com campos inválidos, datas incorretas ou IDs duplicados. Nenhum dado foi alterado.");
       const customerNames = new Set(data.customers.map(c => c.name));
       const serviceNames = new Set(data.services.map(s => s.name));
       if (data.bookings.some(b => !customerNames.has(b.customer as string) || !serviceNames.has(b.service as string)) || data.memberships.some(m => !customerNames.has(m.customer as string)) || data.groupSessions.some(g => [...g.enrolledCustomers as string[], ...g.waitlistCustomers as string[], ...g.attendedCustomers as string[]].some(name => !customerNames.has(name)))) throw new Error("O backup contém referências a clientes ou serviços inexistentes. Nenhum dado foi alterado.");
       const proceed = typeof window !== "undefined" && typeof window.confirm === "function" ? window.confirm(`Importar este backup substituirá os dados locais atuais de ${branding.businessName || "Minha empresa"}. Essa ação não pode ser desfeita. Continuar?`) : true;
       if (!proceed) return;
-      setBranding(nextBranding); setCustomers(data.customers as Customer[]); setBookings(data.bookings as Booking[]); setEntries(data.entries as Entry[]); setServices(data.services as Service[]); setMemberships(data.memberships as Membership[]); setGroupSessions(data.groupSessions as GroupSession[]); setQuery(""); setActive("Visão geral");
+      setBranding(nextBranding); setCustomers(data.customers as Customer[]); setBookings(data.bookings as Booking[]); setEntries(data.entries as Entry[]); setServices(data.services as Service[]); setMemberships(data.memberships as Membership[]); setGroupSessions(data.groupSessions as GroupSession[]); setDemoPaymentProvider((data.demoPaymentProvider as typeof demoPaymentProvider | undefined) ?? "NONE"); setQuery(""); setActive("Visão geral");
       setNotice("Backup importado com sucesso para este navegador. Os dados não foram enviados ao servidor.");
     } catch (error) { setNotice(`Não foi possível importar o backup: ${error instanceof Error ? error.message : "arquivo inválido"}`); }
   };
@@ -551,19 +681,66 @@ export function DemoDashboard() {
   const enrollInGroupSession = (id: number) => {
     const session = groupSessions.find((item) => item.id === id);
     if (!session) return;
+    if (session.status !== "Agendada") {
+      setNotice("Inscrições disponíveis somente para sessões agendadas.");
+      return;
+    }
     const customer = customers.find((item) => item.status !== "Arquivado" && !session.enrolledCustomers.includes(item.name) && !session.waitlistCustomers.includes(item.name));
     if (!customer) { setNotice("Todos os clientes demonstrativos já estão inscritos ou na lista de espera."); return; }
     setGroupSessions((old) => old.map((item) => item.id !== id ? item : item.enrolledCustomers.length < item.capacity ? { ...item, enrolledCustomers: [...item.enrolledCustomers, customer.name] } : { ...item, waitlistCustomers: [...item.waitlistCustomers, customer.name] }));
     setNotice(session.enrolledCustomers.length < session.capacity ? `${customer.name} inscrito na sessão.` : `${customer.name} adicionado à lista de espera.`);
   };
 
-  const checkInGroupSession = (id: number) => {
+  const checkInGroupSession = (id: number, customerName: string) => {
     const session = groupSessions.find((item) => item.id === id);
-    if (!session) return;
-    const next = session.enrolledCustomers.find((name) => !session.attendedCustomers.includes(name));
-    if (!next) { setNotice("Não há inscrições pendentes de presença nesta sessão."); return; }
-    setGroupSessions((old) => old.map((item) => item.id === id ? { ...item, attendedCustomers: [...item.attendedCustomers, next] } : item));
-    setNotice(`Presença registrada para ${next}.`);
+    if (!session || session.status !== "Agendada") return;
+    if (!session.enrolledCustomers.includes(customerName)) {
+      setNotice("Somente clientes inscritos podem ter presença registrada.");
+      return;
+    }
+    if (session.attendedCustomers.includes(customerName)) {
+      setNotice("A presença deste cliente já foi registrada.");
+      return;
+    }
+    setGroupSessions((old) => old.map((item) => item.id === id
+      ? { ...item, attendedCustomers: item.attendedCustomers.includes(customerName) ? item.attendedCustomers : [...item.attendedCustomers, customerName] }
+      : item));
+    setNotice(`Presença registrada para ${customerName}.`);
+  };
+
+  const removeGroupEnrollment = (id: number, customerName: string) => {
+    const session = groupSessions.find((item) => item.id === id);
+    if (!session || session.status !== "Agendada" || !session.enrolledCustomers.includes(customerName)) return;
+    if (session.attendedCustomers.includes(customerName)) {
+      setNotice("Não é possível remover uma inscrição após a presença ter sido registrada.");
+      return;
+    }
+    setGroupSessions((old) => old.map((item) => item.id === id ? {
+      ...item,
+      enrolledCustomers: item.enrolledCustomers.filter(name => name !== customerName),
+    } : item));
+    setNotice(`${customerName} removido(a) da turma. A vaga ficou disponível para a lista de espera.`);
+  };
+
+  const promoteWaitlistCustomer = (id: number) => {
+    const session = groupSessions.find((item) => item.id === id);
+    if (!session || session.status !== "Agendada") return;
+    if (session.enrolledCustomers.length >= session.capacity || session.waitlistCustomers.length === 0) {
+      setNotice("Não há vaga disponível ou clientes aguardando nesta sessão.");
+      return;
+    }
+    const [nextCustomer, ...remaining] = session.waitlistCustomers;
+    setGroupSessions((old) => old.map((item) => item.id === id
+      ? { ...item, enrolledCustomers: [...item.enrolledCustomers, nextCustomer], waitlistCustomers: remaining }
+      : item));
+    setNotice(`${nextCustomer} promovido(a) da lista de espera.`);
+  };
+
+  const updateGroupSessionStatus = (id: number, status: GroupSession["status"]) => {
+    const session = groupSessions.find((item) => item.id === id);
+    if (!session || session.status !== "Agendada" || !["Cancelada", "Concluída"].includes(status)) return;
+    setGroupSessions((old) => old.map((item) => item.id === id ? { ...item, status } : item));
+    setNotice(status === "Cancelada" ? "Turma cancelada. Inscrições e presenças foram preservadas no histórico." : "Turma concluída. O histórico de presenças foi preservado.");
   };
 
   const shiftDate = (deltaDays: number) => {
@@ -1268,9 +1445,26 @@ export function DemoDashboard() {
                           <span style={{ fontWeight: "600", color: "#4b5563" }}>Inscritos:</span>
                           <div style={{ display: "flex", flexWrap: "wrap", gap: "4px", marginTop: "4px" }}>
                             {session.enrolledCustomers.map(name => (
-                              <span key={name} style={{ background: "#fff", border: "1px solid #e5e7eb", padding: "2px 6px", borderRadius: "4px", fontSize: "10px" }}>
-                                {name} {session.attendedCustomers.includes(name) ? "✓" : ""}
-                              </span>
+                              <div key={name} style={{ display: "flex", gap: "4px", flexWrap: "wrap" }}>
+                              <button
+                                type="button"
+                                onClick={() => checkInGroupSession(session.id, name)}
+                                disabled={session.status !== "Agendada" || session.attendedCustomers.includes(name)}
+                                aria-label={session.attendedCustomers.includes(name) ? `Presença registrada: ${name}` : `Registrar presença de ${name}`}
+                                style={{ background: session.attendedCustomers.includes(name) ? "#dcfce7" : "#fff", border: "1px solid #e5e7eb", padding: "3px 7px", borderRadius: "4px", fontSize: "10px", cursor: "pointer" }}
+                              >
+                                {name} {session.attendedCustomers.includes(name) ? "✓ Presente" : "· Marcar presença"}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => removeGroupEnrollment(session.id, name)}
+                                disabled={session.status !== "Agendada" || session.attendedCustomers.includes(name)}
+                                aria-label={`Remover ${name} da turma`}
+                                style={{ background: "#fff", border: "1px solid #fecaca", color: "#b91c1c", padding: "3px 7px", borderRadius: "4px", fontSize: "10px", cursor: "pointer" }}
+                              >
+                                Remover
+                              </button>
+                              </div>
                             ))}
                           </div>
                         </div>
@@ -1280,8 +1474,14 @@ export function DemoDashboard() {
                         <button onClick={() => enrollInGroupSession(session.id)} disabled={session.status !== "Agendada"}>
                           <Plus size={15}/> Inscrever cliente
                         </button>
-                        <button onClick={() => checkInGroupSession(session.id)} disabled={session.status !== "Agendada"}>
-                          <Check size={15}/> Registrar presença
+                        <button onClick={() => promoteWaitlistCustomer(session.id)} disabled={session.status !== "Agendada" || session.enrolledCustomers.length >= session.capacity || session.waitlistCustomers.length === 0}>
+                          <Users size={15}/> Promover espera
+                        </button>
+                        <button onClick={() => updateGroupSessionStatus(session.id, "Concluída")} disabled={session.status !== "Agendada"}>
+                          <Check size={15}/> Concluir turma
+                        </button>
+                        <button onClick={() => updateGroupSessionStatus(session.id, "Cancelada")} disabled={session.status !== "Agendada"}>
+                          <X size={15}/> Cancelar turma
                         </button>
                       </div>
                     </article>
@@ -1765,6 +1965,10 @@ export function DemoDashboard() {
                     <input type="email" maxLength={180} value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} placeholder="cliente@email.com" />
                   </label>
                   <label>
+                    Observações
+                    <textarea rows={3} maxLength={1000} value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} placeholder="Informações administrativas não sensíveis" />
+                  </label>
+                  <label>
                     País do cliente
                     <select value={form.countryCode} onChange={e => setForm({ ...form, countryCode: e.target.value })}>
                       <option value="BR">{t("Brasil (+55)", "Brazil (+55)")}</option>
@@ -2004,6 +2208,16 @@ export function DemoDashboard() {
                 </label>
               </div>
               <label>
+                Observações
+                <textarea
+                  rows={3}
+                  maxLength={1000}
+                  value={editingCustomer.notes ?? ""}
+                  onChange={e => setEditingCustomer({ ...editingCustomer, notes: e.target.value })}
+                  placeholder="Informações administrativas não sensíveis"
+                />
+              </label>
+              <label>
                 Status do cliente
                 <select
                   value={editingCustomer.status}
@@ -2185,6 +2399,13 @@ export function DemoDashboard() {
                 </div>
               </div>
 
+              {customerDetail.notes?.trim() && (
+                <div style={{ background: "#f8f9fc", padding: "12px", borderRadius: "10px" }}>
+                  <strong style={{ fontSize: "12px", display: "block", marginBottom: "6px" }}>Observações</strong>
+                  <p style={{ fontSize: "12px", whiteSpace: "pre-wrap", margin: 0 }}>{customerDetail.notes}</p>
+                </div>
+              )}
+
               <div>
                 <strong style={{ fontSize: "12px", display: "block", marginBottom: "8px" }}>Histórico de agendamentos</strong>
                 <div style={{ maxHeight: "140px", overflowY: "auto", border: "1px solid #eceef3", borderRadius: "8px" }}>
@@ -2239,18 +2460,22 @@ export function DemoDashboard() {
           isOpen={csvImportOpen}
           onClose={() => setCsvImportOpen(false)}
           isDemo={true}
-          existingCustomers={customers.map(c => ({ fullName: c.name, email: c.email, phone: c.phone }))}
+          existingCustomers={customers.filter(c => c.status !== "Arquivado").map(c => ({ fullName: c.name, email: c.email, phone: c.phone }))}
           onSuccess={(count, newItems) => {
             if (newItems && newItems.length > 0) {
-              const formatted: Customer[] = newItems.map((item, idx) => ({
-                id: Date.now() + idx,
-                name: item.fullName,
-                email: item.email || "",
-                phone: item.phone || "",
-                countryCode: "BR",
-                status: (item.status === "LEAD" ? "Lead" : item.status === "ARCHIVED" ? "Arquivado" : "Ativo") as Customer["status"],
-              }));
-              setCustomers(prev => [...prev, ...formatted]);
+              setCustomers(prev => {
+                const nextId = prev.reduce((maxId, customer) => Math.max(maxId, customer.id), 0) + 1;
+                const formatted: Customer[] = newItems.map((item, idx) => ({
+                  id: nextId + idx,
+                  name: item.fullName.trim(),
+                  email: item.email?.trim() || "",
+                  phone: item.phone?.trim() || "",
+                  countryCode: "BR",
+                  notes: item.notes?.trim() || "",
+                  status: (item.status === "LEAD" ? "Lead" : item.status === "ARCHIVED" ? "Arquivado" : "Ativo") as Customer["status"],
+                }));
+                return [...prev, ...formatted];
+              });
             }
             setNotice(language === "en" ? `${count} customers successfully imported!` : `${count} clientes importados com sucesso!`);
             setCsvImportOpen(false);

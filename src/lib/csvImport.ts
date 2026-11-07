@@ -274,7 +274,7 @@ export function validateImportRows(
     existingCustomers.map(c => normalizePhone(c.phone || "")).filter(Boolean)
   );
   const existingNameSet = new Set(
-    existingCustomers.map(c => c.fullName.trim().toLowerCase())
+    existingCustomers.map(c => c.fullName.trim().toLocaleLowerCase("pt-BR"))
   );
 
   let invalidCount = 0;
@@ -295,22 +295,27 @@ export function validateImportRows(
       errors.push("Nome completo é obrigatório");
     } else if (fullName.length < 2) {
       errors.push("Nome deve ter pelo menos 2 caracteres");
-    } else if (fullName.length > 180) {
-      errors.push("Nome excede o limite de 180 caracteres");
+    } else if (fullName.length > 120) {
+      errors.push("Nome excede o limite de 120 caracteres");
     }
 
     // Validation 2: Email format if provided
     if (email && !isValidEmail(email)) {
-      errors.push("Formato de e-mail inválido");
+      errors.push("Formato de e-mail inválido ou excede 320 caracteres");
     }
 
     // Validation 3: Phone format if provided
     const cleanPhone = normalizePhone(phone);
     if (phone && cleanPhone.replace(/\D/g, "").length < 8) {
       errors.push("Telefone inválido (mínimo 8 dígitos)");
+    } else if (phone && cleanPhone.length > 40) {
+      errors.push("Telefone excede o limite de 40 caracteres");
+    }
+    if (notes.length > 1000) {
+      errors.push("Observações excedem o limite de 1.000 caracteres");
     }
 
-    // Duplicate detection in file
+    // Check email and phone independently: one matching field is enough to identify a duplicate.
     let isDuplicateInFile = false;
     const normEmail = normalizeEmail(email);
     if (normEmail) {
@@ -320,32 +325,36 @@ export function validateImportRows(
       } else {
         seenEmails.add(normEmail);
       }
-    } else if (cleanPhone && fullName) {
-      const compositeKey = `${fullName.toLowerCase()}_${cleanPhone}`;
-      if (seenPhones.has(compositeKey)) {
+    }
+    if (cleanPhone) {
+      if (seenPhones.has(cleanPhone)) {
         isDuplicateInFile = true;
-        errors.push("Cliente com mesmo nome e telefone duplicado no arquivo");
+        errors.push("Telefone duplicado dentro do próprio arquivo");
       } else {
-        seenPhones.add(compositeKey);
+        seenPhones.add(cleanPhone);
       }
-    } else if (fullName) {
-      if (seenNames.has(fullName.toLowerCase())) {
+    }
+    if (fullName) {
+      const normalizedName = fullName.trim().toLocaleLowerCase("pt-BR");
+      if (seenNames.has(normalizedName)) {
         isDuplicateInFile = true;
         errors.push("Nome duplicado no arquivo");
       } else {
-        seenNames.add(fullName.toLowerCase());
+        seenNames.add(normalizedName);
       }
     }
 
-    // Duplicate detection in existing database
+    // Compare each available contact field against existing records independently.
     let isDuplicateInExisting = false;
     if (normEmail && existingEmailSet.has(normEmail)) {
       isDuplicateInExisting = true;
       errors.push("E-mail já cadastrado na empresa");
-    } else if (cleanPhone && existingPhoneSet.has(cleanPhone)) {
+    }
+    if (cleanPhone && existingPhoneSet.has(cleanPhone)) {
       isDuplicateInExisting = true;
       errors.push("Telefone já cadastrado na empresa");
-    } else if (!normEmail && !cleanPhone && existingNameSet.has(fullName.toLowerCase())) {
+    }
+    if (fullName && existingNameSet.has(fullName.trim().toLocaleLowerCase("pt-BR"))) {
       isDuplicateInExisting = true;
       errors.push("Cliente com este nome já existe na empresa");
     }
@@ -399,10 +408,10 @@ export function escapeCsvCell(value: unknown): string {
 export function generateSampleCsv(delimiter = ";"): string {
   const headers = ["Nome Completo", "E-mail", "Telefone", "Status", "Observações"];
   const rows = [
-    ["João Carlos da Silva", "joao.silva@exemplo.com", "(11) 98765-4321", "Ativo", "Aluno de Pilates - Terça e Quinta"],
-    ["Maria Conceição Santos", "maria.santos@exemplo.com", "(21) 99887-1122", "Ativo", "Atestado médico entregue"],
-    ["Ana Beatriz Ferreira", "ana.ferreira@exemplo.com", "(31) 97654-3210", "Lead", "Interesse em sessões individuais"],
-    ["Carlos Eduardo Lima", "carlos.lima@exemplo.com", "(41) 98822-3344", "Ativo", "Plano trimestral"],
+    ["João Carlos da Silva", "joao.silva@exemplo.com", "(31) 98765-4321", "Ativo", "Turma Funcional - manhã"],
+    ["Maria Conceição Santos", "maria.santos@exemplo.com", "(38) 99887-1122", "Ativo", "Turma Funcional - noite"],
+    ["Ana Beatriz Ferreira", "ana.ferreira@exemplo.com", "(38) 97654-3210", "Lead", "Interesse no Funcional Kids"],
+    ["Carlos Eduardo Lima", "carlos.lima@exemplo.com", "(38) 98822-3344", "Ativo", "Personal Trainer"],
   ];
 
   const headerLine = headers.map(escapeCsvCell).join(delimiter);

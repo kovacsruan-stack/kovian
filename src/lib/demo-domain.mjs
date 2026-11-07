@@ -1,5 +1,5 @@
-/** Pure domain rules shared by the local demo UI and its Node tests. */
-function parseCalendarDate(value) {
+/** Pure domain rules shared by the local demo UI and its Node tests, including runtime email validation. */
+export function parseCalendarDate(value) {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
   const [year, month, day] = value.split("-").map(Number);
   const parsed = new Date(0);
@@ -14,6 +14,13 @@ function parseClockTime(value) {
   const [hours, minutes] = value.split(":").map(Number);
   if (hours > 23 || minutes > 59) return null;
   return hours * 60 + minutes;
+}
+
+export function isValidEmailAddress(value) {
+  const email = String(value ?? "").trim();
+  if (!email) return true;
+  if (email.length > 320) return false;
+  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
 }
 
 export function normalizePhoneDigits(value) {

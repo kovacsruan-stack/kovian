@@ -3,8 +3,10 @@ import assert from "node:assert/strict";
 import {
   hasBookingConflict,
   isCsvFormulaLike,
+  isValidEmailAddress,
   isValidFutureBookingTime,
   normalizePhoneDigits,
+  parseCalendarDate,
 } from "../src/lib/demo-domain.mjs";
 
 test("booking time validation rejects malformed, past-date, and elapsed same-day times", () => {
@@ -56,4 +58,24 @@ test("CSV formula detection catches spreadsheet operators after leading whitespa
   assert.equal(isCsvFormulaLike("-12"), true);
   assert.equal(isCsvFormulaLike("@cmd"), true);
   assert.equal(isCsvFormulaLike("texto"), false);
+});
+
+test("customer email validation accepts optional blank values and rejects malformed or oversized addresses", () => {
+  assert.equal(isValidEmailAddress(""), true);
+  assert.equal(isValidEmailAddress("  "), true);
+  assert.equal(isValidEmailAddress("ruan@example.com"), true);
+  assert.equal(isValidEmailAddress("ruan+studio@example.com"), true);
+  assert.equal(isValidEmailAddress("invalid-email"), false);
+  assert.equal(isValidEmailAddress("ruan@localhost"), false);
+  assert.equal(isValidEmailAddress("ruan @example.com"), false);
+  assert.equal(isValidEmailAddress("a".repeat(309) + "@example.com"), false);
+});
+
+test("calendar date parser rejects impossible dates and accepts valid leap days", () => {
+  assert.equal(parseCalendarDate("2024-02-29") !== null, true);
+  assert.equal(parseCalendarDate("2026-02-29"), null);
+  assert.equal(parseCalendarDate("2026-13-01"), null);
+  assert.equal(parseCalendarDate("2026-04-31"), null);
+  assert.equal(parseCalendarDate("2026-04-30") !== null, true);
+  assert.equal(parseCalendarDate(""), null);
 });
