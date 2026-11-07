@@ -26,6 +26,9 @@ test("MFIT panel does not claim a live connection or execute external writes", (
   assert.match(panel, /Nenhuma consulta ou alteração externa é executada/);
   assert.match(api, /getTrainerModuleOverview/);
   assert.match(api, /DOCUMENTED_NOT_CONNECTED/);
+  assert.match(api, /requiresIdempotency/);
+  assert.match(api, /requiresReconciliation/);
+  assert.match(panel, /Reconciliação antes de repetir/);
 });
 
 test("MFIT is registered through the governed KOVIAN integration boundary", () => {
