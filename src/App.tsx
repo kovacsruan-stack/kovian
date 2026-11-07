@@ -806,7 +806,7 @@ export function DemoDashboard() {
           <div className="profile-avatar">{userProfile?.name ? userProfile.name.slice(0, 2).toUpperCase() : "KD"}</div>
           <div className="profile-copy">
             <strong>{userProfile?.name || t("Administrador demo", "Demo administrator")}</strong>
-            <span>{userProfile ? `${userProfile.role} · Plano ${userProfile.planCode || "BUSINESS"}` : t("Acesso local", "Local access")}</span>
+            <span>{userProfile ? "Equipe Studio RK" : t("Acesso local", "Local access")}</span>
           </div>
         </div>
       </aside>
