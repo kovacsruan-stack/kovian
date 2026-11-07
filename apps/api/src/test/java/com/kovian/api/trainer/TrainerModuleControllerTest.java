@@ -17,6 +17,7 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 @ExtendWith(MockitoExtension.class)
 class TrainerModuleControllerTest {
     @Mock private TenantAccessService tenantAccess;
+    @Mock private MfitCapabilityCatalog capabilityCatalog;
     @Mock private JwtAuthenticationToken authentication;
     @InjectMocks private TrainerModuleController controller;
 
