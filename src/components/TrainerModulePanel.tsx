@@ -71,12 +71,12 @@ export function TrainerModulePanel({ tenantSlug, apiOptions }: TrainerModulePane
         <span>Fundação disponível</span>
       </div>
       <p>
-        Estrutura nativa preparada para reunir acompanhamento de alunos, treinamento, avaliações e operação do Studio. As conexões com Fitness, KOVI AI e MFIT continuam em homologação e são identificadas abaixo sem simular dados ou operações.
+        Módulo nativo do KOVIAN para reunir alunos, treinamento, avaliações e operação do Studio na mesma plataforma. As integrações com o provedor MFIT e o runtime KOVI AI continuam em homologação e são identificadas abaixo sem simular dados ou operações.
       </p>
 
       <div className="live-data-grid">
         <article className="live-panel">
-          <div className="live-panel-title"><h3>KOVIAN Fitness</h3><ShieldCheck size={17} /></div>
+          <div className="live-panel-title"><h3>Treinamento e alunos</h3><ShieldCheck size={17} /></div>
           <strong>{overview.fitnessFederation.status === "DOCUMENTED_IMPLEMENTED_RUNTIME_UNVERIFIED" ? "Student 360 · runtime a homologar" : "Student 360 · indisponível"}</strong>
           <p className="live-help-note">{overview.fitnessFederation.message}</p>
           <small>{overview.fitnessFederation.tool} · exige UUID explícito do aluno</small>
