@@ -3,10 +3,10 @@ name: Kovian Application CI
 on:
   push:
     branches: [main, 'feat/studio-rk-mvp-foundation-20261105', 'feat/studio-rk-live-mvp-20261106', 'feat/trainer-ruan-native-module-20261106']
-    paths: ['src/**', 'apps/api/**', 'deploy/**', 'Dockerfile', 'tests/**', 'package.json', 'tsconfig.json', 'vite.config.ts', 'scripts/validate-platform-contracts.mjs', 'registry/**', '.github/workflows/kovian-apps.yml']
+    paths: ['src/**', 'apps/api/**', 'deploy/**', 'Dockerfile', 'tests/**', 'contracts/**', 'products/**', 'docs/integrations/**', 'package.json', 'tsconfig.json', 'vite.config.ts', 'scripts/validate-platform-contracts.mjs', 'registry/**', '.github/workflows/kovian-apps.yml']
   pull_request:
     branches: [main, 'feat/studio-rk-live-mvp-20261106']
-    paths: ['src/**', 'apps/api/**', 'deploy/**', 'Dockerfile', 'tests/**', 'package.json', 'tsconfig.json', 'vite.config.ts', 'scripts/validate-platform-contracts.mjs', 'registry/**', '.github/workflows/kovian-apps.yml']
+    paths: ['src/**', 'apps/api/**', 'deploy/**', 'Dockerfile', 'tests/**', 'contracts/**', 'products/**', 'docs/integrations/**', 'package.json', 'tsconfig.json', 'vite.config.ts', 'scripts/validate-platform-contracts.mjs', 'registry/**', '.github/workflows/kovian-apps.yml']
   workflow_dispatch:
 
 permissions:
