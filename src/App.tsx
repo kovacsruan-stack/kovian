@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   Activity, Archive, ArrowDownLeft, ArrowUpRight, CalendarDays, Check, CheckCircle2,
   ChevronLeft, ChevronRight, Clock3, Command, CreditCard, Download, Edit3, Eye, FileSpreadsheet, Filter,
-  LayoutDashboard, Menu, Phone, Plus, RotateCcw, Search, Settings2, Sparkles,
+  LayoutDashboard, Menu, Plus, RotateCcw, Sparkles,
   Users, Wallet, X
 } from "lucide-react";
 import { hasBookingConflict, isCsvFormulaLike, isValidEmailAddress, isValidFutureBookingTime, normalizePhoneDigits, parseCalendarDate } from "./lib/demo-domain";
@@ -194,7 +194,7 @@ export function DemoDashboard() {
   // Agenda view state
   const [agendaDate, setAgendaDate] = useState(today());
   const [agendaView, setAgendaView] = useState<"list" | "day" | "week" | "month">("list");
-  const [agendaStatusFilter, setAgendaStatusFilter] = useState("Todos");
+  const [agendaStatussetAgendaStatusFilter] = useState("Todos");
   const [agendaServiceFilter, setAgendaServiceFilter] = useState("Todos");
 
   // Filters for other modules
