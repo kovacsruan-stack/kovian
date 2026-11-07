@@ -24,7 +24,13 @@ if (map.get("kovian")?.salesModel !== "service-and-contract-linked") fail("Kovia
 if (map.get("kovian")?.finance?.allowDirectLedgerWrites !== false) fail("Kovian must not allow direct ledger writes");
 if (map.get("kovian")?.koviAI?.embedded !== true || map.get("kovian")?.koviAI?.requiresTenantContext !== true) fail("Kovi AI must be embedded and tenant-aware");
 if (!map.get("kovian")?.modules?.includes("trainer-ruan")) fail("Treinador Ruan module must be registered in KOVIAN");
-if (!map.get("kovian")?.optionalVerticalModules?.some(module => module.id === "trainer-ruan" && module.entitlement === "fitness-training")) fail("Treinador Ruan must remain an optional fitness vertical");
+const trainerModule = map.get("kovian")?.optionalVerticalModules?.find(module => module.id === "trainer-ruan");
+if (trainerModule?.featureFlag !== "trainer-ruan-enabled") fail("Treinador Ruan must remain behind its workspace feature flag");
+for (const capability of ["fitness-domain", "trainer-ruan-intelligence", "agent-runtime"]) {
+  if (!trainerModule?.requiredCapabilities?.includes(capability)) fail(`Treinador Ruan required capability missing: ${capability}`);
+}
+if (trainerModule?.contract !== trainerModuleContract.id) fail("Treinador Ruan optional module must reference its versioned contract");
+if (trainerModuleContract.featureFlag !== trainerModule.featureFlag) fail("Treinador Ruan feature flag must match its contract");
 if (trainerModuleContract.id !== "trainer-ruan-module-v1" || trainerModuleContract.domainOwner !== "kovian-fitness" || trainerModuleContract.reasoningOwner !== "kovi-ai") fail("invalid Treinador Ruan domain ownership contract");
 if (trainerModuleContract.authorization?.aiDirectDatabaseAccess !== false) fail("Treinador Ruan AI must not have direct database access");
 if (mfitCapabilityContract.status !== "discovered-not-connected" || mfitCapabilityContract.schemaStatus !== "unverified") fail("MFIT adapter cannot be marked connected before authorization and schema validation");
