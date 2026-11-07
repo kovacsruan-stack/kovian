@@ -46,7 +46,7 @@ public class TrainerModuleController {
                 "READ_ONLY",
                 "EXPLICIT_STUDENT_UUID_REQUIRED",
                 "kovian-fitness",
-                "KOVI AI já documenta a ferramenta federada Student 360 somente leitura. A autorização do aluno é revalidada pelo domínio Fitness; a validação ponta a ponta do runtime permanece pendente."
+                "KOVI AI já documenta a ferramenta federada Student 360 somente leitura. A autorização do aluno é revalidada pelo domínio Fitness; a validação ponta a ponta do runtime e o mapeamento de identidade entre tenant/usuário KOVIAN e workspace/usuário KOVI permanecem pendentes."
             ),
             new MfitIntegrationView(
                 "NOT_CONNECTED",
