@@ -124,4 +124,52 @@ class TrainerDomainTest {
             new ActivitySnapshot(window, null, invalidDate, DataFact.Completeness.COMPLETE, List.of()));
     }
 
+    @Test
+    void trainingLoadUsesUtcWeeksAndExcludesInvalidRecords() {
+        var analysis = TrainingLoadAnalyzer.analyze(List.of(
+            new TrainingLoadAnalyzer.SessionLoadRecord("s1", "student-1", "2026-11-02T10:00:00Z", 60, 7),
+            new TrainingLoadAnalyzer.SessionLoadRecord("s2", "student-1", "2026-11-04T10:00:00Z", 45, 6),
+            new TrainingLoadAnalyzer.SessionLoadRecord("s3", "student-1", "invalid", 30, 5)
+        ));
+        assertEquals("student-1", analysis.studentKey());
+        assertEquals(1, analysis.weeks().size());
+        assertEquals(java.time.LocalDate.parse("2026-11-02"), analysis.weeks().getFirst().weekStart());
+        assertEquals(690.0, analysis.weeks().getFirst().totalLoad());
+        assertEquals(1, analysis.excludedRecords().size());
+        assertEquals("invalid_completed_at", analysis.excludedRecords().getFirst().reason());
+        assertEquals("DESCRIPTIVE_ONLY", analysis.weeks().getFirst().interpretation());
+    }
+
+    @Test
+    void trainingLoadRejectsMixedStudentsAndDuplicateSessions() {
+        assertThrows(IllegalArgumentException.class, () -> TrainingLoadAnalyzer.analyze(List.of(
+            new TrainingLoadAnalyzer.SessionLoadRecord("s1", "a", "2026-11-02T10:00:00Z", 30, 5),
+            new TrainingLoadAnalyzer.SessionLoadRecord("s2", "b", "2026-11-03T10:00:00Z", 30, 5)
+        )));
+        assertThrows(IllegalArgumentException.class, () -> TrainingLoadAnalyzer.analyze(List.of(
+            new TrainingLoadAnalyzer.SessionLoadRecord("s1", "a", "2026-11-02T10:00:00Z", 30, 5),
+            new TrainingLoadAnalyzer.SessionLoadRecord("s1", "a", "2026-11-03T10:00:00Z", 30, 5)
+        )));
+    }
+
+    @Test
+    void evaluationComparisonExcludesMetricsWithDifferentUnits() {
+        var previous = new EvaluationComparator.StudentEvaluation("e1", "student-1",
+            EvaluationComparator.Kind.IN_PERSON, "2026-01-01T00:00:00Z", List.of(
+                new EvaluationComparator.Measurement("Peso", new DataFact<>(80.0, DataFact.Source.TRAINER_REPORT,
+                    DataFact.Confidence.OBSERVED, "2026-01-01T00:00:00Z", DataFact.Completeness.COMPLETE), EvaluationComparator.Unit.KG)
+            ));
+        var current = new EvaluationComparator.StudentEvaluation("e2", "student-1",
+            EvaluationComparator.Kind.IN_PERSON, "2026-02-01T00:00:00Z", List.of(
+                new EvaluationComparator.Measurement("peso", new DataFact<>(79.0, DataFact.Source.TRAINER_REPORT,
+                    DataFact.Confidence.OBSERVED, "2026-02-01T00:00:00Z", DataFact.Completeness.COMPLETE), EvaluationComparator.Unit.KG),
+                new EvaluationComparator.Measurement("Altura", new DataFact<>(180.0, DataFact.Source.TRAINER_REPORT,
+                    DataFact.Confidence.OBSERVED, "2026-02-01T00:00:00Z", DataFact.Completeness.COMPLETE), EvaluationComparator.Unit.CM)
+            ));
+        var comparison = EvaluationComparator.compare(previous, current);
+        assertEquals(1, comparison.measurements().size());
+        assertEquals(-1.0, comparison.measurements().getFirst().delta());
+        assertEquals(List.of("Altura"), comparison.excludedMetrics());
+    }
+
 }
