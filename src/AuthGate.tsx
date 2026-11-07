@@ -27,7 +27,6 @@ function KovianPageLoader() {
   );
 }
 import { KovianLogo } from "./components/KovianLogo";
-import { CompactLanguageSwitch } from "./components/CompactLanguageSwitch";
 import { CsvImportModal } from "./components/CsvImportModal";
 import { downloadCsvFile, generateSampleCsv } from "./lib/csvImport";
 import { readStoredCustomerSession } from "./lib/customerPortalSession";
