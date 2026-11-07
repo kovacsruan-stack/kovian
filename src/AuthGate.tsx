@@ -1578,7 +1578,7 @@ function LiveWorkspace({
           {schedulableResources.length>0&&<ul className="live-list">{schedulableResources.map(resource=><li key={resource.id}><div><strong>{resource.name}</strong><small>{resource.type}{resource.unitName?" · "+resource.unitName:""}</small></div><span>{resource.active?"Ativo":"Inativo"}</span></li>)}</ul>}
         </details>
         <section className="live-panel live-panel-wide" data-module="agenda">
-          <div className="live-panel-title"><h2>Novo agendamento</h2><span>API</span></div>
+          <div className="live-panel-title"><h2>Novo agendamento</h2><span>Agenda</span></div>
           <form className="live-inline-form" onSubmit={submitBooking}>
             <div className="live-form-pair">
               <label>{t("Cliente", "Customer")}<select required value={bookingForm.customerId} onChange={event=>setBookingForm(old=>({...old,customerId:event.target.value}))}><option value="">{t("Selecione", "Select")}</option>{customers.filter(item=>item.status==="ACTIVE"||item.status==="LEAD").map(item=><option key={item.id} value={item.id}>{item.fullName}</option>)}</select></label>
