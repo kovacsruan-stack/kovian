@@ -1,10 +1,10 @@
 # Kovian
 
-Gestão integrada e white-label para negócios de serviços (clínicas, estúdios, consultorias, salões e profissionais autônomos).
+Aplicação desktop privada para Windows, de uso individual, com módulos integrados de gestão, treinamento, financeiro e inteligência artificial.
 
 ## Visão Geral
 
-O **Kovian** foi reescrito como uma aplicação web moderna em **React + TypeScript + Vite**, preservando integralmente as regras de negócio, funcionalidades e layout original do projeto.
+O **KOVIAN** utiliza **React + TypeScript + Vite** na interface e está sendo empacotado como aplicativo Windows com **Tauri 2**. O backend Spring Boot e o banco atual estão em fase de adaptação/auditoria para execução local. O navegador externo não é o cliente operacional pretendido.
 
 ### Funcionalidades Principais
 
@@ -35,6 +35,10 @@ O **Kovian** foi reescrito como uma aplicação web moderna em **React + TypeScr
 4. **Autenticação & Multi-Workspace**:
    - Suporte a OIDC com Authorization Code + PKCE
    - Modo de demonstração local integrado com persistência no navegador
+
+## Direção atual: KOVIAN Desktop privado
+
+O produto deixou de ter como objetivo atual a distribuição SaaS. A edição ativa é privada, single-user e Windows-first. A arquitetura está documentada em [ADR-001](docs/architecture/ADR-001-KOVIAN-PRIVATE-WINDOWS-DESKTOP.md). O scaffold Tauri e o workflow inicial de build Windows foram adicionados, mas ainda não representam um instalador homologado nem um auto-updater ativo. Consulte [Desktop README](desktop/README.md).
 
 ## Estado de produção
 
