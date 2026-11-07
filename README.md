@@ -17,7 +17,7 @@ O **KOVIAN** utiliza **React + TypeScript + Vite** na interface e está sendo em
    - **Catálogo de Serviços**: Gestão de serviços, durações (5 a 1440 min), preços e ativação/desativação preservando histórico.
    - **Planos e Contratos**: Gestão de mensalidades, periodicidades (Semanal, Mensal, Trimestral, Anual), vigências e status contratual.
    - **Financeiro**: Registro de receitas e despesas, controle de recebimentos pendentes/recebidos, apuração de saldo e exportação CSV.
-   - **Identidade Visual White-Label**: Customização de nome da empresa, sigla/avatar e cor de destaque aplicada dinamicamente no tema.
+   - **Personalização local**: Nome e identidade visual do proprietário, sem white-label ou tenants.
    - **Backup e Restauração**: Exportação e importação de backup em formato JSON com validação estrita de integridade e integridade referencial.
    - **Busca Rápida**: Modal de busca local com atalho de teclado `⌘ K` / `Ctrl+K`.
 
@@ -27,9 +27,9 @@ O **KOVIAN** utiliza **React + TypeScript + Vite** na interface e está sendo em
 
 O produto deixou de ter como objetivo atual a distribuição SaaS. A edição ativa é privada, single-user e Windows-first. A arquitetura está documentada em [ADR-001](docs/architecture/ADR-001-KOVIAN-PRIVATE-WINDOWS-DESKTOP.md). O scaffold Tauri e o workflow inicial de build Windows foram adicionados, mas ainda não representam um instalador homologado nem um auto-updater ativo. Consulte [Desktop README](desktop/README.md).
 
-## Estado de produção
+## Estado atual
 
-O build do frontend e o container podem ser validados no CI, mas isso não significa que o SaaS esteja homologado para clientes reais. Antes de usar em produção, configure e teste a API, PostgreSQL, OIDC, provisionamento de workspace, isolamento entre empresas, persistência compartilhada, TLS/HSTS no proxy externo, backups/restore e testes reais de navegador. Consulte `docs/PROJECT_STATUS.md` para os bloqueios conhecidos. Não use o modo de demonstração como agenda operacional.
+O projeto está em migração para desktop privado. A interface React existente ainda contém fluxos históricos de demonstração e SaaS; eles não devem ser considerados operações locais persistentes até a integração com a API desktop. O perfil `desktop` da API restringe o bind a `127.0.0.1`, mas ainda depende da implementação do launcher e da autenticação local segura. Não há instalador homologado, updater ativo, backup criptografado ou integração MFIT operacional.
 
 ## Como Executar
 
