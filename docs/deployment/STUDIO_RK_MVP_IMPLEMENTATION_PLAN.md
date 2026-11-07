@@ -129,8 +129,15 @@ O agente deve usar ferramentas de domínio tipadas, não SQL irrestrito nem shel
 
 **Aceite:** saldos e relatórios reconciliam com lançamentos; filtros de ownership cobertos por testes.
 
-### Fase 5 — KOVI AI autônomo e proativo
+### Fase 5 — KOVI AI autônomo, multiagente e proativo
 
+- Manter KOVI como ponto único de entrada e coordenador central.
+- Registrar especialistas independentes para Financeiro, Sócio/Empresarial, Agenda, Treinamento, Nutricional, CRM/Atendimento, Projetos, Estudos/Tecnologia, Marketing e Pessoal.
+- Cada agente terá instruções controladas no servidor, ferramentas explicitamente permitidas, contexto mínimo, limites de autonomia e política de aprovação.
+- KOVI poderá delegar subtarefas a especialistas autorizados, executar leituras independentes em paralelo quando seguro e consolidar resultados com evidências.
+- Especialistas não duplicam dados nem substituem os serviços de domínio; Finance, Fitness, CRM e Agenda permanecem fontes oficiais.
+- Agentes sem integração de domínio pronta devem permanecer consultivos, sem simular leitura ou escrita de dados reais.
+- Delegação terá profundidade, quantidade de subtarefas, tempo e custo limitados; tarefas filhas devem ser canceláveis e rastreáveis.
 - Definir catálogo de ferramentas por domínio e contratos tipados.
 - Implementar planejador de objetivos e orquestração multi-etapas com estado persistido.
 - Implementar execução autônoma de baixo risco, verificação de resultados, retomada e cancelamento.
@@ -217,7 +224,7 @@ A experiência deve ser extremamente fácil para uma pessoa sem conhecimento té
 6. Construir ferramentas operacionais do KOVI AI sobre contratos estáveis.
 7. Só então ampliar produtividade e PWA.
 
-## 7. Proteções
+## 7. Arquitetura multiagente\n\nA especificação detalhada do catálogo de agentes, responsabilidades, delegação, memória, segurança e critérios de aceite está em [`docs/architecture/KOVIAN_MULTI_AGENT_ARCHITECTURE.md`](../architecture/KOVIAN_MULTI_AGENT_ARCHITECTURE.md). A implementação deve reutilizar o registro e o orquestrador existentes no KOVI AI, sem criar uma infraestrutura paralela.\n\n## 8. Proteções
 
 - Não fazer merge em main nem deploy de produção sem autorização.
 - Não alterar Supabase hospedado, secrets, contas, dados reais ou configurações remotas sem autorização específica.
@@ -226,7 +233,7 @@ A experiência deve ser extremamente fácil para uma pessoa sem conhecimento té
 - Não executar ações reais do KOVI AI durante testes.
 - Manter branches e PRs isolados, com commits pequenos e mensagens claras.
 
-## 8. Métrica de conclusão
+## 9. Métrica de conclusão
 
 O progresso será calculado para o escopo individual, ponderando:
 - funcionalidade implementada;
