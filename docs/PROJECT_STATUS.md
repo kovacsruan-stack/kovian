@@ -1082,3 +1082,16 @@ This entry supersedes older statements above that said the frontend build and co
 - Nenhum merge, deploy de produção, alteração de configuração remota ou escrita em conta MFIT foi realizado.
 
 A integração não está pronta para produção. Próximos gates: CI executável, schemas oficiais, autorização MFIT para backend, adaptador MCP, persistência tenant-scoped, sincronização read-only, aprovação de escritas e QA de navegador.
+
+### Auditoria ampliada de domínio — Treinador Ruan IA — 2026-11-06
+
+A auditoria foi ampliada para incluir os repositórios de domínio e a camada de inteligência:
+- `kovian-fitness` é o proprietário do domínio fitness (alunos, treinadores, treinos, avaliações e operação).
+- `kovi-ai` documenta a ferramenta federada `fitness.get_student_context` como Student 360 somente leitura, com UUID explícito, identidade assinada e revalidação de autorização pelo Fitness. O runtime ponta a ponta ainda precisa de evidência nesta integração.
+- `kovian-finance` mantém domínio financeiro próprio e contratos explícitos de eventos/integração.
+- `Treinador_Ruan_IA` fornece domínio, casos de uso e especialistas a portar; não deve criar persistência paralela nem um segundo orquestrador.
+
+A branch registra `trainer-ruan` como módulo vertical opcional do produto KOVIAN, com entitlement `fitness-training`, owner de domínio `kovian-fitness` e raciocínio `kovi-ai`. As capacidades específicas de fitness continuam fora do núcleo genérico compartilhado.
+
+A integração MFIT foi registrada como `discovered-not-connected`; o contrato mantém transporte e schemas não verificados. O adaptador deverá residir na fronteira Integration Hub e entregar dados ao domínio Fitness, com proveniência e reconciliação. A sessão MCP conectada ao ChatGPT não é reutilizável pelo backend.
+
