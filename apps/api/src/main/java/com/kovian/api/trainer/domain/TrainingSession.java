@@ -56,7 +56,6 @@ public record TrainingSession(
                 throw new IllegalArgumentException("perceivedExertion must be between 1 and 10.");
             }
             if (restSeconds < 0 || restSeconds > 3600) throw new IllegalArgumentException("restSeconds must be between 0 and 3600.");
-            if (notes != null && notes.length() > 1000) throw new IllegalArgumentException("notes must not exceed 1000 characters.");
         }
     }
 
