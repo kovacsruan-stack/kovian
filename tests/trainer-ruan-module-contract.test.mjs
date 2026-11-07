@@ -47,7 +47,7 @@ test("MFIT is registered through the governed KOVIAN integration boundary", () =
   assert.equal(mfitContract.schemaStatus, "unverified");
   assert.equal(mfitContract.integrationBoundary.tenantIsolationRequired, true);
   assert.equal(mfitContract.constraints.writesRequirePreviewAndHumanApproval, true);
-  assert.equal(mfitContract.integrationBoundary.domainConsumer, "kovian-fitness");
+  assert.equal(mfitContract.integrationBoundary.domainConsumer, "kovian.training");
 });
 
 test("Treinador Ruan is an internal module of the single KOVIAN product", () => {
