@@ -428,7 +428,7 @@ export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: Lan
           <div className="marketing-trust">
             <span><Check size={15} /> {t("Comece pelo essencial", "Start with the essentials")}</span>
             <span><Check size={15} /> {t("Acompanhe seu progresso", "Track your progress")}</span>
-            <span><Check size={15} /> {t("Dados por workspace", "Workspace-scoped data")}</span>
+            <span><Check size={15} /> {t("Dados protegidos por negócio", "Business data protection")}</span>
           </div>
         </div>
 
@@ -529,7 +529,7 @@ export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: Lan
             </ul>
           </div>
           <div className="marketing-compare-card good">
-            <span className="marketing-compare-badge good">{t("Workspace KOVIAN", "KOVIAN Workspace")}</span>
+            <span className="marketing-compare-badge good">{t("Espaço KOVIAN", "KOVIAN space")}</span>
             <h3>{t("Controle total e experiência premium", "Complete control and premium experience")}</h3>
             <p>{t("Tudo o que sua equipe precisa em uma única plataforma estruturada.", "Everything your team needs in one structured platform.")}</p>
             <ul className="marketing-compare-list">
@@ -594,7 +594,7 @@ export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: Lan
           <article>
             <b>02</b>
             <h3>{t("Personalize sua marca", "Customize your brand")}</h3>
-            <p>{t("Cadastre o nome do negócio, logotipo e cores no seu workspace.", "Set your business name, logo, and brand colors in your workspace.")}</p>
+            <p>{t("Cadastre o nome do negócio, logotipo e cores na sua conta.", "Set your business name, logo, and brand colors in your account.")}</p>
           </article>
           <article>
             <b>03</b>
@@ -644,7 +644,7 @@ export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: Lan
       <section className="marketing-security" id="seguranca">
         <div className="marketing-section-heading">
           <p className="marketing-kicker">{t("SEGURANÇA CORPORATIVA", "ENTERPRISE SECURITY")}</p>
-          <h2>{t("Seus dados protegidos e isolados por workspace.", "Your data protected and isolated per workspace.")}</h2>
+          <h2>{t("Seus dados protegidos e organizados.", "Your data protected and organized.")}</h2>
           <p>{t("Arquitetura multi-tenant com rigoroso controle de autorização e trilha de auditoria.", "Multi-tenant architecture with strict authorization controls and immutable audit trails.")}</p>
         </div>
         <div className="marketing-security-grid">
@@ -762,11 +762,11 @@ export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: Lan
         <div className="marketing-faq-grid">
           <div className="marketing-faq-item">
             <h3>{t("Os dados da minha empresa ficam isolados?", "Is my company data strictly isolated?")}</h3>
-            <p>{t("Sim. O KOVIAN utiliza isolamento multi-tenant rigoroso no banco de dados. Os dados de clientes, atendimentos e finanças de um workspace nunca são compartilhados ou acessados por outros estabelecimentos.", "Yes. KOVIAN enforces strict multi-tenant isolation in the database. Customer records, bookings, and financial data never cross workspace boundaries.")}</p>
+            <p>{t("Sim. Cada negócio tem seus próprios dados e acessos. Informações de alunos, atendimentos e finanças não ficam visíveis para outros estabelecimentos.", "Yes. Every business has its own data and access. Student, appointment, and financial information is not visible to other businesses.")}</p>
           </div>
           <div className="marketing-faq-item">
             <h3>{t("Posso alterar de plano quando meu negócio crescer?", "Can I upgrade as my business grows?")}</h3>
-            <p>{t("Sim. Você pode fazer upgrade ou alterar periodicidade de cobrança a qualquer momento através do painel de gestão do seu workspace.", "Yes. You can upgrade or switch billing intervals at any time directly through your workspace management panel.")}</p>
+            <p>{t("Sim. Você pode mudar de plano ou de periodicidade de cobrança quando precisar, nas configurações do seu negócio.", "Yes. You can change plans or billing intervals whenever needed in your business settings.")}</p>
           </div>
           <div className="marketing-faq-item">
             <h3>{t("Como funciona o modo de demonstração?", "How does the demo mode work?")}</h3>
