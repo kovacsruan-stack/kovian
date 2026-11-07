@@ -29,7 +29,7 @@ public final class MfitCapabilityCatalog {
         capability("evaluations.send.preview", "Avaliações", "Preparar envio de avaliação online para destinatário selecionado", false, true, true),
         capability("notifications.preview-status", "Comunicação", "Preparar notificação push e consultar o estado da operação", false, true, true),
         capability("operations.confirm", "Operações", "Confirmar exclusivamente uma operação previamente apresentada", false, true, true),
-        capability("operations.cancel-send", "Operações", "Cancelar envio enfileirado antes do processamento", false, false, true)
+        capability("operations.cancel-send", "Operações", "Cancelar envio enfileirado antes do processamento", false, true, true)
     );
 
     public List<MfitCapability> list() {
