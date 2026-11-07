@@ -6,14 +6,16 @@ const gate = readFileSync(new URL("../src/AuthGate.tsx", import.meta.url), "utf8
 const demoApp = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
 const styles = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
 
-test("authenticated KOVIAN has one focused navigation across canonical domains", () => {
+test("authenticated KOVIAN exposes only four daily areas", () => {
   assert.match(gate, /live-module-nav/);
   assert.match(gate, /data-active-area=\{activeArea\}/);
-  for (const area of ["overview", "customers", "agenda", "services", "plans", "finance", "management"]) {
-    if (area === "management") assert.match(gate, /activeArea==="management"/);
-    else assert.ok(gate.includes('data-module="' + area + '"') || gate.includes('setActiveArea("' + area + '")'), "missing area: " + area);
-    assert.ok(styles.includes('data-active-area="' + area + '"'), "missing focused display rule: " + area);
+  for (const area of ["overview", "customers", "agenda", "finance"]) {
+    assert.match(gate, new RegExp('setActiveArea\\("' + area + '"\\)'));
   }
+  assert.doesNotMatch(gate, /setActiveArea\\("(?:services|plans|management)"\\)/);
+  assert.match(gate, /data-module="services"/);
+  assert.match(gate, /data-module="plans"/);
+  assert.match(gate, /data-module="management"/);
 });
 
 test("Kovi AI has no standalone navigation item or floating menu", () => {
@@ -60,14 +62,14 @@ test("primary navigation uses everyday language without a More menu", () => {
   assert.match(gate, /t\("Agenda", "Schedule"\)/);
   assert.match(gate, /t\("Dinheiro", "Money"\)/);
   assert.doesNotMatch(gate, /showMoreModules|more-modules-toggle|t\("Mais", "More"\)/);
-  assert.match(gate, /className="live-workspace-switcher"/);
+  assert.match(gate, /!selected && <details className="live-workspace-switcher">/);
   assert.match(gate, /O que vamos organizar hoje\?/);
 });
 
 test("mobile navigation respects safe areas and remains reachable above page content", () => {
   assert.match(styles, /position:fixed;left:0;right:0;bottom:0;z-index:1000/);
   assert.match(styles, /env\(safe-area-inset-bottom\)/);
-  assert.match(styles, /grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
+  assert.match(styles, /grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
   assert.match(styles, /padding:22px 0 calc\(104px \+ env\(safe-area-inset-bottom\)\)/);
 });
 
@@ -75,9 +77,9 @@ test("demo app keeps every module directly visible without a More menu", () => {
   assert.match(demoApp, /displayLabel: "Início"/);
   assert.match(demoApp, /displayLabel: "Alunos"/);
   assert.match(demoApp, /displayLabel: "Dinheiro"/);
-  assert.match(demoApp, /const secondaryNavigation = \[/);
-  assert.match(demoApp, /t\("GESTÃO", "MANAGEMENT"\)/);
+  assert.doesNotMatch(demoApp, /secondaryNavigation|tools-caption|Página institucional|Configurações/);
+
   assert.match(demoApp, /secondaryNavigation\.map/);
-  assert.doesNotMatch(demoApp, /showMoreModules|more-modules-toggle|t\("Mais", "More"\)/);
+  assert.doesNotMatch(demoApp, /showMoreModules|more-modules-toggle|t\("Mais", "More"\)|Portal do Cliente|Área do Cliente/);
   assert.doesNotMatch(demoApp, /secondary-navigation/);
 });
