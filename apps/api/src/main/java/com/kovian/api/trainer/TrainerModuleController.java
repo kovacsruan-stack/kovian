@@ -48,6 +48,13 @@ public class TrainerModuleController {
                 "kovian-fitness",
                 "KOVI AI já documenta a ferramenta federada Student 360 somente leitura. A autorização do aluno é revalidada pelo domínio Fitness; a validação ponta a ponta do runtime e o mapeamento de identidade entre tenant/usuário KOVIAN e workspace/usuário KOVI permanecem pendentes."
             ),
+            new KoviAiIntegrationView(
+                "NOT_CONNECTED",
+                "DRAFT_PR",
+                9,
+                "https://github.com/kovacsruan-stack/kovi-ai/pull/49",
+                "Nove especialistas Treinador Ruan foram preparados no KOVI AI, mas a alteração ainda está em PR Draft e não foi integrada ao runtime principal nem conectada ao workspace KOVIAN."
+            ),
             new MfitIntegrationView(
                 "NOT_CONNECTED",
                 "MCP_UNVERIFIED_TRANSPORT",
@@ -65,6 +72,7 @@ public class TrainerModuleController {
         String moduleStatus,
         String workspaceSlug,
         FitnessFederationView fitnessFederation,
+        KoviAiIntegrationView koviAi,
         MfitIntegrationView mfit,
         List<MfitCapabilityCatalog.MfitCapability> capabilities
     ) {}
@@ -77,6 +85,8 @@ public class TrainerModuleController {
         String domainOwner,
         String message
     ) {}
+
+    public record KoviAiIntegrationView(String connectionStatus, String agentCatalogStatus, int agentCount, String reviewUrl, String message) {}
 
     public record MfitIntegrationView(
         String connectionStatus,
