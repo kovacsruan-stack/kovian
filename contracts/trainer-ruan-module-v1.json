@@ -5,10 +5,10 @@
   "displayName": "Treinador Ruan IA",
   "status": "foundation",
   "hostProduct": "kovian",
-  "scope": "vertical",
-  "whiteLabelSafe": false,
-  "domainOwner": "kovian-fitness",
-  "reasoningOwner": "kovi-ai",
+  "scope": "internal",
+  "whiteLabelSafe": true,
+  "domainOwner": "kovian.training",
+  "reasoningOwner": "kovian.kovi-ai",
   "providerBoundary": "kovian-integration-hub",
   "externalProviders": [
     "mfit-personal"
@@ -27,15 +27,16 @@
     "tenantIsolationRequired": true,
     "serverAuthorizesEveryRequest": true,
     "aiDirectDatabaseAccess": false,
-    "federationIdentityMappingRequired": true,
-    "identityMappingStatus": "pending-validation"
+    "federationIdentityMappingRequired": false,
+    "identityMappingStatus": "shared-canonical-tenant-and-user-identities",
+    "trainingDomainAuthorizationRequired": true
   },
   "dataOwnership": {
-    "fitnessRecords": "kovian-fitness",
+    "trainingRecords": "kovian.training",
     "mfitRecords": "mfit-personal",
-    "workspaceAndAudit": "kovian",
-    "financialRecords": "kovian-finance-or-enterprise-finance-domain",
-    "reasoningAndAgentState": "kovi-ai"
+    "workspaceAndAudit": "kovian.core",
+    "financialRecords": "kovian.finance",
+    "reasoningAndAgentState": "kovian.kovi-ai"
   },
   "externalWrites": {
     "default": "disabled",
