@@ -6,8 +6,7 @@ import {
   Users, Wallet, X
 } from "lucide-react";
 import { hasBookingConflict, isCsvFormulaLike, isValidEmailAddress, isValidFutureBookingTime, normalizePhoneDigits, parseCalendarDate } from "./lib/demo-domain";
-import { useKovianLanguage, type KovianLocale } from "./lib/i18n";
-import { CompactLanguageSwitch } from "./components/CompactLanguageSwitch";
+import { useKovianLanguage } from "./lib/i18n";
 import { CsvImportModal } from "./components/CsvImportModal";
 import { downloadCsvFile, generateSampleCsv } from "./lib/csvImport";
 
@@ -824,12 +823,6 @@ export function DemoDashboard() {
           <button className={`nav-item ${active === "Configurações" ? "active" : ""}`} onClick={() => { setActive("Configurações"); setMenuOpen(false); }}>
             <Settings2 size={18} /><span>{t("Configurações", "Settings")}</span>
           </button>
-          <button className="nav-item" onClick={() => { window.history.pushState({}, "", "/cliente"); window.dispatchEvent(new Event("popstate")); }}>
-            <Users size={18} /><span>{t("Portal do Cliente", "Customer Portal")}</span>
-          </button>
-          <button className="nav-item" onClick={() => { window.history.pushState({}, "", "/"); window.dispatchEvent(new Event("popstate")); }}>
-            <Command size={18} /><span>{t("Página institucional", "Landing page")}</span>
-          </button>
         </nav>
 
         <div className="sidebar-spacer" />
@@ -853,7 +846,6 @@ export function DemoDashboard() {
             <span>{t("Workspace", "Workspace")}</span><span className="crumb-separator">/</span><strong>{active}</strong>
           </div>
           <div className="top-actions">
-            <CompactLanguageSwitch />
             {userProfile && (
               <div style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "#f3f4f8", padding: "4px 8px", borderRadius: 8, fontSize: 11 }}>
                 <span style={{ fontWeight: 700, color: "#008F78" }}>{userProfile.role}</span>
@@ -867,13 +859,6 @@ export function DemoDashboard() {
                 </button>
               </div>
             )}
-            <button
-              className="secondary-button"
-              style={{ fontSize: "11px", padding: "6px 10px", display: "inline-flex", alignItems: "center", gap: "6px" }}
-              onClick={() => { window.history.pushState({}, "", "/cliente"); window.dispatchEvent(new Event("popstate")); }}
-            >
-              <Users size={14} /> {t("Área do Cliente", "Customer Area")}
-            </button>
             <div className="top-avatar" title={userProfile?.name || t("Administrador local", "Local administrator")}>
               {userProfile?.name ? userProfile.name.slice(0, 2).toUpperCase() : "KD"}
             </div>
