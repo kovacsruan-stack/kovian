@@ -8,7 +8,7 @@ modules:
   - { id: contracts-subscriptions, version: "1.0.0", owner: core, scope: shared, whiteLabelSafe: true }
   - { id: integrations, version: "1.0.0", owner: core, scope: shared, whiteLabelSafe: true }
   - { id: kovi-ai-integration, version: "1.0.0", owner: core, scope: shared, whiteLabelSafe: true }
-  - { id: trainer-ruan, version: "0.1.0", owner: kovian-fitness, scope: vertical, lifecycle: active-development, whiteLabelSafe: false, contract: trainer-ruan-module-v1 }
+  - { id: trainer-ruan, version: "0.1.0", owner: kovi-ai, domainOwner: kovian-fitness, scope: vertical, lifecycle: active-development, featureFlag: trainer-ruan-enabled, requiredCapabilities: [fitness-domain, trainer-ruan-intelligence, agent-runtime], whiteLabelSafe: false, contract: trainer-ruan-module-v1 }
   - { id: sales, version: "1.0.0", owner: core, scope: shared, whiteLabelSafe: true }
   - { id: enterprise-finance, version: "1.0.0", owner: core, scope: shared, whiteLabelSafe: true, contract: enterprise-finance-v1 }
   - { id: personal-finance, version: "1.0.0", owner: kovian-finance, scope: personal, whiteLabelSafe: false }
