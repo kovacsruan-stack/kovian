@@ -1083,3 +1083,15 @@ This entry supersedes older statements above that said the frontend build and co
 - Nenhuma escrita MFIT, mensagem, cobrança, importação de dados pessoais, merge ou deploy de produção foi executado.
 
 A integração não está pronta para produção. Próximos gates: enforcement de entitlement por workspace, identidade federada KOVIAN↔KOVI↔Fitness, runtime Student 360 homologado, autorização MFIT server-to-server, adaptador MCP, sincronização read-only e QA de navegador.
+
+
+## Integração Treinador Ruan IA + MFIT — atualização 2026-11-08
+
+- A branch `feat/trainer-ruan-native-module-20261108` está 29 commits à frente da base `feat/studio-rk-live-mvp-20261106`, sem commits atrás no comparativo consultado.
+- A fundação nativa já inclui painel autenticado, endpoint tenant-scoped somente leitura, catálogo de 18 capacidades MFIT, contratos versionados e testes de contrato.
+- Correção de direção de produto: KOVIAN é uma única aplicação com identidade, workspace, API e banco PostgreSQL canônico. Treinamento, avaliações, exercícios, nutrição, financeiro, CRM e agenda são módulos internos. Os repositórios históricos Fitness/Finance/Treinador são fontes de migração, não produtos ou bancos independentes.
+- Atualizados o manifesto, o contrato do módulo, o registry, a documentação e a apresentação do painel para refletir essa arquitetura.
+- MFIT permanece descoberto, porém não conectado ao backend. O endpoint foi identificado, mas autorização oficial servidor-a-servidor e schemas oficiais ainda não foram homologados. A sessão MCP do ChatGPT não pode ser reutilizada pelo backend.
+- Nenhuma credencial foi copiada, nenhum dado real de aluno foi importado, nenhuma escrita MFIT foi executada e nenhum deploy/merge foi realizado.
+- Validação desta atualização: os arquivos foram atualizados em commits sequenciais na branch. A suíte não foi executada nesta sessão. O único status observado no último commit foi falha do check Vercel por limite de builds da conta; não há workflow de CI associado a esse commit no retorno consultado.
+- Próximos gates: alinhar schemas oficiais MFIT; provisionar autorização do provedor; implementar cliente MCP server-side com timeouts e validação; armazenar credenciais cifradas; persistir referências externas no banco canônico; sync read-only com proveniência e reconciliação; preview/aprovação/idempotência para escritas; testes tenant-isolation e browser QA.
