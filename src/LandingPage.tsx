@@ -61,13 +61,6 @@ const planFeatureTranslations: Record<string, string> = {
   "Mais recursos de IA": "More AI features",
 };
 
-function localeForMarket(country: MarketCountry): KovianLocale {
-  if (country === "BR") return "pt-BR";
-  if (country === "EU") return "en-GB";
-  if (country === "CA") return "en-CA";
-  return "en-US";
-}
-
 const plans = [
   {
     code: "STARTER",
