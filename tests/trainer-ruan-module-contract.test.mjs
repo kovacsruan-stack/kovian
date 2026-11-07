@@ -8,6 +8,9 @@ const panel = readFileSync(new URL("../src/components/TrainerModulePanel.tsx", i
 const api = readFileSync(new URL("../src/lib/api.ts", import.meta.url), "utf8");
 const registry = readFileSync(new URL("../registry/integrations.yaml", import.meta.url), "utf8");
 const mfitContract = JSON.parse(readFileSync(new URL("../contracts/mfit-mcp-capability-catalog-v1.json", import.meta.url), "utf8"));
+const trainerContract = JSON.parse(readFileSync(new URL("../contracts/trainer-ruan-module-v1.json", import.meta.url), "utf8"));
+const productManifest = JSON.parse(readFileSync(new URL("../products/kovian/manifest.json", import.meta.url), "utf8"));
+const moduleRegistry = readFileSync(new URL("../registry/modules.yaml", import.meta.url), "utf8");
 
 test("Treinador Ruan is exposed as a native authenticated workspace area", () => {
   assert.match(authGate, /"trainer"/);
@@ -32,4 +35,16 @@ test("MFIT is registered through the governed KOVIAN integration boundary", () =
   assert.equal(mfitContract.schemaStatus, "unverified");
   assert.equal(mfitContract.integrationBoundary.tenantIsolationRequired, true);
   assert.equal(mfitContract.constraints.writesRequirePreviewAndHumanApproval, true);
+  assert.equal(mfitContract.integrationBoundary.domainConsumer, "kovian-fitness");
+});
+
+test("Treinador Ruan is registered as an optional vertical module, not shared core", () => {
+  assert.equal(trainerContract.id, "trainer-ruan-module-v1");
+  assert.equal(trainerContract.hostProduct, "kovian");
+  assert.equal(trainerContract.domainOwner, "kovian-fitness");
+  assert.equal(trainerContract.reasoningOwner, "kovi-ai");
+  assert.equal(trainerContract.authorization.aiDirectDatabaseAccess, false);
+  assert.ok(productManifest.modules.includes("trainer-ruan"));
+  assert.ok(productManifest.optionalVerticalModules.some(module => module.id === "trainer-ruan" && module.entitlement === "fitness-training"));
+  assert.match(moduleRegistry, /id: trainer-ruan, version: "0.1.0", owner: kovian-fitness, scope: vertical/);
 });
