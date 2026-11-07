@@ -47,5 +47,25 @@
     "executionPolicyOwner": "kovi-ai",
     "tenantIsolationRequired": true,
     "auditRequired": true
+  },
+  "chatConnector": {
+    "status": "available-in-chatgpt",
+    "tools": [
+      "mfit_clients",
+      "mfit_groups",
+      "mfit_exercises",
+      "mfit_workouts",
+      "mfit_evaluations",
+      "mfit_notifications",
+      "mfit_confirm_change",
+      "mfit_cancel_send"
+    ],
+    "executionContext": "chatgpt-only"
+  },
+  "backendAdapter": {
+    "status": "not-connected",
+    "authorization": "not-provisioned",
+    "transport": "not-validated",
+    "schemaStatus": "tool-contracts-visible-in-chatgpt-provider-session"
   }
 }
