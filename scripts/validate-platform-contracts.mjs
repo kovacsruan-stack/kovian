@@ -34,6 +34,10 @@ if (trainerModuleContract.featureFlag !== trainerModule.featureFlag) fail("Trein
 if (trainerModuleContract.id !== "trainer-ruan-module-v1" || trainerModuleContract.domainOwner !== "kovian-fitness" || trainerModuleContract.reasoningOwner !== "kovi-ai") fail("invalid Treinador Ruan domain ownership contract");
 if (trainerModuleContract.authorization?.aiDirectDatabaseAccess !== false) fail("Treinador Ruan AI must not have direct database access");
 if (mfitCapabilityContract.status !== "discovered-not-connected" || mfitCapabilityContract.schemaStatus !== "unverified") fail("MFIT adapter cannot be marked connected before authorization and schema validation");
+if (mfitCapabilityContract.chatConnector?.status !== "available-in-current-assistant-session") fail("MFIT ChatGPT connector status must be scoped to the current assistant session");
+if (mfitCapabilityContract.backendAdapter?.status !== "not-connected") fail("MFIT backend adapter must remain not connected until server authorization is validated");
+if (mfitCapabilityContract.authorization?.chatgptSessionReusableByBackend !== false) fail("ChatGPT session must never be reused by the backend");
+if (mfitCapabilityContract.capabilities?.length !== 18 || new Set(mfitCapabilityContract.capabilities).size !== 18) fail("MFIT capability catalog must contain 18 unique audited capabilities");
 
 for (const excluded of ["workout-prescriptions","fitness-assessments","nutrition-plans","body-measurements"]) {
   if (!map.get("kovian")?.excludedFromCore?.includes(excluded)) fail(`fitness-specific capability must be excluded: ${excluded}`);
