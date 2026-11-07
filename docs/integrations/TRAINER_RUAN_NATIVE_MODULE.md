@@ -44,6 +44,8 @@ O repositório Fitness possui um roadmap de funcionalidades inspiradas em MFIT/T
 
 A auditoria do repositório `kovacsruan-stack/kovi-ai` encontrou a ferramenta `fitness.get_student_context` documentada como implementada. Ela entrega Student 360 em modo somente leitura, com janela limitada, identidade federada assinada e escopo de aluno por UUID explícito. O KOVIAN Fitness revalida a autorização de treinador/aluno/workspace; KOVI AI é a camada de raciocínio e não recebe acesso direto ao banco.
 
+Antes de o backend KOVIAN invocar o gateway, é obrigatório confirmar o mapeamento canônico entre `tenant_id` KOVIAN e `workspaceId` KOVI/Fitness, bem como entre o sujeito OIDC e `userId` KOVI/Fitness. Não assumir que UUIDs de bancos/produtos diferentes são iguais. O serviço chamador deverá enviar identidade HMAC assinada com `service=kovian`, `domain=fitness`, permissão `fitness.read`, ferramenta allowlisted, nonce de uso único e expiração curta. O KOVI AI revalida a assinatura e o vínculo workspace/usuário; o Fitness revalida a autorização de domínio.
+
 Essa é a primeira fronteira a reutilizar para o Treinador Ruan IA. A portabilidade do orquestrador e dos especialistas do repositório `Treinador_Ruan_IA` deve ocorrer como especialistas/ferramentas governadas do KOVI AI, consumindo `fitness.get_student_context`; não criar um segundo orquestrador nem expor acesso direto à persistência.
 
 O README do KOVI AI registra os macroblocos 21–23 como implementados, mas a auditoria desta branch não executou uma validação ponta a ponta do runtime. O status exibido pelo módulo é, portanto, `DOCUMENTED_IMPLEMENTED_RUNTIME_UNVERIFIED`.
