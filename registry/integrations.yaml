@@ -1,7 +1,7 @@
 schemaVersion: 3
 integrations:
-  - { id: kovi-fitness, producer: kovian-fitness, consumer: kovi-ai, mode: migration-reference, trust: signed-hmac, contract: fitness-domain-tool-v1.1, status: migration-reference, access: review-before-port, mutation_boundary: source-owned }
-  - { id: kovi-finance, producer: kovian-finance, consumer: kovi-ai, mode: migration-reference, trust: governed-tool, contract: finance-domain-tool-v1.4, status: migration-reference, access: review-before-port, mutation_boundary: source-owned }
+  - { id: kovi-fitness, producer: legacy-source-repository, consumer: kovian, mode: migration-reference, trust: signed-hmac, contract: fitness-domain-tool-v1.1, status: migration-reference, access: review-before-port, mutation_boundary: source-owned }
+  - { id: kovi-finance, producer: legacy-source-repository, consumer: kovian, mode: migration-reference, trust: governed-tool, contract: finance-domain-tool-v1.4, status: migration-reference, access: review-before-port, mutation_boundary: source-owned }
   - { id: factory, producer: kovi-ai, consumer: kovian, mode: internal, trust: workspace-authorization, contract: factory-tool-surface, status: active, access: governed-write, mutation_boundary: kovi-approval }
   - { id: kovian-kovi-ai-domain-tools, producer: kovian, consumer: kovi-ai, mode: internal, trust: validated-jwt-tenant-context, contract: kovian-domain-tool-v1, status: planned, access: allowlisted, mutation_boundary: domain-api, tenant_isolation: required, audit: required, confirmation_for_consequential_actions: required }
   - { id: github, producer: external, consumer: kovi-ai, mode: adapter, trust: token-allowlist, contract: github-tool-surface-v2, status: ready-for-credentials, access: governed-read-write, governance: operation-allowlist }
@@ -12,8 +12,8 @@ integrations:
   - { id: whatsapp, producer: external, consumer: kovi-ai, mode: adapter, trust: scoped-token, contract: messaging, status: planned, access: governed }
   - { id: telegram, producer: external, consumer: kovi-ai, mode: adapter, trust: bot-token, contract: messaging, status: planned, access: governed }
   - { id: webhooks, producer: external, consumer: kovi-ai, mode: adapter, trust: signed-events, contract: event-ingress-egress, status: ready, access: governed, replay_protection: required, signature_validation: required }
-  - { id: unified-identity, producer: kovian, consumer: [kovian-fitness, kovian-finance, kovi-ai], mode: migration-reference, trust: signed-subject, contract: unified-identity-v1, status: migration-reference, access: governed, mutation_boundary: source-owned }
-  - { id: cross-domain-analytics, producer: [kovian-fitness, kovian-finance, kovi-ai], consumer: kovian, mode: migration-reference, trust: signed-events, contract: cross-domain-analytics-v1, status: migration-reference, access: governed-read, mutation_boundary: source-owned }
+  - { id: unified-identity, producer: kovian, consumer: kovi-ai, mode: internal, trust: signed-subject, contract: unified-identity-v1, status: migration-reference, access: governed, mutation_boundary: source-owned }
+  - { id: cross-domain-analytics, producer: kovian, consumer: kovian, mode: internal, trust: signed-events, contract: cross-domain-analytics-v1, status: migration-reference, access: governed-read, mutation_boundary: source-owned }
   - { id: kovi-autonomous-development, producer: kovi-ai, consumer: kovian, mode: internal, trust: signed-execution, contract: kovi-autonomous-development-v1, status: active, access: governed-write, mutation_boundary: execution-policy }
   - { id: release-attestation, producer: kovian, consumer: ecosystem, mode: internal, trust: hmac-sha256, contract: release-attestation-v1, status: active, access: governed-read, mutation_boundary: control-plane-owned }
 
@@ -42,4 +42,4 @@ integrations:
   - { id: kovi-approvals, producer: kovi-ai, consumer: kovian, mode: internal, trust: workspace-authorization, contract: kovi-approval-v1, status: active, access: governed-write }
 
   - { id: notification-governance, owner: kovian, status: governed, contract: notification-governance-v1 }
-  - { id: mfit-personal, producer: mfit-personal, consumer: [kovian, kovian-fitness, kovi-ai], mode: mcp-adapter, trust: official-provider-authorization-required, contract: mfit-mcp-capability-catalog-v1, endpoint: https://mcp.mfitpersonal.com.br/mcp, status: discovered-not-connected, access: read-only-first, schema_status: unverified, tenant_isolation: required, audit: required, mutation_boundary: kovi-approval, confirmation_for_writes: required }
+  - { id: mfit-personal, producer: mfit-personal, consumer: kovian, mode: mcp-adapter, trust: official-provider-authorization-required, contract: mfit-mcp-capability-catalog-v1, endpoint: https://mcp.mfitpersonal.com.br/mcp, status: discovered-not-connected, access: read-only-first, schema_status: unverified, tenant_isolation: required, audit: required, mutation_boundary: kovi-approval, confirmation_for_writes: required }
