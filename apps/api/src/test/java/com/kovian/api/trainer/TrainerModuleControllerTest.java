@@ -29,6 +29,9 @@ class TrainerModuleControllerTest {
 
         assertEquals("trainer-ruan", result.moduleKey());
         assertEquals("studio-rk", result.workspaceSlug());
+        assertEquals("DOCUMENTED_IMPLEMENTED_RUNTIME_UNVERIFIED", result.fitnessFederation().status());
+        assertEquals("fitness.get_student_context", result.fitnessFederation().tool());
+        assertEquals("READ_ONLY", result.fitnessFederation().accessMode());
         assertEquals("NOT_CONNECTED", result.mfit().connectionStatus());
         assertEquals("PENDING_SERVER_AUTHORIZATION_AND_SCHEMA_VALIDATION", result.mfit().adapterStatus());
         assertFalse(result.capabilities().isEmpty());
