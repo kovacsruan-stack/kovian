@@ -52,6 +52,8 @@ O README do KOVI AI registra os macroblocos 21–23 como implementados, mas a au
 
 O MFIT deve ser integrado pela fronteira de provedores do KOVIAN/KOVI Integration Hub, com catálogo de capacidades, autorização central, auditoria e política de execução. O adaptador entrega dados ao domínio autorizado do KOVIAN Fitness e capacidades read-only governadas ao KOVI AI. O módulo Treinador Ruan IA dependerá de portas de domínio normalizadas; não fará chamadas MCP diretamente a partir da interface.
 
+A arquitetura geral da Integration Hub está registrada em um PR draft separado (#2) e ainda não foi incorporada ao branch de produto. Esta branch adiciona o registro do provedor e contratos declarativos, não um runtime de integração executável.
+
 Endpoint MCP identificado na auditoria: `https://mcp.mfitpersonal.com.br/mcp`.
 
 Famílias de operações documentadas: alunos, grupos, exercícios, treinos, avaliações, notificações, confirmação e cancelamento. A auditoria existente documenta limites relevantes, incluindo consulta individual de alunos, ausência de exportação/roster completo, paginação de treinos e fluxo de preview → aprovação explícita → confirmação.
