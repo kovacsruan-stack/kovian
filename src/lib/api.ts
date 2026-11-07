@@ -2744,6 +2744,13 @@ export type TrainerModuleOverview = {
     domainOwner: "kovian-fitness";
     message: string;
   };
+  koviAi: {
+    connectionStatus: "NOT_CONNECTED" | "CONNECTED" | "ERROR";
+    agentCatalogStatus: "DRAFT_PR" | "AVAILABLE" | "UNAVAILABLE";
+    agentCount: number;
+    reviewUrl: string;
+    message: string;
+  };
   mfit: {
     connectionStatus: "NOT_CONNECTED" | "CONNECTED" | "ERROR";
     transport: "MCP_UNVERIFIED_TRANSPORT";
