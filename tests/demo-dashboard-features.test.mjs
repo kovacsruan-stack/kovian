@@ -122,9 +122,9 @@ test("customer portal is paused in the initial operator experience", () => {
 
 test("live workspace removes bulk CSV imports and non-financial exports while preserving finance reports", () => {
   assert.doesNotMatch(authGateCode, /CsvImportModal|csvImportOpen|downloadCsvFile|Importar CSV|Modelo CSV/);
-  assert.doesNotMatch(authGateCode, /downloadCsv\\(exportName\\("kovian-(clientes|servicos|agenda|contratos|auditoria|documentos-financeiros)/);
-  assert.match(authGateCode, /downloadCsv\\(exportName\\("kovian-balancete-moedas"/);
-  assert.match(authGateCode, /downloadCsv\\(exportName\\("kovian-lancamentos"/);
+  assert.doesNotMatch(authGateCode, /downloadCsv\(exportName\("kovian-(clientes|servicos|agenda|contratos|auditoria|documentos-financeiros)/);
+  assert.match(authGateCode, /downloadCsv\(exportName\("kovian-balancete-moedas"/);
+  assert.match(authGateCode, /downloadCsv\(exportName\("kovian-lancamentos"/);
   assert.match(authGateCode, /<summary>Atividade do assistente<\/summary>/);
   assert.match(authGateCode, /<summary>Assinatura da plataforma<\/summary>/);
 });
