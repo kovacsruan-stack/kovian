@@ -83,10 +83,9 @@ export function TrainerModulePanel({ tenantSlug, apiOptions }: TrainerModulePane
         </article>
         <article className="live-panel">
           <div className="live-panel-title"><h3>MFIT Personal</h3><LockKeyhole size={17} /></div>
-          <strong>{overview.mfit.chatConnectorStatus === "AVAILABLE_IN_CHATGPT" ? "MCP disponível no ChatGPT · backend não conectado" : "Conector indisponível"}</strong>
+          <strong>{overview.mfit.connectionStatus === "CONNECTED" ? "Conectado ao backend" : "Não conectado ao backend"}</strong>
           <p className="live-help-note">{overview.mfit.message}</p>
-          <small>Ferramentas disponíveis no ChatGPT: {overview.mfit.chatTools.join(", ")}</small>
-          <small>Servidor KOVIAN: autorização e transporte a validar · {overview.mfit.endpointHost}</small>
+          <small>MCP · transporte a validar · {overview.mfit.endpointHost}</small>
         </article>
         <article className="live-panel">
           <div className="live-panel-title"><h3>Capacidades auditadas</h3><CheckCircle2 size={17} /></div>
