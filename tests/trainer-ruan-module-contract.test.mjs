@@ -44,7 +44,7 @@ test("Treinador Ruan is registered as an optional vertical module, not shared co
   assert.equal(trainerContract.hostProduct, "kovian");
   assert.equal(trainerContract.domainOwner, "kovian-fitness");
   assert.equal(trainerContract.reasoningOwner, "kovi-ai");
-  assert.match(authGate, /fitnessFederation/);
+  assert.match(authGate, /TrainerModulePanel/);
   assert.match(panel, /fitnessFederation/);
   assert.match(api, /fitness.get_student_context/);
   assert.equal(trainerContract.authorization.aiDirectDatabaseAccess, false);
