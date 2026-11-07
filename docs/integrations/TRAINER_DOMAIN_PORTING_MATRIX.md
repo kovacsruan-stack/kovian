@@ -16,6 +16,15 @@ A auditoria ampliada identificou quatro repositórios relevantes:
 
 **Validação operacional:** não usar GitHub Actions para Fitness ou Finance; os dois repositórios declaram explicitamente que Actions não está disponível. As mudanças futuras nesses produtos exigem execução local dos comandos documentados em cada README e QA local. O CI do repositório `kovian` não valida automaticamente os outros dois repositórios.
 
+## Ownership financeiro e evidência MFIT
+
+- O manifesto atual do produto KOVIAN reserva `enterprise-finance` para finanças empresariais/tenant: ledger, recebíveis, pagamentos, estornos e conciliação.
+- `kovian-finance` se descreve como produto de finanças pessoais; suas contas, transações, orçamentos e metas não devem virar o ledger empresarial do Studio RK.
+- KOVIAN Fitness possui registros operacionais de membership/pagamentos. Esses registros não substituem o ledger empresarial; devem ser reconciliados por eventos explícitos.
+- A arquitetura do repositório Finance também menciona Gestão com alunos, modalidades, aulas e pagamentos. Isso conflita parcialmente com o ownership atual declarado por KOVIAN e Fitness. Até existir um ADR/contrato de migração aprovado, tratar esse bloco de Gestão como referência/migração, não como autorização para duplicar ou sincronizar cadastros.
+- O roadmap MFIT/TreinoAI de Fitness registra referências funcionais e funcionalidades nativas. O commit chamado "MFIT companion" adicionou endpoints/serviços internos para avaliações, treinos extras, feedback e páginas comerciais; não há evidência de que isso conecte ao MFIT MCP externo.
+- Portanto, a integração MCP do MFIT continua descoberta e não conectada. Não confundir "funcionalidade equivalente ao MFIT" com sincronização real da conta MFIT.
+
 ## Regras de migração
 
 1. Preservar invariantes, testes e comportamento de domínio; não copiar a aplicação como segundo backend.
