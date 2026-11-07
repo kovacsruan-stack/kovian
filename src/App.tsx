@@ -774,7 +774,7 @@ export function DemoDashboard() {
       <aside className={`sidebar ${menuOpen ? "sidebar-open" : ""}`}>
         <div className="brand">
           <div className="brand-mark"><Command size={21} strokeWidth={2.5} /></div>
-          <div><strong>Kovian</strong><span>PLATAFORMA WHITE-LABEL</span></div>
+          <div><strong>Kovian</strong><span>STUDIO RK</span></div>
           <button className="icon-button mobile-close" aria-label={t("Fechar menu", "Close menu")} onClick={() => setMenuOpen(false)}><X size={18} /></button>
         </div>
 
@@ -782,11 +782,11 @@ export function DemoDashboard() {
           <div className="workspace-avatar">{branding.shortName || "ME"}</div>
           <div className="workspace-copy">
             <strong>{branding.businessName || "Minha empresa"}</strong>
-            <span>{t("Workspace de demonstração", "Demo workspace")}</span>
+            <span>{t("Seu estúdio", "Your studio")}</span>
           </div>
         </div>
 
-        <div className="nav-caption">{t("ESPAÇO DE TRABALHO", "WORKSPACE")}</div>
+        <div className="nav-caption">{t("MENU", "MENU")}</div>
         <nav className="navigation" aria-label={t("Navegação principal", "Main navigation")}>
           {navigation.map(({ label, displayLabel, icon: Icon }) => (
             <button
@@ -806,7 +806,7 @@ export function DemoDashboard() {
           <div className="profile-avatar">{userProfile?.name ? userProfile.name.slice(0, 2).toUpperCase() : "KD"}</div>
           <div className="profile-copy">
             <strong>{userProfile?.name || t("Administrador demo", "Demo administrator")}</strong>
-            <span>{userProfile ? `${userProfile.role} · Plano ${userProfile.planCode || "BUSINESS"}` : t("Modo seguro local", "Local demo mode")}</span>
+            <span>{userProfile ? `${userProfile.role} · Plano ${userProfile.planCode || "BUSINESS"}` : t("Acesso local", "Local access")}</span>
           </div>
         </div>
       </aside>
@@ -819,7 +819,7 @@ export function DemoDashboard() {
             <Menu size={20} />
           </button>
           <div className="breadcrumbs">
-            <span>{t("Workspace", "Workspace")}</span><span className="crumb-separator">/</span><strong>{active}</strong>
+            <span>{branding.businessName || "Studio RK"}</span><span className="crumb-separator">/</span><strong>{active}</strong>
           </div>
           <div className="top-actions">
             {userProfile && (
@@ -844,7 +844,7 @@ export function DemoDashboard() {
         <div className="content">
           <div className="welcome-row">
             <div>
-              <div className="eyebrow"><span className="status-dot" /> {t("DEMONSTRAÇÃO", "DEMO")}</div>
+              <div className="eyebrow"><span className="status-dot" /> {t("SEU DIA A DIA", "YOUR DAY")}</div>
               <h1>{pageTitle}</h1>
               <p className="subtitle">{subtitle}</p>
             </div>
