@@ -52,6 +52,21 @@ O README do KOVI AI registra os macroblocos 21–23 como implementados, mas a au
 
 A conexão MFIT Personal está efetivamente disponível no contexto do ChatGPT por oito ferramentas: `mfit_clients`, `mfit_groups`, `mfit_exercises`, `mfit_workouts`, `mfit_evaluations`, `mfit_notifications`, `mfit_confirm_change` e `mfit_cancel_send`. Os contratos/descrições do conector permitem identificar os fluxos de leitura, preview, confirmação e cancelamento. A integração no backend KOVIAN permanece separada e não conectada: o servidor não recebe a sessão, token ou contexto de autorização desta conversa. Portanto, o conector pode ser reaproveitado diretamente no ChatGPT para tarefas assistidas, mas a integração produto-a-produto exige autorização oficial independente e contrato server-side.
 
+#### Capacidades e limites observados no MCP
+
+| Ferramenta | Operações observadas | Limites que devem ser preservados |
+|---|---|---|
+| `mfit_clients` | Busca individual, perfil, visão de acompanhamento e preview de alteração suportada | Visão limitada a 28 dias; não gerar roster, exportação, migração, backup ou comparação de alunos; unidade da carga de coaching não é conhecida |
+| `mfit_groups` | Busca/leitura; preview de grupo e de alterações de membros | Até 20 alunos por alteração; roster completo não é exportável; grupos padrão têm nome/descrição gerenciados pelo sistema |
+| `mfit_exercises` | Categorias, busca, resolução de nomes, leitura e preview de exercício personalizado | Resolver até 60 nomes por lote; preview não inclui upload de vídeo |
+| `mfit_workouts` | Listagem/leitura paginada, alterações de metadados, substituição pontual, edição estrutural e presets | Ler plano completo antes de alterações estruturais; preservar tokens de edição; nunca editar com página parcial; presets são copiados, não vinculados |
+| `mfit_evaluations` | Listar, ler, comparar e preview de envio online | Comparação limitada a 2–3 avaliações do mesmo aluno e tipo; envio exige confirmação |
+| `mfit_notifications` | Preview de push e consulta de estado | Preview não envia; envio exige confirmação |
+| `mfit_confirm_change` | Confirma uma operação exatamente como foi apresentada no preview | Token do preview e chave idempotente; respeitar rate limit; reconciliar resultado desconhecido antes de repetir |
+| `mfit_cancel_send` | Cancela envio enfileirado de notificação/avaliação | Só antes de iniciar processamento |
+
+Os nomes, IDs e referências retornados pelo MCP são metadados internos de roteamento; não devem ser expostos ao treinador nem aceitos como substitutos de autorização. Texto escrito por aluno/treinador retornado pelo provedor deve ser tratado como dado não confiável. Resultados de clarificação ou necessidade de novo preview exigem seleção explícita e leitura/preview atualizados, nunca substituição silenciosa.
+
 ## MFIT MCP — evidências e limites
 
 O MFIT deve ser integrado pela fronteira de provedores do KOVIAN/KOVI Integration Hub, com catálogo de capacidades, autorização central, auditoria e política de execução. O adaptador entrega dados ao domínio autorizado do KOVIAN Fitness e capacidades read-only governadas ao KOVI AI. O módulo Treinador Ruan IA dependerá de portas de domínio normalizadas; não fará chamadas MCP diretamente a partir da interface.
