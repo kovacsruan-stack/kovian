@@ -50,8 +50,8 @@ const missingLiveConfiguration = [
 ].filter((key): key is string => key !== null);
 function csvCell(value: string | number | null | undefined): string {
   let text = String(value ?? "");
-  if (/^[\u0000-\u0020]*[=+\-@]/.test(text)) text = \`'\${text}\`;
-  return \`"\${text.replace(/"/g, '""')}"\`;
+  if (/^[\u0000-\u0020]*[=+\-@]/.test(text)) text = "'" + text;
+  return "\"" + text.replace(/"/g, '""') + "\"";
 }
 
 function downloadCsv(filename: string, headers: string[], rows: Array<Array<string | number | null | undefined>>) {
@@ -69,7 +69,7 @@ function downloadCsv(filename: string, headers: string[], rows: Array<Array<stri
 }
 
 function exportName(prefix: string) {
-  return \`\${prefix}-\${new Date().toISOString().slice(0, 10)}.csv\`;
+  return prefix + "-" + new Date().toISOString().slice(0, 10) + ".csv";
 }
 
 
