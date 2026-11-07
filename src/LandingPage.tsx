@@ -1,4 +1,4 @@
-import { useKovianLanguage, type KovianLocale } from "./lib/i18n";
+import { useKovianLanguage } from "./lib/i18n";
 import { detectMarket, getMarketConfig, isCheckoutCurrencySupported, marketFromBrowserLanguage, type MarketCountry, type MarketConfig, type SupportedCheckoutCurrency } from "./lib/market";
 import { useEffect, useState } from "react";
 import {
@@ -25,7 +25,6 @@ import {
   Zap,
 } from "lucide-react";
 import { KovianLogo } from "./components/KovianLogo";
-import { CompactLanguageSwitch } from "./components/CompactLanguageSwitch";
 
 export type PlanSelectionOptions = {
   currency: SupportedCheckoutCurrency;
@@ -293,13 +292,6 @@ export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: Lan
                   {t("Recursos e módulos", "Features & modules")}
                 </a>
                 <a
-                  href="#portal-cliente"
-                  style={{ display: "block", padding: "8px 16px", fontSize: "13px", color: "#344054", textDecoration: "none" }}
-                  onClick={() => setProductDropdownOpen(false)}
-                >
-                  {t("Portal do cliente", "Customer Portal")}
-                </a>
-                <a
                   href="#seguranca"
                   style={{ display: "block", padding: "8px 16px", fontSize: "13px", color: "#344054", textDecoration: "none" }}
                   onClick={() => setProductDropdownOpen(false)}
@@ -316,7 +308,6 @@ export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: Lan
         </nav>
 
         <div className="marketing-nav-actions marketing-desktop-actions">
-          <CompactLanguageSwitch />
           <button
             type="button"
             className="marketing-button marketing-button-light marketing-nav-signin"
@@ -362,14 +353,6 @@ export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: Lan
                 onClick={() => setMobileMenuOpen(false)}
               >
                 <span>{t("Recursos e módulos", "Features & modules")}</span>
-                <ChevronRight size={14} className="marketing-mobile-arrow" />
-              </a>
-              <a
-                href="#portal-cliente"
-                className="marketing-mobile-link marketing-mobile-sublink"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                <span>{t("Portal do cliente", "Customer Portal")}</span>
                 <ChevronRight size={14} className="marketing-mobile-arrow" />
               </a>
               <a
@@ -432,10 +415,6 @@ export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: Lan
               >
                 {t("Entrar", "Sign in")}
               </button>
-              <div className="marketing-mobile-lang-row">
-                <span className="marketing-mobile-lang-label">{t("Idioma:", "Language:")}</span>
-                <CompactLanguageSwitch align="left" />
-              </div>
             </div>
           </div>
         )}
@@ -685,82 +664,6 @@ export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: Lan
             <span className="marketing-vertical-icon"><BarChart3 size={20} /></span>
             <h3>{t("Consultorias & Escritórios", "Consultancies & Agencies")}</h3>
             <p>{t("Escritórios de consultoria, contabilidade e serviços jurídicos com agendamento de reuniões e faturamento.", "Consulting firms, accounting, and legal services managing client meetings and recurring invoicing.")}</p>
-          </div>
-        </div>
-      </section>
-
-      {/* Section 5: Customer Portal Highlight */}
-      <section className="marketing-customer-portal" id="portal-cliente">
-        <div className="marketing-portal-split">
-          <div>
-            <p className="marketing-kicker">{t("PORTAL EXCLUSIVO DO CLIENTE", "DEDICATED CUSTOMER PORTAL")}</p>
-            <h2>{t("Seus clientes merecem uma experiência moderna.", "Your clients deserve a modern, private experience.")}</h2>
-            <p style={{ color: "#667085", fontSize: "14px", lineHeight: "1.7", margin: "14px 0 20px" }}>
-              {t(
-                "Em vez de links anônimos ou formulários expostos na internet, cada cliente possui uma conta autenticada e segura para acompanhar sua própria relação com a sua empresa.",
-                "Instead of anonymous links or exposed web forms, every client has a secure, authenticated account to manage their relationship with your business.",
-              )}
-            </p>
-            <div className="marketing-portal-features">
-              <div className="marketing-portal-feature-item">
-                <Check size={18} />
-                <div>
-                  <strong>{t("Autenticação individual segura", "Secure individual authentication")}</strong>
-                  <p>{t("Acesso por e-mail e senha ou convite verificado, sem risco de expor dados de outros clientes.", "Access via verified email or secure invite, ensuring zero risk of exposing other clients' data.")}</p>
-                </div>
-              </div>
-              <div className="marketing-portal-feature-item">
-                <Check size={18} />
-                <div>
-                  <strong>{t("Solicitação e acompanhamento de agendamentos", "Appointment requests and tracking")}</strong>
-                  <p>{t("Visualização dos próximos atendimentos, solicitação de novos horários e histórico de sessões.", "View upcoming sessions, request new appointments, and review past service history.")}</p>
-                </div>
-              </div>
-              <div className="marketing-portal-feature-item">
-                <Check size={18} />
-                <div>
-                  <strong>{t("Gestão de créditos e cobranças", "Credit ledger and billing")}</strong>
-                  <p>{t("Saldo de créditos de reposição e consulta a faturas emitidas disponíveis 24 horas por dia.", "Make-up credit balances and invoice records accessible 24/7.")}</p>
-                </div>
-              </div>
-            </div>
-            <div style={{ marginTop: "24px" }}>
-              <button type="button" className="marketing-button" onClick={() => navigateTo("/cliente")}>
-                <Users size={16} /> {t("Conhecer a Área do Cliente", "Explore Customer Area")}
-              </button>
-            </div>
-          </div>
-
-          <div className="marketing-portal-card-preview">
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "16px", paddingBottom: "12px", borderBottom: "1px solid #eef0f5" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                <KovianLogo size={28} />
-                <strong>KOVIAN</strong>
-              </div>
-              <span style={{ fontSize: "11px", fontWeight: "700", color: "#008F78", background: "#E6FBF4", padding: "4px 8px", borderRadius: "6px" }}>
-                {t("Portal do Cliente", "Customer Portal")}
-              </span>
-            </div>
-            <p style={{ fontSize: "11px", color: "#667085", margin: "0 0 16px" }}>
-              {t("Olá, Marina Kovacs · Conectada a Studio Wellness", "Hello, Marina Kovacs · Connected to Studio Wellness")}
-            </p>
-            <div style={{ display: "grid", gap: "10px" }}>
-              <div style={{ padding: "12px", background: "#F0FDF4", border: "1px solid #bbf7d0", borderRadius: "10px" }}>
-                <small style={{ fontSize: "10px", color: "#166534", fontWeight: "700", textTransform: "uppercase" }}>{t("Próximo Atendimento", "Next Appointment")}</small>
-                <strong style={{ display: "block", fontSize: "13px", color: "#14532d", margin: "4px 0" }}>{t("Sessão de Pilates Individual", "Individual Pilates Session")}</strong>
-                <span style={{ fontSize: "11px", color: "#166534" }}>{t("Terça-feira às 14:30 · Sala 2", "Tuesday at 2:30 PM · Room 2")}</span>
-              </div>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
-                <div style={{ padding: "10px", border: "1px solid #eaecf0", borderRadius: "8px" }}>
-                  <small style={{ fontSize: "10px", color: "#667085" }}>{t("Créditos de Reposição", "Make-up Credits")}</small>
-                  <strong style={{ display: "block", fontSize: "16px", color: "#008F78", marginTop: "2px" }}>2 {t("ativos", "active")}</strong>
-                </div>
-                <div style={{ padding: "10px", border: "1px solid #eaecf0", borderRadius: "8px" }}>
-                  <small style={{ fontSize: "10px", color: "#667085" }}>{t("Faturas Quitadas", "Paid Invoices")}</small>
-                  <strong style={{ display: "block", fontSize: "16px", color: "#1e2232", marginTop: "2px" }}>100% {t("em dia", "up to date")}</strong>
-                </div>
-              </div>
-            </div>
           </div>
         </div>
       </section>
