@@ -23,7 +23,6 @@
   ],
   "authorization": {
     "workspaceMembershipRequired": true,
-    "fitnessDomainAuthorizationRequired": true,
     "tenantIsolationRequired": true,
     "serverAuthorizesEveryRequest": true,
     "aiDirectDatabaseAccess": false,
@@ -49,7 +48,7 @@
   "releaseGates": [
     "official-mfit-authorization",
     "mfit-schema-validation",
-    "fitness-federation-authorization-tests",
+    "training-domain-authorization-tests",
     "tenant-isolation-tests",
     "domain-equivalence-tests",
     "ai-tool-permission-tests",
