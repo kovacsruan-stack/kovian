@@ -1762,10 +1762,6 @@ export function DemoDashboard() {
                     <small style={{ fontSize: 10, color: "#64748b", textTransform: "uppercase", fontWeight: 700 }}>Relatórios &amp; Balancete</small>
                     <strong style={{ display: "block", fontSize: 13, color: "#0f172a" }}>Nível Avançado</strong>
                   </div>
-                  <div style={{ background: "#fff", padding: "10px 12px", borderRadius: 8, border: "1px solid #e2e8f0" }}>
-                    <small style={{ fontSize: 10, color: "#64748b", textTransform: "uppercase", fontWeight: 700 }}>Portal do Cliente</small>
-                    <strong style={{ display: "block", fontSize: 13, color: "#0f172a" }}>Autenticado (/cliente)</strong>
-                  </div>
                 </div>
               </div>
 
