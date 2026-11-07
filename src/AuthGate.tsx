@@ -1,7 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
 import { LogOut, RefreshCw, ShieldCheck, Building2, Users, CalendarDays, Activity, AlertTriangle, Download, FileSpreadsheet, LayoutDashboard, Wallet, CreditCard, Settings2, ChevronRight, Menu } from "lucide-react"
 import { User, UserManager, WebStorageStateStore } from "oidc-client-ts";
-import { createCustomerPortalInvitation, createStripeCheckoutSession, getStripeBillingStatus, createStripeBillingPortal, type CustomerPortalInvitation, type StripeBillingStatus } from "./lib/api";
+import { createStripeCheckoutSession, getStripeBillingStatus, createStripeBillingPortal, type StripeBillingStatus } from "./lib/api";
 import { getMarketByCurrency, SUPPORTED_CHECKOUT_CURRENCIES, type SupportedCheckoutCurrency } from "./lib/market";
 const DemoDashboard = lazy(() => import("./App").then(m => ({ default: m.DemoDashboard })));
 const LandingPage = lazy(() => import("./LandingPage").then(m => ({ default: m.LandingPage })));
@@ -9,10 +9,7 @@ const CompanyLoginPage = lazy(() => import("./CompanyLoginPage").then(m => ({ de
 const PlatformAdminLoginPage = lazy(() => import("./PlatformAdminLoginPage").then(m => ({ default: m.PlatformAdminLoginPage })));
 const PlatformAdminDashboard = lazy(() => import("./PlatformAdminDashboard").then(m => ({ default: m.PlatformAdminDashboard })));
 import { MakeupCreditsPanel } from "./MakeupCreditsPanel";
-import { CustomerPortalPage } from "./CustomerPortalPage";
 import { CustomerPaymentsPanel } from "./CustomerPaymentsPanel";
-const CustomerLoginPage = lazy(() => import("./CustomerLoginPage").then(m => ({ default: m.CustomerLoginPage })));
-import { CustomerDashboardPage } from "./CustomerDashboardPage";
 
 function KovianPageLoader() {
   return (
@@ -29,8 +26,7 @@ function KovianPageLoader() {
 import { KovianLogo } from "./components/KovianLogo";
 import { CsvImportModal } from "./components/CsvImportModal";
 import { downloadCsvFile, generateSampleCsv } from "./lib/csvImport";
-import { readStoredCustomerSession } from "./lib/customerPortalSession";
-import { useKovianLanguage, type KovianLocale } from "./lib/i18n";
+import { useKovianLanguage } from "./lib/i18n";
 import { createSecureIdempotencyKey } from "./lib/secure-id";
 import { listBookings, listCustomers, listServices, listWorkspaces, getTenantBranding, createCustomer, updateCustomer, createService, updateService, updateTenantBranding, createBooking, updateBookingStatus, cancelBooking, listSessions, createSession, listEnrollments, enrollCustomer, cancelEnrollment, checkInEnrollment, listMembershipContracts, createMembershipContract, updateMembershipContractStatus, listTeamMembers, listTeamInvitations, createTeamInvitation, revokeTeamInvitation, redeemTeamInvitation, listAuditEvents, listKoviTools, listKoviToolRuns, requestKoviCustomerCreate, approveKoviToolRun, rejectKoviToolRun, listSaasPlans, listSaasSubscription, startSaasSubscription, createSaasCheckout, cancelSaasSubscription, listSchedulableResources, createSchedulableResource, assignSchedulableResourcesToBooking, listBookingResourceAssignments, clearBookingResourceAssignments, getRetentionInsights, getTenantTimezone, setTenantTimezone, getPublicBookingSettings, updatePublicBookingSettings, type PublicBookingSettings, listBusinessHours, replaceBusinessHours, listCalendarExceptions, upsertCalendarException, getAvailableSlots, type BusinessHours, type BusinessHoursInput, type CalendarException, type CalendarExceptionInput, type AvailableSlot, listFinanceAccounts, listFinanceJournals, getFinanceJournalDetails, getFinanceTrialBalance, getFinanceAccountBalance, listFinanceDocuments, createFinanceDocument, settleFinanceDocument, voidFinanceDocument, createFinanceAccount, postFinanceJournal, reverseFinanceJournal, type FinanceAccount, type FinanceJournal, type FinanceJournalDetail, type FinanceDocument, type FinanceDocumentKind, type FinanceTrialBalanceReport, type FinanceAccountBalance, type FinanceAccountType, type Booking, type Customer, type Service, type TenantBranding, type WorkspaceMembership, type TeamMember, type TeamInvitation, type CreatedTeamInvitation, type TenantAuditEvent, type KoviToolDefinition, type KoviToolRun, type SaasPlan, type SaasSubscription, type ScheduledSession, type EnrollmentRosterEntry, type MembershipContract, type MembershipBillingInterval, type SchedulableResource, type SchedulableResourceType, type RetentionOverview, provisionWorkspace, type CreateWorkspaceRequest, getTenantBusinessProfile, updateTenantBusinessProfile, type TenantBusinessProfile, getTenantOnboardingPreferences, updateTenantOnboardingPreferences, type TenantOnboardingPreferences, uploadTenantLogo, fetchTenantLogo, deleteTenantLogo } from "./lib/api";
 
@@ -52,13 +48,6 @@ const missingLiveConfiguration = [
   !config.clientId ? "VITE_KOVIAN_OIDC_CLIENT_ID" : null,
   !config.apiBaseUrl ? "VITE_KOVIAN_API_BASE_URL" : null,
 ].filter((key): key is string => key !== null);
-
-function customerPortalSlugFromPath(path: string): string | null {
-  const parts = path.split("/");
-  if (parts.length !== 3 && !(parts.length === 4 && parts[3] === "")) return null;
-  if (parts[1] !== "portal" || !/^[a-z0-9](?:[a-z0-9-]{0,78}[a-z0-9])?$/i.test(parts[2])) return null;
-  return parts[2].toLowerCase();
-}
 
 function csvCell(value: string | number | null | undefined): string {
   let text = String(value ?? "");
@@ -236,9 +225,6 @@ export function AuthGate() {
 
   const publicBookingMatch = /^\/book\/([a-z0-9][a-z0-9-]{0,78}[a-z0-9]|[a-z0-9])\/?$/i.exec(currentPath);
   if (publicBookingMatch) return <PublicBookingNotice tenantSlug={publicBookingMatch[1].toLowerCase()} onNavigate={navigateTo} />;
-  const customerPortalSlug = customerPortalSlugFromPath(currentPath);
-  if (customerPortalSlug && !liveConfigComplete) return <SetupError message={t("O portal do cliente exige autenticação OIDC e API configuradas neste ambiente.", "The customer portal requires OIDC authentication and API configuration in this environment.")} missingConfiguration={missingLiveConfiguration} allowDemo={false} />;
-  if (customerPortalSlug) return <LiveWorkspace config={config} portalSlug={customerPortalSlug} />;
   if (window.location.pathname === "/demo" || currentPath === "/demo" || currentPath === "/demo/") {
     if (!isDevelopmentBuild) {
       return <SetupError
@@ -280,12 +266,6 @@ export function AuthGate() {
       </Suspense>
     );
   }
-  if (currentPath.startsWith("/cliente/login") || currentPath.startsWith("/cliente/ativar")) {
-    return <Suspense fallback={<KovianPageLoader />}><CustomerLoginPage onNavigate={navigateTo} /></Suspense>;
-  }
-  if (currentPath === "/cliente" || currentPath === "/cliente/" || currentPath.startsWith("/cliente/dashboard")) {
-    return <ClientPortalEntry onNavigate={navigateTo} />;
-  }
   if (landingPreferred && (currentPath === "/" || currentPath === "" || currentPath === "/landing")) {
     return <Suspense fallback={<KovianPageLoader />}><LandingPage
       canSubscribe={false}
@@ -301,7 +281,6 @@ export function AuthGate() {
     missingConfiguration={missingLiveConfiguration}
     onOpenLanding={handleOpenLanding}
     onOpenDemo={isDevelopmentBuild ? () => navigateTo("/demo") : undefined}
-    onOpenBooking={() => navigateTo("/cliente")}
     allowDemo={isDevelopmentBuild}
   />;
   return <LiveWorkspace
@@ -417,7 +396,6 @@ function SetupError({
   message,
   onOpenLanding,
   onOpenDemo,
-  onOpenBooking,
   missingConfiguration = [],
   allowDemo = false,
 }: {
@@ -426,9 +404,8 @@ function SetupError({
   allowDemo?: boolean;
   onOpenLanding?: () => void;
   onOpenDemo?: () => void;
-  onOpenBooking?: () => void;
 }) {
-  const { language, locale, changeLocale, t } = useKovianLanguage();
+  const { language, locale, t } = useKovianLanguage();
   const navigateTo = (path: string) => {
     window.history.pushState({}, "", path);
     window.dispatchEvent(new Event("popstate"));
@@ -438,7 +415,7 @@ function SetupError({
     <main className="auth-shell">
       <section className="auth-card">
         <span className="auth-mark"><ShieldCheck size={24}/></span>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}><p className="auth-eyebrow">KOVIAN | {t("CONFIGURAÇÃO SEGURA", "SECURE CONFIGURATION")}</p><label style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 12 }}><span aria-hidden="true">🌐</span><select aria-label={t("Idioma", "Language")} value={locale} onChange={event => changeLocale(event.target.value as KovianLocale)}><option value="pt-BR">Português (Brasil)</option><option value="en-US">English (United States)</option><option value="en-GB">English (United Kingdom)</option><option value="en-CA">English (Canada)</option></select></label></div>
+        <p className="auth-eyebrow">KOVIAN | {t("CONFIGURAÇÃO SEGURA", "SECURE CONFIGURATION")}</p>
         <h1>{t("Configuração necessária", "Configuration required")}</h1>
         <p>{message}</p>
         {missingConfiguration.length > 0 && (
@@ -491,16 +468,12 @@ function LiveWorkspace({
   config: live,
   onOpenLanding,
   onOpenDemo,
-  onOpenBooking,
-  portalSlug,
 }: {
   config: LiveConfig;
   onOpenLanding?: () => void;
   onOpenDemo?: () => void;
-  onOpenBooking?: () => void;
-  portalSlug?: string;
 }) {
-  const { language, locale, changeLocale, t } = useKovianLanguage();
+  const { language, locale, t } = useKovianLanguage();
   const formatLedgerAmount = (value: string, currency: string) => formatExactLedgerAmount(value, currency, locale);
 
   const localizedLiveValue = (value: string) => language === "en"
@@ -641,7 +614,6 @@ function LiveWorkspace({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [customerForm, setCustomerForm] = useState({ fullName: "", email: "", phone: "" });
-  const [portalInvitation, setPortalInvitation] = useState<(CustomerPortalInvitation & { customerName: string; portalUrl: string }) | null>(null);
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
   const [editCustomerForm, setEditCustomerForm] = useState({ fullName: "", email: "", phone: "", notes: "", status: "ACTIVE" as Customer["status"] });
   const [serviceForm, setServiceForm] = useState({ name: "", durationMinutes: "30", price: "0", currency: "BRL" });
@@ -943,12 +915,12 @@ function LiveWorkspace({
   }, [configError, manager]);
 
   useEffect(() => {
-    if (!user || !user.access_token || portalSlug) return;
+    if (!user || !user.access_token)
     let cancelled = false;
     setLoading(true); setError("");
     void loadWorkspaces(user).catch(cause => { if (!cancelled) setError(cause instanceof Error ? cause.message : "Falha ao carregar workspaces autorizados."); }).finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [user, loadWorkspaces, portalSlug]);
+  }, [user, loadWorkspaces]);
 
   useEffect(() => {
     if (!selected || !apiOptions) { setCustomers([]); setServices([]); setBookings([]); setSessions([]); setContracts([]); setSessionRosters({}); setTeam([]); setTeamInvitations([]); setCreatedTeamInvitation(null); setAuditEvents([]); setBranding(null); return; }
@@ -1429,23 +1401,10 @@ function LiveWorkspace({
     } finally { setSaving(false); }
   };
 
-  const signIn = async (portalInvitationToken?: string) => {
+  const signIn = async () => {
     setError("");
-    consumedPortalReturnPath = undefined;
-    if (portalSlug) {
-      try {
-        window.sessionStorage.setItem("kovian:portal-return-path", `/portal/${portalSlug}`);
-        if (portalInvitationToken) window.sessionStorage.setItem("kovian:portal-invitation-token", portalInvitationToken);
-      } catch {
-        setError("Não foi possível preservar o convite durante o login. Copie o código para usá-lo após entrar.");
-        return;
-      }
-    }
     try { await manager.signinRedirect(); }
-    catch (cause) {
-      try { window.sessionStorage.removeItem("kovian:portal-return-path"); } catch { /* Ignore optional cleanup errors. */ }
-      setError(cause instanceof Error ? cause.message : "Não foi possível iniciar o login.");
-    }
+    catch (cause) { setError(cause instanceof Error ? cause.message : "Não foi possível iniciar o login."); }
   };
   const signOut = async () => { setError(""); try { await manager.signoutRedirect(); } catch (cause) { setError(cause instanceof Error ? cause.message : "Não foi possível iniciar o encerramento da sessão no provedor."); } };
   const refresh = async () => { if (!user) return; setLoading(true); setDataRefresh(value => value + 1); try { await loadWorkspaces(user); } catch (cause) { setError(cause instanceof Error ? cause.message : "Falha ao atualizar workspaces."); } finally { setLoading(false); } };
@@ -1458,33 +1417,6 @@ function LiveWorkspace({
     catch (cause) { setError(cause instanceof Error ? cause.message : "Não foi possível criar o cliente."); }
     finally { setSaving(false); }
   };
-  const inviteCustomerToPortal = async (customer: Customer) => {
-    if (!selected || !apiOptions || saving) return;
-    if (!customer.email?.trim()) {
-      setError(t("Adicione um e-mail ao cadastro antes de enviar o convite.", "Add an email address to this customer before creating an invitation."));
-      return;
-    }
-    setSaving(true); setError(""); setPortalInvitation(null);
-    try {
-      const invitation = await createCustomerPortalInvitation(selected.tenantSlug, customer.id, apiOptions);
-      const portalUrl = `${window.location.origin}/portal/${encodeURIComponent(selected.tenantSlug)}#invite=${encodeURIComponent(invitation.invitationToken)}`;
-      setPortalInvitation({ ...invitation, customerName: customer.fullName, portalUrl });
-      setNotice(t("Convite criado. Copie o link agora: o código completo será exibido somente uma vez.", "Invitation created. Copy the link now: the full code is shown only once."));
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : t("Não foi possível criar o convite do portal.", "Could not create the portal invitation."));
-    } finally { setSaving(false); }
-  };
-
-  const copyPortalInvitation = async () => {
-    if (!portalInvitation) return;
-    try {
-      await navigator.clipboard.writeText(portalInvitation.portalUrl);
-      setNotice(t("Link do portal copiado. Envie-o ao cliente pelo seu canal autorizado.", "Portal link copied. Send it to the customer through your authorized channel."));
-    } catch {
-      setError(t("Não foi possível copiar automaticamente. Selecione e copie o link exibido.", "Automatic copy failed. Select and copy the invitation link shown."));
-    }
-  };
-
   const submitService = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault(); if (!selected || !apiOptions || saving) return;
     const name = serviceForm.name.trim(); const durationMinutes = Number(serviceForm.durationMinutes); const price = Number(serviceForm.price);
@@ -1678,11 +1610,8 @@ function LiveWorkspace({
     message={configError}
     onOpenLanding={onOpenLanding}
     onOpenDemo={isDevelopmentBuild ? onOpenDemo : undefined}
-    onOpenBooking={onOpenBooking}
-    allowDemo={isDevelopmentBuild}
+        allowDemo={isDevelopmentBuild}
   />;
-  if (portalSlug && loading && !user) return <main className="auth-shell"><section className="auth-card"><span className="auth-mark"><ShieldCheck size={24}/></span><h1>{t("Verificando sessão", "Checking session")}</h1><p>{t("Validando a sessão OIDC e preparando o portal.", "Validating the OIDC session and preparing the portal.")}</p></section></main>;
-  if (portalSlug) return <CustomerPortalPage tenantSlug={portalSlug} accessToken={user?.access_token} onSignIn={token => void signIn(token)} onSignOut={() => void signOut()} />;
   if (loading && !user) return <main className="auth-shell"><section className="auth-card"><span className="auth-mark"><ShieldCheck size={24}/></span><h1>Verificando sessão</h1><p>Validando a sessão OIDC e preparando o acesso seguro.</p></section></main>;
   if (!user) return <Suspense fallback={<KovianPageLoader />}><LandingPage
     canSubscribe
@@ -1699,7 +1628,7 @@ function LiveWorkspace({
     }}
   /></Suspense>;
 
-  return <main className="live-shell"><header className="live-header"><div className="live-brand"><span className="auth-mark"><ShieldCheck size={21}/></span><div><strong>{branding?.businessName || selected?.displayName || "Kovian"}</strong><small>{t("Workspace autenticado · dados da API", "Authenticated workspace · API data")}</small></div></div><div className="live-actions"><CompactLanguageSwitch /><div className="sr-only" aria-hidden="true" style={{ display: "none" }}><select aria-label={t("Idioma", "Language")} value={locale} onChange={event => changeLocale(event.target.value as KovianLocale)}><option value="pt-BR">Português (Brasil)</option><option value="en-US">English (United States)</option><option value="en-GB">English (United Kingdom)</option><option value="en-CA">English (Canada)</option></select></div><button className="secondary-button" onClick={() => void refresh()} disabled={loading}><RefreshCw size={15}/> {t("Atualizar acesso", "Refresh access")}</button><button className="secondary-button" onClick={() => void signOut()}><LogOut size={15}/> {t("Sair", "Sign out")}</button></div></header>
+  return <main className="live-shell"><header className="live-header"><div className="live-brand"><span className="auth-mark"><ShieldCheck size={21}/></span><div><strong>{branding?.businessName || selected?.displayName || "Kovian"}</strong><small>{t("Workspace autenticado · dados da API", "Authenticated workspace · API data")}</small></div></div><div className="live-actions"><button className="secondary-button" onClick={() => void refresh()} disabled={loading}><RefreshCw size={15}/> {t("Atualizar acesso", "Refresh access")}</button><button className="secondary-button" onClick={() => void signOut()}><LogOut size={15}/> {t("Sair", "Sign out")}</button></div></header>
     <section className="live-content" data-active-area={activeArea}><div className="live-welcome"><div><p className="auth-eyebrow">{t("SEU ESPAÇO", "YOUR SPACE")}</p><h1>{t("O que vamos organizar hoje?", "What would you like to organize today?")}</h1><p>{t("Alunos, treinos, horários e dinheiro em um só lugar.", "Students, training, schedule, and money in one place.")}</p></div><span className="live-secure"><ShieldCheck size={16}/> {t("Acesso seguro", "Secure access")}</span></div>
     {selected && <nav className="live-module-nav" aria-label={t("Navegação principal do KOVIAN", "KOVIAN main navigation")}>
       <button type="button" className={activeArea==="overview"?"active":""} aria-current={activeArea==="overview"?"page":undefined} onClick={()=>setActiveArea("overview")}><LayoutDashboard size={18}/>{t("Início", "Home")}</button>
@@ -1809,19 +1738,8 @@ function LiveWorkspace({
             <button className="primary-button" disabled={saving || dataLoading}><Users size={14}/> {t("Adicionar cliente", "Add customer")}</button>
           </form>
 
-          {portalInvitation && <aside role="dialog" aria-labelledby="portal-invitation-title" aria-describedby="portal-invitation-help" style={{ border: "1px solid #d0d5dd", borderRadius: 12, padding: 16, margin: "16px 0", background: "#f8fafc" }}>
-            <h3 id="portal-invitation-title">{t("Convite do portal para", "Portal invitation for")} {portalInvitation.customerName}</h3>
-            <p id="portal-invitation-help">{t("Copie este link e entregue ao cliente por um canal autorizado. O código expira em", "Copy this link and deliver it through an authorized channel. The code expires at")} {new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(portalInvitation.expiresAt))}. {t("Depois de fechar, um novo convite será necessário.", "After closing, a new invitation will be required.")}</p>
-            <label>{t("Link de convite (mostrado uma única vez)", "Invitation link (shown once)")}
-              <input readOnly value={portalInvitation.portalUrl} onFocus={event => event.currentTarget.select()} aria-label={t("Link secreto do convite do portal", "Secret customer portal invitation link")} />
-            </label>
-            <div className="live-row-actions">
-              <button type="button" className="primary-button" onClick={() => void copyPortalInvitation()}>{t("Copiar link", "Copy link")}</button>
-              <button type="button" className="secondary-button" onClick={() => setPortalInvitation(null)}>{t("Fechar e ocultar código", "Close and hide code")}</button>
-            </div>
-          </aside>}
           {dataLoading ? <p>{t("Carregando dados reais…", "Loading live data…")}</p> : customers.length ? <ul className="live-list">{customers.map(item => <li key={item.id}>
-            <div className="live-record-main"><strong>{item.fullName}</strong><small>{item.email || item.phone || t("Sem contato informado", "No contact information")}</small><div className="live-row-actions"><button type="button" disabled={saving} onClick={()=>void editCustomer(item)}>{t("Editar", "Edit")}</button>{item.status!=="ARCHIVED"&&<button type="button" disabled={saving} onClick={()=>void changeCustomerStatus(item,item.status==="INACTIVE"?"ACTIVE":"INACTIVE")}>{item.status==="INACTIVE"?t("Ativar", "Activate"):t("Inativar", "Deactivate")}</button>}{item.status!=="ARCHIVED"&&<button type="button" disabled={saving} onClick={()=>void changeCustomerStatus(item,"ARCHIVED")}>{t("Arquivar", "Archive")}</button>}{item.status==="ACTIVE"&&selected&&["OWNER","ADMIN","MANAGER","STAFF"].includes(selected.role)&&<button type="button" disabled={saving||!item.email} onClick={()=>void inviteCustomerToPortal(item)}>{t("Convidar para o portal", "Invite to portal")}</button>}</div></div>
+            <div className="live-record-main"><strong>{item.fullName}</strong><small>{item.email || item.phone || t("Sem contato informado", "No contact information")}</small><div className="live-row-actions"><button type="button" disabled={saving} onClick={()=>void editCustomer(item)}>{t("Editar", "Edit")}</button>{item.status!=="ARCHIVED"&&<button type="button" disabled={saving} onClick={()=>void changeCustomerStatus(item,item.status==="INACTIVE"?"ACTIVE":"INACTIVE")}>{item.status==="INACTIVE"?t("Ativar", "Activate"):t("Inativar", "Deactivate")}</button>}{item.status!=="ARCHIVED"&&<button type="button" disabled={saving} onClick={()=>void changeCustomerStatus(item,"ARCHIVED")}>{t("Arquivar", "Archive")}</button>}</div></div>
             <span>{localizedLiveValue(item.status)}</span>
           </li>)}</ul> : <p>{t("Nenhum cliente retornado ou módulo indisponível.", "No customers returned or the module is unavailable.")}</p>}
         </section>
