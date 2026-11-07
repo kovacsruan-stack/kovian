@@ -1095,3 +1095,5 @@ A branch registra `trainer-ruan` como módulo vertical opcional do produto KOVIA
 
 A integração MFIT foi registrada como `discovered-not-connected`; o contrato mantém transporte e schemas não verificados. O adaptador deverá residir na fronteira Integration Hub e entregar dados ao domínio Fitness, com proveniência e reconciliação. A sessão MCP conectada ao ChatGPT não é reutilizável pelo backend.
 
+A auditoria dos commits MFIT de `kovian-fitness` encontrou um companion interno com persistência/serviços para avaliações, treinos extras, feedback e páginas comerciais. Isso não prova conexão ao MCP externo. A integração MCP permanece não conectada. Também foi identificada sobreposição documental de ownership de aluno/aula entre Fitness e Finance; nenhum dado foi sincronizado. O manifesto KOVIAN separa `enterprise-finance` (ledger empresarial) de `kovian-finance` (finanças pessoais), e os pagamentos operacionais Fitness deverão ser reconciliados por eventos, sem duplicar lançamentos.
+
