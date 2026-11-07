@@ -8,8 +8,10 @@ const LandingPage = lazy(() => import("./LandingPage").then(m => ({ default: m.L
 const CompanyLoginPage = lazy(() => import("./CompanyLoginPage").then(m => ({ default: m.CompanyLoginPage })));
 const PlatformAdminLoginPage = lazy(() => import("./PlatformAdminLoginPage").then(m => ({ default: m.PlatformAdminLoginPage })));
 const PlatformAdminDashboard = lazy(() => import("./PlatformAdminDashboard").then(m => ({ default: m.PlatformAdminDashboard })));
+const PublicBookingPage = lazy(() => import("./PublicBookingPage").then(m => ({ default: m.PublicBookingPage })));
 import { MakeupCreditsPanel } from "./MakeupCreditsPanel";
 import { CustomerPaymentsPanel } from "./CustomerPaymentsPanel";
+import { TrainerModulePanel } from "./components/TrainerModulePanel";
 
 function KovianPageLoader() {
   return (
@@ -46,6 +48,30 @@ const missingLiveConfiguration = [
   !config.clientId ? "VITE_KOVIAN_OIDC_CLIENT_ID" : null,
   !config.apiBaseUrl ? "VITE_KOVIAN_API_BASE_URL" : null,
 ].filter((key): key is string => key !== null);
+function csvCell(value: string | number | null | undefined): string {
+  let text = String(value ?? "");
+  if (/^[\\u0000-\\u0020]*[=+\\-@]/.test(text)) text = `'${text}`;
+  return `"${text.replace(/"/g, '""')}"`;
+}
+
+function downloadCsv(filename: string, headers: string[], rows: Array<Array<string | number | null | undefined>>) {
+  const content = "\\uFEFF" + [headers, ...rows].map(row => row.map(csvCell).join(";")).join("\\r\\n");
+  const blob = new Blob([content], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.style.display = "none";
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+
+function exportName(prefix: string) {
+  return `${prefix}-${new Date().toISOString().slice(0, 10)}.csv`;
+}
+
 
 const CHECKOUT_HOST_SUFFIXES = [
   "stripe.com",
@@ -191,6 +217,8 @@ export function AuthGate() {
     setLandingPreferred(false);
   };
 
+  const publicBookingMatch = currentPath.match(/^\\/(?:book|booking|agendar)\\/([a-z0-9-]+)\\/?$/i);
+  if (publicBookingMatch) return <Suspense fallback={<KovianPageLoader />}><PublicBookingPage tenantSlug={publicBookingMatch[1]} /></Suspense>;
   if (window.location.pathname === "/demo" || currentPath === "/demo" || currentPath === "/demo/") {
     if (!isDevelopmentBuild) {
       return <SetupError
@@ -496,7 +524,7 @@ function LiveWorkspace({
   const [publicBookingSettings, setPublicBookingSettings] = useState<PublicBookingSettings>({ enabled: false, maxDaysAhead: 90, minimumNoticeMinutes: 60, holdMinutes: 5 });
   const [publicBookingSettingsUnavailable, setPublicBookingSettingsUnavailable] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [activeArea, setActiveArea] = useState<"overview" | "customers" | "agenda" | "services" | "plans" | "finance" | "management">("overview");
+  const [activeArea, setActiveArea] = useState<"overview" | "customers" | "trainer" | "agenda" | "services" | "plans" | "finance" | "management">("overview");
   const [onboarding, setOnboarding] = useState({ tenantSlug: "", dismissed: false, guideOpen: false, guideStep: 0 });
   const [onboardingHydratedTenant, setOnboardingHydratedTenant] = useState("");
   const [dataRefresh, setDataRefresh] = useState(0);
@@ -1496,9 +1524,11 @@ function LiveWorkspace({
     {selected && <nav className="live-module-nav" aria-label={t("Navegação principal do KOVIAN", "KOVIAN main navigation")}>
       <button type="button" className={activeArea==="overview"?"active":""} aria-current={activeArea==="overview"?"page":undefined} onClick={()=>setActiveArea("overview")}><LayoutDashboard size={18}/>{t("Início", "Home")}</button>
       <button type="button" className={activeArea==="customers"?"active":""} aria-current={activeArea==="customers"?"page":undefined} onClick={()=>setActiveArea("customers")}><Users size={18}/>{t("Alunos", "Students")}</button>
+      <button type="button" className={activeArea==="trainer"?"active":""} aria-current={activeArea==="trainer"?"page":undefined} onClick={()=>setActiveArea("trainer")}><Activity size={18}/>{t("Treinador", "Trainer")}</button>
       <button type="button" className={activeArea==="agenda"?"active":""} aria-current={activeArea==="agenda"?"page":undefined} onClick={()=>setActiveArea("agenda")}><CalendarDays size={18}/>{t("Agenda", "Schedule")}</button>
       <button type="button" className={activeArea==="finance"?"active":""} aria-current={activeArea==="finance"?"page":undefined} onClick={()=>setActiveArea("finance")}><Wallet size={18}/>{t("Dinheiro", "Money")}</button>
     </nav>}
+    {selected && apiOptions && activeArea === "trainer" && <TrainerModulePanel tenantSlug={selected.tenantSlug} apiOptions={apiOptions} />}
     {error && <p className="auth-error" role="alert"><AlertTriangle size={16}/>{error}</p>}{notice && <p className="auth-notice" role="status">{notice}</p>}
     {!selected && <details className="live-workspace-switcher">
       <summary>{t("Configurar meu negócio", "Set up my business")} <small>{selected?.displayName ?? t("Escolher negócio", "Choose business")}</small></summary>
@@ -1738,9 +1768,9 @@ function LiveWorkspace({
           <p className="live-help-note">A baixa atualiza o saldo em aberto e gera lançamento contábil balanceado. Não processa PIX, cartão ou transferência real.</p>
         </form>}
         {!financeTrialBalance && !financeUnavailable && <p className="live-help-note">O balancete avançado não está disponível neste plano ou não pôde ser carregado agora. As contas, os lançamentos e os documentos financeiros continuam disponíveis.</p>}
-        {financeTrialBalance && <section className="live-panel"><div className="live-panel-title"><h3>{t("Balancete do livro-razão", "General ledger trial balance")}</h3><div><span>{new Date(financeTrialBalance.generatedAt).toLocaleString(locale)}</span>  </div></div><p className="live-help-note">Totais por moeda, sem somar moedas diferentes. Diferença zero indica igualdade entre débitos e créditos registrados.</p><div className="live-data-grid">{financeTrialBalance.currencyTotals.map(total=><article className="live-panel" key={total.currency}><strong>{total.currency}</strong><small>Débitos: {formatLedgerAmount(total.totalDebits,total.currency)}</small><small>Créditos: {formatLedgerAmount(total.totalCredits,total.currency)}</small><small>Diferença: {formatLedgerAmount(total.difference,total.currency)}</small></article>)}</div><div className="live-table-wrap"><table className="live-table"><thead><tr><th>Conta</th><th>Tipo</th><th>Moeda</th><th>Débitos</th><th>Créditos</th><th>Saldo líquido devedor</th></tr></thead><tbody>{financeTrialBalance.accounts.map(account=><tr key={account.accountId}><td>{account.code} · {account.name}</td><td>{account.accountType}</td><td>{account.currency}</td><td>{formatLedgerAmount(account.totalDebits,account.currency)}</td><td>{formatLedgerAmount(account.totalCredits,account.currency)}</td><td>{formatLedgerAmount(account.netDebit,account.currency)}</td></tr>)}</tbody></table></div></section>}
+        {financeTrialBalance && <section className="live-panel"><div className="live-panel-title"><h3>{t("Balancete do livro-razão", "General ledger trial balance")}</h3><div><span>{new Date(financeTrialBalance.generatedAt).toLocaleString(locale)}</span> <button type="button" className="secondary-button" onClick={()=>downloadCsv(exportName("kovian-balancete"),["Código","Conta","Tipo","Moeda","Débitos","Créditos","Saldo líquido devedor"],financeTrialBalance.accounts.map(account=>[account.code,account.name,account.accountType,account.currency,account.totalDebits,account.totalCredits,account.netDebit]))}>Exportar contas</button> <button type="button" className="secondary-button" onClick={()=>downloadCsv(exportName("kovian-balancete-moedas"),["Moeda","Total de débitos","Total de créditos","Diferença"],financeTrialBalance.currencyTotals.map(total=>[total.currency,total.totalDebits,total.totalCredits,total.difference]))}>Exportar moedas</button></div></div><p className="live-help-note">Totais por moeda, sem somar moedas diferentes. Diferença zero indica igualdade entre débitos e créditos registrados.</p><div className="live-data-grid">{financeTrialBalance.currencyTotals.map(total=><article className="live-panel" key={total.currency}><strong>{total.currency}</strong><small>Débitos: {formatLedgerAmount(total.totalDebits,total.currency)}</small><small>Créditos: {formatLedgerAmount(total.totalCredits,total.currency)}</small><small>Diferença: {formatLedgerAmount(total.difference,total.currency)}</small></article>)}</div><div className="live-table-wrap"><table className="live-table"><thead><tr><th>Conta</th><th>Tipo</th><th>Moeda</th><th>Débitos</th><th>Créditos</th><th>Saldo líquido devedor</th></tr></thead><tbody>{financeTrialBalance.accounts.map(account=><tr key={account.accountId}><td>{account.code} · {account.name}</td><td>{account.accountType}</td><td>{account.currency}</td><td>{formatLedgerAmount(account.totalDebits,account.currency)}</td><td>{formatLedgerAmount(account.totalCredits,account.currency)}</td><td>{formatLedgerAmount(account.netDebit,account.currency)}</td></tr>)}</tbody></table></div></section>}
         <div className="live-data-grid"><section className="live-panel"><div className="live-panel-title"><h3>Plano de contas</h3><span>{financeAccounts.length}</span></div>{financeAccounts.length ? <ul className="live-list">{financeAccounts.map(account=><li key={account.id}><div><strong>{account.code} · {account.name}</strong><small>{account.accountType} · {account.currency}</small><small>{financeBalances[account.id] ? "Saldo líquido devedor: " + formatLedgerAmount(financeBalances[account.id].netDebit,account.currency) : "Saldo indisponível"}</small></div><span>{account.active?"Ativa":"Inativa"}</span></li>)}</ul> : <p>Nenhuma conta cadastrada neste workspace.</p>}</section>
-        <section className="live-panel"><div className="live-panel-title"><h3>{t("Livro-razão recente", "Recent general ledger")}</h3><div><span>{financeJournals.length}</span> </div></div>{financeJournals.length ? <ul className="live-list">{financeJournals.map(journal=><li key={journal.id}><div><strong>{journal.description}</strong><small>{new Date(journal.occurredAt).toLocaleString(locale,{dateStyle:"short",timeStyle:"short"})} · {journal.currency} · chave {journal.idempotencyKey}</small></div><div><span>{journal.status}</span><button type="button" className="secondary-button" disabled={financeJournalDetailLoading===journal.id} onClick={()=>void toggleFinanceJournalDetails(journal.id)}>{financeJournalDetailLoading===journal.id?"Carregando…":financeJournalDetails[journal.id]?"Ocultar partidas":"Ver partidas"}</button>{journal.status==="POSTED"&&["OWNER","ADMIN","MANAGER"].includes(selected?.role??"")&&<button type="button" className="secondary-button" disabled={saving} onClick={()=>{setJournalToCorrect(journal.id);setCorrectionReason("");}}>{t("Corrigir", "Correct")}</button>}</div>{financeJournalDetails[journal.id]&&<div className="live-journal-lines"><strong>Partidas contábeis</strong><ul className="live-list">{financeJournalDetails[journal.id].lines.map((line,index)=><li key={line.accountId+":"+line.direction+":"+index}><div><strong>{line.accountCode} · {line.accountName}</strong><small>{line.direction==="DEBIT"?"Débito":"Crédito"}{line.memo?" · "+line.memo:""}</small></div><span>{formatLedgerAmount(line.amount,journal.currency)}</span></li>)}</ul>{financeJournalDetails[journal.id].reversesJournalId&&<small>Entrada inversa de {financeJournalDetails[journal.id].reversesJournalId}</small>}{financeJournalDetails[journal.id].reversedByJournalId&&<small>Corrigido por {financeJournalDetails[journal.id].reversedByJournalId}</small>}</div>}{journalToCorrect===journal.id&&<form className="live-inline-form" onSubmit={submitJournalCorrection}><label>Motivo da correção<input maxLength={500} value={correctionReason} onChange={event=>setCorrectionReason(event.target.value)} placeholder="Ex.: valor lançado incorretamente"/></label><button className="primary-button" disabled={saving}>{t("Confirmar entrada inversa", "Confirm reversal entry")}</button><button type="button" className="secondary-button" onClick={()=>setJournalToCorrect(null)}>{t("Cancelar", "Cancel")}</button></form>}</li>)}</ul> : <p>Nenhum lançamento contábil registrado.</p>}</section></div>
+        <section className="live-panel"><div className="live-panel-title"><h3>{t("Livro-razão recente", "Recent general ledger")}</h3><div><span>{financeJournals.length}</span> <button type="button" className="secondary-button" disabled={!financeJournals.length} onClick={()=>downloadCsv(exportName("kovian-lancamentos"),["Data","Descrição","Moeda","Status","Chave de idempotência","ID"],financeJournals.map(journal=>[journal.occurredAt,journal.description,journal.currency,journal.status,journal.idempotencyKey,journal.id]))}>Exportar CSV</button></div></div>{financeJournals.length ? <ul className="live-list">{financeJournals.map(journal=><li key={journal.id}><div><strong>{journal.description}</strong><small>{new Date(journal.occurredAt).toLocaleString(locale,{dateStyle:"short",timeStyle:"short"})} · {journal.currency} · chave {journal.idempotencyKey}</small></div><div><span>{journal.status}</span><button type="button" className="secondary-button" disabled={financeJournalDetailLoading===journal.id} onClick={()=>void toggleFinanceJournalDetails(journal.id)}>{financeJournalDetailLoading===journal.id?"Carregando…":financeJournalDetails[journal.id]?"Ocultar partidas":"Ver partidas"}</button>{journal.status==="POSTED"&&["OWNER","ADMIN","MANAGER"].includes(selected?.role??"")&&<button type="button" className="secondary-button" disabled={saving} onClick={()=>{setJournalToCorrect(journal.id);setCorrectionReason("");}}>{t("Corrigir", "Correct")}</button>}</div>{financeJournalDetails[journal.id]&&<div className="live-journal-lines"><strong>Partidas contábeis</strong><ul className="live-list">{financeJournalDetails[journal.id].lines.map((line,index)=><li key={line.accountId+":"+line.direction+":"+index}><div><strong>{line.accountCode} · {line.accountName}</strong><small>{line.direction==="DEBIT"?"Débito":"Crédito"}{line.memo?" · "+line.memo:""}</small></div><span>{formatLedgerAmount(line.amount,journal.currency)}</span></li>)}</ul>{financeJournalDetails[journal.id].reversesJournalId&&<small>Entrada inversa de {financeJournalDetails[journal.id].reversesJournalId}</small>}{financeJournalDetails[journal.id].reversedByJournalId&&<small>Corrigido por {financeJournalDetails[journal.id].reversedByJournalId}</small>}</div>}{journalToCorrect===journal.id&&<form className="live-inline-form" onSubmit={submitJournalCorrection}><label>Motivo da correção<input maxLength={500} value={correctionReason} onChange={event=>setCorrectionReason(event.target.value)} placeholder="Ex.: valor lançado incorretamente"/></label><button className="primary-button" disabled={saving}>{t("Confirmar entrada inversa", "Confirm reversal entry")}</button><button type="button" className="secondary-button" onClick={()=>setJournalToCorrect(null)}>{t("Cancelar", "Cancel")}</button></form>}</li>)}</ul> : <p>Nenhum lançamento contábil registrado.</p>}</section></div>
       </>}
     </section>
     <p className="live-footnote">Seu negócio reúne alunos, agenda, serviços e financeiro. Ações externas só acontecem após confirmação.</p>
