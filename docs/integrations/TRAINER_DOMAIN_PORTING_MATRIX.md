@@ -1,7 +1,7 @@
 # Matriz de portabilidade — Treinador Ruan IA → KOVIAN
 
 **Estado:** planejamento de portabilidade; os itens abaixo não devem ser considerados migrados apenas por estarem mapeados.  
-**Destino:** API modular Java/Spring Boot do KOVIAN.  
+**Destino:** KOVIAN Fitness para domínio fitness; KOVI AI para raciocínio/orquestração; KOVIAN principal para identidade, workspace, UI e políticas; KOVIAN Finance para o domínio financeiro.  
 **Origem:** `kovacsruan-stack/Treinador_Ruan_IA`, branch `feat/core-domain-foundation`.
 
 ## Regras de migração
@@ -18,19 +18,27 @@
 
 | Origem Treinador Ruan IA | Destino KOVIAN | Estratégia | Estado |
 |---|---|---|---|
-| `domain/student.ts`, `student-profile.ts`, `provenance.ts` | `trainer.student` | Referências externas MFIT, snapshots e proveniência tipada | Mapeado; não portado |
-| `domain/student-history.ts` | `trainer.history` | Eventos append-only, timeline e referências de origem | Mapeado; não portado |
-| `domain/training.ts`, `training-plan.ts` | `trainer.training` | Plano, sessão planejada, execução e reconciliação de projeções MFIT | Mapeado; não portado |
-| `domain/evaluation.ts`, `remote-assessment.ts` | `trainer.evaluation` | Avaliações e medições com protocolo, unidade e comparabilidade | Mapeado; não portado |
-| `domain/training-load-analysis.ts` | `trainer.analytics` | Análise descritiva de carga com evidências e limites | Mapeado; não portado |
-| `domain/client-monitoring.ts`, `operational-intelligence.ts` | `trainer.monitoring` | Alertas, cobertura, frescor e regras de acompanhamento | Mapeado; não portado |
+| `domain/student.ts`, `student-profile.ts`, `provenance.ts` | `kovian-fitness/modules/user` + `fitness.get_student_context` | Reutilizar entidades e autorização Fitness; adicionar proveniência MFIT e projeções auditáveis sem replicar o cadastro | Mapeado; não portado |
+| `domain/student-history.ts` | `kovian-fitness/modules/progress` + histórico operacional KOVIAN | Manter eventos de treino/avaliação no domínio Fitness; eventos genéricos de relacionamento no KOVIAN | Mapeado; não portado |
+| `domain/training.ts`, `training-plan.ts` | `kovian-fitness/modules/workout` | Reutilizar planos, sessões, execução, presença e autorização Fitness; integrar MFIT por adaptador e reconciliação | Mapeado; não portado |
+| `domain/evaluation.ts`, `remote-assessment.ts` | `kovian-fitness/modules/progress` | Reutilizar avaliações e medições existentes; preservar protocolo, unidade e comparabilidade | Mapeado; não portado |
+| `domain/training-load-analysis.ts` | Serviços de analytics do Fitness + especialista KOVI | Cálculos determinísticos no domínio Fitness; explicação e recomendação no KOVI AI | Mapeado; não portado |
+| `domain/client-monitoring.ts`, `operational-intelligence.ts` | `fitness.get_student_context` + KOVI AI | Usar Student 360 bounded read-only; alertas operacionais ficam no KOVIAN com proveniência e cobertura explícitas | Mapeado; não portado |
 | `domain/follow-up-task.ts`, casos de uso de tarefas | `operations.tasks` existente | Reutilizar tarefas do KOVIAN; portar regras faltantes e idempotência | Mapeado; integração pendente |
-| `domain/finance.ts`, casos de uso financeiros | `finance` existente | Reutilizar livro-razão KOVIAN; preservar BRL em centavos e reconciliação explícita | Mapeado; sem duplicar ledger |
+| `domain/finance.ts`, casos de uso financeiros | KOVIAN Finance + financeiro empresarial KOVIAN | Manter domínios financeiros separados por finalidade; consumir eventos versionados e conciliar explicitamente | Mapeado; sem duplicar ledger |
 | `domain/whatsapp-authorization.ts` | `notifications.consent` | Reutilizar outbox/provedor KOVIAN quando disponível; persistir finalidade, template e opt-out | Mapeado; integração pendente |
 | `application/approval/*` | `kovi.approvals` / ferramentas governadas | Unificar proposta, fingerprint, decisão, idempotência e reconciliação | Mapeado; integração pendente |
-| `application/ai/*` | `kovi.ai` | Especialistas como módulos lógicos com ferramentas autorizadas pelo servidor | Mapeado; integração pendente |
+| `application/ai/*` | KOVI AI embutido no KOVIAN | Especialistas como módulos lógicos usando ferramentas federadas allowlisted; sem acesso direto ao banco Fitness/Finance | Mapeado; integração pendente |
 | `knowledge-reference.ts` e casos de uso | `trainer.knowledge` / conhecimento KOVIAN | Referências versionadas e evidências recuperáveis | Mapeado; não portado |
 | `application/ports/*` | Portas de aplicação Java | Adaptar interfaces para repositórios JDBC e gateways externos | Mapeado; não portado |
+
+## Fontes de verdade
+
+- **KOVIAN Fitness:** estudantes, treinadores, planos, sessões, avaliações, nutrição e operação fitness nativa.
+- **MFIT:** registros criados e mantidos no MFIT; sincronização sempre com proveniência e reconciliação.
+- **KOVIAN principal:** workspace, identidade, CRM genérico, agenda genérica, tarefas, aprovações, auditoria e políticas.
+- **KOVIAN Finance:** domínio financeiro próprio; eventos externos são candidatos à conciliação, não substituições silenciosas.
+- **KOVI AI:** raciocínio/orquestração; não é fonte de verdade nem autoridade de autorização.
 
 ## Ordem de portabilidade recomendada
 
