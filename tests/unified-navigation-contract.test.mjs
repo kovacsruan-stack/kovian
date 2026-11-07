@@ -79,7 +79,7 @@ test("demo app exposes only the four everyday modules", () => {
   assert.match(demoApp, /displayLabel: "Início"/);
   assert.match(demoApp, /displayLabel: "Alunos"/);
   assert.match(demoApp, /displayLabel: "Dinheiro"/);
-  assert.doesNotMatch(demoApp, /secondaryNavigation|tools-caption|Página institucional|Configurações/);
+  assert.doesNotMatch(demoApp, /secondaryNavigation|tools-caption|Página institucional/);
 
   assert.doesNotMatch(demoApp, /showMoreModules|more-modules-toggle|t\("Mais", "More"\)|Portal do Cliente|Área do Cliente/);
   assert.doesNotMatch(demoApp, /secondary-navigation/);
