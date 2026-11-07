@@ -42,3 +42,4 @@ integrations:
   - { id: kovi-approvals, producer: kovi-ai, consumer: kovian, mode: internal, trust: workspace-authorization, contract: kovi-approval-v1, status: active, access: governed-write }
 
   - { id: notification-governance, owner: kovian, status: governed, contract: notification-governance-v1 }
+  - { id: mfit-personal, producer: mfit-personal, consumer: [kovian, kovian-fitness, kovi-ai], mode: mcp-adapter, trust: official-provider-authorization-required, contract: mfit-mcp-capability-catalog-v1, endpoint: https://mcp.mfitpersonal.com.br/mcp, status: discovered-not-connected, access: read-only-first, schema_status: unverified, tenant_isolation: required, audit: required, mutation_boundary: kovi-approval, confirmation_for_writes: required }
