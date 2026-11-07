@@ -50,12 +50,12 @@ const missingLiveConfiguration = [
 ].filter((key): key is string => key !== null);
 function csvCell(value: string | number | null | undefined): string {
   let text = String(value ?? "");
-  if (/^[\\u0000-\\u0020]*[=+\\-@]/.test(text)) text = `'${text}`;
-  return `"${text.replace(/"/g, '""')}"`;
+  if (/^[\u0000-\u0020]*[=+\-@]/.test(text)) text = \`'\${text}\`;
+  return \`"\${text.replace(/"/g, '""')}"\`;
 }
 
 function downloadCsv(filename: string, headers: string[], rows: Array<Array<string | number | null | undefined>>) {
-  const content = "\\uFEFF" + [headers, ...rows].map(row => row.map(csvCell).join(";")).join("\\r\\n");
+  const content = "\uFEFF" + [headers, ...rows].map(row => row.map(csvCell).join(";")).join("\r\n");
   const blob = new Blob([content], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
@@ -69,7 +69,7 @@ function downloadCsv(filename: string, headers: string[], rows: Array<Array<stri
 }
 
 function exportName(prefix: string) {
-  return `${prefix}-${new Date().toISOString().slice(0, 10)}.csv`;
+  return \`\${prefix}-\${new Date().toISOString().slice(0, 10)}.csv\`;
 }
 
 
