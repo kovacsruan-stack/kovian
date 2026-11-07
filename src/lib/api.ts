@@ -2723,6 +2723,10 @@ export type TrainerMfitCapability = {
   readOnly: boolean;
   requiresPreview: boolean;
   requiresHumanApproval: boolean;
+  requiresIdempotency: boolean;
+  requiresAudit: boolean;
+  requiresReconciliation: boolean;
+  retryPolicy: "BOUNDED_READ_RETRY" | "RECONCILE_BEFORE_RETRY";
   availabilityStatus: "DOCUMENTED_NOT_CONNECTED" | "AVAILABLE" | "UNAVAILABLE";
   schemaStatus: "UNVERIFIED" | "VALIDATED";
 };
