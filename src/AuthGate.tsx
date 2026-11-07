@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
-import { LogOut, ShieldCheck, Building2, Users, CalendarDays, Activity, AlertTriangle, Download, FileSpreadsheet, LayoutDashboard, Wallet, CreditCard, Settings2, ChevronRight, Menu } from "lucide-react"
+import { LogOut, ShieldCheck, Building2, Users, CalendarDays, Activity, AlertTriangle, Download, FileSpreadsheet, LayoutDashboard, Wallet, ChevronRight,  } from "lucide-react"
 import { User, UserManager, WebStorageStateStore } from "oidc-client-ts";
 import { createStripeCheckoutSession, getStripeBillingStatus, createStripeBillingPortal, type StripeBillingStatus } from "./lib/api";
 import { getMarketByCurrency, SUPPORTED_CHECKOUT_CURRENCIES, type SupportedCheckoutCurrency } from "./lib/market";
