@@ -12,7 +12,7 @@ test("public landing exposes product value, plan comparison, demo and a guarded 
   assert.match(gate, /return <Suspense fallback=\{<KovianPageLoader \/>\}><DemoDashboard \/><\/Suspense>/);
   assert.match(gate, /allowDemo=\{isDevelopmentBuild\}/);
   assert.match(gate, /CompanyLoginPage/);
-  assert.match(gate, /ClientPortalEntry/);
+  assert.doesNotMatch(gate, /ClientPortalEntry|CustomerPortalPage|CustomerLoginPage|PublicBookingNotice|customerPortalSlug/);
   assert.match(landing, /id="recursos"/);
   assert.match(landing, /id="como-funciona"/);
   assert.match(landing, /id="planos"/);
@@ -28,7 +28,7 @@ test("public header provides complete navigation with accessible mobile drawer a
   const headerBlock = landing.match(/<header className="marketing-nav">([\s\S]*?)<\/header>/)?.[1] ?? "";
   assert.ok(headerBlock, "marketing-nav header must exist");
   assert.match(headerBlock, /href="#recursos"/);
-  assert.match(headerBlock, /href="#portal-cliente"/);
+  assert.doesNotMatch(headerBlock, /portal-cliente|Portal do cliente|CompactLanguageSwitch|Idioma/);
   assert.match(headerBlock, /href="#seguranca"/);
   assert.match(headerBlock, /href="#como-funciona"/);
   assert.match(headerBlock, /href="#para-quem-e"/);
@@ -41,7 +41,7 @@ test("public header provides complete navigation with accessible mobile drawer a
   assert.doesNotMatch(headerBlock, /\/book\/minha-empresa/);
   const footerBlock = landing.match(/<footer className="marketing-footer">([\s\S]*?)<\/footer>/)?.[1] ?? "";
   assert.ok(footerBlock, "marketing-footer must exist");
-  assert.match(footerBlock, /\/cliente/);
+  assert.doesNotMatch(footerBlock, /\/cliente|Área do Cliente|Portal do Cliente/);
   assert.doesNotMatch(footerBlock, /\/book\/minha-empresa/);
   assert.doesNotMatch(footerBlock, /Agendamento público/);
 });
@@ -50,7 +50,7 @@ test("authenticated onboarding is tenant-keyed, resumable and based on live work
   assert.match(gate, /kovian-onboarding:/);
   assert.match(gate, /onboardingTasks/);
   assert.match(gate, /availabilityConfigured/);
-  assert.match(gate, /customer_portal/);
+  assert.doesNotMatch(gate, /customer_portal|Portal do Cliente|Convide clientes para o portal/);
   assert.match(gate, /guideOpen/);
   assert.match(gate, /Próxima etapa/);
   assert.match(gate, /Mostrar primeiros passos/);
