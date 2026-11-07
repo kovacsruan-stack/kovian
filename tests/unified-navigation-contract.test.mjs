@@ -10,9 +10,11 @@ test("authenticated KOVIAN exposes only four daily areas", () => {
   assert.match(gate, /live-module-nav/);
   assert.match(gate, /data-active-area=\{activeArea\}/);
   for (const area of ["overview", "customers", "agenda", "finance"]) {
-    assert.match(gate, new RegExp('setActiveArea\\("' + area + '"\\)'));
+    assert.ok(gate.includes('setActiveArea("' + area + '")'), "missing daily area: " + area);
   }
-  assert.doesNotMatch(gate, /setActiveArea\\("(?:services|plans|management)"\\)/);
+  assert.ok(!gate.includes('setActiveArea("services")'));
+  assert.ok(!gate.includes('setActiveArea("plans")'));
+  assert.ok(!gate.includes('setActiveArea("management")'));
   assert.match(gate, /data-module="services"/);
   assert.match(gate, /data-module="plans"/);
   assert.match(gate, /data-module="management"/);
