@@ -69,4 +69,5 @@ test("Treinador Ruan is an internal module of the single KOVIAN product", () => 
   assert.ok(productManifest.modules.includes("personal-finance"));
   assert.ok(productManifest.optionalVerticalModules.some(module => module.id === "trainer-ruan" && module.featureFlag === "trainer-ruan-enabled" && module.requiredCapabilities.includes("trainer-ruan-intelligence")));
   assert.match(moduleRegistry, /id: trainer-ruan, version: "0.1.0", owner: kovian, domainOwner: kovian.training, scope: internal/);
+  assert.doesNotMatch(moduleRegistry, /owner: kovian-(fitness|finance)/);
 });
