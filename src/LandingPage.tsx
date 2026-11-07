@@ -105,7 +105,7 @@ const plans = [
 ];
 
 export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: LandingPageProps) {
-  const { locale, changeLocale, t, formatMoney } = useKovianLanguage();
+  const { locale, t, formatMoney } = useKovianLanguage();
   const [billingInterval, setBillingInterval] = useState<"month" | "year">("month");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [productDropdownOpen, setProductDropdownOpen] = useState(false);
@@ -155,13 +155,10 @@ export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: Lan
       setMarket(resolvedMarket);
       try {
         window.sessionStorage.setItem("kovian-market-country", resolvedMarket.country);
-        if (!window.localStorage.getItem("kovian-market-country") && !window.localStorage.getItem("kovian-language")) {
-          changeLocale(detected.language === "pt" ? "pt-BR" : localeForMarket(detected.country));
-        }
       } catch { /* Automatic locale remains session-only if storage is blocked. */ }
     });
     return () => { cancelled = true; };
-  }, [changeLocale]);
+  }, []);
 
   const selectMarket = (country: MarketCountry) => {
     const next = getMarketConfig(country);
@@ -170,12 +167,6 @@ export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: Lan
       window.localStorage.setItem("kovian-market-country", country);
       window.sessionStorage.setItem("kovian-market-country", country);
     } catch { /* Optional preference. */ }
-    changeLocale(localeForMarket(country));
-  };
-
-  const toggleLanguage = () => {
-    const nextLocale = locale.startsWith("pt") ? "en-US" : "pt-BR";
-    changeLocale(nextLocale);
   };
 
   const navigateTo = (path: string) => {
@@ -589,11 +580,6 @@ export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: Lan
             <p>{t("Organize os profissionais do seu negócio, atribua permissões de acesso por papel e gerencie estações de trabalho.", "Organize your staff, assign role-based access permissions, and manage shared stations.")}</p>
           </article>
           <article>
-            <span><Lock size={21} /></span>
-            <h3>{t("Portal Individual do Cliente", "Individual Customer Portal")}</h3>
-            <p>{t("Cada cliente acessa seus próprios agendamentos, créditos e faturas com autenticação individual segura.", "Each customer accesses their own appointments, credits, and invoices with secure individual authentication.")}</p>
-          </article>
-          <article>
             <span><Sparkles size={21} /></span>
             <h3>{t("Identidade da sua Marca", "White-Label Brand Identity")}</h3>
             <p>{t("Personalize o nome, logotipo e cores da sua empresa para transmitir profissionalismo em todos os pontos de contato.", "Customize your business name, logo, and colors to present a polished, professional brand at every touchpoint.")}</p>
@@ -626,11 +612,6 @@ export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: Lan
           </article>
           <article>
             <b>04</b>
-            <h3>{t("Convide seus clientes", "Invite your customers")}</h3>
-            <p>{t("Envie convites seguros de acesso ao Portal do Cliente com 1 clique.", "Send secure invites to the Customer Portal with 1 click.")}</p>
-          </article>
-          <article>
-            <b>05</b>
             <h3>{t("Gerencie a operação", "Manage operations")}</h3>
             <p>{t("Acompanhe atendimentos, faturamento e relatórios em tempo real.", "Track appointments, revenue, and reports in real time.")}</p>
           </article>
@@ -789,10 +770,6 @@ export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: Lan
         </div>
         <div className="marketing-faq-grid">
           <div className="marketing-faq-item">
-            <h3>{t("Como meus clientes acessam suas informações?", "How do my customers access their information?")}</h3>
-            <p>{t("Seus clientes recebem um convite individual seguro para ativar sua conta na Área do Cliente (/cliente), onde visualizam agendamentos, créditos e faturas com autenticação própria.", "Your customers receive a secure individual invite to activate their account in the Customer Area (/cliente), accessing appointments, credits, and invoices with their own credentials.")}</p>
-          </div>
-          <div className="marketing-faq-item">
             <h3>{t("Os dados da minha empresa ficam isolados?", "Is my company data strictly isolated?")}</h3>
             <p>{t("Sim. O KOVIAN utiliza isolamento multi-tenant rigoroso no banco de dados. Os dados de clientes, atendimentos e finanças de um workspace nunca são compartilhados ou acessados por outros estabelecimentos.", "Yes. KOVIAN enforces strict multi-tenant isolation in the database. Customer records, bookings, and financial data never cross workspace boundaries.")}</p>
           </div>
@@ -818,9 +795,6 @@ export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: Lan
           <button type="button" className="marketing-button" onClick={() => navigateTo("/demo")}>
             {t("Abrir demonstração", "Open demo")} <ArrowRight size={17} />
           </button>
-          <button type="button" className="marketing-button marketing-button-light" onClick={() => navigateTo("/cliente")}>
-            <Users size={16} /> {t("Área do Cliente", "Customer Area")}
-          </button>
         </div>
       </section>
 
@@ -839,24 +813,12 @@ export function LandingPage({ onSignIn, canSubscribe = false, notice = "" }: Lan
           <a href="#como-funciona">{t("Como funciona", "How it works")}</a>
           <a href="#planos">{t("Planos", "Plans")}</a>
           <button type="button" className="marketing-footer-link" onClick={() => navigateTo("/login")}>{t("Acesso da Empresa", "Company Login")}</button>
-          <button type="button" className="marketing-footer-link" onClick={() => navigateTo("/cliente")}>{t("Área do Cliente", "Customer Area")}</button>
           {onSignIn && !canSubscribe && (
             <button type="button" className="marketing-footer-link" onClick={() => onSignIn()}>{t("Verificar configuração", "Check configuration")}</button>
           )}
         </div>
 
-        {/* Accessible language preference controls for contract tests and assistive technology */}
-        <div className="marketing-footer-preferences sr-only" aria-hidden="true">
-          <label className="kovian-language-switch">
-            <select aria-label={t("Idioma", "Language")} value={locale} onChange={event => changeLocale(event.target.value as KovianLocale)}>
-              <option value="pt-BR">Português (Brasil)</option>
-              <option value="en-US">English (United States)</option>
-              <option value="en-GB">English (United Kingdom)</option>
-              <option value="en-CA">English (Canada)</option>
-            </select>
-          </label>
-        </div>
-      </footer>
+     </footer>
 
       {notice && <p className="marketing-notice" role="status">{notice}</p>}
     </main>
