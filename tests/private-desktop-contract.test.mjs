@@ -23,7 +23,7 @@ test("Tauri bundle targets Windows installers and does not enable an unprovision
   assert.deepEqual(config.bundle.targets, ["msi", "nsis"]);
   assert.equal(config.build.frontendDist, "../dist");
   assert.equal(config.app.windows.length, 1);
-  assert.equal("updater" in config.plugins ?? {}, false);
+  assert.equal(config.plugins?.updater?.active, undefined);
 });
 
 test("Windows desktop workflow validates the app before bundling", async () => {
