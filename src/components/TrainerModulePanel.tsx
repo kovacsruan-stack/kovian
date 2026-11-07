@@ -76,6 +76,12 @@ export function TrainerModulePanel({ tenantSlug, apiOptions }: TrainerModulePane
 
       <div className="live-data-grid">
         <article className="live-panel">
+          <div className="live-panel-title"><h3>KOVIAN Fitness</h3><ShieldCheck size={17} /></div>
+          <strong>Student 360 · somente leitura</strong>
+          <p className="live-help-note">{overview.fitnessFederation.message}</p>
+          <small>{overview.fitnessFederation.tool} · exige UUID explícito do aluno</small>
+        </article>
+        <article className="live-panel">
           <div className="live-panel-title"><h3>MFIT Personal</h3><LockKeyhole size={17} /></div>
           <strong>{overview.mfit.connectionStatus === "CONNECTED" ? "Conectado" : "Não conectado ao backend"}</strong>
           <p className="live-help-note">{overview.mfit.message}</p>
