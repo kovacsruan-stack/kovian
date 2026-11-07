@@ -87,7 +87,7 @@ A implementação não presume schemas JSON ausentes. Os DTOs concretos permanec
 
 - Endpoint tenant-scoped `GET /api/tenants/{tenantSlug}/trainer/overview`.
 - Validação de membership ativa usando a identidade OIDC autenticada.
-- Catálogo tipado das 17 capacidades identificadas na auditoria.
+- Catálogo tipado das 18 capacidades identificadas na auditoria, incluindo preview de alteração de perfil e mutações de grupo.
 - Cada capacidade é explicitamente marcada como `DOCUMENTED_NOT_CONNECTED` e `UNVERIFIED`; não é apresentada como integração funcional.
 - Cada operação expõe política tipada de auditoria, preview, aprovação humana, idempotência, reconciliação e retry; escrita não pode ser repetida sem reconciliar um resultado desconhecido.
 - Painel web nativo Treinador Ruan IA na navegação autenticada.
