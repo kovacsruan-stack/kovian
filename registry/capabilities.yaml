@@ -48,3 +48,4 @@ capabilities:
   recovery-engine: { owner: kovian, consumers: [all], controls: [approved-plan, bounded, evidence] }
   consent-governance: { owner: kovian, consumers: [all], controls: [purpose, scope, expiration, revocation] }
   notification-governance: { owner: kovian, consumers: [all], controls: [quiet-hours, critical-bypass, tenant-scope] }
+  trainer-ruan-intelligence: { owner: kovi-ai, consumers: [kovian, kovian-fitness], controls: [explicit-student-scope, read-only-by-default, domain-authorization, provenance] }
