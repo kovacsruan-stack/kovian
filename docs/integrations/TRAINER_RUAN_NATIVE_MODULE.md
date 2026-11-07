@@ -60,7 +60,7 @@ A implementação não presume schemas JSON ausentes. Os DTOs concretos permanec
 
 O endpoint é somente leitura e não chama o servidor MFIT.
 
-## Portabilidade de domínio iniciada\n\nA primeira fatia de regras puras do Treinador Ruan IA foi portada para Java no backend KOVIAN: proveniência `DataFact`, referência externa de aluno, snapshot de atividade, completude descritiva do perfil, evento de histórico tenant-scoped e validação de prescrição/sessão. Os testes JUnit correspondentes foram adicionados. Isso ainda não representa persistência nem leitura real do MFIT.\n\n## Próximas entregas obrigatórias
+## Portabilidade de domínio iniciada\n\nA primeira fatia de regras puras do Treinador Ruan IA foi portada para Java no backend KOVIAN: proveniência `DataFact`, referência externa de aluno, snapshot de atividade, completude descritiva do perfil, evento de histórico tenant-scoped, validação de prescrição/sessão, comparação de avaliações e agregação semanal de carga sessão-RPE. Os testes JUnit correspondentes foram adicionados. Isso ainda não representa persistência nem leitura real do MFIT.\n\n## Próximas entregas obrigatórias
 
 1. Confirmar com a MFIT o mecanismo oficial de autorização servidor-a-servidor ou OAuth para aplicações externas, escopos, renovação e revogação.
 2. Alinhar o adaptador MFIT com o contrato federado existente `fitness.get_student_context`; KOVIAN Fitness deve continuar validando autorização de treinador/aluno/workspace de forma independente.
