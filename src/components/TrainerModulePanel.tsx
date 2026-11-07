@@ -77,7 +77,7 @@ export function TrainerModulePanel({ tenantSlug, apiOptions }: TrainerModulePane
       <div className="live-data-grid">
         <article className="live-panel">
           <div className="live-panel-title"><h3>KOVIAN Fitness</h3><ShieldCheck size={17} /></div>
-          <strong>Student 360 · somente leitura</strong>
+          <strong>{overview.fitnessFederation.status === "DOCUMENTED_IMPLEMENTED_RUNTIME_UNVERIFIED" ? "Student 360 · runtime a homologar" : "Student 360 · indisponível"}</strong>
           <p className="live-help-note">{overview.fitnessFederation.message}</p>
           <small>{overview.fitnessFederation.tool} · exige UUID explícito do aluno</small>
         </article>
