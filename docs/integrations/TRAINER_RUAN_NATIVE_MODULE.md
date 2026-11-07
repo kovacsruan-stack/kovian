@@ -10,6 +10,16 @@ Treinador Ruan IA passa a ser um módulo nativo da experiência KOVIAN, não uma
 
 A implementação inicial preserva o núcleo genérico do KOVIAN. Funcionalidades de treinamento, avaliações, exercícios e acompanhamento ficam isoladas no módulo Fitness/Treinador, sujeitas a permissões e disponibilidade do workspace.
 
+## Auditoria dos produtos do ecossistema
+
+Além de KOVIAN e Treinador Ruan IA, foram inspecionados os READMEs, arquiteturas e instruções operacionais de `kovian-fitness` e `kovian-finance`.
+
+- Fitness declara ownership de alunos, treinadores, treinos, avaliações e operações fitness.
+- Finance declara ownership financeiro e também um domínio Gestão integrado com alunos, modalidades, aulas e pagamentos.
+- Existe sobreposição declarada em aluno/cliente e potencial sobreposição de aula/agendamento. Antes de habilitar sincronização ou mutações cross-product, é obrigatório definir identidade canônica, source IDs e propriedade por tipo de registro.
+- Fitness e Finance explicitamente proíbem depender de GitHub Actions; a validação deve ser local conforme os respectivos READMEs.
+- O CI do repositório `kovian` valida somente o código desse repositório e não substitui a validação local dos outros produtos.
+
 ## Repositórios auditados
 
 - `kovacsruan-stack/kovian`: React + TypeScript + Vite; API Java 21 / Spring Boot 3.5.16; PostgreSQL e Flyway; autenticação OIDC e autorização por membership ativa.
