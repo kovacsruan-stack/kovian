@@ -37,6 +37,9 @@ test("MFIT is registered through the governed KOVIAN integration boundary", () =
   assert.ok(registry.includes("id: mfit-personal, producer: mfit-personal, consumer: [kovian, kovian-fitness, kovi-ai], mode: mcp-adapter"));
   assert.equal(mfitContract.id, "mfit-mcp-capability-catalog-v1");
   assert.equal(mfitContract.status, "discovered-not-connected");
+  assert.equal(mfitContract.chatConnector.status, "available-in-chatgpt");
+  assert.equal(mfitContract.chatConnector.tools.length, 8);
+  assert.equal(mfitContract.backendAdapter.status, "not-connected");
   assert.equal(mfitContract.authorization.chatgptSessionReusableByBackend, false);
   assert.equal(mfitContract.schemaStatus, "unverified");
   assert.equal(mfitContract.integrationBoundary.tenantIsolationRequired, true);
