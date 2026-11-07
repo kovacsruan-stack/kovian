@@ -48,6 +48,8 @@ Antes de o backend KOVIAN invocar o gateway, é obrigatório confirmar o mapeame
 
 Essa é a primeira fronteira a reutilizar para o Treinador Ruan IA. A portabilidade do orquestrador e dos especialistas do repositório `Treinador_Ruan_IA` deve ocorrer como especialistas/ferramentas governadas do KOVI AI, consumindo `fitness.get_student_context`; não criar um segundo orquestrador nem expor acesso direto à persistência.
 
+A branch `feat/trainer-ruan-specialists-20261107` do KOVI AI registra nove especialistas com allowlists server-side: treinamento, avaliação, nutrição educativa, operações, financeiro comercial, agenda, comunicação, sócio estratégico e marketing. A integração aparece como `DRAFT_PR` no módulo KOVIAN até o PR #49 ser revisado, validado localmente e integrado ao runtime principal. Nutrição, agenda, comunicação e marketing permanecem sem ferramentas externas nesta etapa.
+
 O README do KOVI AI registra os macroblocos 21–23 como implementados, mas a auditoria desta branch não executou uma validação ponta a ponta do runtime. O status exibido pelo módulo é, portanto, `DOCUMENTED_IMPLEMENTED_RUNTIME_UNVERIFIED`.
 
 ### MCP MFIT acessível nesta sessão do ChatGPT
