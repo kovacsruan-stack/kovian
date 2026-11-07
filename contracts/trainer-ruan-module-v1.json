@@ -11,7 +11,9 @@
   "domainOwner": "kovian-fitness",
   "reasoningOwner": "kovi-ai",
   "providerBoundary": "kovian-integration-hub",
-  "externalProviders": ["mfit-personal"],
+  "externalProviders": [
+    "mfit-personal"
+  ],
   "capabilities": [
     "student-context",
     "training-guidance",
@@ -25,7 +27,9 @@
     "fitnessDomainAuthorizationRequired": true,
     "tenantIsolationRequired": true,
     "serverAuthorizesEveryRequest": true,
-    "aiDirectDatabaseAccess": false
+    "aiDirectDatabaseAccess": false,
+    "federationIdentityMappingRequired": true,
+    "identityMappingStatus": "pending-validation"
   },
   "dataOwnership": {
     "fitnessRecords": "kovian-fitness",
