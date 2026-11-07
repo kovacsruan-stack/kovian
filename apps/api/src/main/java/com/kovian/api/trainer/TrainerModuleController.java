@@ -50,9 +50,6 @@ public class TrainerModuleController {
             ),
             new MfitIntegrationView(
                 "NOT_CONNECTED",
-                "AVAILABLE_IN_CHATGPT",
-                List.of("mfit_clients", "mfit_groups", "mfit_exercises", "mfit_workouts",
-                    "mfit_evaluations", "mfit_notifications", "mfit_confirm_change", "mfit_cancel_send"),
                 "MCP_UNVERIFIED_TRANSPORT",
                 "mcp.mfitpersonal.com.br",
                 "PENDING_SERVER_AUTHORIZATION_AND_SCHEMA_VALIDATION",
@@ -83,8 +80,6 @@ public class TrainerModuleController {
 
     public record MfitIntegrationView(
         String connectionStatus,
-        String chatConnectorStatus,
-        List<String> chatTools,
         String transport,
         String endpointHost,
         String adapterStatus,
