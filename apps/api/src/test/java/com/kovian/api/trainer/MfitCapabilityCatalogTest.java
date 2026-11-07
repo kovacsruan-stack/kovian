@@ -16,7 +16,7 @@ class MfitCapabilityCatalogTest {
         var capabilities = catalog.list();
         Set<String> keys = new HashSet<>();
 
-        assertEquals(17, capabilities.size());
+        assertEquals(18, capabilities.size());
         for (var capability : capabilities) {
             assertTrue(keys.add(capability.key()), "Capability keys must be unique");
             assertEquals("DOCUMENTED_NOT_CONNECTED", capability.availabilityStatus());
