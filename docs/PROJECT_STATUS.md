@@ -1,3 +1,14 @@
+## KOVIAN Desktop privado Windows — atualização 2026-11-08
+
+- Direção de produto atualizada: aplicação privada, single-user, Windows-first; SaaS, multi-tenant e acesso operacional por navegador estão fora do escopo atual.
+- Decisões confirmadas: Tauri 2 + React; backend local; IA híbrida online/local; backup local + cópia em nuvem criptografada client-side; releases assinadas e auto-update somente após provisionamento de chaves.
+- Auditoria inicial: frontend React/Vite existente; backend Spring Boot 3.5.16 / Java 21; PostgreSQL + Flyway; AuthGate/OIDC, tenant/workspace e demo/localStorage ainda aparecem no código. Não foram removidos sem auditoria de dependências.
+- Scaffold Tauri 2 adicionado em `src-tauri/`; bundle MSI/NSIS configurado; workflow Windows inicial criado em `.github/workflows/windows-desktop-build.yml`.
+- Limitações: nenhum build Windows foi executado nesta sessão; API ainda não foi adaptada para modo single-user local; persistência ainda não foi migrada para SQLite; não existe updater configurado com chave pública/privada; backup criptografado e cofre de segredos ainda não implementados.
+- Próximos gates: adicionar/validar CLI Tauri e lockfile; compilar em Windows runner; integrar inicialização/encerramento seguro da API local; restringir API a loopback e remover dependência operacional de OIDC/tenant; auditar migração do banco; implementar IA híbrida, credenciais protegidas, backup/restauração e updater assinado.
+
+---
+
 # Kovian Project Status
 
 Updated: 2026-10-16
