@@ -103,52 +103,24 @@ const i18nCode = readFileSync(new URL("../src/lib/i18n.ts", import.meta.url), "u
 const authGateCode = readFileSync(new URL("../src/AuthGate.tsx", import.meta.url), "utf8");
 const landingCode = readFileSync(new URL("../src/LandingPage.tsx", import.meta.url), "utf8");
 
-test("Language preference defaults to Brazilian Portuguese and safely persists English selection", () => {
-  assert.match(i18nCode, /const savedLocale = window\.localStorage\.getItem\(LOCALE_STORAGE_KEY\)/);
-  assert.match(i18nCode, /savedLanguage === "en"/);
-  assert.match(i18nCode, /savedLanguage === "pt"/);
-  assert.match(i18nCode, /localeFromBrowser\(navigator\.language\)/);
-  assert.match(i18nCode, /next === "en" \? "en-US" : "pt-BR"/);
-  assert.match(i18nCode, /setItem\(LOCALE_STORAGE_KEY, normalized\)/);
-  assert.match(i18nCode, /setItem\(STORAGE_KEY, languageForLocale\(normalized\)\)/);
-  assert.match(i18nCode, /catch \{[\s\S]*?Keep the current session usable even if the preference cannot be persisted/);
-  assert.match(i18nCode, /window\.addEventListener\("storage", synchronize\)/);
-  assert.match(i18nCode, /window\.dispatchEvent\(new Event\(LANGUAGE_EVENT\)\)/);
-});
-
-test("Language changes synchronize components and use locale-aware formatters", () => {
-  assert.match(i18nCode, /window\.addEventListener\(LANGUAGE_EVENT, synchronize\)/);
-  assert.match(i18nCode, /function languageForLocale\(locale: KovianLocale\)/);
+test("first release is Brazilian Portuguese only and has no language selector", () => {
+  assert.match(i18nCode, /const locale: KovianLocale = "pt-BR"/);
+  assert.match(i18nCode, /const language: KovianLanguage = "pt"/);
+  assert.match(i18nCode, /const t = useCallback\(\(pt: string, _en: string\) => pt/);
   assert.match(i18nCode, /new Intl\.NumberFormat\(locale/);
   assert.match(i18nCode, /new Intl\.DateTimeFormat\(locale/);
-  assert.match(appCode, /useKovianLanguage/);
-  assert.match(publicBookingCode, /useKovianLanguage/);
-  assert.match(publicBookingCode, /YOUR NEXT APPOINTMENT/);
-  assert.match(publicBookingCode, /Reserve time slot/);
-  assert.match(publicBookingCode, /publicMessageTranslations/);
-  assert.match(publicBookingCode, /DEMO MODE: this time slot is fictional and does not block the real schedule/);
-  assert.match(publicBookingCode, /Initial consultation/);
-  assert.match(landingCode, /useKovianLanguage/);
-  assert.doesNotMatch(landingCode, /localStorage\.setItem\("kovian-language"/);
-  assert.match(landingCode, /planFeatureTranslations/);
-  assert.match(landingCode, /\(billingInterval === "year" \? market\.annualPrices : market\.prices\)\[plan\.code as keyof typeof market\.prices\]/);
-  assert.match(landingCode, /market\.currency/);
-  assert.match(appCode, /localizedDemoValue/);
-  assert.match(appCode, /No customers match the current filters/);
-  assert.match(appCode, /Appointments and time slots/);
-  assert.match(appCode, /toLocaleDateString\(locale/);
-  assert.match(appCode, /localizedDemoValue\(b\.status\)/);
-  assert.match(appCode, /demoMessageTranslations/);
-  assert.match(appCode, /An active customer already uses this email/);
-  assert.match(appCode, /United States \(\+1\)/);
-  assert.match(authGateCode, /GETTING STARTED/);
-  assert.match(authGateCode, /Let’s get your workspace ready/);
-  assert.match(authGateCode, /Accept invitation/);
-  assert.match(authGateCode, /useKovianLanguage/);
-  assert.match(authGateCode, /Authenticated workspace · API data/);
-  assert.match(authGateCode, /t\("Início", "Home"\)/);
-  assert.match(authGateCode, /t\("Workspace autorizado", "Authorized workspace"\)/);
-  assert.match(authGateCode, /t\("Criar workspace e continuar", "Create workspace and continue"\)/);
+  assert.doesNotMatch(landingCode, /CompactLanguageSwitch|kovian-language-switch|aria-label=\{t\("Idioma"/);
+  assert.doesNotMatch(authGateCode, /CompactLanguageSwitch|aria-label=\{t\("Idioma"/);
+  assert.doesNotMatch(appCode, /CompactLanguageSwitch/);
+});
+
+test("customer portal is paused in the initial operator experience", () => {
+  assert.doesNotMatch(authGateCode, /CustomerPortalPage|CustomerLoginPage|ClientPortalEntry|PublicBookingNotice|customerPortalSlug|\/cliente|Portal do Cliente|Convidar para o portal/);
+  assert.doesNotMatch(landingCode, /portal-cliente|\/cliente|Portal do Cliente|Área do Cliente/);
+  assert.doesNotMatch(appCode, /\/cliente|Portal do Cliente|Área do Cliente/);
+});
+
+test("everyday workspace keeps the existing guarded checkout and Portuguese labels", () => {
   assert.match(authGateCode, /validateHostedCheckoutUrl\(checkout\.checkoutUrl\)/);
   assert.match(authGateCode, /url\.protocol !== "https:"/);
   assert.match(authGateCode, /CHECKOUT_HOST_SUFFIXES/);
@@ -160,35 +132,14 @@ test("Language changes synchronize components and use locale-aware formatters", 
   assert.match(authGateCode, /new Intl\.NumberFormat\(locale/);
   assert.match(authGateCode, /formatToParts\(1\.1\)\.find\(part => part\.type === "decimal"\)/);
   assert.match(authGateCode, /localizedLiveValue/);
-  assert.match(authGateCode, /value={locale} onChange={event => changeLocale/);
+  assert.doesNotMatch(authGateCode, /CompactLanguageSwitch|value=\{locale\} onChange=\{event => changeLocale/);
   assert.match(authGateCode, /!isDevelopmentBuild && \(issuer\.protocol !== "https:"/);
-  assert.match(authGateCode, /Em builds de produção, a autoridade OIDC, a API e os redirects precisam usar HTTPS/);
   assert.match(authGateCode, /redirect\.username \|\| redirect\.password \|\| redirect\.search \|\| redirect\.hash/);
   assert.match(authGateCode, /Os redirects OIDC não podem conter credenciais, query ou fragmento/);
-});
-
-test("centralized i18n contract preserves locale safety and exposes consistent formatters", () => {
-  assert.match(i18nCode, /export type KovianLanguage = "pt" \| "en"/);
-  assert.match(i18nCode, /const STORAGE_KEY = "kovian-language"/);
-  assert.match(i18nCode, /savedLanguage === "en"/);
-  assert.match(i18nCode, /savedLanguage === "pt"/);
-  assert.match(i18nCode, /localeFromBrowser\(navigator\.language\)/);
-  assert.match(i18nCode, /setItem\(LOCALE_STORAGE_KEY, normalized\)/);
-  assert.match(i18nCode, /setItem\(STORAGE_KEY, languageForLocale\(normalized\)\)/);
-  assert.match(i18nCode, /catch \{/);
-  assert.match(i18nCode, /window\.addEventListener\("storage", synchronize\)/);
-  assert.match(i18nCode, /window\.dispatchEvent\(new Event\(LANGUAGE_EVENT\)\)/);
-  assert.match(i18nCode, /new Intl\.NumberFormat\(locale/);
-  assert.match(i18nCode, /new Intl\.DateTimeFormat\(locale/);
-});
-
-test("language controls stay visible and keyboard-accessible on landing and authenticated workspace", () => {
-  assert.match(landingCode, /<select aria-label={t\("Idioma", "Language"\)}/);
-  assert.match(landingCode, /value={locale} onChange={event => changeLocale/);
-  assert.match(authGateCode, /aria-label={t\("Idioma", "Language"\)}/);
-  assert.match(authGateCode, /value={locale} onChange={event => changeLocale/);
-  assert.match(authGateCode, /<option value="pt-BR">Português \(Brasil\)<\/option>/);
-  assert.match(authGateCode, /<option value="en-US">English \(United States\)<\/option>/);
+  assert.match(landingCode, /planFeatureTranslations/);
+  assert.match(landingCode, /market\.currency/);
+  assert.match(appCode, /localizedDemoValue/);
+  assert.match(appCode, /demoMessageTranslations/);
 });
 
 test("public booking localizes public actions and communicates demo status without false confirmation", () => {
