@@ -91,7 +91,7 @@ A implementação não presume schemas JSON ausentes. Os DTOs concretos permanec
 - Cada capacidade é explicitamente marcada como `DOCUMENTED_NOT_CONNECTED` e `UNVERIFIED`; não é apresentada como integração funcional.
 - Cada operação expõe política tipada de auditoria, preview, aprovação humana, idempotência, reconciliação e retry; escrita não pode ser repetida sem reconciliar um resultado desconhecido.
 - Painel web nativo Treinador Ruan IA na navegação autenticada.
-- Contrato registra o módulo como vertical opcional com entitlement `fitness-training`; a aplicação efetiva do entitlement no backend e a visibilidade por plano ainda são gates pendentes.
+- Contrato registra o módulo como vertical opcional, protegido pela feature flag `trainer-ruan-enabled` e pelas capacidades `fitness-domain`, `trainer-ruan-intelligence` e `agent-runtime`; a enforcement runtime por workspace ainda é gate pendente.
 - A ferramenta federada `fitness.get_student_context` é documentada como implementada no KOVI AI, mas o runtime ponta a ponta não foi homologado nesta branch; a UI explicita essa limitação.
 
 O endpoint é somente leitura e não chama o servidor MFIT.
