@@ -19,6 +19,14 @@ A implementação inicial preserva o núcleo genérico do KOVIAN. Funcionalidade
 
 A integração adota os limites de segurança e as regras de negócio documentadas no projeto Treinador Ruan IA. A portabilidade deve ocorrer para os módulos donos do domínio (principalmente KOVIAN Fitness) e para os especialistas do KOVI AI, não para um banco paralelo no KOVIAN principal. Essa portabilidade ainda não foi concluída; esta branch entrega a primeira fundação nativa sem duplicar autenticação ou persistência.
 
+## KOVI AI + KOVIAN Fitness — fronteira existente
+
+A auditoria do repositório `kovacsruan-stack/kovi-ai` encontrou a ferramenta `fitness.get_student_context` documentada como implementada. Ela entrega Student 360 em modo somente leitura, com janela limitada, identidade federada assinada e escopo de aluno por UUID explícito. O KOVIAN Fitness revalida a autorização de treinador/aluno/workspace; KOVI AI é a camada de raciocínio e não recebe acesso direto ao banco.
+
+Essa é a primeira fronteira a reutilizar para o Treinador Ruan IA. A portabilidade do orquestrador e dos especialistas do repositório `Treinador_Ruan_IA` deve ocorrer como especialistas/ferramentas governadas do KOVI AI, consumindo `fitness.get_student_context`; não criar um segundo orquestrador nem expor acesso direto à persistência.
+
+O README do KOVI AI registra os macroblocos 21–23 como implementados, mas a auditoria desta branch não executou uma validação ponta a ponta do runtime. O status exibido pelo módulo é, portanto, `DOCUMENTED_IMPLEMENTED_RUNTIME_UNVERIFIED`.
+
 ## MFIT MCP — evidências e limites
 
 O MFIT deve ser integrado pela fronteira de provedores do KOVIAN/KOVI Integration Hub, com catálogo de capacidades, autorização central, auditoria e política de execução. O adaptador entrega dados ao domínio autorizado do KOVIAN Fitness e capacidades read-only governadas ao KOVI AI. O módulo Treinador Ruan IA dependerá de portas de domínio normalizadas; não fará chamadas MCP diretamente a partir da interface.
@@ -51,7 +59,7 @@ O endpoint é somente leitura e não chama o servidor MFIT.
 4. Persistir vínculo de conta MFIT por tenant com segredo cifrado em KMS/secret manager, rotação e auditoria; nunca enviar credenciais ao frontend ou ao modelo.
 5. Implementar primeiro leituras individuais e snapshots com proveniência, completude, frescor e paginação.
 6. Implementar previews e aprovações específicas antes de qualquer confirmação externa.
-7. Conectar casos de uso do Treinador Ruan IA ao KOVI AI por ferramentas tipadas e permissões do servidor.
+7. Portar os especialistas do Treinador Ruan IA para o runtime KOVI AI e validar a ferramenta federada `fitness.get_student_context` ponta a ponta, com UUID explícito e autorização revalidada pelo Fitness.
 8. Adicionar migrations, testes de isolamento multi-tenant, concorrência, falha parcial, idempotência e browser QA antes do piloto.
 
 ## Invariantes
