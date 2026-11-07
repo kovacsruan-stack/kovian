@@ -23,8 +23,16 @@ test("KOVIAN manifest defines the private Windows desktop edition", async () => 
 
 test("desktop development servers bind only to loopback", async () => {
   const pkg = await readJson("../package.json");
-  assert.match(pkg.scripts.dev, /--host 127\\.0\\.0\\.1/);
-  assert.match(pkg.scripts.preview, /--host 127\\.0\\.0\\.1/);
+  assert.match(pkg.scripts.dev, /--host 127\.0\.0\.1/);
+  assert.match(pkg.scripts.preview, /--host 127\.0\.0\.1/);
+});
+
+test("desktop API profile binds to loopback and disables external operational integrations", async () => {
+  const profile = await readFile(new URL("../apps/api/src/main/resources/application-desktop.yml", import.meta.url), "utf8");
+  assert.match(profile, /address:\\s*127\\.0\\.0\\.1/);
+  assert.match(profile, /allow-live-checkout:\\s*false/);
+  assert.match(profile, /trust-proxy-headers:\\s*false/);
+  assert.match(profile, /enabled:\\s*false/);
 });
 
 test("Tauri bundle targets Windows installers and does not enable an unprovisioned updater", async () => {
