@@ -1087,7 +1087,7 @@ A integração não está pronta para produção. Próximos gates: enforcement d
 
 ## Integração Treinador Ruan IA + MFIT — atualização 2026-11-08
 
-- A branch `feat/trainer-ruan-native-module-20261108` está 29 commits à frente da base `feat/studio-rk-live-mvp-20261106`, sem commits atrás no comparativo consultado.
+- A branch `feat/trainer-ruan-native-module-20261108` está 42 commits à frente da base `feat/studio-rk-live-mvp-20261106`, sem commits atrás no comparativo consultado.
 - A fundação nativa já inclui painel autenticado, endpoint tenant-scoped somente leitura, catálogo de 18 capacidades MFIT, contratos versionados e testes de contrato.
 - Correção de direção de produto: KOVIAN é uma única aplicação com identidade, workspace, API e banco PostgreSQL canônico. Treinamento, avaliações, exercícios, nutrição, financeiro, CRM e agenda são módulos internos. Os repositórios históricos Fitness/Finance/Treinador são fontes de migração, não produtos ou bancos independentes.
 - Atualizados o manifesto, o contrato do módulo, o registry, a documentação e a apresentação do painel para refletir essa arquitetura.
