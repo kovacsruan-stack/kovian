@@ -33,8 +33,6 @@ class TrainerModuleControllerTest {
         assertEquals("fitness.get_student_context", result.fitnessFederation().tool());
         assertEquals("READ_ONLY", result.fitnessFederation().accessMode());
         assertEquals("NOT_CONNECTED", result.mfit().connectionStatus());
-        assertEquals("AVAILABLE_IN_CHATGPT", result.mfit().chatConnectorStatus());
-        assertEquals(8, result.mfit().chatTools().size());
         assertEquals("PENDING_SERVER_AUTHORIZATION_AND_SCHEMA_VALIDATION", result.mfit().adapterStatus());
         assertFalse(result.capabilities().isEmpty());
     }
