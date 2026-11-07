@@ -1091,7 +1091,7 @@ A auditoria foi ampliada para incluir os repositórios de domínio e a camada de
 - `kovian-finance` mantém domínio financeiro próprio e contratos explícitos de eventos/integração.
 - `Treinador_Ruan_IA` fornece domínio, casos de uso e especialistas a portar; não deve criar persistência paralela nem um segundo orquestrador.
 
-A branch registra `trainer-ruan` como módulo vertical opcional do produto KOVIAN, com entitlement `fitness-training`, owner de domínio `kovian-fitness` e raciocínio `kovi-ai`. As capacidades específicas de fitness continuam fora do núcleo genérico compartilhado.
+A branch registra `trainer-ruan` como módulo vertical opcional do produto KOVIAN, com feature flag `trainer-ruan-enabled`, capacidades obrigatórias `fitness-domain`, `trainer-ruan-intelligence` e `agent-runtime`, owner do módulo `kovi-ai` e owner do domínio `kovian-fitness`. As capacidades específicas de fitness continuam fora do núcleo genérico compartilhado.
 
 A integração MFIT foi registrada como `discovered-not-connected`; o contrato mantém transporte e schemas não verificados. O adaptador deverá residir na fronteira Integration Hub e entregar dados ao domínio Fitness, com proveniência e reconciliação. A sessão MCP conectada ao ChatGPT não é reutilizável pelo backend.
 
