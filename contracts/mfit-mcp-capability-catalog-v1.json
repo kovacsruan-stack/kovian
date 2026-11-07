@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "id": "mfit-mcp-capability-catalog-v1",
+  "provider": "mfit-personal",
+  "status": "discovered-not-connected",
+  "endpoint": "https://mcp.mfitpersonal.com.br/mcp",
+  "transportStatus": "unverified",
+  "authorization": {
+    "status": "official-provider-authorization-required",
+    "chatgptSessionReusableByBackend": false,
+    "credentialsMayEnterModelContext": false
+  },
+  "schemaStatus": "unverified",
+  "capabilities": [
+    "clients.search",
+    "clients.profile.read",
+    "clients.coaching-overview.read",
+    "groups.search-read",
+    "groups.membership.preview",
+    "exercises.catalog.read",
+    "exercises.custom.preview",
+    "workouts.list-read",
+    "workouts.metadata.preview",
+    "workouts.exercise-replacement.preview",
+    "workouts.structure.preview",
+    "workouts.presets.read-preview",
+    "evaluations.list-read-compare",
+    "evaluations.send.preview",
+    "notifications.preview-status",
+    "operations.confirm",
+    "operations.cancel-send"
+  ],
+  "constraints": {
+    "bulkRosterExport": "unsupported",
+    "crossStudentComparison": "unsupported",
+    "workoutStructuralEditsRequireCompleteRead": true,
+    "preserveWorkoutEditTokens": true,
+    "writesRequirePreviewAndHumanApproval": true,
+    "confirmOnlyExactPreviewedOperation": true,
+    "reconcileUnknownOutcomesBeforeRetry": true,
+    "noBlindRetryOnUnknownOutcome": true
+  },
+  "integrationBoundary": {
+    "owner": "kovian-integration-hub",
+    "domainConsumer": "trainer-ruan",
+    "executionPolicyOwner": "kovi-ai",
+    "tenantIsolationRequired": true,
+    "auditRequired": true
+  }
+}
