@@ -21,7 +21,8 @@
     "workflows",
     "audit",
     "white-label",
-    "kovi-ai-integration"
+    "kovi-ai-integration",
+    "trainer-ruan"
   ],
   "capabilities": [
     "appointments",
@@ -80,6 +81,14 @@
     "Generic scheduling and contract capabilities are shared across service industries.",
     "Fitness-only workout prescriptions, physical assessments, nutrition and progress tracking are excluded from the shared product.",
     "Finance owns transactions, balances, payments, refunds, reversals and reconciliation; other modules use its domain API.",
-    "Kovi AI is embedded across the application and inherits the requesting user's tenant and permissions."
+    "Kovi AI is embedded across the application and inherits the requesting user's tenant and permissions.",
+    "Treinador Ruan IA is an optional vertical module hosted by KOVIAN; fitness domain ownership remains with KOVIAN Fitness and AI reasoning remains with KOVI AI."
+  ],
+  "optionalVerticalModules": [
+    {
+      "id": "trainer-ruan",
+      "entitlement": "fitness-training",
+      "contract": "trainer-ruan-module-v1"
+    }
   ]
 }
