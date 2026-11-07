@@ -27,7 +27,11 @@
     "fitness-assessments",
     "exercise-library",
     "nutrition",
-    "progress-tracking"
+    "progress-tracking",
+    "personal-finance",
+    "transactions",
+    "budgets",
+    "goals"
   ],
   "capabilities": [
     "appointments",
