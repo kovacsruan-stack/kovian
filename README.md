@@ -74,6 +74,6 @@ A landing page possui tabelas de preços propostas para Brasil (BRL), Europa (EU
 
 ## Módulo Treinador Ruan IA
 
-O Treinador Ruan IA está sendo incorporado como módulo vertical opcional do KOVIAN. A integração mantém identidade, workspace, autorização, API, persistência e auditoria centralizados na plataforma.
+O Treinador Ruan IA está sendo incorporado como módulo interno do único KOVIAN. Treinamento, alunos, avaliações, financeiro, agenda e CRM compartilham a mesma aplicação, identidade, workspace, API, banco de dados canônico, autorização e auditoria. Os repositórios históricos são referências de migração, não produtos separados.
 
 A fundação atual apresenta o catálogo auditado do MFIT MCP, sem declarar conexão ativa. Consulte [a arquitetura e os gates de integração](docs/integrations/TRAINER_RUAN_NATIVE_MODULE.md) e a [matriz de portabilidade do domínio](docs/integrations/TRAINER_DOMAIN_PORTING_MATRIX.md).
