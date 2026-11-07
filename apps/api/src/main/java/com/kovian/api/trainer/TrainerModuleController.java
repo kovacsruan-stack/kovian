@@ -53,7 +53,7 @@ public class TrainerModuleController {
                 "MCP_UNVERIFIED_TRANSPORT",
                 "mcp.mfitpersonal.com.br",
                 "PENDING_SERVER_AUTHORIZATION_AND_SCHEMA_VALIDATION",
-                "O conector MFIT está disponível diretamente no ChatGPT por ferramentas MCP, mas essa sessão não é compartilhada com o backend KOVIAN. O backend ainda não possui autorização servidor-a-servidor validada; esta consulta é somente informativa e não chama serviços externos."
+                "O endpoint MCP MFIT foi identificado, mas o backend KOVIAN ainda não possui uma sessão autorizada servidor-a-servidor. A sessão do ChatGPT não é compartilhada com o backend; esta consulta é somente informativa e não chama serviços externos."
             ),
             capabilityCatalog.list()
         );
