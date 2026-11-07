@@ -120,6 +120,13 @@ test("customer portal is paused in the initial operator experience", () => {
   assert.doesNotMatch(appCode, /\/cliente|Portal do Cliente|Área do Cliente/);
 });
 
+test("live workspace removes non-daily CSV import and export controls", () => {
+  assert.doesNotMatch(authGateCode, /CsvImportModal|csvImportOpen|downloadCsv|downloadCsvFile|Importar CSV|Modelo CSV|Exportar CSV/);
+  assert.doesNotMatch(authGateCode, /<span>API<\/span>|tenant-scoped|API indisponível/);
+  assert.match(authGateCode, /<summary>Atividade do assistente<\/summary>/);
+  assert.match(authGateCode, /<summary>Assinatura da plataforma<\/summary>/);
+});
+
 test("everyday workspace keeps the existing guarded checkout and Portuguese labels", () => {
   assert.match(authGateCode, /validateHostedCheckoutUrl\(checkout\.checkoutUrl\)/);
   assert.match(authGateCode, /url\.protocol !== "https:"/);
