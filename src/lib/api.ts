@@ -2715,3 +2715,59 @@ export function requestCustomerPortalBooking(
     body: input,
   });
 }
+
+export type TrainerMfitCapability = {
+  key: string;
+  area: string;
+  description: string;
+  readOnly: boolean;
+  requiresPreview: boolean;
+  requiresHumanApproval: boolean;
+  requiresIdempotency: boolean;
+  requiresAudit: boolean;
+  requiresReconciliation: boolean;
+  retryPolicy: "BOUNDED_READ_RETRY" | "RECONCILE_BEFORE_RETRY";
+  availabilityStatus: "DOCUMENTED_NOT_CONNECTED" | "AVAILABLE" | "UNAVAILABLE";
+  schemaStatus: "UNVERIFIED" | "VALIDATED";
+};
+
+export type TrainerModuleOverview = {
+  moduleKey: "trainer-ruan";
+  moduleName: string;
+  moduleStatus: "FOUNDATION_AVAILABLE";
+  workspaceSlug: string;
+  fitnessFederation: {
+    status: "DOCUMENTED_IMPLEMENTED_RUNTIME_UNVERIFIED";
+    tool: "fitness.get_student_context";
+    accessMode: "READ_ONLY";
+    studentScope: "EXPLICIT_STUDENT_UUID_REQUIRED";
+    domainOwner: "kovian-fitness";
+    message: string;
+  };
+  koviAi: {
+    connectionStatus: "NOT_CONNECTED" | "CONNECTED" | "ERROR";
+    agentCatalogStatus: "DRAFT_PR" | "AVAILABLE" | "UNAVAILABLE";
+    agentCount: number;
+    reviewUrl: string;
+    message: string;
+  };
+  mfit: {
+    connectionStatus: "NOT_CONNECTED" | "CONNECTED" | "ERROR";
+    transport: "MCP_UNVERIFIED_TRANSPORT";
+    endpointHost: string;
+    adapterStatus: string;
+    message: string;
+  };
+  capabilities: TrainerMfitCapability[];
+};
+
+/**
+ * Returns the audited MFIT capability catalog for the authenticated workspace.
+ * This endpoint is informational and does not invoke the external MFIT MCP.
+ */
+export function getTrainerModuleOverview(
+  tenantSlug: string,
+  options: ApiClientOptions,
+): Promise<TrainerModuleOverview> {
+  return requestJson(tenantPath(tenantSlug, "/trainer/overview"), options);
+}
