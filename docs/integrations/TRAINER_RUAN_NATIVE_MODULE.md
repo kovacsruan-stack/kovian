@@ -19,6 +19,8 @@ A integração adota os limites de segurança e as regras de negócio documentad
 
 ## MFIT MCP — evidências e limites
 
+O MFIT deve ser integrado pela fronteira de provedores do KOVIAN/KOVI Integration Hub, com catálogo de capacidades, autorização central, auditoria e política de execução. O módulo Treinador Ruan IA dependerá de uma porta de domínio normalizada; não fará chamadas MCP diretamente a partir da interface.
+
 Endpoint MCP identificado na auditoria: `https://mcp.mfitpersonal.com.br/mcp`.
 
 Famílias de operações documentadas: alunos, grupos, exercícios, treinos, avaliações, notificações, confirmação e cancelamento. A auditoria existente documenta limites relevantes, incluindo consulta individual de alunos, ausência de exportação/roster completo, paginação de treinos e fluxo de preview → aprovação explícita → confirmação.
@@ -42,7 +44,7 @@ O endpoint é somente leitura e não chama o servidor MFIT.
 
 1. Confirmar com a MFIT o mecanismo oficial de autorização servidor-a-servidor ou OAuth para aplicações externas, escopos, renovação e revogação.
 2. Capturar/validar schemas de leitura em fixtures sintéticas e sanitizadas; nunca salvar dados pessoais reais.
-3. Confirmar o transporte MCP oficialmente suportado e implementar o cliente no backend com timeouts, limites de tamanho, validação de origem/TLS, sessão, renovação e tratamento de erros.
+3. Implementar o adaptador MFIT na Integration Hub do KOVIAN, com transporte oficialmente confirmado, timeouts, limites de tamanho, validação de origem/TLS, sessão, renovação e tratamento de erros.
 4. Persistir vínculo de conta MFIT por tenant com segredo cifrado em KMS/secret manager, rotação e auditoria; nunca enviar credenciais ao frontend ou ao modelo.
 5. Implementar primeiro leituras individuais e snapshots com proveniência, completude, frescor e paginação.
 6. Implementar previews e aprovações específicas antes de qualquer confirmação externa.
