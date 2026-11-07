@@ -1,3 +1,16 @@
+## KOVIAN Desktop privado Windows — atualização 2026-11-06
+
+- Direção de produto atualizada: aplicação privada, single-user, Windows-first; SaaS, multi-tenant e acesso operacional por navegador estão fora do escopo atual.
+- Decisões confirmadas: Tauri 2 + React; backend local; IA híbrida online/local; backup local + cópia em nuvem criptografada client-side; releases assinadas e auto-update somente após provisionamento de chaves.
+- Auditoria inicial: frontend React/Vite existente; backend Spring Boot 3.5.16 / Java 21; PostgreSQL + Flyway; AuthGate/OIDC, tenant/workspace e demo/localStorage ainda aparecem no código. Não foram removidos sem auditoria de dependências.
+- Scaffold Tauri 2 adicionado em `src-tauri/`; bundle MSI/NSIS configurado; workflow Windows inicial criado em `.github/workflows/windows-desktop-build.yml`.
+- Servidor Vite de desenvolvimento e preview limitados a `127.0.0.1`, evitando exposição desnecessária na rede local.
+- Manifesto de produto ajustado para remover capacidades white-label/tenant incompatíveis com a edição privada.
+- Limitações: nenhum build Windows foi executado nesta sessão; API ainda não foi adaptada para modo single-user local; persistência ainda não foi migrada para SQLite; não existe updater configurado com chave pública/privada; backup criptografado e cofre de segredos ainda não implementados.
+- Próximos gates: adicionar/validar CLI Tauri e lockfile; compilar em Windows runner; integrar inicialização/encerramento seguro da API local; restringir API a loopback e remover dependência operacional de OIDC/tenant; auditar migração do banco; implementar IA híbrida, credenciais protegidas, backup/restauração e updater assinado.
+
+---
+
 # Kovian Project Status
 
 Updated: 2026-10-16
@@ -29,8 +42,8 @@ This section supersedes older status statements below when they conflict with th
 - The universal platform contract still has 23 explicit TODO tests; these represent unimplemented capabilities, not passing coverage. English localization remains partial.
 - PR #27 remains open and unmerged. Do not infer production readiness from source-contract tests or earlier commit results.
 
-## Product direction
-Kovian is one generic white-label multi-tenant SaaS for service businesses. FitHub is the starting skeleton. The existing Kovian Fitness, Gestão and Finance capabilities converge into one application with shared CRM, scheduling, services, contracts, team, finance, reports and integrations. Kovi AI is embedded across the product. Workout construction, physical assessments, nutrition and exercise-specific tracking are excluded from the shared product.
+## Product direction (historical; superseded by ADR-001)
+The previous SaaS direction is retained below only as historical context. The active product direction is the private single-user Windows desktop described in ADR-001. FitHub is the starting skeleton. The existing Kovian Fitness, Gestão and Finance capabilities converge into one application with shared CRM, scheduling, services, contracts, team, finance, reports and integrations. Kovi AI is embedded across the product. Workout construction, physical assessments, nutrition and exercise-specific tracking are excluded from the shared product.
 
 ## Workspace and preservation
 - Main workspace: D:\GitHub\kovian, branch main, HEAD a64ac28b8dfd, dirty with pre-existing staged, modified and untracked work.

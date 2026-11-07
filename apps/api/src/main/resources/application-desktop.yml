@@ -1,0 +1,22 @@
+# Applied only when the desktop launcher explicitly starts the API with the "desktop" profile.
+# Keep the service unreachable from the LAN; the desktop bridge must provide its own authenticated IPC.
+server:
+  address: 127.0.0.1
+  port: ${KOVIAN_DESKTOP_API_PORT:18741}
+
+kovian:
+  api-docs:
+    enabled: false
+  billing:
+    stripe:
+      allow-live-checkout: false
+  public-region:
+    trust-proxy-headers: false
+  email:
+    enabled: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
