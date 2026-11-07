@@ -6,7 +6,6 @@
   "status": "foundation",
   "hostProduct": "kovian",
   "scope": "vertical",
-  "entitlement": "fitness-training",
   "whiteLabelSafe": false,
   "domainOwner": "kovian-fitness",
   "reasoningOwner": "kovi-ai",
@@ -54,5 +53,11 @@
     "domain-equivalence-tests",
     "ai-tool-permission-tests",
     "browser-qa"
+  ],
+  "featureFlag": "trainer-ruan-enabled",
+  "requiredCapabilities": [
+    "fitness-domain",
+    "trainer-ruan-intelligence",
+    "agent-runtime"
   ]
 }
