@@ -106,7 +106,7 @@ try {
     response => response.url().includes('/api/onboarding/workspaces') && response.request().method() === 'POST',
     { timeout: 60000 },
   );
-  await workspaceForm.getByRole('button', { name: 'Criar workspace e continuar' }).click();
+  await workspaceForm.getByRole('button', { name: 'Criar meu negócio' }).click();
   const uiCreateResponse = await uiCreateResponsePromise;
   assert.equal(uiCreateResponse.status(), 200, 'the workspace creation form must provision a workspace');
   const uiWorkspace = await uiCreateResponse.json();
