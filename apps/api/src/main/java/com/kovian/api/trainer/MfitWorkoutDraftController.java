@@ -253,6 +253,12 @@ public class MfitWorkoutDraftController {
             if (!session.isObject() || !hasText(session, "name") || !hasText(session, "day")) {
                 bad("Every session requires a name and day.");
             }
+            if ("numeric".equals(plan.get("schedule_type").asText())) {
+                JsonNode day = session.get("day");
+                if (day == null || !day.canConvertToInt() || day.asInt() < 1 || day.asInt() > 7) {
+                    bad("Numeric schedule sessions must use a day value between 1 and 7.");
+                }
+            }
             if (!session.has("circuit") || !session.get("circuit").isBoolean()) {
                 bad("Every session requires a boolean circuit value.");
             }
