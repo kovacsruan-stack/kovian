@@ -2771,3 +2771,72 @@ export function getTrainerModuleOverview(
 ): Promise<TrainerModuleOverview> {
   return requestJson(tenantPath(tenantSlug, "/trainer/overview"), options);
 }
+
+export type MfitWorkoutDraft = {
+  id: string;
+  clientName: string;
+  state: "DRAFT" | "VALIDATED" | "NEEDS_CLARIFICATION" | "CANCELLED";
+  plan: Record<string, unknown>;
+  planSha256: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type MfitWorkoutValidation = {
+  draftId: string;
+  valid: boolean;
+  state: string;
+  errors: string[];
+  planSha256: string;
+};
+
+export type MfitWorkoutDraftInput = {
+  clientName: string;
+  plan: Record<string, unknown>;
+};
+
+function mfitWorkoutPath(tenantSlug: string, suffix = ""): string {
+  const slug = tenantSlug.trim();
+  if (!/^[a-z0-9][a-z0-9-]{1,78}[a-z0-9]$/i.test(slug)) {
+    throw new Error("Identificador do workspace inválido.");
+  }
+  return tenantPath(slug, `/trainer/mfit/workouts${suffix}`);
+}
+
+/** Creates a local draft only; it does not contact or mutate MFIT. */
+export function createMfitWorkoutDraft(
+  tenantSlug: string,
+  input: MfitWorkoutDraftInput,
+  options: ApiClientOptions,
+): Promise<MfitWorkoutDraft> {
+  return requestJson(mfitWorkoutPath(tenantSlug, "/drafts"), { ...options, method: "POST", body: input });
+}
+
+export function getMfitWorkoutDraft(
+  tenantSlug: string,
+  draftId: string,
+  options: ApiClientOptions,
+): Promise<MfitWorkoutDraft> {
+  return requestJson(mfitWorkoutPath(tenantSlug, `/drafts/${encodeURIComponent(draftId)}`), options);
+}
+
+export function updateMfitWorkoutDraft(
+  tenantSlug: string,
+  draftId: string,
+  input: MfitWorkoutDraftInput,
+  options: ApiClientOptions,
+): Promise<MfitWorkoutDraft> {
+  return requestJson(mfitWorkoutPath(tenantSlug, `/drafts/${encodeURIComponent(draftId)}`), {
+    ...options, method: "PATCH", body: input,
+  });
+}
+
+export function validateMfitWorkoutDraft(
+  tenantSlug: string,
+  draftId: string,
+  options: ApiClientOptions,
+): Promise<MfitWorkoutValidation> {
+  return requestJson(mfitWorkoutPath(tenantSlug, `/drafts/${encodeURIComponent(draftId)}/validate`), {
+    ...options, method: "POST",
+  });
+}
