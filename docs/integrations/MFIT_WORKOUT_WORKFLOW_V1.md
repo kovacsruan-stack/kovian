@@ -126,3 +126,15 @@ The adapter must remain `NOT_CONNECTED` until the MFIT provider officially confi
 ## 8. Current implementation boundary
 
 The existing branch has a read-only Trainer module overview and an informational MFIT capability catalog. The catalog explicitly reports `DOCUMENTED_NOT_CONNECTED` / `UNVERIFIED`. This document adds the executable workflow contract; it does not claim that the MFIT backend adapter, OAuth/server authorization or live external writes are already connected.
+
+## 9. Implemented local draft slice (2026-11-09)
+
+The follow-up implementation adds the first usable vertical slice without pretending the provider is connected:
+
+- Migration V29 creates tenant-scoped workout drafts and audit events, with composite tenant/customer and tenant/membership foreign keys, indexes and fail-closed RLS.
+- The authenticated API supports local draft create/list/get/update and validation. Updates use an expected revision and invalidate any preview/approval metadata.
+- The React Treinador Ruan panel can select an active workspace student and save a starter draft (currently one session and one exercise), then request local validation.
+- The preview endpoint is deliberately fail-closed with HTTP 503 while the MFIT server adapter is unavailable. It does not call the provider.
+- Provider preview token storage is represented only as ciphertext storage; no token is written until a KMS-backed encryption adapter is implemented.
+
+The starter composer is not yet the complete workout builder. Multi-session/multi-exercise editing, prescription/intensifier controls, explicit approval UI, confirmation and provider reconciliation remain subsequent implementation slices. The UI must keep those stages disabled until their backend invariants and provider authorization are complete.
