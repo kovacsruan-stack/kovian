@@ -224,14 +224,37 @@ public class MfitWorkoutDraftController {
 
     private void validateWorkoutPlan(JsonNode plan) {
         if (plan == null || !plan.isObject()) bad("workoutPlan must be a JSON object.");
+        if (!hasText(plan, "name")) bad("workoutPlan.name is required.");
+        if (!oneOf(plan, "goal", Set.of(
+            "hypertrophy", "fat_reduction", "fat_reduction_and_hypertrophy",
+            "definition", "conditioning", "quality_of_life"
+        ))) bad("workoutPlan.goal is not supported.");
+        if (!oneOf(plan, "difficulty", Set.of("beginner", "intermediate", "advanced", "adaptation"))) {
+            bad("workoutPlan.difficulty is not supported.");
+        }
+        if (!oneOf(plan, "schedule_type", Set.of("weekday", "numeric"))) {
+            bad("workoutPlan.schedule_type must be weekday or numeric.");
+        }
+        java.time.LocalDate startDate = parseDate(plan, "start_date");
+        boolean hasDuration = positiveInteger(plan, "duration_weeks");
+        boolean hasEndDate = hasText(plan, "end_date");
+        if (hasDuration == hasEndDate) {
+            bad("Provide exactly one of duration_weeks or end_date.");
+        }
+        if (hasEndDate && !parseDate(plan, "end_date").isAfter(startDate)) {
+            bad("end_date must be later than start_date.");
+        }
+
         JsonNode sessions = plan.get("sessions");
         if (sessions == null || !sessions.isArray() || sessions.isEmpty() || sessions.size() > 14) {
             bad("workoutPlan.sessions must contain between 1 and 14 sessions.");
         }
-        for (int sessionIndex = 0; sessionIndex < sessions.size(); sessionIndex++) {
-            JsonNode session = sessions.get(sessionIndex);
+        for (JsonNode session : sessions) {
             if (!session.isObject() || !hasText(session, "name") || !hasText(session, "day")) {
                 bad("Every session requires a name and day.");
+            }
+            if (!session.has("circuit") || !session.get("circuit").isBoolean()) {
+                bad("Every session requires a boolean circuit value.");
             }
             JsonNode exercises = session.get("exercises");
             if (exercises == null || !exercises.isArray() || exercises.isEmpty()) {
@@ -241,22 +264,41 @@ public class MfitWorkoutDraftController {
                 if (!exercise.isObject() || (!hasText(exercise, "exercise_name") && !hasText(exercise, "exercise_id"))) {
                     bad("Every exercise requires exercise_name or exercise_id.");
                 }
+                boolean hasPreset = hasText(exercise, "preset_name");
                 JsonNode prescriptions = exercise.get("prescriptions");
-                if (prescriptions == null || !prescriptions.isArray() || prescriptions.isEmpty() || prescriptions.size() > 12) {
-                    bad("Every exercise requires between 1 and 12 prescription rows.");
+                if (!hasPreset && (prescriptions == null || !prescriptions.isArray()
+                    || prescriptions.isEmpty() || prescriptions.size() > 12)) {
+                    bad("Every exercise requires a preset or between 1 and 12 prescription rows.");
                 }
-                for (JsonNode prescription : prescriptions) {
-                    if (!prescription.isObject() || !positiveInteger(prescription, "set_count")) {
-                        bad("Every prescription requires a positive set_count.");
-                    }
-                    if (!hasText(prescription, "repetitions")) {
-                        bad("Every prescription requires a repetitions target.");
+                if (prescriptions != null && prescriptions.isArray()) {
+                    for (JsonNode prescription : prescriptions) {
+                        if (!prescription.isObject() || !positiveInteger(prescription, "set_count")
+                            || prescription.get("set_count").asInt() > 20) {
+                            bad("Every prescription requires set_count between 1 and 20.");
+                        }
+                        if (!hasText(prescription, "repetitions")) {
+                            bad("Every prescription requires a repetitions target.");
+                        }
+                        JsonNode rest = prescription.get("rest_seconds");
+                        if (rest != null && (!rest.canConvertToInt() || rest.asInt() < 0 || rest.asInt() > 3600)) {
+                            bad("rest_seconds must be between 0 and 3600.");
+                        }
                     }
                 }
             }
         }
-        if (hasText(plan, "duration_weeks") == hasText(plan, "end_date")) {
-            bad("Provide exactly one of duration_weeks or end_date.");
+    }
+
+    private static boolean oneOf(JsonNode node, String field, Set<String> allowed) {
+        return hasText(node, field) && allowed.contains(node.get(field).asText());
+    }
+
+    private static java.time.LocalDate parseDate(JsonNode node, String field) {
+        if (!hasText(node, field)) bad(field + " is required and must use YYYY-MM-DD.");
+        try {
+            return java.time.LocalDate.parse(node.get(field).asText());
+        } catch (java.time.DateTimeException exception) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, field + " must use YYYY-MM-DD.");
         }
     }
 
