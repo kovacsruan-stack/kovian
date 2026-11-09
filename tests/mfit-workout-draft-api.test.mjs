@@ -40,3 +40,11 @@ test("Trainer UI labels provider preview and confirmation as unavailable until h
   assert.match(api, /createMfitWorkoutDraft/);
   assert.match(api, /validateMfitWorkoutDraft/);
 });
+
+test("Trainer workout builder supports multiple sessions, bi-set grouping and drop-set rows", () => {
+  assert.match(ui, /sessions\.map\(session =>/);
+  assert.match(ui, /combination_key/);
+  assert.match(ui, /Drop-set: reduzir a carga/);
+  assert.match(ui, /Adicionar sessão/);
+  assert.match(ui, /sessions\.length >= 14/);
+});
