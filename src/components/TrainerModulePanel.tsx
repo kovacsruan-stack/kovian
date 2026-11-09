@@ -24,6 +24,14 @@ type ExerciseDraft = {
   notes: string;
 };
 
+type SessionDraft = {
+  key: string;
+  name: string;
+  day: string;
+  circuit: boolean;
+  exercises: ExerciseDraft[];
+};
+
 const newExercise = (): ExerciseDraft => ({
   key: crypto.randomUUID(),
   exerciseName: "",
@@ -31,6 +39,14 @@ const newExercise = (): ExerciseDraft => ({
   repetitions: "8-12",
   restSeconds: 60,
   notes: "",
+});
+
+const newSession = (): SessionDraft => ({
+  key: crypto.randomUUID(),
+  name: "Treino A",
+  day: "Monday",
+  circuit: false,
+  exercises: [newExercise()],
 });
 
 export function TrainerModulePanel({ tenantSlug, apiOptions }: TrainerModulePanelProps) {
@@ -44,10 +60,7 @@ export function TrainerModulePanel({ tenantSlug, apiOptions }: TrainerModulePane
   const [scheduleType, setScheduleType] = useState("weekday");
   const [startDate, setStartDate] = useState(new Date().toISOString().slice(0, 10));
   const [durationWeeks, setDurationWeeks] = useState(8);
-  const [sessionName, setSessionName] = useState("Treino A");
-  const [sessionDay, setSessionDay] = useState("Monday");
-  const [circuit, setCircuit] = useState(false);
-  const [exercises, setExercises] = useState<ExerciseDraft[]>([newExercise()]);
+  const [sessions, setSessions] = useState<SessionDraft[]>([newSession()]);
   const [saving, setSaving] = useState(false);
   const [draft, setDraft] = useState<MfitWorkoutDraft | null>(null);
   const [validation, setValidation] = useState<MfitWorkoutValidation | null>(null);
@@ -81,16 +94,12 @@ export function TrainerModulePanel({ tenantSlug, apiOptions }: TrainerModulePane
   const localPreview = useMemo(() => ({
     clientName: clientName.trim(),
     planName: planName.trim(),
-    goal,
-    difficulty,
-    scheduleType,
-    startDate,
     durationWeeks,
-    session: {
-      name: sessionName.trim(),
-      day: sessionDay,
-      circuit,
-      exercises: exercises.map(item => ({
+    sessions: sessions.map(session => ({
+      name: session.name.trim(),
+      day: session.day,
+      circuit: session.circuit,
+      exercises: session.exercises.map(item => ({
         exercise_name: item.exerciseName.trim(),
         prescriptions: [{
           set_count: item.setCount,
@@ -99,14 +108,26 @@ export function TrainerModulePanel({ tenantSlug, apiOptions }: TrainerModulePane
           notes: item.notes.trim(),
         }],
       })),
-    },
-  }), [clientName, planName, goal, difficulty, scheduleType, startDate, durationWeeks, sessionName, sessionDay, circuit, exercises]);
+    })),
+  }), [clientName, planName, durationWeeks, sessions]);
 
-  function updateExercise(key: string, patch: Partial<ExerciseDraft>) {
-    setExercises(current => current.map(item => item.key === key ? { ...item, ...patch } : item));
+  function invalidateDraft() {
     setDraft(null);
     setValidation(null);
     setNotice("");
+  }
+
+  function updateSession(sessionKey: string, patch: Partial<SessionDraft>) {
+    setSessions(current => current.map(session => session.key === sessionKey ? { ...session, ...patch } : session));
+    invalidateDraft();
+  }
+
+  function updateExercise(sessionKey: string, exerciseKey: string, patch: Partial<ExerciseDraft>) {
+    setSessions(current => current.map(session => session.key !== sessionKey ? session : {
+      ...session,
+      exercises: session.exercises.map(item => item.key === exerciseKey ? { ...item, ...patch } : item),
+    }));
+    invalidateDraft();
   }
 
   function buildPlan() {
@@ -117,11 +138,11 @@ export function TrainerModulePanel({ tenantSlug, apiOptions }: TrainerModulePane
       schedule_type: scheduleType,
       start_date: startDate,
       duration_weeks: durationWeeks,
-      sessions: [{
-        name: sessionName.trim(),
-        day: sessionDay,
-        circuit,
-        exercises: exercises.map(item => ({
+      sessions: sessions.map(session => ({
+        name: session.name.trim(),
+        day: session.day,
+        circuit: session.circuit,
+        exercises: session.exercises.map(item => ({
           exercise_name: item.exerciseName.trim(),
           prescriptions: [{
             set_count: item.setCount,
@@ -130,7 +151,7 @@ export function TrainerModulePanel({ tenantSlug, apiOptions }: TrainerModulePane
             ...(item.notes.trim() ? { notes: item.notes.trim() } : {}),
           }],
         })),
-      }],
+      })),
     };
   }
 
@@ -285,47 +306,86 @@ export function TrainerModulePanel({ tenantSlug, apiOptions }: TrainerModulePane
           </select>
         </label>
       </div>
-      <label className="live-checkbox">
-        <input type="checkbox" checked={circuit} onChange={event => { setCircuit(event.target.checked); setDraft(null); setValidation(null); }} />
-        Sessão em circuito
-      </label>
-
-      <div className="live-panel-title"><h3>Exercícios e prescrições</h3><button type="button" className="secondary-button" onClick={() => { setExercises(items => [...items, newExercise()]); setDraft(null); setValidation(null); }}><Plus size={15} /> Adicionar exercício</button></div>
-      {exercises.map((exercise, index) => (
-        <article className="live-panel" key={exercise.key}>
+      <div className="live-panel-title">
+        <h3>Sessões da ficha</h3>
+        <button type="button" className="secondary-button" onClick={() => { setSessions(items => [...items, { ...newSession(), name: `Treino ${String.fromCharCode(65 + items.length)}` }]); invalidateDraft(); }}>
+          <Plus size={15} /> Adicionar sessão
+        </button>
+      </div>
+      {sessions.map((session, sessionIndex) => (
+        <article className="live-panel" key={session.key}>
           <div className="live-panel-title">
-            <h4>Exercício {index + 1}</h4>
-            <button type="button" className="icon-button" aria-label={`Remover exercício ${index + 1}`} disabled={exercises.length === 1} onClick={() => { setExercises(items => items.filter(item => item.key !== exercise.key)); setDraft(null); setValidation(null); }}><Trash2 size={16} /></button>
+            <h3>Sessão {sessionIndex + 1}</h3>
+            <button type="button" className="icon-button" aria-label={`Remover sessão ${sessionIndex + 1}`} disabled={sessions.length === 1} onClick={() => { setSessions(items => items.filter(item => item.key !== session.key)); invalidateDraft(); }}>
+              <Trash2 size={16} />
+            </button>
           </div>
           <div className="live-data-grid">
-            <label>Nome do exercício
-              <input value={exercise.exerciseName} onChange={event => updateExercise(exercise.key, { exerciseName: event.target.value })} maxLength={180} placeholder="Ex.: Supino reto com barra" />
+            <label>Nome da sessão
+              <input value={session.name} onChange={event => updateSession(session.key, { name: event.target.value })} maxLength={120} />
             </label>
-            <label>Séries
-              <input type="number" min={1} max={20} value={exercise.setCount} onChange={event => updateExercise(exercise.key, { setCount: Number(event.target.value) })} />
+            <label>Dia
+              <select value={session.day} onChange={event => updateSession(session.key, { day: event.target.value })}>
+                <option value="Monday">Segunda-feira</option><option value="Tuesday">Terça-feira</option>
+                <option value="Wednesday">Quarta-feira</option><option value="Thursday">Quinta-feira</option>
+                <option value="Friday">Sexta-feira</option><option value="Saturday">Sábado</option><option value="Sunday">Domingo</option>
+              </select>
             </label>
-            <label>Repetições
-              <input value={exercise.repetitions} onChange={event => updateExercise(exercise.key, { repetitions: event.target.value })} maxLength={40} placeholder="8-12" />
-            </label>
-            <label>Descanso (segundos)
-              <input type="number" min={0} max={3600} value={exercise.restSeconds} onChange={event => updateExercise(exercise.key, { restSeconds: Number(event.target.value) })} />
-            </label>
-            <label>Observações / intensificador
-              <input value={exercise.notes} onChange={event => updateExercise(exercise.key, { notes: event.target.value })} maxLength={500} placeholder="Ex.: drop-set na última série..." />
+            <label className="live-checkbox">
+              <input type="checkbox" checked={session.circuit} onChange={event => updateSession(session.key, { circuit: event.target.checked })} />
+              Sessão em circuito
             </label>
           </div>
+          <div className="live-panel-title">
+            <h4>Exercícios e prescrições</h4>
+            <button type="button" className="secondary-button" onClick={() => { setSessions(items => items.map(item => item.key === session.key ? { ...item, exercises: [...item.exercises, newExercise()] } : item)); invalidateDraft(); }}>
+              <Plus size={15} /> Adicionar exercício
+            </button>
+          </div>
+          {session.exercises.map((exercise, exerciseIndex) => (
+            <article className="live-panel" key={exercise.key}>
+              <div className="live-panel-title">
+                <h4>Exercício {exerciseIndex + 1}</h4>
+                <button type="button" className="icon-button" aria-label={`Remover exercício ${exerciseIndex + 1}`} disabled={session.exercises.length === 1} onClick={() => { setSessions(items => items.map(item => item.key === session.key ? { ...item, exercises: item.exercises.filter(row => row.key !== exercise.key) } : item)); invalidateDraft(); }}>
+                  <Trash2 size={16} />
+                </button>
+              </div>
+              <div className="live-data-grid">
+                <label>Nome do exercício
+                  <input value={exercise.exerciseName} onChange={event => updateExercise(session.key, exercise.key, { exerciseName: event.target.value })} maxLength={180} placeholder="Ex.: Supino reto com barra" />
+                </label>
+                <label>Séries
+                  <input type="number" min={1} max={20} value={exercise.setCount} onChange={event => updateExercise(session.key, exercise.key, { setCount: Number(event.target.value) })} />
+                </label>
+                <label>Repetições
+                  <input value={exercise.repetitions} onChange={event => updateExercise(session.key, exercise.key, { repetitions: event.target.value })} maxLength={40} placeholder="8-12" />
+                </label>
+                <label>Descanso (segundos)
+                  <input type="number" min={0} max={3600} value={exercise.restSeconds} onChange={event => updateExercise(session.key, exercise.key, { restSeconds: Number(event.target.value) })} />
+                </label>
+                <label>Observações / intensificador
+                  <input value={exercise.notes} onChange={event => updateExercise(session.key, exercise.key, { notes: event.target.value })} maxLength={500} placeholder="Ex.: drop-set na última série..." />
+                </label>
+              </div>
+            </article>
+          ))}
         </article>
       ))}
 
-      <div className="live-panel-title"><h3>Prévia local</h3><span>{exercises.length} exercícios</span></div>
+      <div className="live-panel-title"><h3>Prévia local</h3><span>{sessions.length} sessões · {sessions.reduce((total, session) => total + session.exercises.length, 0)} exercícios</span></div>
       <div className="live-panel" aria-live="polite">
         <strong>{localPreview.planName || "Ficha sem nome"} · {localPreview.clientName || "Aluno não informado"}</strong>
-        <p>{localPreview.session.name} · {localPreview.session.day} · {localPreview.durationWeeks} semanas</p>
-        <ul className="live-list">
-          {localPreview.session.exercises.map((item, index) => (
-            <li key={index}><div><strong>{item.exercise_name || "Exercício sem nome"}</strong><small>{item.prescriptions[0].set_count} × {item.prescriptions[0].repetitions} · descanso {item.prescriptions[0].rest_seconds}s</small><small>{item.prescriptions[0].notes || "Sem observações"}</small></div></li>
-          ))}
-        </ul>
+        <p>{localPreview.durationWeeks} semanas</p>
+        {localPreview.sessions.map((session, sessionIndex) => (
+          <div key={sessionIndex}>
+            <strong>{session.name || "Sessão sem nome"} · {session.day}</strong>
+            <ul className="live-list">
+              {session.exercises.map((item, index) => (
+                <li key={index}><div><strong>{item.exercise_name || "Exercício sem nome"}</strong><small>{item.prescriptions[0].set_count} × {item.prescriptions[0].repetitions} · descanso {item.prescriptions[0].rest_seconds}s</small><small>{item.prescriptions[0].notes || "Sem observações"}</small></div></li>
+              ))}
+            </ul>
+          </div>
+        ))}
       </div>
       <div className="live-panel-title">
         <button type="button" className="primary-button" disabled={saving || !clientName.trim() || !planName.trim()} onClick={() => void saveDraft()}>
