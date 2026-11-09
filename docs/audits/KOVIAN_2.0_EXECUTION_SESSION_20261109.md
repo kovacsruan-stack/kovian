@@ -47,6 +47,7 @@ Arquivos:
 
 - Incluídas verificações para o trigger UPDATE/DELETE, função de proteção, guarda de cascata, grants e associação de roles.
 - O teste PostgreSQL confirma que `kovian_app` não herda UPDATE/DELETE da tabela de versões, mantém a associação necessária para `SET LOCAL ROLE kovian_runtime` e encontra o trigger de imutabilidade.
+- Em PostgreSQL real, UPDATE e DELETE diretos de snapshots são rejeitados sob `kovian_runtime`; a exclusão do plano-pai continua funcionando via FK cascade e remove o snapshot relacionado.
 - O teste é ignorado por assumption quando V42 não está no schema, mantendo compatibilidade com a suíte de release V1–V41.
 
 ## Validação executada
@@ -64,6 +65,7 @@ Arquivos:
 | Trigger UPDATE/DELETE V42 e guarda de cascata | Aprovados |
 | Rust/Tauri unit tests | 4/4 aprovados |
 | Rust formatting | Aprovado |
+| Tauri Windows release build (no-bundle) | Aprovado; EXE 13.386.752 bytes; SHA-256 `C7442910C0FBC8DE5AC3B47E9A3BF5BED440C487E92D25534D7B6B0706E6AC30` |
 | Platform contracts | 33 módulos registrados; aprovado |
 | npm audit de dependências de produção | 0 vulnerabilidades |
 | git diff --check | Aprovado |
@@ -75,7 +77,7 @@ A integração V1–V42 foi executada em cópia temporária do projeto e Postgre
 1. V42 continua fora do escopo oficial de migração de release (V1–V41) até concluir a revisão independente e aprovar a janela de atualização. A validação descartável não autoriza aplicar a migração no banco persistente.
 2. O schema V42 está testado, mas o ciclo completo de escrita/leitura das versões nutricionais, perfis e histórico de análises ainda precisa ser conectado aos endpoints e à interface antes de declarar o módulo concluído.
 3. Instaladores EXE/MSI existentes estão sem assinatura Authenticode. Assinaturas Minisign de atualização são uma proteção distinta e não substituem a assinatura Windows confiável.
-4. O build final Tauri/NSIS/MSI, instalação limpa, upgrade N→N+1, rollback e recuperação precisam de homologação isolada. Os testes Rust passaram usando a toolchain privada do KOVIAN; o primeiro teste sem essa configuração falhou pela ausência de `link.exe`, não por falha do código.
+4. O build nativo Tauri para Windows (release, no-bundle) passou em diretório temporário isolado. O EXE ainda não foi empacotado nem instalado; o bundle NSIS/MSI, instalação limpa, upgrade N→N+1, rollback e recuperação continuam pendentes. A compilação emitiu avisos LNK4099 por PDBs ausentes do CRT do toolchain privado, mas concluiu com sucesso. Os testes Rust passaram usando a toolchain privada do KOVIAN; o primeiro teste sem essa configuração falhou pela ausência de `link.exe`, não por falha do código.
 5. MFIT, WhatsApp Evolution e provedores de IA ainda dependem de configuração e validação operacional real; contratos e testes não comprovam credenciais ou conexão de produção.
 6. A homologação final no Studio RK ainda precisa validar todos os fluxos com dados de teste controlados.
 
