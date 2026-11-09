@@ -25,10 +25,17 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
       - name: Validate canonical product contracts
         run: node scripts/validate-platform-contracts.mjs
       - name: Run JavaScript regression tests
-        run: node --test tests/demo-dashboard-features.test.mjs tests/api-foundation-contract.test.mjs tests/autonomous-project-contract.test.mjs tests/product-definition-contract.test.mjs tests/kovian-universal-platform-contract.test.mjs
+        run: node --test tests/demo-dashboard-features.test.mjs tests/api-foundation-contract.test.mjs tests/autonomous-project-contract.test.mjs tests/product-definition-contract.test.mjs tests/kovian-universal-platform-contract.test.mjs tests/mfit-workout-workflow-contract.test.mjs tests/mfit-workout-drafts-api-contract.test.mjs
+      - name: Compile and test the Java API
+        run: mvn -B -f apps/api/pom.xml test
       - name: Run Python governance tests
         run: python3 -m unittest discover -s tests -p "test_*.py"
       - name: Validate tracked JSON files
