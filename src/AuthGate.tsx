@@ -217,7 +217,7 @@ export function AuthGate() {
     setLandingPreferred(false);
   };
 
-  const publicBookingMatch = currentPath.match(/^\\/(?:book|booking|agendar)\\/([a-z0-9-]+)\\/?$/i);
+  const publicBookingMatch = currentPath.match(/^\/(?:book|booking|agendar)\/([a-z0-9-]+)\/?$/i);
   if (publicBookingMatch) return <Suspense fallback={<KovianPageLoader />}><PublicBookingPage tenantSlug={publicBookingMatch[1]} /></Suspense>;
   if (window.location.pathname === "/demo" || currentPath === "/demo" || currentPath === "/demo/") {
     if (!isDevelopmentBuild) {
