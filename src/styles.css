@@ -2845,3 +2845,13 @@ td small{display:block;color:#667085;font-size:9px;margin-top:5px}
 
 .compact-language-switch{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:0 10px;border:1px solid #e4e7ec;border-radius:8px;background:#fff;color:#475467;font-size:11px;font-weight:700}
 .compact-language-switch:hover{border-color:#008F78;color:#006B5B;background:#F0FDF4}
+
+.mfit-workflow-stages{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;list-style:none;margin:16px 0;padding:0}
+.mfit-workflow-stages li{display:grid;grid-template-columns:26px 1fr;align-items:center;gap:3px 7px;padding:9px;border:1px solid #e6eaf0;border-radius:9px;background:#fafbfc;min-width:0}
+.mfit-workflow-stages li>strong{grid-row:span 2;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:10px;background:#e8edf2;color:#667085}
+.mfit-workflow-stages li>span{font-size:10px;font-weight:700;color:#475467}
+.mfit-workflow-stages li>small{font-size:9px;color:#98a2b3}
+.mfit-workflow-stages li.is-available{border-color:#cdeee0;background:#f4fbf7}
+.mfit-workflow-stages li.is-available>strong{background:#d8f5e7;color:#18794e}
+.mfit-workflow-stages li.is-blocked{opacity:.75}
+@media(max-width:760px){.mfit-workflow-stages{grid-template-columns:1fr 1fr}.mfit-workflow-stages li:last-child{grid-column:span 2}}
