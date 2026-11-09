@@ -107,6 +107,7 @@ export function TrainerModulePanel({ tenantSlug, apiOptions }: TrainerModulePane
       circuit: session.circuit,
       exercises: session.exercises.map(item => ({
         exercise_name: item.exerciseName.trim(),
+        combination_key: item.combinationKey.trim(),
         prescriptions: [
           {
             set_count: item.setCount,
@@ -416,7 +417,10 @@ export function TrainerModulePanel({ tenantSlug, apiOptions }: TrainerModulePane
             <strong>{session.name || "Sessão sem nome"} · {session.day}</strong>
             <ul className="live-list">
               {session.exercises.map((item, index) => (
-                <li key={index}><div><strong>{item.exercise_name || "Exercício sem nome"}</strong><small>{item.prescriptions[0].set_count} × {item.prescriptions[0].repetitions} · descanso {item.prescriptions[0].rest_seconds}s</small><small>{item.prescriptions[0].notes || "Sem observações"}</small></div></li>
+                <li key={index}><div><strong>{item.exercise_name || "Exercício sem nome"}</strong><small>{item.prescriptions[0].set_count} × {item.prescriptions[0].repetitions} · descanso {item.prescriptions[0].rest_seconds}s</small>
+                  {item.combination_key && <small>Grupo combinado: {item.combination_key}</small>}
+                  {item.prescriptions[1] && <small>Drop-set: 1 × {item.prescriptions[1].repetitions} · redução de carga · sem pausa</small>}
+                  <small>{item.prescriptions[0].notes || "Sem observações"}</small></div></li>
               ))}
             </ul>
           </div>
