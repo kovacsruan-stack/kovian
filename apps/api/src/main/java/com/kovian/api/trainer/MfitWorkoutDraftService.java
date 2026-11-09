@@ -49,7 +49,7 @@ public class MfitWorkoutDraftService {
 
     public DraftView create(JwtAuthenticationToken authentication, String tenantSlug, String clientName, JsonNode plan) {
         validateClientName(clientName);
-        validatePlan(plan);
+        validatePlanOrThrow(plan);
         return tenantTransactions.executeForTenant(authentication, tenantSlug, membership -> {
             requireWriteRole(membership);
             UUID id = UUID.randomUUID();
@@ -73,7 +73,7 @@ public class MfitWorkoutDraftService {
             JwtAuthenticationToken authentication, String tenantSlug, UUID draftId,
             String clientName, JsonNode plan) {
         validateClientName(clientName);
-        validatePlan(plan);
+        validatePlanOrThrow(plan);
         return tenantTransactions.executeForTenant(authentication, tenantSlug, membership -> {
             requireWriteRole(membership);
             String json = serialize(plan);
@@ -135,6 +135,16 @@ public class MfitWorkoutDraftService {
     private static void validateClientName(String clientName) {
         if (clientName == null || clientName.isBlank() || clientName.trim().length() > 180) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "clientName must contain 1 to 180 characters.");
+        }
+    }
+
+    private void validatePlanOrThrow(JsonNode plan) {
+        List<String> errors = validatePlan(plan);
+        if (!errors.isEmpty()) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "Invalid workout plan: " + String.join(" ", errors)
+            );
         }
     }
 
