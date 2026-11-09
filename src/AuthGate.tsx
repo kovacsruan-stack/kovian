@@ -217,7 +217,7 @@ export function AuthGate() {
     setLandingPreferred(false);
   };
 
-  const publicBookingMatch = currentPath.match(/^\\/(?:book|booking|agendar)\\/([a-z0-9-]+)\\/?$/i);
+  const publicBookingMatch = currentPath.match(/^\/(?:book|booking|agendar)\/([a-z0-9-]+)\/?$/i);
   if (publicBookingMatch) return <Suspense fallback={<KovianPageLoader />}><PublicBookingPage tenantSlug={publicBookingMatch[1]} /></Suspense>;
   if (window.location.pathname === "/demo" || currentPath === "/demo" || currentPath === "/demo/") {
     if (!isDevelopmentBuild) {
@@ -806,10 +806,17 @@ function LiveWorkspace({
   }, [configError, manager]);
 
   useEffect(() => {
-    if (!user || !user.access_token)
+    if (!user || !user.access_token) return;
     let cancelled = false;
-    setLoading(true); setError("");
-    void loadWorkspaces(user).catch(cause => { if (!cancelled) setError(cause instanceof Error ? cause.message : "Falha ao carregar workspaces autorizados."); }).finally(() => { if (!cancelled) setLoading(false); });
+    setLoading(true);
+    setError("");
+    void loadWorkspaces(user)
+      .catch(cause => {
+        if (!cancelled) setError(cause instanceof Error ? cause.message : "Falha ao carregar workspaces autorizados.");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
     return () => { cancelled = true; };
   }, [user, loadWorkspaces]);
 
@@ -1531,7 +1538,7 @@ function LiveWorkspace({
     {selected && apiOptions && activeArea === "trainer" && <TrainerModulePanel tenantSlug={selected.tenantSlug} apiOptions={apiOptions} />}
     {error && <p className="auth-error" role="alert"><AlertTriangle size={16}/>{error}</p>}{notice && <p className="auth-notice" role="status">{notice}</p>}
     {!selected && <details className="live-workspace-switcher">
-      <summary>{t("Configurar meu negócio", "Set up my business")} <small>{selected?.displayName ?? t("Escolher negócio", "Choose business")}</small></summary>
+      <summary>{t("Configurar meu negócio", "Set up my business")} <small>{t("Escolher negócio", "Choose business")}</small></summary>
     <section className="live-panel"><label className="live-label" htmlFor="workspace-choice">{t("Meu negócio", "My business")}</label><div className="workspace-select-row"><Building2 size={18}/><select id="workspace-choice" value={selectedSlug} onChange={event => setSelectedSlug(event.target.value)} disabled={!workspaces.length || loading}>{workspaces.map(item => <option key={item.membershipId} value={item.tenantSlug}>{item.displayName} · {item.role}</option>)}</select></div>{!loading && workspaces.length === 0 && <p>{t("Ainda não encontramos seu negócio. Se você recebeu um convite da equipe, aceite abaixo.", "We could not find your business yet. If you received a team invitation, accept it below.")}</p>}{!loading && <form className="live-inline-form" onSubmit={submitInvitationRedemption}><h3>{t("Entrar em outro negócio por convite", "Join another business by invitation")}</h3><label>{t("Código do convite", "Invitation code")}<input required minLength={32} maxLength={128} autoComplete="off" value={invitationTokenToRedeem} onChange={event=>setInvitationTokenToRedeem(event.target.value)} placeholder={t("Cole o código recebido", "Paste the invitation code")}/></label><button className="primary-button" disabled={saving||!invitationTokenToRedeem.trim()}>{t("Aceitar convite", "Accept invitation")}</button><p className="live-help-note">{t("Entre com o e-mail verificado que recebeu o convite. O token é usado apenas nesta solicitação; a associação só é ativada após a validação pelo servidor.", "Sign in with the verified email that received the invitation. The token is used only for this request; membership is activated only after server validation.")}</p></form>}{!loading && workspaces.length > 0 && <button type="button" className="secondary-button" onClick={() => setShowCreateWorkspace(value => !value)}>{showCreateWorkspace ? t("Cancelar", "Cancel") : t("Criar outro negócio", "Create another business")}</button>}{!loading && (showCreateWorkspace || workspaces.length === 0) && <form className="live-inline-form live-workspace-create" onSubmit={submitWorkspaceCreation}><h3>{t("Vamos configurar seu negócio", "Let’s set up your business")}</h3><p className="live-help-note">{t("Cria o espaço do negócio e sua associação de proprietário. Use o e-mail verificado da conta conectada; não é necessário informar senha ou dados de cartão aqui.", "Creates the business workspace and owner membership. Use the verified email of the connected account; you do not need to enter a password or card details here.")}</p><label>{t("Nome do negócio", "Business name")}<input required minLength={2} maxLength={180} value={workspaceForm.businessName} onChange={event => setWorkspaceForm(old => ({...old,businessName:event.target.value}))} placeholder={t("Ex.: Studio Movimento", "e.g. Movement Studio")}/></label><label>{t("Segmento", "Business type")}<select required value={workspaceForm.businessType} onChange={event => setWorkspaceForm(old => ({...old,businessType:event.target.value as CreateWorkspaceRequest["businessType"]}))}><option value="GENERAL">{t("Serviços em geral", "General services")}</option><option value="FITNESS">{t("Fitness e atividade física", "Fitness and physical activity")}</option><option value="BEAUTY">{t("Beleza e estética", "Beauty and aesthetics")}</option><option value="HEALTH">{t("Saúde", "Healthcare")}</option><option value="EDUCATION">{t("Educação", "Education")}</option><option value="CONSULTING">{t("Consultoria", "Consulting")}</option><option value="OTHER">{t("Outro", "Other")}</option></select></label><label>{t("Fuso horário", "Time zone")}<select required value={workspaceForm.timezone} onChange={event => setWorkspaceForm(old => ({...old,timezone:event.target.value}))}><option value="America/Sao_Paulo">Brasília (America/Sao_Paulo)</option><option value="America/Manaus">Manaus (America/Manaus)</option><option value="America/Belem">Belém (America/Belem)</option><option value="America/Fortaleza">Fortaleza (America/Fortaleza)</option><option value="America/Rio_Branco">Rio Branco (America/Rio_Branco)</option><option value="Europe/Lisbon">Lisboa (Europe/Lisbon)</option><option value="UTC">UTC</option></select></label><label>{t("Telefone comercial", "Business phone")}<input type="tel" maxLength={40} value={workspaceForm.phone} onChange={event => setWorkspaceForm(old => ({...old,phone:event.target.value}))} placeholder={t("Opcional", "Optional")}/></label><label>{t("Site do negócio", "Business website")}<input type="url" maxLength={500} value={workspaceForm.website} onChange={event => setWorkspaceForm(old => ({...old,website:event.target.value}))} placeholder="https://yourwebsite.com"/></label><button className="primary-button" disabled={saving||!workspaceForm.businessName.trim()}>{saving ? t("Criando seu negócio…", "Creating your business…") : t("Criar meu negócio", "Create my business")}</button></form>}</section>
     </details>}
     {selected && onboarding.dismissed && <div className="live-onboarding-restore"><button type="button" className="secondary-button" onClick={() => setOnboarding(old => ({ ...old, dismissed: false }))}>{t("Mostrar primeiros passos", "Show getting started")} </button></div>}

@@ -1,0 +1,176 @@
+{
+  "schemaVersion": 1,
+  "id": "mfit-workout-workflow-v1",
+  "module": "trainer-ruan",
+  "provider": "mfit-personal",
+  "owner": "kovian-integration-hub",
+  "domainConsumer": "kovian.training",
+  "status": "workflow-contract-defined-provider-not-connected",
+  "lifecycle": [
+    "DRAFT",
+    "VALIDATED",
+    "PREVIEWED",
+    "AWAITING_APPROVAL",
+    "CONFIRMING",
+    "SUCCEEDED",
+    "NEEDS_CLARIFICATION",
+    "PREVIEW_EXPIRED",
+    "REJECTED",
+    "FAILED",
+    "RECONCILIATION_REQUIRED",
+    "CANCELLED"
+  ],
+  "transitions": {
+    "DRAFT": [
+      "VALIDATED",
+      "CANCELLED"
+    ],
+    "VALIDATED": [
+      "PREVIEWED",
+      "NEEDS_CLARIFICATION",
+      "FAILED",
+      "CANCELLED"
+    ],
+    "PREVIEWED": [
+      "AWAITING_APPROVAL",
+      "PREVIEW_EXPIRED",
+      "REJECTED"
+    ],
+    "AWAITING_APPROVAL": [
+      "CONFIRMING",
+      "PREVIEW_EXPIRED",
+      "REJECTED"
+    ],
+    "CONFIRMING": [
+      "SUCCEEDED",
+      "FAILED",
+      "RECONCILIATION_REQUIRED"
+    ],
+    "RECONCILIATION_REQUIRED": [
+      "SUCCEEDED",
+      "FAILED",
+      "PREVIEW_EXPIRED"
+    ],
+    "NEEDS_CLARIFICATION": [
+      "DRAFT",
+      "CANCELLED"
+    ],
+    "PREVIEW_EXPIRED": [
+      "VALIDATED",
+      "CANCELLED"
+    ],
+    "SUCCEEDED": [],
+    "REJECTED": [],
+    "FAILED": [],
+    "CANCELLED": []
+  },
+  "api": [
+    {
+      "method": "POST",
+      "path": "/drafts",
+      "effect": "local-only"
+    },
+    {
+      "method": "GET",
+      "path": "/{draftId}",
+      "effect": "read"
+    },
+    {
+      "method": "PATCH",
+      "path": "/{draftId}",
+      "effect": "local-only-invalidates-preview-and-approval"
+    },
+    {
+      "method": "POST",
+      "path": "/{draftId}/validate",
+      "effect": "local-validation-and-catalog-resolution"
+    },
+    {
+      "method": "POST",
+      "path": "/{draftId}/preview",
+      "effect": "provider-preview-no-mutation"
+    },
+    {
+      "method": "POST",
+      "path": "/{draftId}/authorize",
+      "effect": "records-explicit-human-approval"
+    },
+    {
+      "method": "POST",
+      "path": "/{draftId}/confirm",
+      "effect": "external-write-exact-approved-preview"
+    },
+    {
+      "method": "POST",
+      "path": "/{draftId}/reconcile",
+      "effect": "provider-read-back"
+    },
+    {
+      "method": "POST",
+      "path": "/{draftId}/reject",
+      "effect": "local-rejection"
+    }
+  ],
+  "invariants": {
+    "tenantMembershipResolvedServerSide": true,
+    "viewerCannotApproveOrConfirm": true,
+    "previewNeverMutatesProvider": true,
+    "editsInvalidatePreviewAndApproval": true,
+    "confirmAcceptsNoReplacementPlan": true,
+    "confirmationTokenNeverSentToBrowser": true,
+    "providerEditTokensNeverSentToBrowser": true,
+    "confirmationUsesIdempotencyKey": true,
+    "unknownOutcomeRequiresReconciliationBeforeRetry": true,
+    "successRequiresProviderReadBack": true,
+    "completeWorkoutReadRequiredForStructuralUpdate": true,
+    "preserveExistingEditTokensAndProgress": true,
+    "ambiguousExerciseRequiresTrainerSelection": true,
+    "noChatgptSessionCredentialReuse": true,
+    "noNotificationsWithoutSeparateApproval": true
+  },
+  "workoutSchema": {
+    "createSessions": {
+      "min": 1,
+      "max": 14
+    },
+    "exercisePrescriptionRows": {
+      "min": 1,
+      "max": 12
+    },
+    "durationOrEndDate": "exactly-one",
+    "goals": [
+      "hypertrophy",
+      "fat_reduction",
+      "fat_reduction_and_hypertrophy",
+      "definition",
+      "conditioning",
+      "quality_of_life"
+    ],
+    "difficulties": [
+      "beginner",
+      "intermediate",
+      "advanced",
+      "adaptation"
+    ],
+    "scheduleTypes": [
+      "weekday",
+      "numeric"
+    ],
+    "setCount": {
+      "min": 1,
+      "max": 20
+    },
+    "intensifiers": {
+      "dropSet": "separate-prescription-rows-for-changing-load-or-target",
+      "biSet": "explicit-provider-combination-group-and-preserved-exercise-order",
+      "notes": "preserve-human-readable-instructions-through-normalization-and-preview"
+    }
+  },
+  "providerBoundary": {
+    "authorization": "official-server-to-server-or-oauth-required",
+    "transport": "unverified",
+    "schemaStatus": "connector-tool-contract-observed-not-official-provider-schema",
+    "chatgptSessionReusableByBackend": false,
+    "backendAdapterConnected": false
+  }
+}

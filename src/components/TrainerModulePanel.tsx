@@ -1,8 +1,15 @@
-import { useEffect, useState } from "react";
-import { AlertCircle, BrainCircuit, CheckCircle2, LockKeyhole, ShieldCheck } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { AlertCircle, BrainCircuit, CheckCircle2, ClipboardList, LockKeyhole, Plus, ShieldCheck } from "lucide-react";
 import {
+  createMfitWorkoutDraft,
   getTrainerModuleOverview,
+  listCustomers,
+  listMfitWorkoutDrafts,
+  validateMfitWorkoutDraft,
   type ApiClientOptions,
+  type Customer,
+  type MfitWorkoutDraft,
+  type MfitWorkoutPlanDraft,
   type TrainerModuleOverview,
 } from "../lib/api";
 
@@ -116,10 +123,231 @@ export function TrainerModulePanel({ tenantSlug, apiOptions }: TrainerModulePane
         ))}
       </ul>
 
+      <WorkoutDraftWorkspace tenantSlug={tenantSlug} apiOptions={apiOptions} />
+
       <p className="live-help-note">
         <ShieldCheck size={15} style={{ verticalAlign: "middle", marginRight: 6 }} />
         O catálogo não representa uma conexão ativa. O MCP conectado ao ChatGPT não compartilha automaticamente credenciais com o servidor KOVIAN. Nenhuma consulta ou alteração externa é executada por esta tela.
       </p>
+    </section>
+  );
+}
+
+
+type WorkoutDraftWorkspaceProps = {
+  tenantSlug: string;
+  apiOptions: ApiClientOptions;
+};
+
+function WorkoutDraftWorkspace({ tenantSlug, apiOptions }: WorkoutDraftWorkspaceProps) {
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [drafts, setDrafts] = useState<MfitWorkoutDraft[]>([]);
+  const [customerId, setCustomerId] = useState("");
+  const [planName, setPlanName] = useState("Nova ficha de musculação");
+  const [goal, setGoal] = useState<MfitWorkoutPlanDraft["goal"]>("hypertrophy");
+  const [difficulty, setDifficulty] = useState<MfitWorkoutPlanDraft["difficulty"]>("intermediate");
+  const [startDate, setStartDate] = useState(() => {
+    const today = new Date();
+    const localDate = new Date(today.getTime() - today.getTimezoneOffset() * 60_000);
+    return localDate.toISOString().slice(0, 10);
+  });
+  const [sessionName, setSessionName] = useState("Treino A");
+  const [sessionDay, setSessionDay] = useState("Segunda-feira");
+  const [exerciseName, setExerciseName] = useState("");
+  const [setCount, setSetCount] = useState(3);
+  const [repetitions, setRepetitions] = useState("8-12");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [validatingId, setValidatingId] = useState("");
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+
+  async function reload(signal?: AbortSignal) {
+    const requestOptions = { ...apiOptions, signal };
+    const [customerResult, draftResult] = await Promise.all([
+      listCustomers(tenantSlug, requestOptions, { status: "ACTIVE", limit: 100, offset: 0 }),
+      listMfitWorkoutDrafts(tenantSlug, requestOptions, 50, 0),
+    ]);
+    if (signal?.aborted) return;
+    setCustomers(customerResult);
+    setDrafts(draftResult);
+    setCustomerId(current => current || customerResult[0]?.id || "");
+  }
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true);
+    setError("");
+    void reload(controller.signal)
+      .catch(cause => {
+        if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : "Falha ao carregar alunos e rascunhos.");
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, [tenantSlug, apiOptions.accessToken, apiOptions.baseUrl]);
+
+  async function handleCreate(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setMessage("");
+    if (!customerId) {
+      setError("Selecione um aluno ativo antes de criar a ficha.");
+      return;
+    }
+    setSaving(true);
+    const plan: MfitWorkoutPlanDraft = {
+      name: planName.trim(),
+      goal,
+      difficulty,
+      schedule_type: "weekday",
+      start_date: startDate,
+      duration_weeks: 8,
+      sessions: [{
+        name: sessionName.trim(),
+        day: sessionDay,
+        circuit: false,
+        exercises: [{
+          exercise_name: exerciseName.trim(),
+          prescriptions: [{ set_count: setCount, repetitions }],
+        }],
+      }],
+    };
+    try {
+      const created = await createMfitWorkoutDraft(tenantSlug, {
+        customerId,
+        name: planName.trim(),
+        workoutPlan: plan,
+      }, apiOptions);
+      setDrafts(current => [created, ...current.filter(item => item.id !== created.id)]);
+      setMessage("Rascunho salvo no KOVIAN. Nenhuma alteração foi enviada ao MFIT.");
+      setExerciseName("");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Não foi possível salvar o rascunho.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleValidate(draft: MfitWorkoutDraft) {
+    setError("");
+    setMessage("");
+    setValidatingId(draft.id);
+    try {
+      const updated = await validateMfitWorkoutDraft(tenantSlug, draft.id, draft.revision, apiOptions);
+      setDrafts(current => current.map(item => item.id === updated.id ? updated : item));
+      setMessage("Validação local concluída. A prévia externa ainda depende da conexão oficial MFIT.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Não foi possível validar o rascunho.");
+    } finally {
+      setValidatingId("");
+    }
+  }
+
+  return (
+    <section className="mfit-draft-workspace" aria-labelledby="mfit-drafts-title">
+      <div className="live-panel-title">
+        <div>
+          <h3 id="mfit-drafts-title"><ClipboardList size={17} style={{ verticalAlign: "middle", marginRight: 7 }} />Montagem de fichas MFIT</h3>
+          <p className="live-help-note">Crie e valide rascunhos dentro do KOVIAN. A gravação no MFIT permanece bloqueada até a homologação do adaptador.</p>
+        </div>
+        <span>Rascunho local</span>
+      </div>
+
+      {loading ? <p role="status">Carregando alunos e fichas…</p> : (
+        <form className="mfit-draft-form" onSubmit={handleCreate}>
+          <label>
+            Aluno
+            <select value={customerId} onChange={event => setCustomerId(event.target.value)} required disabled={saving || customers.length === 0}>
+              <option value="">Selecione um aluno</option>
+              {customers.map(customer => <option key={customer.id} value={customer.id}>{customer.fullName}</option>)}
+            </select>
+          </label>
+          <label>
+            Nome da ficha
+            <input value={planName} onChange={event => setPlanName(event.target.value)} maxLength={180} required />
+          </label>
+          <div className="mfit-draft-form-grid">
+            <label>
+              Objetivo
+              <select value={goal} onChange={event => setGoal(event.target.value as MfitWorkoutPlanDraft["goal"])}>
+                <option value="hypertrophy">Hipertrofia</option>
+                <option value="fat_reduction">Redução de gordura</option>
+                <option value="fat_reduction_and_hypertrophy">Redução de gordura e hipertrofia</option>
+                <option value="definition">Definição</option>
+                <option value="conditioning">Condicionamento</option>
+                <option value="quality_of_life">Qualidade de vida</option>
+              </select>
+            </label>
+            <label>
+              Nível
+              <select value={difficulty} onChange={event => setDifficulty(event.target.value as MfitWorkoutPlanDraft["difficulty"])}>
+                <option value="beginner">Iniciante</option>
+                <option value="intermediate">Intermediário</option>
+                <option value="advanced">Avançado</option>
+                <option value="adaptation">Adaptação</option>
+              </select>
+            </label>
+            <label>
+              Início
+              <input type="date" value={startDate} onChange={event => setStartDate(event.target.value)} required />
+            </label>
+          </div>
+          <div className="mfit-draft-form-grid">
+            <label>
+              Sessão
+              <input value={sessionName} onChange={event => setSessionName(event.target.value)} maxLength={80} required />
+            </label>
+            <label>
+              Dia
+              <select value={sessionDay} onChange={event => setSessionDay(event.target.value)}>
+                {["Segunda-feira","Terça-feira","Quarta-feira","Quinta-feira","Sexta-feira","Sábado","Domingo"].map(day => <option key={day}>{day}</option>)}
+              </select>
+            </label>
+          </div>
+          <div className="mfit-draft-form-grid">
+            <label>
+              Exercício
+              <input value={exerciseName} onChange={event => setExerciseName(event.target.value)} placeholder="Ex.: Agachamento livre" maxLength={180} required />
+            </label>
+            <label>
+              Séries
+              <input type="number" min={1} max={20} value={setCount} onChange={event => setSetCount(Number(event.target.value))} required />
+            </label>
+            <label>
+              Repetições
+              <input value={repetitions} onChange={event => setRepetitions(event.target.value)} placeholder="8-12" maxLength={40} required />
+            </label>
+          </div>
+          <div className="mfit-draft-form-actions">
+            <button className="primary-button" type="submit" disabled={saving || !customerId || !exerciseName.trim()}>
+              <Plus size={15} /> {saving ? "Salvando…" : "Salvar rascunho"}
+            </button>
+            <span>1 sessão e 1 exercício por rascunho nesta primeira versão.</span>
+          </div>
+        </form>
+      )}
+
+      {error && <p className="auth-error" role="alert">{error}</p>}
+      {message && <p className="mfit-draft-success" role="status">{message}</p>}
+      {customers.length === 0 && !loading && <p className="live-help-note">Nenhum aluno ativo encontrado neste workspace. Cadastre ou ative um aluno para começar.</p>}
+
+      <div className="mfit-draft-list">
+        <div className="live-panel-title"><h4>Rascunhos salvos</h4><span>{drafts.length} carregados</span></div>
+        {drafts.length === 0 && !loading ? <p className="live-help-note">Ainda não há fichas em rascunho.</p> : drafts.map(draft => (
+          <article className="mfit-draft-item" key={draft.id}>
+            <div>
+              <strong>{draft.name}</strong>
+              <small>{customers.find(customer => customer.id === draft.customerId)?.fullName ?? "Aluno selecionado"} · revisão {draft.revision}</small>
+              <small>Estado: {draft.workflowState} · {draft.workoutPlan.sessions.length} sessão(ões)</small>
+            </div>
+            <button className="text-button" type="button" disabled={validatingId === draft.id || draft.workflowState === "SUCCEEDED"} onClick={() => void handleValidate(draft)}>
+              {validatingId === draft.id ? "Validando…" : "Validar"}
+            </button>
+          </article>
+        ))}
+      </div>
     </section>
   );
 }

@@ -2716,6 +2716,84 @@ export function requestCustomerPortalBooking(
   });
 }
 
+export type MfitWorkoutPrescriptionDraft = {
+  set_count: number;
+  repetitions: string;
+  rest_seconds?: number;
+  notes?: string;
+};
+
+export type MfitWorkoutExerciseDraft = {
+  exercise_name: string;
+  prescriptions: MfitWorkoutPrescriptionDraft[];
+  combination_key?: string;
+  notes?: string;
+};
+
+export type MfitWorkoutSessionDraft = {
+  name: string;
+  day: string;
+  circuit: boolean;
+  exercises: MfitWorkoutExerciseDraft[];
+};
+
+export type MfitWorkoutPlanDraft = {
+  name: string;
+  goal: "hypertrophy" | "fat_reduction" | "fat_reduction_and_hypertrophy" | "definition" | "conditioning" | "quality_of_life";
+  difficulty: "beginner" | "intermediate" | "advanced" | "adaptation";
+  schedule_type: "weekday" | "numeric";
+  start_date: string;
+  duration_weeks?: number;
+  end_date?: string;
+  sessions: MfitWorkoutSessionDraft[];
+  [key: string]: unknown;
+};
+
+export type MfitWorkoutDraft = {
+  id: string;
+  customerId: string;
+  name: string;
+  workflowState: "DRAFT" | "VALIDATED" | "PREVIEWED" | "AWAITING_APPROVAL" | "CONFIRMING" | "SUCCEEDED" | "NEEDS_CLARIFICATION" | "PREVIEW_EXPIRED" | "REJECTED" | "FAILED" | "RECONCILIATION_REQUIRED" | "CANCELLED";
+  workoutPlan: MfitWorkoutPlanDraft;
+  revision: number;
+  contentSha256: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export function listMfitWorkoutDrafts(
+  tenantSlug: string,
+  options: ApiClientOptions,
+  limit = 50,
+  offset = 0,
+): Promise<MfitWorkoutDraft[]> {
+  if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new Error("Draft limit must be between 1 and 100.");
+  if (!Number.isInteger(offset) || offset < 0 || offset > 10_000) throw new Error("Draft offset must be between 0 and 10000.");
+  return requestJson(tenantPath(tenantSlug, `/trainer/mfit/workouts/drafts?limit=${limit}&offset=${offset}`), options);
+}
+
+export function createMfitWorkoutDraft(
+  tenantSlug: string,
+  input: { customerId: string; name: string; workoutPlan: MfitWorkoutPlanDraft },
+  options: ApiClientOptions,
+): Promise<MfitWorkoutDraft> {
+  return requestJson(tenantPath(tenantSlug, "/trainer/mfit/workouts/drafts"), {
+    ...options, method: "POST", body: input,
+  });
+}
+
+export function validateMfitWorkoutDraft(
+  tenantSlug: string,
+  draftId: string,
+  expectedRevision: number,
+  options: ApiClientOptions,
+): Promise<MfitWorkoutDraft> {
+  const query = new URLSearchParams({ expectedRevision: String(expectedRevision) });
+  return requestJson(tenantPath(tenantSlug, `/trainer/mfit/workouts/drafts/${encodeURIComponent(draftId)}/validate?${query}`), {
+    ...options, method: "POST",
+  });
+}
+
 export type TrainerMfitCapability = {
   key: string;
   area: string;
