@@ -79,11 +79,13 @@ JAR validado e preservado:
 JAR intermediário sem V42, usado para validar a janela de migração:
 `D:\GitHub\kovian-preservation\backend-startup-fix-20261109-152147`
 
-## Ação necessária no aplicativo já aberto
+## Ação necessária para validar no Desktop
 
-O processo Tauri que apresentou a falha continua aberto. O botão "Tentar novamente" do `AuthGate` apenas repete a verificação de saúde e a inicialização da sessão; ele não cria um novo processo Java/Rust. O backend é iniciado uma vez no `main()` do Tauri.
+Na verificação final, o processo `kovian-desktop.exe` já não estava em execução. O JAR foi substituído nos diretórios que o executável consulta no início do processo.
 
-Como o JAR foi atualizado depois que essa instância foi aberta, encerre completamente a janela do KOVIAN e abra o mesmo atalho/executável novamente. O novo processo carregará o JAR corrigido. Não é necessário reinstalar o aplicativo.
+O botão "Tentar novamente" do `AuthGate` apenas repete a verificação de saúde e a inicialização da sessão; ele não cria um novo processo Java/Rust. O backend é iniciado uma vez no `main()` do Tauri.
+
+Abra novamente o mesmo atalho/executável `D:\GitHub\KOVIAN\kovian-desktop.exe`. O novo processo carregará o JAR corrigido. Se uma janela antiga ainda estiver visível, feche-a completamente antes de reabrir. Não é necessário reinstalar o aplicativo.
 
 ## Limitação de versionamento
 
