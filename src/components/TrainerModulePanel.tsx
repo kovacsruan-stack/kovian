@@ -319,16 +319,6 @@ export function TrainerModulePanel({ tenantSlug, apiOptions }: TrainerModulePane
         <label>Duração (semanas)
           <input type="number" min={1} max={104} value={durationWeeks} onChange={event => { setDurationWeeks(Number(event.target.value)); setDraft(null); setValidation(null); }} />
         </label>
-        <label>Sessão
-          <input value={sessionName} onChange={event => { setSessionName(event.target.value); setDraft(null); setValidation(null); }} maxLength={120} />
-        </label>
-        <label>Dia
-          <select value={sessionDay} onChange={event => { setSessionDay(event.target.value); setDraft(null); setValidation(null); }}>
-            <option value="Monday">Segunda-feira</option><option value="Tuesday">Terça-feira</option>
-            <option value="Wednesday">Quarta-feira</option><option value="Thursday">Quinta-feira</option>
-            <option value="Friday">Sexta-feira</option><option value="Saturday">Sábado</option><option value="Sunday">Domingo</option>
-          </select>
-        </label>
       </div>
       <div className="live-panel-title">
         <h3>Sessões da ficha</h3>
