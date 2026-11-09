@@ -1,6 +1,6 @@
 # MFIT Workout Workflow — KOVIAN native flow v1
 
-**Status:** contract and implementation boundary defined; external MFIT execution remains blocked on official server-side authorization and provider schema validation.  
+**Status:** local draft persistence and structural validation implemented; external MFIT execution remains blocked on official server-side authorization and provider schema validation.  
 **Host:** KOVIAN 2.0 → Treinador Ruan IA → Integration Hub → MFIT Personal.  
 **Scope:** assemble, validate, preview, explicitly authorize, confirm and reconcile workout plans.
 
@@ -125,4 +125,12 @@ The adapter must remain `NOT_CONNECTED` until the MFIT provider officially confi
 
 ## 8. Current implementation boundary
 
-The existing branch has a read-only Trainer module overview and an informational MFIT capability catalog. The catalog explicitly reports `DOCUMENTED_NOT_CONNECTED` / `UNVERIFIED`. This document adds the executable workflow contract; it does not claim that the MFIT backend adapter, OAuth/server authorization or live external writes are already connected.
+Implemented in the feature branch:
+- tenant-scoped local draft create/read/update endpoints;
+- plan structure validation and SHA-256 content fingerprint;
+- transaction-local tenant context and PostgreSQL RLS for draft persistence;
+- tenant audit events for draft create/update/validation;
+- React draft builder with exercise rows, prescriptions, intensifier notes and a local preview;
+- explicit UI copy that provider preview/authorization/confirmation are unavailable until MFIT is homologated.
+
+Not yet implemented: provider adapter, server-side MFIT authorization, external preview/confirm/reconciliation endpoints, and the corresponding approval UI. The catalog continues to report `DOCUMENTED_NOT_CONNECTED` / `UNVERIFIED`. The ChatGPT MCP session is not a backend credential.
