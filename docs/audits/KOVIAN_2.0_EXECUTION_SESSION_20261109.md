@@ -39,11 +39,15 @@ Arquivo: `apps/api/src/main/resources/db/migration/V42__nutrition_module_governa
 - Mantidos os três novos conjuntos de dados com ENABLE + FORCE ROW LEVEL SECURITY e política por tenant.
 - O login `kovian_app` foi configurado como NOINHERIT e sua associação com `kovian_runtime` passou a usar INHERIT FALSE, mantendo a capacidade de `SET LOCAL ROLE kovian_runtime` sem herdar automaticamente as permissões do runtime. O teste PostgreSQL confirmou que o login não possui UPDATE/DELETE na tabela de versões, que a associação de role continua ativa e que o trigger protege também as operações executadas sob o runtime.
 
-### Testes de contrato
+### Testes de contrato e integração
 
-Arquivo: `tests/fortnightly-nutrition-contract.test.mjs`.
+Arquivos:
+- `tests/fortnightly-nutrition-contract.test.mjs`.
+- `apps/api/src/test/java/com/kovian/api/tenant/TenantRlsPostgresIntegrationTest.java` (novo teste condicional V42).
 
-- Incluídas verificações para o trigger UPDATE/DELETE, função de proteção, guarda de cascata e grants da tabela de versões.
+- Incluídas verificações para o trigger UPDATE/DELETE, função de proteção, guarda de cascata, grants e associação de roles.
+- O teste PostgreSQL confirma que `kovian_app` não herda UPDATE/DELETE da tabela de versões, mantém a associação necessária para `SET LOCAL ROLE kovian_runtime` e encontra o trigger de imutabilidade.
+- O teste é ignorado por assumption quando V42 não está no schema, mantendo compatibilidade com a suíte de release V1–V41.
 
 ## Validação executada
 
@@ -54,7 +58,7 @@ Arquivo: `tests/fortnightly-nutrition-contract.test.mjs`.
 | Contratos nutricionais direcionados | 4/4 aprovados |
 | Maven API | 307 testes, 0 falhas, 0 erros, 4 skips |
 | PostgreSQL 16 descartável — escopo V1–V41 | 348 testes, 0 falhas, 0 erros, 1 skip |
-| PostgreSQL 16 descartável — V1–V42 | 348 testes, 0 falhas, 0 erros, 1 skip |
+| PostgreSQL 16 descartável — V1–V42 | 349 testes, 0 falhas, 0 erros, 1 skip |
 | Migrações Flyway V1–V42 | Aplicadas e validadas no banco descartável |
 | FORCE RLS das três tabelas V42 | Aprovado |
 | Trigger UPDATE/DELETE V42 e guarda de cascata | Aprovados |
