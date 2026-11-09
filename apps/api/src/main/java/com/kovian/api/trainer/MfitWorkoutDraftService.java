@@ -60,6 +60,7 @@ public class MfitWorkoutDraftService {
                     (id, tenant_id, actor_membership_id, client_name, state, plan, plan_sha256)
                 VALUES (?, ?, ?, ?, 'DRAFT', ?::jsonb, ?)
                 """, id, membership.tenantId(), membership.membershipId(), clientName.trim(), json, hash);
+            appendAudit(membership, "MFIT_WORKOUT_DRAFT_CREATED", id, hash);
             return readDraft(membership.tenantId(), id);
         });
     }
@@ -87,6 +88,7 @@ public class MfitWorkoutDraftService {
             if (changed == 0) {
                 throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Draft not found or cannot be edited.");
             }
+            appendAudit(membership, "MFIT_WORKOUT_DRAFT_UPDATED", draftId, sha256(json));
             return readDraft(membership.tenantId(), draftId);
         });
     }
@@ -102,8 +104,19 @@ public class MfitWorkoutDraftService {
                    SET state = ?, updated_at = now()
                  WHERE tenant_id = ? AND id = ?
                 """, nextState, membership.tenantId(), draftId);
+            appendAudit(membership,
+                errors.isEmpty() ? "MFIT_WORKOUT_DRAFT_VALIDATED" : "MFIT_WORKOUT_DRAFT_VALIDATION_FAILED",
+                draftId, draft.planSha256());
             return new ValidationResult(draftId, errors.isEmpty(), nextState, errors, draft.planSha256());
         });
+    }
+
+    private void appendAudit(TenantMembership membership, String action, UUID draftId, String planHash) {
+        jdbc.update("""
+            INSERT INTO public.tenant_audit_events
+                (tenant_id, actor_membership_id, action, resource_type, resource_id, metadata)
+            VALUES (?, ?, ?, 'MFIT_WORKOUT_DRAFT', ?, jsonb_build_object('planSha256', ?))
+            """, membership.tenantId(), membership.membershipId(), action, draftId, planHash);
     }
 
     private DraftView readDraft(UUID tenantId, UUID draftId) {
@@ -154,6 +167,10 @@ public class MfitWorkoutDraftService {
             errors.add("plan must be a JSON object.");
             return errors;
         }
+        if (plan.toString().length() > 262_144) {
+            errors.add("plan must not exceed 256 KB.");
+            return errors;
+        }
         requireText(plan, "name", errors);
         requireAllowed(plan, "goal", GOALS, errors);
         requireAllowed(plan, "difficulty", DIFFICULTIES, errors);
@@ -187,6 +204,9 @@ public class MfitWorkoutDraftService {
             }
             requireText(session, "name", prefix + ".", errors);
             requireText(session, "day", prefix + ".", errors);
+            if (!session.has("circuit") || !session.get("circuit").isBoolean()) {
+                errors.add(prefix + ".circuit must be a boolean.");
+            }
             JsonNode exercises = session.get("exercises");
             if (exercises == null || !exercises.isArray() || exercises.isEmpty() || exercises.size() > 100) {
                 errors.add(prefix + ".exercises must contain between 1 and 100 exercises.");
