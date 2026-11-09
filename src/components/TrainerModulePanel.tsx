@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { AlertCircle, BrainCircuit, CheckCircle2, ClipboardList, LockKeyhole, Plus, ShieldCheck } from "lucide-react";
 import {
   createMfitWorkoutDraft,
@@ -146,7 +146,11 @@ function WorkoutDraftWorkspace({ tenantSlug, apiOptions }: WorkoutDraftWorkspace
   const [planName, setPlanName] = useState("Nova ficha de musculação");
   const [goal, setGoal] = useState<MfitWorkoutPlanDraft["goal"]>("hypertrophy");
   const [difficulty, setDifficulty] = useState<MfitWorkoutPlanDraft["difficulty"]>("intermediate");
-  const [startDate, setStartDate] = useState(new Date().toISOString().slice(0, 10));
+  const [startDate, setStartDate] = useState(() => {
+    const today = new Date();
+    const localDate = new Date(today.getTime() - today.getTimezoneOffset() * 60_000);
+    return localDate.toISOString().slice(0, 10);
+  });
   const [sessionName, setSessionName] = useState("Treino A");
   const [sessionDay, setSessionDay] = useState("Segunda-feira");
   const [exerciseName, setExerciseName] = useState("");
@@ -184,7 +188,7 @@ function WorkoutDraftWorkspace({ tenantSlug, apiOptions }: WorkoutDraftWorkspace
     return () => controller.abort();
   }, [tenantSlug, apiOptions.accessToken, apiOptions.baseUrl]);
 
-  async function handleCreate(event: React.FormEvent<HTMLFormElement>) {
+  async function handleCreate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
     setMessage("");
