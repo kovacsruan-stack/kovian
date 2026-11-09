@@ -2732,7 +2732,7 @@ export type MfitWorkoutExerciseDraft = {
 
 export type MfitWorkoutSessionDraft = {
   name: string;
-  day: string;
+  day: number | string;
   circuit: boolean;
   exercises: MfitWorkoutExerciseDraft[];
 };
