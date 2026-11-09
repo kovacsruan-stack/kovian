@@ -255,6 +255,14 @@ function WorkoutDraftWorkspace({ tenantSlug, apiOptions }: WorkoutDraftWorkspace
         <span>Rascunho local</span>
       </div>
 
+      <ol className="mfit-workflow-stages" aria-label="Etapas da integração MFIT">
+        <li className="is-available"><strong>1</strong><span>Montagem local</span></li>
+        <li className="is-available"><strong>2</strong><span>Validação</span></li>
+        <li className="is-blocked"><strong>3</strong><span>Prévia MFIT</span><small>Conexão pendente</small></li>
+        <li className="is-blocked"><strong>4</strong><span>Autorização</span><small>Bloqueada</small></li>
+        <li className="is-blocked"><strong>5</strong><span>Confirmação</span><small>Bloqueada</small></li>
+      </ol>
+
       {loading ? <p role="status">Carregando alunos e fichas…</p> : (
         <form className="mfit-draft-form" onSubmit={handleCreate}>
           <label>
