@@ -7,6 +7,7 @@
 - Repositório: `D:\GitHub\kovian`.
 - Branch de trabalho: `feat/kovian-private-windows-desktop`.
 - HEAD de referência: `8bc9f4b8abc4bc363f5ab748555a6cf3448dd009`.
+- HEAD atual após os checkpoints: `f483efc3a9f1fa55bd47dcb1118ae2aa547e812f` (3 commits locais; nenhum push).
 - Estado inicial: 73 arquivos rastreados modificados, 185 itens não rastreados, 0 staged.
 - Nenhum reset, clean, stash, checkout, merge, push, deploy, reinstalação ou alteração no PostgreSQL persistente foi executado.
 
@@ -24,6 +25,8 @@ Backup integral concluído em:
 - `git bundle verify`: aprovado; histórico completo e HEAD conferido.
 - Checkpoint de referência criado: `preservation/base-before-full-remediation-20261109`.
 - Backups individuais das edições em `D:\GitHub\kovian-preservation\edit-backups`.
+- Backup incremental pós-execução: `D:\GitHub\kovian-preservation\post-session-20261109-150804` (4 arquivos, manifesto SHA-256 e Git bundle verificado).
+- EXE, MSI e NSIS gerados preservados em `D:\GitHub\kovian-preservation\post-session-20261109-150804\windows-build`, com `SHA256SUMS.txt`.
 
 O backup inclui o estado local completo, inclusive alterações não rastreadas e arquivos ignorados. Nenhum conteúdo de segredo foi exibido ou copiado para este relatório.
 
@@ -65,7 +68,10 @@ Arquivos:
 | Trigger UPDATE/DELETE V42 e guarda de cascata | Aprovados |
 | Rust/Tauri unit tests | 4/4 aprovados |
 | Rust formatting | Aprovado |
-| Tauri Windows release build (no-bundle) | Aprovado; EXE 13.386.752 bytes; SHA-256 `C7442910C0FBC8DE5AC3B47E9A3BF5BED440C487E92D25534D7B6B0706E6AC30` |
+| Tauri Windows release build | Aprovado; build nativo no-bundle e build com bundle |
+| MSI 1.0.3 | Gerado; 100.164.546 bytes; SHA-256 `20E394E80402123320E56B2708675C84A0FCA90372AFD939DDAC9603C31EE6A6` |
+| NSIS 1.0.3 | Gerado; 94.591.678 bytes; SHA-256 `EDABEFD8F3E70CD7666F6666068F42AF01378238130E931A48EB615E64135A7E` |
+| MSI administrative extraction | Aprovado; EXE desktop, API JAR e Java runtime encontrados no payload extraído |
 | Platform contracts | 33 módulos registrados; aprovado |
 | npm audit de dependências de produção | 0 vulnerabilidades |
 | git diff --check | Aprovado |
@@ -77,20 +83,20 @@ A integração V1–V42 foi executada em cópia temporária do projeto e Postgre
 1. V42 continua fora do escopo oficial de migração de release (V1–V41) até concluir a revisão independente e aprovar a janela de atualização. A validação descartável não autoriza aplicar a migração no banco persistente.
 2. O schema V42 está testado, mas o ciclo completo de escrita/leitura das versões nutricionais, perfis e histórico de análises ainda precisa ser conectado aos endpoints e à interface antes de declarar o módulo concluído.
 3. Instaladores EXE/MSI existentes estão sem assinatura Authenticode. Assinaturas Minisign de atualização são uma proteção distinta e não substituem a assinatura Windows confiável.
-4. O build nativo Tauri para Windows (release, no-bundle) passou em diretório temporário isolado. O EXE ainda não foi empacotado nem instalado; o bundle NSIS/MSI, instalação limpa, upgrade N→N+1, rollback e recuperação continuam pendentes. A compilação emitiu avisos LNK4099 por PDBs ausentes do CRT do toolchain privado, mas concluiu com sucesso. Os testes Rust passaram usando a toolchain privada do KOVIAN; o primeiro teste sem essa configuração falhou pela ausência de `link.exe`, não por falha do código.
+4. Os bundles NSIS/MSI 1.0.3 foram gerados em diretório temporário isolado, e o MSI passou por administrative extraction com os três componentes principais encontrados. Nenhum instalador foi executado para instalar/atualizar o KOVIAN atual. Instalação limpa em VM, upgrade N→N+1, rollback e recuperação continuam pendentes. A compilação emitiu avisos LNK4099 por PDBs ausentes do CRT do toolchain privado, mas concluiu com sucesso. Os testes Rust passaram usando a toolchain privada do KOVIAN; o primeiro teste sem essa configuração falhou pela ausência de `link.exe`, não por falha do código.
 5. MFIT, WhatsApp Evolution e provedores de IA ainda dependem de configuração e validação operacional real; contratos e testes não comprovam credenciais ou conexão de produção.
 6. A homologação final no Studio RK ainda precisa validar todos os fluxos com dados de teste controlados.
 
 ## Progresso estimado
 
-**80% de maturidade técnica global**, estimativa ponderada por áreas e evidências (não por quantidade de arquivos).
+**82% de maturidade técnica global**, estimativa ponderada por áreas e evidências (não por quantidade de arquivos).
 
 - Frontend e experiência: 92%.
 - API e regras de negócio: 92%.
 - Banco e segurança: 90%.
 - IA e integrações: 70%.
-- Desktop Windows e instaladores: 72%.
-- Operação, release e homologação: 55%.
+- Desktop Windows e instaladores: 82% (build nativo, MSI/NSIS e extração validados; instalação real ainda pendente).
+- Operação, release e homologação: 60% (empacotamento validado; assinatura, instalação/upgrade e aceite final pendentes).
 
 O percentual restante concentra-se principalmente em integração funcional completa da V42, conexões reais de provedores, assinatura Authenticode, ciclo de atualização Windows e aceite operacional do Studio RK.
 
