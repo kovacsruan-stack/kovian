@@ -1,24 +1,45 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
 
 export type KovianLanguage = "pt" | "en";
 export type KovianLocale = "pt-BR" | "en-US" | "en-GB" | "en-CA";
 
+type LanguageState = { language: KovianLanguage; locale: KovianLocale };
+
+let languageState: LanguageState = { language: "pt", locale: "pt-BR" };
+const languageListeners = new Set<() => void>();
+
+function subscribeLanguage(listener: () => void) {
+  languageListeners.add(listener);
+  return () => languageListeners.delete(listener);
+}
+
+function getLanguageSnapshot(): LanguageState {
+  return languageState;
+}
+
+function updateLanguage(next: LanguageState) {
+  if (next.language === languageState.language && next.locale === languageState.locale) return;
+  languageState = next;
+  languageListeners.forEach(listener => listener());
+}
+
 export function useKovianLanguage() {
-  const [locale, setLocale] = useState<KovianLocale>("pt-BR");
-  const [language, setLanguage] = useState<KovianLanguage>("pt");
+  const { language, locale } = useSyncExternalStore(
+    subscribeLanguage,
+    getLanguageSnapshot,
+    getLanguageSnapshot,
+  );
 
   useEffect(() => {
     if (typeof document !== "undefined") document.documentElement.lang = locale;
   }, [locale]);
 
   const changeLocale = useCallback((next: KovianLocale) => {
-    setLocale(next);
-    setLanguage(next === "pt-BR" ? "pt" : "en");
+    updateLanguage({ locale: next, language: next === "pt-BR" ? "pt" : "en" });
   }, []);
 
   const changeLanguage = useCallback((next: KovianLanguage) => {
-    setLanguage(next);
-    setLocale(next === "pt" ? "pt-BR" : "en-US");
+    updateLanguage({ language: next, locale: next === "pt" ? "pt-BR" : "en-US" });
   }, []);
 
   const t = useCallback((pt: string, en: string) => language === "en" ? en : pt, [language]);
