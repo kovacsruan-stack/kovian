@@ -201,7 +201,7 @@ function WorkoutDraftWorkspace({ tenantSlug, apiOptions }: WorkoutDraftWorkspace
       name: planName.trim(),
       goal,
       difficulty,
-      schedule_type: "weekday",
+      schedule_type: "numeric",
       start_date: startDate,
       duration_weeks: 8,
       sessions: [{
@@ -310,7 +310,7 @@ function WorkoutDraftWorkspace({ tenantSlug, apiOptions }: WorkoutDraftWorkspace
             <label>
               Dia
               <select value={sessionDay} onChange={event => setSessionDay(event.target.value)}>
-                {["Segunda-feira","Terça-feira","Quarta-feira","Quinta-feira","Sexta-feira","Sábado","Domingo"].map(day => <option key={day}>{day}</option>)}
+                {[["1","Segunda-feira"],["2","Terça-feira"],["3","Quarta-feira"],["4","Quinta-feira"],["5","Sexta-feira"],["6","Sábado"],["7","Domingo"]].map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </select>
             </label>
           </div>
