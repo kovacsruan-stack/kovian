@@ -22,6 +22,9 @@ type ExerciseDraft = {
   repetitions: string;
   restSeconds: number;
   notes: string;
+  combinationKey: string;
+  dropSet: boolean;
+  dropSetRepetitions: string;
 };
 
 type SessionDraft = {
@@ -39,6 +42,9 @@ const newExercise = (): ExerciseDraft => ({
   repetitions: "8-12",
   restSeconds: 60,
   notes: "",
+  combinationKey: "",
+  dropSet: false,
+  dropSetRepetitions: "6-8",
 });
 
 const newSession = (): SessionDraft => ({
@@ -101,12 +107,20 @@ export function TrainerModulePanel({ tenantSlug, apiOptions }: TrainerModulePane
       circuit: session.circuit,
       exercises: session.exercises.map(item => ({
         exercise_name: item.exerciseName.trim(),
-        prescriptions: [{
-          set_count: item.setCount,
-          repetitions: item.repetitions.trim(),
-          rest_seconds: item.restSeconds,
-          notes: item.notes.trim(),
-        }],
+        prescriptions: [
+          {
+            set_count: item.setCount,
+            repetitions: item.repetitions.trim(),
+            rest_seconds: item.restSeconds,
+            notes: item.notes.trim(),
+          },
+          ...(item.dropSet ? [{
+            set_count: 1,
+            repetitions: item.dropSetRepetitions.trim(),
+            rest_seconds: 0,
+            notes: "Drop-set: reduzir a carga após a última série principal e continuar até próximo da falha técnica.",
+          }] : []),
+        ],
       })),
     })),
   }), [clientName, planName, durationWeeks, sessions]);
@@ -144,12 +158,21 @@ export function TrainerModulePanel({ tenantSlug, apiOptions }: TrainerModulePane
         circuit: session.circuit,
         exercises: session.exercises.map(item => ({
           exercise_name: item.exerciseName.trim(),
-          prescriptions: [{
-            set_count: item.setCount,
-            repetitions: item.repetitions.trim(),
-            rest_seconds: item.restSeconds,
-            ...(item.notes.trim() ? { notes: item.notes.trim() } : {}),
-          }],
+          ...(item.combinationKey.trim() ? { combination_key: item.combinationKey.trim() } : {}),
+          prescriptions: [
+            {
+              set_count: item.setCount,
+              repetitions: item.repetitions.trim(),
+              rest_seconds: item.restSeconds,
+              ...(item.notes.trim() ? { notes: item.notes.trim() } : {}),
+            },
+            ...(item.dropSet ? [{
+              set_count: 1,
+              repetitions: item.dropSetRepetitions.trim(),
+              rest_seconds: 0,
+              notes: "Drop-set: reduzir a carga após a última série principal e continuar até próximo da falha técnica.",
+            }] : []),
+          ],
         })),
       })),
     };
@@ -308,7 +331,7 @@ export function TrainerModulePanel({ tenantSlug, apiOptions }: TrainerModulePane
       </div>
       <div className="live-panel-title">
         <h3>Sessões da ficha</h3>
-        <button type="button" className="secondary-button" onClick={() => { setSessions(items => [...items, { ...newSession(), name: `Treino ${String.fromCharCode(65 + items.length)}` }]); invalidateDraft(); }}>
+        <button type="button" className="secondary-button" disabled={sessions.length >= 14} onClick={() => { setSessions(items => [...items, { ...newSession(), name: `Treino ${String.fromCharCode(65 + items.length)}` }]); invalidateDraft(); }}>
           <Plus size={15} /> Adicionar sessão
         </button>
       </div>
@@ -338,7 +361,7 @@ export function TrainerModulePanel({ tenantSlug, apiOptions }: TrainerModulePane
           </div>
           <div className="live-panel-title">
             <h4>Exercícios e prescrições</h4>
-            <button type="button" className="secondary-button" onClick={() => { setSessions(items => items.map(item => item.key === session.key ? { ...item, exercises: [...item.exercises, newExercise()] } : item)); invalidateDraft(); }}>
+            <button type="button" className="secondary-button" disabled={session.exercises.length >= 100} onClick={() => { setSessions(items => items.map(item => item.key === session.key ? { ...item, exercises: [...item.exercises, newExercise()] } : item)); invalidateDraft(); }}>
               <Plus size={15} /> Adicionar exercício
             </button>
           </div>
@@ -354,7 +377,7 @@ export function TrainerModulePanel({ tenantSlug, apiOptions }: TrainerModulePane
                 <label>Nome do exercício
                   <input value={exercise.exerciseName} onChange={event => updateExercise(session.key, exercise.key, { exerciseName: event.target.value })} maxLength={180} placeholder="Ex.: Supino reto com barra" />
                 </label>
-                <label>Séries
+                <label>Séries principais
                   <input type="number" min={1} max={20} value={exercise.setCount} onChange={event => updateExercise(session.key, exercise.key, { setCount: Number(event.target.value) })} />
                 </label>
                 <label>Repetições
@@ -363,9 +386,21 @@ export function TrainerModulePanel({ tenantSlug, apiOptions }: TrainerModulePane
                 <label>Descanso (segundos)
                   <input type="number" min={0} max={3600} value={exercise.restSeconds} onChange={event => updateExercise(session.key, exercise.key, { restSeconds: Number(event.target.value) })} />
                 </label>
-                <label>Observações / intensificador
-                  <input value={exercise.notes} onChange={event => updateExercise(session.key, exercise.key, { notes: event.target.value })} maxLength={500} placeholder="Ex.: drop-set na última série..." />
+                <label>Grupo bi-set / super-set
+                  <input value={exercise.combinationKey} onChange={event => updateExercise(session.key, exercise.key, { combinationKey: event.target.value })} maxLength={40} placeholder="Ex.: A1 (use o mesmo grupo nos exercícios combinados)" />
                 </label>
+                <label>Observações / intensificador
+                  <input value={exercise.notes} onChange={event => updateExercise(session.key, exercise.key, { notes: event.target.value })} maxLength={500} placeholder="Ex.: pausa de 2 segundos na contração..." />
+                </label>
+                <label className="live-checkbox">
+                  <input type="checkbox" checked={exercise.dropSet} onChange={event => updateExercise(session.key, exercise.key, { dropSet: event.target.checked })} />
+                  Drop-set na última série
+                </label>
+                {exercise.dropSet && (
+                  <label>Repetições após reduzir a carga
+                    <input value={exercise.dropSetRepetitions} onChange={event => updateExercise(session.key, exercise.key, { dropSetRepetitions: event.target.value })} maxLength={40} />
+                  </label>
+                )}
               </div>
             </article>
           ))}
