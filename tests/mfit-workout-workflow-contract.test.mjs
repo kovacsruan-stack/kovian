@@ -6,7 +6,7 @@ const contract = JSON.parse(readFileSync(new URL("../contracts/mfit-workout-work
 
 test("MFIT workout workflow has a guarded preview-approval-confirmation lifecycle", () => {
   assert.equal(contract.id, "mfit-workout-workflow-v1");
-  assert.equal(contract.status, "workflow-contract-defined-provider-not-connected");
+  assert.equal(contract.status, "local-draft-and-validation-implemented-provider-not-connected");
   assert.deepEqual(contract.transitions.DRAFT, ["VALIDATED", "CANCELLED"]);
   assert.ok(contract.transitions.PREVIEWED.includes("AWAITING_APPROVAL"));
   assert.ok(contract.transitions.AWAITING_APPROVAL.includes("CONFIRMING"));
