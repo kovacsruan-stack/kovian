@@ -5,7 +5,7 @@
   "provider": "mfit-personal",
   "owner": "kovian-integration-hub",
   "domainConsumer": "kovian.training",
-  "status": "workflow-contract-defined-provider-not-connected",
+  "status": "local-draft-and-validation-implemented-provider-not-connected",
   "lifecycle": [
     "DRAFT",
     "VALIDATED",
