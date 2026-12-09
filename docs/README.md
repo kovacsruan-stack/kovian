@@ -4,6 +4,8 @@
 
 ## Comece por aqui
 
+| Centralização do ecossistema | [Plano de migração para monorepo](MONOREPO_MIGRATION_PLAN.md) |
+
 | Objetivo | Documento |
 |---|---|
 | Entender o produto e a plataforma | [Visão e arquitetura do produto](KOVIAN_PRODUCT_PLATFORM_ARCHITECTURE.md) |
