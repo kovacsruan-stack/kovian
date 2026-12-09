@@ -9,7 +9,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: kovian-control-plane-${{ github.ref }}
+  group: kovian-control-plane-validation-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   validate:

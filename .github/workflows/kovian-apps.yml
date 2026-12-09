@@ -3,10 +3,10 @@ name: Kovian Application CI
 on:
   push:
     branches: [main]
-    paths: ['src/**', 'apps/api/**', 'deploy/**', 'Dockerfile', 'tests/**', 'package.json', 'tsconfig.json', 'vite.config.ts', 'scripts/validate-platform-contracts.mjs', 'registry/**', '.github/workflows/kovian-apps.yml']
+    paths: ['src/**', 'apps/api/**', 'deploy/**', 'Dockerfile', 'tests/**', 'packages/**', 'contracts/**', 'products/**', 'registry/**', 'package.json', 'tsconfig.json', 'vite.config.ts', 'scripts/validate-platform-contracts.mjs', '.github/workflows/kovian-apps.yml']
   pull_request:
     branches: [main]
-    paths: ['src/**', 'apps/api/**', 'deploy/**', 'Dockerfile', 'tests/**', 'package.json', 'tsconfig.json', 'vite.config.ts', 'scripts/validate-platform-contracts.mjs', 'registry/**', '.github/workflows/kovian-apps.yml']
+    paths: ['src/**', 'apps/api/**', 'deploy/**', 'Dockerfile', 'tests/**', 'packages/**', 'contracts/**', 'products/**', 'registry/**', 'package.json', 'tsconfig.json', 'vite.config.ts', 'scripts/validate-platform-contracts.mjs', '.github/workflows/kovian-apps.yml']
   workflow_dispatch:
 
 permissions:
@@ -20,7 +20,25 @@ jobs:
   api:
     name: API compile and unit tests
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    env:
+      KOVIAN_TEST_DATABASE_URL: jdbc:postgresql://localhost:5432/kovian_ci_test
+      KOVIAN_TEST_DATABASE_USERNAME: kovian_ci
+      KOVIAN_TEST_DATABASE_PASSWORD: kovian_ci_test_only
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: kovian_ci_test
+          POSTGRES_USER: kovian_ci
+          POSTGRES_PASSWORD: kovian_ci_test_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U kovian_ci -d kovian_ci_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,6 +49,13 @@ jobs:
           java-version: '21'
           cache: maven
           cache-dependency-path: apps/api/pom.xml
+      - name: Provision Supabase-compatible roles for PostgreSQL integration tests
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          container_id="$(docker ps --filter ancestor=postgres:16-alpine --format '{{.ID}}' | head -n 1)"
+          test -n "$container_id"
+          docker exec "$container_id" psql -U kovian_ci -d kovian_ci_test -v ON_ERROR_STOP=1 -c "DO \$\$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN CREATE ROLE anon NOLOGIN; END IF; IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN CREATE ROLE authenticated NOLOGIN; END IF; END \$\$;"
       - name: Verify Spring Boot API
         run: mvn --batch-mode --no-transfer-progress -f apps/api/pom.xml verify
 
@@ -66,6 +91,20 @@ jobs:
         run: docker build --tag kovian-web:ci .
       - name: Build API image without publishing
         run: docker build --tag kovian-api:ci --file apps/api/Dockerfile apps/api
+
+  domain-package:
+    name: Shared domain package tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run dependency-free domain tests
+        run: node --test packages/kovian-domain/test/*.test.js
 
   platform:
     name: Platform contracts and governance tests
