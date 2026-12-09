@@ -109,7 +109,7 @@ jobs:
           def has_registry_credentials(content: bytes) -> bool:
               text = content.decode("utf-8", errors="ignore")
               return bool(re.search(
-                  r"(?im)^\\s*(//[^\\s=]+:)?(_auth|_authToken|password|username|always-auth)\\s*=",
+                  r"(?im)^\s*(//[^\s=]+:)?(_auth|_authToken|password|username|always-auth)\s*=",
                   text,
               ))
 
@@ -279,11 +279,11 @@ jobs:
           test -s migration/SOURCE_SNAPSHOT_MANIFEST.json
           test -s migration/IMPORT_AUDIT_2026-12-09.md
           python3 -m json.tool migration/SOURCE_SNAPSHOT_MANIFEST.json > /dev/null
-          if find migration/reference-projects -type f \\( -name ".env" -o -name "*.pem" -o -name "*.key" -o -name "*.p12" -o -name "*.pfx" -o -name "*.sqlite" -o -name "*.db" -o -name "*.dump" \\) | grep -q .; then
+          if find migration/reference-projects -type f \( -name ".env" -o -name "*.pem" -o -name "*.key" -o -name "*.p12" -o -name "*.pfx" -o -name "*.sqlite" -o -name "*.db" -o -name "*.dump" \) | grep -q .; then
             echo "Sensitive file path found in snapshot tree" >&2
             exit 1
           fi
-          if find migration/reference-projects -type f \\( -name "application-prod.yml" -o -name "application-prod.yaml" -o -name "application-production.yml" -o -name "application-production.yaml" -o -name "application-local.yml" -o -name "application-local.yaml" \\) | grep -q .; then
+          if find migration/reference-projects -type f \( -name "application-prod.yml" -o -name "application-prod.yaml" -o -name "application-production.yml" -o -name "application-production.yaml" -o -name "application-local.yml" -o -name "application-local.yaml" \) | grep -q .; then
             echo "Production/local configuration file found in snapshot tree" >&2
             exit 1
           fi
