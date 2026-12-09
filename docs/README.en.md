@@ -6,6 +6,7 @@ Central index for the KOVIAN ecosystem's technical, operational, and product doc
 
 | Goal | Document |
 |---|---|
+| Monorepo centralization | [Index](../migration/README.md) · [Centralization plan](MONOREPO_MIGRATION_PLAN.md) · [Import audit](../migration/IMPORT_AUDIT_2026-12-09.md) |
 | Understand the product and platform | [Product platform architecture](KOVIAN_PRODUCT_PLATFORM_ARCHITECTURE.md) |
 | Understand the ecosystem | [Ecosystem architecture](ECOSYSTEM_ARCHITECTURE.md) |
 | Check the actual project status | [Project status](PROJECT_STATUS.md) · [Implementation status](IMPLEMENTATION_STATUS.md) |
