@@ -39,7 +39,7 @@ Aplicação e componentes da plataforma de gestão KOVIAN. Não confundir com `k
 1. A raiz possui um Vite config/package e `apps/web/` possui configuração própria. Não remover um dos dois sem mapear scripts, lockfile, deploy e workflows.
 2. O backend tem Dockerfile e Maven POM próprios; preserve o contexto de build e os caminhos relativos.
 3. Pacotes em `packages/`, contratos e registros podem ser consumidos por mais de um app.
-4. Assets duplicados entre `public/` e `src/assets/` só podem ser consolidados após rastrear HTML, imports, CSS e manifests.
+4. Assets duplicados entre `public/` e `src/assets/` só podem ser consolidados após rastrear HTML, imports, CSS e manifests. A duplicata `src/assets/kovian-logo.jpg` foi removida após rastreamento; o caminho canônico é `public/kovian-logo.jpg`.
 5. `.aistudio/` contém arquivos gerados/temporários rastreados; não remover em lote sem verificar se guardam contexto necessário.
 
 ## Regra de manutenção
