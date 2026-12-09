@@ -30,4 +30,4 @@ Uma ocorrência duplicada de `apps/web/.vite/` foi removida de `.gitignore`; a r
 
 ## Validação pendente
 
-A remoção não altera imports, pois os dois caminhos removidos não tinham referências textuais nos consumidores verificados. A confirmação final do build e dos testes depende do workflow de CI acionado pelo commit de limpeza. Não declarar a validação de runtime concluída antes de inspecionar esse resultado.
+A remoção não altera imports, pois os dois caminhos removidos não tinham referências textuais nos consumidores verificados. **Validação concluída:** o workflow [KOVIAN Platform Validation #1209](https://github.com/kovacsruan-stack/kovian/actions/runs/48314075234) foi concluído com sucesso após as remoções, incluindo validação de contratos, instalação de dependências, build de produção e testes de regressão.
