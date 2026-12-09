@@ -134,3 +134,10 @@ Antes de alterar código, documentação ou infraestrutura, leia as [instruçõe
 
 - [Mapa de diretórios](REPOSITORY_MAP.md) — responsabilidade das pastas, pontos de entrada e cuidados para reorganização.
 - [Auditoria de duplicatas](DUPLICATE_CLEANUP.md) — arquivos com hash idêntico, possíveis consumidores e decisões de limpeza.
+
+
+## Navegação estrutural e arquivos
+
+- [Guia de diretórios](REPOSITORY_DIRECTORY_GUIDE.md) — responsabilidade das pastas principais e subpastas funcionais.
+- [Catálogo dos arquivos da raiz](ROOT_FILE_CATALOG.md) — descrição dos arquivos de configuração e entrada diretamente na raiz.
+- Consulte também os READMEs locais de cada área para comandos, consumidores, segurança e limites.

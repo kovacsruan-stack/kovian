@@ -130,3 +130,10 @@ Central index for the KOVIAN ecosystem's technical, operational, and product doc
 
 Read the repository-specific [AGENTS.md](../AGENTS.md) before changing code, documentation, or infrastructure. It defines the project scope, validation commands, security boundaries, generated-file policy, and safe structural-change criteria.
 - [Repository structure map](REPOSITORY_MAP.md) — directory responsibilities and maintenance guidance.
+
+
+## Repository structure and root files
+
+- [Repository directory guide](REPOSITORY_DIRECTORY_GUIDE.en.md) — responsibilities of the main directories and functional subdirectories.
+- [Root file catalog](ROOT_FILE_CATALOG.en.md) — descriptions of configuration and entry files directly under the repository root.
+- Check each area's local README for commands, consumers, security, and boundaries.
