@@ -124,3 +124,7 @@ Central index for the KOVIAN ecosystem's technical, operational, and product doc
 4. Never publish secrets, personal information, or real customer data.
 5. Clearly distinguish implemented, tested, homologated, and deployed capabilities.
 6. Keep AI-assisted development (Vibecoding) transparent; decisions, review, and technical validation remain under human accountability.
+
+## Contributor and agent instructions
+
+Read the repository-specific [AGENTS.md](../AGENTS.md) before changing code, documentation, or infrastructure. It defines the project scope, validation commands, security boundaries, generated-file policy, and safe structural-change criteria.
