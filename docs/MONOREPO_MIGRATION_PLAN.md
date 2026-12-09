@@ -1,128 +1,100 @@
-# KOVIAN Monorepo — Plano de Centralização
+# KOVIAN — Plano de centralização do ecossistema
 
-> Status: planejamento aprovado para migração incremental. Nenhum repositório de origem será apagado, arquivado ou reescrito nesta fase.
+**Repositório canônico:** https://github.com/kovacsruan-stack/kovian  
+**Branch:** main  
+**Estado da centralização de arquivos:** concluída em 2026-12-09  
+**Estado da integração funcional:** em andamento; não declarada como concluída.
 
 ## Objetivo
 
-Consolidar o código-fonte dos produtos KOVIAN em um único repositório de referência, mantendo limites claros entre domínios, deploys independentes e histórico rastreável.
+Manter o ecossistema KOVIAN em um único repositório GitHub, com uma aplicação canônica e limites explícitos entre domínios. Os projetos recebidos foram centralizados como snapshots de referência, preservando a aplicação atual e evitando sobrescrever código existente.
 
-Repositório central: [kovian](https://github.com/kovacsruan-stack/kovian)
+## Projetos importados
 
-## Repositórios de origem
-
-| Repositório | Domínio | Destino proposto |
+| Projeto de origem | Diretório central | Papel arquitetural |
 |---|---|---|
-| `kovian` | Plataforma/ecossistema e contratos | raiz, `apps/platform`, `packages/`, `contracts/`, `infra/` |
-| `kovian-fitness` | Gestão fitness, alunos, treinos e operação | `apps/fitness/` |
-| `kovian-finance` | Gestão financeira | `apps/finance/` |
-| `kovi-ai` | IA, orquestração e serviços inteligentes | `apps/ai/` |
+| KOVIAN Fitness | migration/reference-projects/kovian-fitness/ | Referência de funcionalidades fitness, operação e gestão de alunos. Não deve ser fundido ao core genérico sem análise de domínio. |
+| KOVIAN Finance | migration/reference-projects/kovian-finance/ | Referência do domínio financeiro. O ledger empresarial deve manter uma fonte de verdade única e contratos explícitos. |
+| KOVI AI | migration/reference-projects/kovi-ai/ | Camada de inteligência, agentes e orquestração governada; deve permanecer integrada ao ecossistema, não gerar uma segunda shell de produto. |
+| KOVIAN Google Studio | migration/reference-projects/kovian-google-studio/ | Referência de arquitetura, protótipos e implementação produzida no Google AI Studio; não é fonte de verdade automática. |
 
-Os destinos são alvos de migração, não uma afirmação de que todos os diretórios já existem. A migração deverá mapear os caminhos reais de cada repositório antes de mover qualquer arquivo.
+O inventário oficial, a origem dos ZIPs, os caminhos e as exclusões estão documentados em:
+- migration/SOURCE_SNAPSHOT_MANIFEST.json
+- migration/IMPORT_AUDIT_2026-12-09.md
+- migration/reference-projects/README.md
 
-## Estrutura-alvo
+## Estrutura no monorepo
 
-```text
-kovian/
-├── apps/
-│   ├── platform/              # Aplicação principal/ecossistema atual
-│   ├── fitness/               # Produto KOVIAN Fitness
-│   ├── finance/               # Produto KOVIAN Finance
-│   └── ai/                    # Serviços e aplicações KOVI AI
-├── packages/
-│   ├── contracts/             # Tipos e contratos compartilhados
-│   ├── design-system/         # Componentes e tokens compartilhados
-│   ├── auth/                  # Integração de autenticação, sem segredos
-│   ├── observability/         # Logging, tracing e métricas
-│   └── config/                # Configurações compartilhadas
-├── contracts/                 # Contratos de integração e APIs
-├── infra/
-│   ├── docker/
-│   ├── deployment/
-│   └── observability/
-├── docs/
-│   ├── architecture/
-│   ├── migration/
-│   └── security/
-├── governance/
-├── scripts/
-└── .github/
-    └── workflows/
-```
+- apps/: aplicação e serviços canônicos já existentes. Não foram substituídos pelos snapshots.
+- packages/ e contracts/: contratos e código reutilizável aprovado.
+- products/ e registry/: manifests, capacidades e definições de produto/ecossistema.
+- migration/reference-projects/: snapshots de referência dos quatro projetos importados.
+- docs/, governance/, scripts/ e .github/: documentação, políticas, automação e governança.
 
-## Regras arquiteturais
+## O que foi feito em 2026-12-09
 
-1. Cada produto mantém seu próprio bounded context, banco/migrations, configuração, testes e pipeline de deploy.
-2. Compartilhar código somente quando houver contrato estável e pelo menos dois consumidores reais.
-3. Não compartilhar entidades de domínio entre Fitness e Finance por conveniência; integrar por APIs/eventos versionados.
-4. Segredos nunca entram no Git. Usar secrets do ambiente de deploy e arquivos `.env.example` com valores vazios ou fictícios.
-5. Cada app deve poder ser testada, construída e implantada isoladamente.
-6. Mudanças compartilhadas exigem testes de contrato e compatibilidade.
-7. Não unificar bancos de dados nem migrations automaticamente.
-8. Não mover artefatos gerados, caches, `node_modules`, `target/`, builds, dumps, credenciais ou dados de produção.
+- [x] Importados quatro projetos a partir dos ZIPs já existentes na raiz do repositório.
+- [x] Publicados 2.880 arquivos, totalizando 37.183.880 bytes nos quatro snapshots.
+- [x] Preservadas as estruturas originais dos projetos dentro de diretórios próprios.
+- [x] Mantidos os ZIPs originais na raiz do repositório, sem exclusão.
+- [x] Incluídos 12 arquivos de exemplo de configuração de ambiente.
+- [x] Excluídos arquivos de ambiente local, perfis de produção/local, chaves privadas, certificados, bancos locais, dumps e backups.
+- [x] Excluídos 20 arquivos temporários de QA/typecheck em KOVI AI e 47 bundles hashed acumulados na pasta app/app.
+- [x] Criados manifesto e relatório de auditoria.
+- [x] Executado o workflow de centralização com sucesso.
+- [x] Executado o workflow Gitleaks no commit da centralização com conclusão success.
 
-## Estratégia de migração com histórico
+### Evidências de execução
 
-Usar `git subtree add --prefix=<destino> <remote> <branch>` para importar cada repositório, preservando o histórico de commits no grafo do repositório central. Antes de cada importação:
+- Workflow: https://github.com/kovacsruan-stack/kovian/actions/runs/48341402386
+- Gitleaks: https://github.com/kovacsruan-stack/kovian/actions/runs/48341402380
+- Diretórios: https://github.com/kovacsruan-stack/kovian/tree/main/migration/reference-projects
 
-- clonar e manter backup local dos quatro repositórios;
-- verificar branch padrão, tags, submódulos, Git LFS e tamanho dos objetos;
-- executar Gitleaks no histórico completo;
-- rotacionar qualquer credencial real encontrada antes da importação;
-- remover arquivos gerados e dados sensíveis da árvore de trabalho;
-- validar build, testes, migrations e deploy do produto importado;
-- registrar o commit de origem e o commit de importação.
+## Limites importantes desta importação
 
-Não usar `git filter-repo` nem force-push nesta migração inicial. A limpeza de histórico é um procedimento separado e requer rotação de credenciais, backup e autorização explícita.
+A operação utilizou os ZIPs e produziu snapshots de working tree. Arquivos ZIP não contêm o diretório .git; portanto, os históricos de commit, branches e tags dos repositórios de origem não foram importados. Os repositórios originais e as pastas locais extraídas foram preservados.
 
-## Sequência de execução
+A centralização de arquivos não comprova integração funcional, build, testes, deploy, migração de bancos ou prontidão para produção. Cada domínio exige auditoria e validação independente antes da promoção de código para apps/, packages/ ou contracts/.
 
-### Fase 0 — Preparação
-- [x] Identificar os quatro repositórios KOVIAN.
-- [x] Definir `kovian` como repositório central.
-- [x] Definir destinos e regras arquiteturais.
-- [ ] Confirmar que os quatro repositórios têm backups verificáveis.
-- [ ] Fazer auditoria de histórico completo com Gitleaks/TruffleHog.
+## Segurança e exposição de credenciais
 
-### Fase 1 — Segurança
-- [x] Adicionar workflow Gitleaks em `kovian`.
-- [x] Adicionar workflow Gitleaks em `kovian-fitness`.
-- [ ] Adicionar e validar workflow em `kovian-finance` e `kovi-ai`.
-- [ ] Habilitar Secret Scanning e Push Protection nas configurações de cada repositório, quando elegível.
-- [ ] Confirmar rotação de credenciais potencialmente expostas no passado.
-- [ ] Revisar secrets, variáveis, artifacts e logs de Actions.
+Os ZIPs públicos de KOVIAN Fitness e KOVIAN Finance contêm perfis application-prod com campos de conexão estáticos não vazios. Os perfis foram excluídos dos snapshots, mas os ZIPs permanecem na raiz do repositório público e no histórico Git.
 
-### Fase 2 — Inventário técnico
-- [ ] Mapear stacks, comandos de build/teste, deploys, variáveis de ambiente e dependências externas.
-- [ ] Mapear migrations e bancos por produto.
-- [ ] Identificar código realmente compartilhável.
-- [ ] Identificar conflitos de nomes, licenças e arquivos duplicados.
+**Trate as credenciais de banco associadas a esses perfis como potencialmente expostas e rotacione-as nos respectivos provedores.** A remoção dos arquivos na nova estrutura não invalida credenciais nem limpa objetos já publicados no histórico. Não foram exibidos valores no relatório.
 
-### Fase 3 — Importação incremental
-- [ ] Importar KOVIAN Fitness para `apps/fitness`.
-- [ ] Validar pipeline e deploy independente de Fitness.
-- [ ] Importar KOVIAN Finance para `apps/finance`.
-- [ ] Validar pipeline e deploy independente de Finance.
-- [ ] Importar KOVI AI para `apps/ai`.
-- [ ] Validar pipeline e deploy independente de IA.
-- [ ] Atualizar documentação, links e automações.
+A auditoria Gitleaks da execução acima terminou com sucesso, mas isso não substitui a rotação preventiva, a análise completa do histórico dos ZIPs nem a revisão de Actions artifacts/logs.
 
-### Fase 4 — Governança
-- [ ] Configurar CI por caminhos afetados (path filters).
-- [ ] Adotar CODEOWNERS e regras de proteção de branch.
-- [ ] Definir versionamento dos contratos compartilhados.
-- [ ] Publicar matriz de ownership, deploy e dependências.
-- [ ] Manter os repositórios antigos como espelhos read-only por um período de transição.
+## Regras arquiteturais para evolução
 
-## Critérios para considerar a centralização concluída
+1. A aplicação KOVIAN atual continua sendo a plataforma canônica.
+2. Não copiar snapshots completos sobre apps/api, apps/web, packages, contracts ou products.
+3. Promover código somente após mapear bounded context, ownership, autenticação, isolamento multi-tenant, migrations e dependências.
+4. Finance mantém a autoridade do ledger, transações, recebíveis, pagamentos, estornos e conciliação.
+5. Fitness mantém regras específicas do domínio fitness; funcionalidades de treino e avaliação não devem vazar para o core genérico.
+6. KOVI AI deve usar ferramentas allowlisted, tenant context, autorização, audit trail e confirmação para ações consequenciais; não pode receber acesso irrestrito ao banco.
+7. Google Studio deve ser tratado como referência; comparar rotas, tipos, contratos, manifests e testes antes de promover implementação.
+8. Compartilhar código em packages somente quando houver contrato estável e consumidores reais.
+9. Manter builds, testes, configurações e deploys independentes por domínio até existir decisão arquitetural validada.
+10. Nenhum arquivo de credencial, dado real de cliente, dump de produção ou artefato local deve entrar no monorepo.
 
-- Todos os arquivos de código necessários estão importados e rastreáveis.
-- Histórico de cada origem está preservado ou documentado.
-- Testes e builds dos quatro produtos passam no monorepo.
-- Cada produto mantém deploy independente.
-- Nenhum segredo, dado de produção ou artefato gerado foi importado.
-- Documentação e links externos apontam para o repositório central.
-- Os repositórios antigos só serão arquivados após validação e autorização.
+## Próximas etapas
 
-## Limitações operacionais desta etapa
+- [ ] Rotacionar as credenciais de banco potencialmente expostas nos ZIPs públicos de Fitness e Finance.
+- [ ] Decidir, após rotação e revisão, o tratamento dos ZIPs públicos e do histórico; não reescrever histórico sem backup e autorização específica.
+- [ ] Auditar o histórico Git completo das fontes antes de importar commits, branches ou tags.
+- [ ] Mapear comandos de build/teste, deploys, migrations, bancos e dependências externas por snapshot.
+- [ ] Comparar variantes e duplicatas, escolhendo implementações canônicas com evidências.
+- [ ] Integrar capacidades selecionadas em PRs pequenos, sem cópia cega.
+- [ ] Criar CI por caminhos afetados, CODEOWNERS e regras de proteção de branch.
+- [ ] Manter os repositórios originais como fontes/backup até que a integração funcional seja validada.
 
-A integração GitHub disponível nesta sessão permite ler e alterar arquivos, mas não oferece a operação de criação de repositório nem transferência completa de árvores Git entre repositórios. Portanto, esta etapa prepara a arquitetura e os controles; a importação real dos históricos exige execução Git em ambiente com acesso aos quatro remotes. Não declarar os produtos como migrados antes dessa validação.
+## Critérios para declarar integração funcional concluída
+
+- Código promovido para a estrutura canônica com proveniência documentada.
+- Builds e testes por domínio executados e aprovados.
+- Contratos de integração versionados e testados.
+- Isolamento multi-tenant e autorização validados.
+- Migrations e dados tratados com plano de backup/restore.
+- Deploys independentes documentados e testados.
+- Segredos geridos somente por ambientes e secret stores.
+- Repositórios de origem só são arquivados mediante autorização após validação.
