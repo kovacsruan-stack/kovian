@@ -1,3 +1,5 @@
+> Languages / Idiomas: [Português (Brasil)](README.pt-BR.md) · [English](README.en.md)
+
 # Kovian
 
 Gestão integrada e white-label para negócios de serviços (clínicas, estúdios, consultorias, salões e profissionais autônomos).
