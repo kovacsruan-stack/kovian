@@ -1,21 +1,33 @@
 # Auditoria de duplicatas — KOVIAN
 
-## Grupo confirmado por hash
+## Grupo confirmado por hash e limpeza aplicada
 
+Os seguintes caminhos continham o mesmo blob:
 - `public/kovian-logo.jpg`
 - `public/logo.jpg`
 - `src/assets/kovian-logo.jpg`
 
-Os três caminhos têm conteúdo binário idêntico. O HTML raiz e `src/components/KovianLogo.tsx` apontam para `/kovian-logo.jpg`, que é o caminho público canônico observado. Os outros dois caminhos permanecem preservados até que a busca de referências seja concluída em todo o código, estilos, scripts, documentação e deploy.
+A varredura textual dos arquivos de aplicação, estilos, entrypoints, service worker, manifest e READMEs não encontrou consumidores para `public/logo.jpg` nem `src/assets/kovian-logo.jpg`. Os consumidores efetivos observados apontam para `/kovian-logo.jpg` em `index.html` e `src/components/KovianLogo.tsx`.
+
+**Removidos com segurança após rastreamento:**
+- `public/logo.jpg`
+- `src/assets/kovian-logo.jpg`
+
+**Mantido como caminho canônico:**
+- `public/kovian-logo.jpg`
+
+O manifesto PWA não referencia nenhum dos caminhos JPG; o ícone principal é um SVG separado. Os READMEs não referenciam as cópias removidas.
 
 ## Configurações repetidas
 
-`package.json` na raiz e `apps/web/package.json` são idênticos. O entrypoint Vite observado está na raiz. Não remover a configuração aninhada sem validar todos os workflows, Dockerfiles, deploys e instruções de execução.
+`package.json` na raiz e `apps/web/package.json` não são cópias equivalentes para manutenção: a raiz contém scripts de testes e CI usados pelos workflows, enquanto o pacote aninhado é uma configuração reduzida. Ambos permanecem.
 
-## Limpeza concluída
+`vite.config.ts` e `apps/web/vite.config.ts` também não são equivalentes: a configuração raiz inclui chunks manuais, host/proxy e exclusões de watch; a aninhada é simplificada. Ambos permanecem.
+
+## Limpeza de configuração anterior
 
 Uma ocorrência duplicada de `apps/web/.vite/` foi removida de `.gitignore`; a regra permanece uma vez.
 
-## Critério para remoção
+## Validação pendente
 
-Só remover depois de provar ausência de referências e executar build/testes aplicáveis. A busca de código retornou vazia e incompleta, portanto não foi considerada prova de ausência de uso.
+A remoção não altera imports, pois os dois caminhos removidos não tinham referências textuais nos consumidores verificados. A confirmação final do build e dos testes depende do workflow de CI acionado pelo commit de limpeza. Não declarar a validação de runtime concluída antes de inspecionar esse resultado.
