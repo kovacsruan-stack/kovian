@@ -1,0 +1,302 @@
+name: Centralize KOVIAN source snapshots
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/centralize-kovian-snapshots.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: kovian-source-snapshot-centralization
+  cancel-in-progress: false
+
+jobs:
+  extract-and-commit:
+    name: Extract sanitized source snapshots
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Extract archives safely
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from __future__ import annotations
+
+          import json
+          import re
+          import stat
+          import zipfile
+          from pathlib import Path, PurePosixPath
+
+          ROOT = Path.cwd()
+          DEST_ROOT = ROOT / "migration" / "reference-projects"
+
+          PROJECTS = [
+              ("kovian-fitness", "kovian-fitness-main.zip"),
+              ("kovian-finance", "kovian-finance-main.zip"),
+              ("kovi-ai", "kovi-ai-main.zip"),
+              ("kovian-google-studio", "kovian-google-studio-main.zip"),
+          ]
+
+          SKIP_DIRS = {
+              ".git", "node_modules", "dist", "build", "coverage", "target",
+              ".next", ".cache", ".vite", ".turbo", "playwright-report",
+              "test-results", "blob-report", "__pycache__", ".pytest_cache",
+              ".venv", "venv", "artifacts", "logs", "tmp", "temp",
+              "__macosx",
+          }
+          SKIP_EXTENSIONS = {
+              ".pem", ".key", ".p12", ".pfx", ".jks", ".keystore",
+              ".sqlite", ".db", ".dump",
+          }
+          SKIP_NAMES = {
+              "id_rsa", "id_ed25519", "credentials.json",
+              "application-prod.yml", "application-prod.yaml",
+              "application-production.yml", "application-production.yaml",
+              "application-local.yml", "application-local.yaml",
+          }
+
+          def is_excluded(project: str, parts: tuple[str, ...]) -> str | None:
+              lowered = tuple(part.lower() for part in parts)
+              name = lowered[-1]
+              if any(part in SKIP_DIRS for part in lowered):
+                  return "generated-directory-or-cache"
+              if project == "kovi-ai" and lowered[:2] == ("app", "app"):
+                  return "generated-hashed-static-bundles"
+              if name in SKIP_NAMES:
+                  return "production-or-credential-config"
+              if name == ".env":
+                  return "local-environment-file"
+              if name.startswith(".env.") and not name.endswith(".example"):
+                  return "local-environment-file"
+              if name.endswith(".env"):
+                  return "local-environment-file"
+              if name.endswith((".bak", ".log", ".tmp", ".swp", ".orig")):
+                  return "local-runtime-or-backup"
+              if any(name.endswith(ext) for ext in SKIP_EXTENSIONS):
+                  return "private-key-certificate-or-database"
+              if name.endswith((".sqlite-wal", ".sqlite-shm", ".db-wal", ".db-shm")):
+                  return "local-database-or-dump"
+              if name in {"service-account.json", "service_account.json"}:
+                  return "service-account-credential"
+              return None
+
+          def safe_relative_path(raw_name: str, archive_prefix: str | None) -> tuple[str, ...] | None:
+              normalized = raw_name.replace("\\", "/")
+              path = PurePosixPath(normalized)
+              if path.is_absolute() or not path.parts or any(part in {"", ".", ".."} for part in path.parts):
+                  raise ValueError(f"Unsafe archive path rejected: {raw_name!r}")
+              parts = path.parts
+              if archive_prefix and parts[0] == archive_prefix:
+                  parts = parts[1:]
+              if not parts:
+                  return None
+              if re.match(r"^[A-Za-z]:$", parts[0]):
+                  raise ValueError(f"Drive-qualified archive path rejected: {raw_name!r}")
+              return tuple(parts)
+
+          def has_registry_credentials(content: bytes) -> bool:
+              text = content.decode("utf-8", errors="ignore")
+              return bool(re.search(
+                  r"(?im)^\\s*(//[^\\s=]+:)?(_auth|_authToken|password|username|always-auth)\\s*=",
+                  text,
+              ))
+
+          DEST_ROOT.mkdir(parents=True, exist_ok=True)
+          manifest = {
+              "schemaVersion": 1,
+              "generatedAt": "2026-12-09",
+              "repository": "kovacsruan-stack/kovian",
+              "branch": "main",
+              "importMode": "sanitized-working-tree-snapshot-from-github-archive",
+              "gitHistoryImported": False,
+              "originalArchivesPreserved": True,
+              "sourceProjects": [],
+          }
+
+          for project, archive_name in PROJECTS:
+              archive_path = ROOT / archive_name
+              destination = DEST_ROOT / project
+              if not archive_path.is_file():
+                  raise FileNotFoundError(f"Required source archive not found: {archive_name}")
+              if destination.exists():
+                  raise FileExistsError(f"Refusing to overwrite existing snapshot: {destination}")
+
+              destination.mkdir(parents=True, exist_ok=False)
+              copied = 0
+              total_bytes = 0
+              examples = []
+              exclusions: dict[str, int] = {}
+
+              with zipfile.ZipFile(archive_path) as archive:
+                  files = [entry for entry in archive.infolist() if not entry.is_dir()]
+                  expected_prefix = Path(archive_name).stem
+                  archive_prefix = expected_prefix if any(
+                      PurePosixPath(entry.filename.replace("\\", "/")).parts[:1] == (expected_prefix,)
+                      for entry in files
+                  ) else None
+
+                  for entry in files:
+                      relative = safe_relative_path(entry.filename, archive_prefix)
+                      if relative is None:
+                          continue
+                      reason = is_excluded(project, relative)
+                      if reason:
+                          exclusions[reason] = exclusions.get(reason, 0) + 1
+                          continue
+
+                      mode = (entry.external_attr >> 16) & 0xFFFF
+                      if stat.S_ISLNK(mode):
+                          exclusions["symbolic-link"] = exclusions.get("symbolic-link", 0) + 1
+                          continue
+
+                      data = archive.read(entry)
+                      if relative[-1].lower() == ".npmrc" and has_registry_credentials(data):
+                          exclusions["npm-registry-credentials"] = exclusions.get("npm-registry-credentials", 0) + 1
+                          continue
+
+                      target = destination.joinpath(*relative)
+                      target.parent.mkdir(parents=True, exist_ok=True)
+                      if not target.resolve().is_relative_to(destination.resolve()):
+                          raise ValueError(f"Archive path escaped destination: {entry.filename!r}")
+
+                      target.write_bytes(data)
+                      if mode & 0o111:
+                          target.chmod(0o755)
+                      copied += 1
+                      total_bytes += len(data)
+                      leaf = relative[-1].lower()
+                      if leaf == ".env.example" or (leaf.startswith(".env.") and leaf.endswith(".example")):
+                          examples.append("/".join(relative))
+
+              manifest["sourceProjects"].append({
+                  "id": project,
+                  "sourceArchive": archive_name,
+                  "destination": f"migration/reference-projects/{project}",
+                  "fileCount": copied,
+                  "totalBytes": total_bytes,
+                  "environmentExamplePaths": sorted(examples),
+                  "excludedItems": exclusions,
+              })
+
+          reference_readme = """# KOVIAN reference snapshots
+
+          This directory preserves the source trees of four projects inside the canonical KOVIAN repository.
+
+          - kovian-fitness/ — fitness operations, student management, training, and integrations.
+          - kovian-finance/ — finance-domain reference implementation.
+          - kovi-ai/ — intelligence, agents, orchestration, and evaluation layer.
+          - kovian-google-studio/ — platform prototypes and Google AI Studio reference implementation.
+
+          These are migration references, not four additional production applications. The canonical product remains in the root repository and its existing apps/, packages/, contracts/, and products/ directories.
+
+          Local environment files, private keys, production configuration files, local databases, dumps, backups, caches, generated QA artifacts, and accumulated KOVI AI bundles are intentionally excluded. Sanitized environment examples are retained.
+
+          Source ZIP archives do not contain Git metadata. These snapshots preserve working-tree files, not original commit histories.
+          """
+          (DEST_ROOT / "README.md").write_text(reference_readme + "\n", encoding="utf-8")
+          (ROOT / "migration" / "SOURCE_SNAPSHOT_MANIFEST.json").write_text(
+              json.dumps(manifest, indent=2, ensure_ascii=False) + "\n",
+              encoding="utf-8",
+          )
+
+          total_files = sum(item["fileCount"] for item in manifest["sourceProjects"])
+          total_bytes = sum(item["totalBytes"] for item in manifest["sourceProjects"])
+          audit = f"""# KOVIAN import audit — 2026-12-09
+
+          ## Import result
+
+          Four project archives were expanded into migration/reference-projects/.
+          The original ZIPs remain in the repository root. The import is a sanitized
+          working-tree snapshot; it does not import the source repositories' Git history.
+
+          - Project files imported: {total_files}
+          - Total snapshot bytes: {total_bytes}
+          - Destination repository: kovacsruan-stack/kovian, branch main
+
+          ## Security exclusions
+
+          - Local environment files and non-example environment variants are excluded.
+          - Private keys, certificates, database files, dumps, backups, and local runtime files are excluded.
+          - KOVI AI artifacts/ QA/typecheck logs and accumulated app/app hashed bundles are excluded.
+          - Production and local application profiles are excluded.
+          - .npmrc files are included only when they do not contain registry authentication directives.
+          - Sanitized .env.example files are retained.
+
+          ## Important public-archive exposure
+
+          The public source ZIPs for KOVIAN Fitness and KOVIAN Finance contain production
+          configuration files with non-empty static database connection fields. Those
+          files were deliberately excluded from the extracted snapshots. Because the
+          ZIPs themselves remain in this public repository and Git history, treat the
+          associated database credentials as potentially disclosed and rotate them
+          with the relevant database/service providers. Removing the ZIPs from the
+          current branch would not purge already-published Git history.
+
+          ## Static checks
+
+          The extracted source trees were reviewed for common API-token formats,
+          private-key blocks, credential file extensions, local database files,
+          and environment files. PEM header strings in KOVIAN Fitness are parser
+          literals only; no private-key body was found in the reviewed source files.
+          This working-tree scan is not a substitute for full-history Gitleaks/TruffleHog
+          scanning or credential rotation.
+
+          ## Architecture
+
+          The four projects are stored as reference snapshots, not as separate app
+          shells under apps/. KOVIAN remains the canonical unified product. Fitness
+          and Finance modules require domain review before promotion; KOVI AI remains
+          an embedded, permission-aware intelligence layer. Google Studio remains
+          a reference implementation, not an automatic source of truth.
+          """
+          (ROOT / "migration" / "IMPORT_AUDIT_2026-12-09.md").write_text(audit, encoding="utf-8")
+          print(json.dumps({
+              "projects": manifest["sourceProjects"],
+              "totalFiles": total_files,
+              "totalBytes": total_bytes,
+          }, ensure_ascii=False))
+          PY
+
+      - name: Validate import contents
+        shell: bash
+        run: |
+          test -d migration/reference-projects/kovian-fitness
+          test -d migration/reference-projects/kovian-finance
+          test -d migration/reference-projects/kovi-ai
+          test -d migration/reference-projects/kovian-google-studio
+          test -s migration/SOURCE_SNAPSHOT_MANIFEST.json
+          test -s migration/IMPORT_AUDIT_2026-12-09.md
+          python3 -m json.tool migration/SOURCE_SNAPSHOT_MANIFEST.json > /dev/null
+          if find migration/reference-projects -type f \\( -name ".env" -o -name "*.pem" -o -name "*.key" -o -name "*.p12" -o -name "*.pfx" -o -name "*.sqlite" -o -name "*.db" -o -name "*.dump" \\) | grep -q .; then
+            echo "Sensitive file path found in snapshot tree" >&2
+            exit 1
+          fi
+          if find migration/reference-projects -type f \\( -name "application-prod.yml" -o -name "application-prod.yaml" -o -name "application-production.yml" -o -name "application-production.yaml" -o -name "application-local.yml" -o -name "application-local.yaml" \\) | grep -q .; then
+            echo "Production/local configuration file found in snapshot tree" >&2
+            exit 1
+          fi
+
+      - name: Commit sanitized snapshots
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add migration/reference-projects migration/SOURCE_SNAPSHOT_MANIFEST.json migration/IMPORT_AUDIT_2026-12-09.md
+          if git diff --cached --quiet; then
+            echo "No snapshot changes to commit."
+            exit 0
+          fi
+          git commit -m "chore(monorepo): import sanitized KOVIAN project snapshots"
+          git push origin HEAD:main
