@@ -124,3 +124,7 @@
 4. Não publique segredos, dados pessoais ou dados reais de clientes.
 5. Registre claramente o que está implementado, testado, homologado e implantado.
 6. Desenvolvimento assistido por IA (Vibecoding) deve permanecer transparente; decisões, revisão e validação técnica precisam de responsabilidade humana.
+
+## Instruções para agentes e colaboradores
+
+Antes de alterar código, documentação ou infraestrutura, leia as [instruções do repositório](../AGENTS.md). Elas definem comandos de referência, limites de segurança, regras para arquivos gerados, critérios de validação e cuidados para mudanças estruturais.
