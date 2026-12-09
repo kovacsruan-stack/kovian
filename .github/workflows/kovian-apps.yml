@@ -20,7 +20,25 @@ jobs:
   api:
     name: API compile and unit tests
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    env:
+      KOVIAN_TEST_DATABASE_URL: jdbc:postgresql://localhost:5432/kovian_ci_test
+      KOVIAN_TEST_DATABASE_USERNAME: kovian_ci
+      KOVIAN_TEST_DATABASE_PASSWORD: kovian_ci_test_only
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: kovian_ci_test
+          POSTGRES_USER: kovian_ci
+          POSTGRES_PASSWORD: kovian_ci_test_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U kovian_ci -d kovian_ci_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
         with:
