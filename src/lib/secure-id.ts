@@ -1,5 +1,5 @@
-/**
- * Generate opaque idempotency keys without ever falling back to Math.random().
+﻿/**
+ * Generate opaque idempotency keys without ever falling back to non-cryptographic randomness.
  *
  * randomUUID is preferred. getRandomValues keeps supported secure contexts and
  * older browsers working; if cryptographic randomness is unavailable, fail closed.
@@ -10,7 +10,7 @@ export function createSecureIdempotencyKey(): string {
     return cryptoProvider.randomUUID();
   }
   if (!cryptoProvider || typeof cryptoProvider.getRandomValues !== "function") {
-    throw new Error("Este navegador não oferece geração segura de chaves. Abra o Kovian em uma conexão segura.");
+    throw new Error("Este navegador nÃ£o oferece geraÃ§Ã£o segura de chaves. Abra o Kovian em uma conexÃ£o segura.");
   }
 
   const bytes = cryptoProvider.getRandomValues(new Uint8Array(16));

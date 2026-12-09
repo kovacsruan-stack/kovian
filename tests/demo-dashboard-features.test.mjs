@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const appCode = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
+const publicBookingCss = readFileSync(new URL("../src/public-booking.css", import.meta.url), "utf8");
 
 test("DemoDashboard supports Day, Week and List views with date navigation", () => {
   assert.match(appCode, /agendaView === "list"/);
@@ -71,13 +72,13 @@ test("Public booking clearly distinguishes local demo data from server-confirmed
   assert.match(publicBookingCode, /DEMONSTRAÇÃO · sem agenda real/);
   assert.match(publicBookingCode, /não bloqueiam a agenda de nenhum estabelecimento/);
   assert.match(publicBookingCode, /AbortSignal\.timeout\(15_000\)/);
-  assert.match(publicBookingCode, /function createPublicBookingIdempotencyKey\(\): string/);
+  assert.match(publicBookingCode, /createSecureIdempotencyKey\(\)/);
   assert.match(publicBookingCode, /const holdRequestKey = useRef<{ fingerprint: string; key: string } \| null>\(null\)/);
   assert.match(publicBookingCode, /const fingerprint = JSON\.stringify\(\{ tenantSlug, \.\.\.bookingRequest \}\)/);
   assert.match(publicBookingCode, /holdRequestKey\.current\.fingerprint !== fingerprint/);
   assert.match(publicBookingCode, /idempotencyKey: holdRequestKey\.current\.key/);
   assert.match(publicBookingCode, /holdRequestKey\.current = null/);
-  assert.match(publicBookingCode, /crypto\.getRandomValues\(new Uint8Array\(16\)\)/);
+  assert.match(publicBookingCode, /createSecureIdempotencyKey\(\)/);
   assert.doesNotMatch(publicBookingCode, /idempotencyKey: crypto\.randomUUID\(\)/);
 });
 
@@ -95,11 +96,13 @@ const authGateCode = readFileSync(new URL("../src/AuthGate.tsx", import.meta.url
 const landingCode = readFileSync(new URL("../src/LandingPage.tsx", import.meta.url), "utf8");
 
 test("Language preference defaults to Brazilian Portuguese and safely persists English selection", () => {
-  assert.match(i18nCode, /const saved = window\.localStorage\.getItem\(STORAGE_KEY\)/);
-  assert.match(i18nCode, /saved === "en" \|\| saved === "pt"/);
-  assert.match(i18nCode, /navigator\.language\.toLowerCase\(\)\.startsWith\("en"\)/);
-  assert.match(i18nCode, /next === "en" \? "en" : "pt"/);
-  assert.match(i18nCode, /localStorage\.setItem\(STORAGE_KEY, normalized\)/);
+  assert.match(i18nCode, /const savedLocale = window\.localStorage\.getItem\(LOCALE_STORAGE_KEY\)/);
+  assert.match(i18nCode, /savedLanguage === "en"/);
+  assert.match(i18nCode, /savedLanguage === "pt"/);
+  assert.match(i18nCode, /localeFromBrowser\(navigator\.language\)/);
+  assert.match(i18nCode, /next === "en" \? "en-US" : "pt-BR"/);
+  assert.match(i18nCode, /setItem\(LOCALE_STORAGE_KEY, normalized\)/);
+  assert.match(i18nCode, /setItem\(STORAGE_KEY, languageForLocale\(normalized\)\)/);
   assert.match(i18nCode, /catch \{[\s\S]*?Keep the current session usable even if the preference cannot be persisted/);
   assert.match(i18nCode, /window\.addEventListener\("storage", synchronize\)/);
   assert.match(i18nCode, /window\.dispatchEvent\(new Event\(LANGUAGE_EVENT\)\)/);
@@ -107,7 +110,7 @@ test("Language preference defaults to Brazilian Portuguese and safely persists E
 
 test("Language changes synchronize components and use locale-aware formatters", () => {
   assert.match(i18nCode, /window\.addEventListener\(LANGUAGE_EVENT, synchronize\)/);
-  assert.match(i18nCode, /language === "en" \? "en-US" : "pt-BR"/);
+  assert.match(i18nCode, /function languageForLocale\(locale: KovianLocale\)/);
   assert.match(i18nCode, /new Intl\.NumberFormat\(locale/);
   assert.match(i18nCode, /new Intl\.DateTimeFormat\(locale/);
   assert.match(appCode, /useKovianLanguage/);
@@ -159,8 +162,9 @@ test("Language changes synchronize components and use locale-aware formatters", 
 test("centralized i18n contract preserves locale safety and exposes consistent formatters", () => {
   assert.match(i18nCode, /export type KovianLanguage = "pt" \| "en"/);
   assert.match(i18nCode, /const STORAGE_KEY = "kovian-language"/);
-  assert.match(i18nCode, /saved === "en" \|\| saved === "pt"/);
-  assert.match(i18nCode, /navigator\.language\.toLowerCase\(\)\.startsWith\("en"\)/);
+  assert.match(i18nCode, /savedLanguage === "en"/);
+  assert.match(i18nCode, /savedLanguage === "pt"/);
+  assert.match(i18nCode, /localeFromBrowser\(navigator\.language\)/);
   assert.match(i18nCode, /setItem\(STORAGE_KEY, normalized\)/);
   assert.match(i18nCode, /catch \{/);
   assert.match(i18nCode, /window\.addEventListener\("storage", synchronize\)/);

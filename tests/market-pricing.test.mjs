@@ -47,8 +47,9 @@ test("public region endpoint trusts country headers only behind explicit trusted
 const i18n = readFileSync(new URL("../src/lib/i18n.ts", import.meta.url), "utf8");
 
 test("automatic language defaults to the browser locale until a user preference exists", () => {
-  assert.match(i18n, /const saved = window\.localStorage\.getItem\(STORAGE_KEY\)/);
-  assert.match(i18n, /saved === "en" \|\| saved === "pt"/);
+  assert.match(i18n, /const savedLocale = window\.localStorage\.getItem\(LOCALE_STORAGE_KEY\)/);
+  assert.match(i18n, /savedLanguage === "en"/);
+  assert.match(i18n, /savedLanguage === "pt"/);
   assert.match(i18n, /navigator\.language\.toLowerCase\(\)\.startsWith\("en"\)/);
   assert.match(landing, /marketFromBrowserLanguage\(typeof navigator !== "undefined" \? navigator\.language : "pt-BR"\)/);
 });
@@ -119,7 +120,7 @@ test("annual and monthly landing prices are selectable without changing the regi
 });
 
 test("geo-detected market preserves an explicit supported browser language", () => {
-  assert.match(market, /browserLocale\\.startsWith\\("pt"\\) \\? "pt" : browserLocale\\.startsWith\\("en"\\) \\? "en" : market\\.language/);
+  assert.match(market, /const language = browserLocale\.startsWith\("pt"\) \? "pt" : browserLocale\.startsWith\("en"\) \? "en" : market\.language/);
 });
 
 
