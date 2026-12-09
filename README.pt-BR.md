@@ -50,3 +50,7 @@ Este projeto é desenvolvido com Vibecoding, uma abordagem de desenvolvimento as
 
 - [English](README.en.md)
 - [Português (Brasil)](README.pt-BR.md)
+
+## Documentação
+
+Consulte o [índice em português](docs/README.md) ou o [índice em inglês](docs/README.en.md) para navegar por arquitetura, contratos, APIs, segurança, desenvolvimento, QA, operação, auditorias e status do projeto.
