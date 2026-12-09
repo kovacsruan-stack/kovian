@@ -317,6 +317,116 @@ public class EnterpriseFinanceController {
         return new TrialBalanceReportView(OffsetDateTime.now(), accounts, currencyTotals);
     }
 
+    @GetMapping("/reports/managerial-summary")
+    public ManagerialFinanceSummaryView managerialSummary(
+            @CurrentSecurityContext(expression = "authentication") JwtAuthenticationToken authentication,
+            @PathVariable String tenantSlug) {
+        TenantMembership tenant = tenantAccess.resolveActiveMembership(authentication, tenantSlug);
+
+        BigDecimal ledgerRevenue = queryScalarDecimal("""
+            SELECT COALESCE(SUM(CASE WHEN l.direction = 'CREDIT' THEN l.amount ELSE -l.amount END), 0)
+              FROM finance_journal_lines l
+              JOIN finance_journals j ON j.tenant_id = l.tenant_id AND j.id = l.journal_id
+              JOIN finance_accounts a ON a.tenant_id = l.tenant_id AND a.id = l.account_id
+             WHERE l.tenant_id = ? AND j.status IN ('POSTED', 'REVERSED')
+               AND a.account_type = 'REVENUE' AND a.currency = 'BRL'
+            """, tenant.tenantId());
+
+        BigDecimal ledgerExpenses = queryScalarDecimal("""
+            SELECT COALESCE(SUM(CASE WHEN l.direction = 'DEBIT' THEN l.amount ELSE -l.amount END), 0)
+              FROM finance_journal_lines l
+              JOIN finance_journals j ON j.tenant_id = l.tenant_id AND j.id = l.journal_id
+              JOIN finance_accounts a ON a.tenant_id = l.tenant_id AND a.id = l.account_id
+             WHERE l.tenant_id = ? AND j.status IN ('POSTED', 'REVERSED')
+               AND a.account_type = 'EXPENSE' AND a.currency = 'BRL'
+            """, tenant.tenantId());
+
+        BigDecimal openReceivables = queryScalarDecimal("""
+            SELECT COALESCE(SUM(d.total_amount - COALESCE(s.settled_total, 0)), 0)
+              FROM finance_documents d
+              LEFT JOIN LATERAL (
+                   SELECT SUM(settlement.amount) AS settled_total
+                     FROM finance_document_settlements settlement
+                    WHERE settlement.tenant_id = d.tenant_id
+                      AND settlement.document_id = d.id
+               ) s ON TRUE
+             WHERE d.tenant_id = ? AND d.kind = 'RECEIVABLE'
+               AND d.currency = 'BRL' AND d.status IN ('OPEN', 'PARTIALLY_SETTLED')
+            """, tenant.tenantId());
+
+        BigDecimal overdueReceivables = queryScalarDecimal("""
+            SELECT COALESCE(SUM(d.total_amount - COALESCE(s.settled_total, 0)), 0)
+              FROM finance_documents d
+              LEFT JOIN LATERAL (
+                   SELECT SUM(settlement.amount) AS settled_total
+                     FROM finance_document_settlements settlement
+                    WHERE settlement.tenant_id = d.tenant_id
+                      AND settlement.document_id = d.id
+               ) s ON TRUE
+             WHERE d.tenant_id = ? AND d.kind = 'RECEIVABLE'
+               AND d.currency = 'BRL' AND d.status IN ('OPEN', 'PARTIALLY_SETTLED')
+               AND d.due_date < CURRENT_DATE
+            """, tenant.tenantId());
+
+        BigDecimal openPayables = queryScalarDecimal("""
+            SELECT COALESCE(SUM(d.total_amount - COALESCE(s.settled_total, 0)), 0)
+              FROM finance_documents d
+              LEFT JOIN LATERAL (
+                   SELECT SUM(settlement.amount) AS settled_total
+                     FROM finance_document_settlements settlement
+                    WHERE settlement.tenant_id = d.tenant_id
+                      AND settlement.document_id = d.id
+               ) s ON TRUE
+             WHERE d.tenant_id = ? AND d.kind = 'PAYABLE'
+               AND d.currency = 'BRL' AND d.status IN ('OPEN', 'PARTIALLY_SETTLED')
+            """, tenant.tenantId());
+
+        BigDecimal settledCashReceivables = queryScalarDecimal("""
+            SELECT COALESCE(SUM(s.amount), 0)
+              FROM finance_document_settlements s
+              JOIN finance_documents d ON d.tenant_id = s.tenant_id AND d.id = s.document_id
+             WHERE s.tenant_id = ? AND d.kind = 'RECEIVABLE'
+                AND d.currency = 'BRL' AND d.status <> 'VOID'
+            """, tenant.tenantId());
+
+        Integer activeCustomers = jdbc.queryForObject(
+            "SELECT count(*) FROM customers WHERE tenant_id = ? AND status = 'ACTIVE'",
+            Integer.class,
+            tenant.tenantId()
+        );
+        int customerCount = activeCustomers == null ? 0 : activeCustomers;
+
+        BigDecimal accrualRevenue = ledgerRevenue;
+        BigDecimal cashCollected = settledCashReceivables;
+        BigDecimal netIncome = accrualRevenue.subtract(ledgerExpenses);
+        BigDecimal netMarginPct = accrualRevenue.compareTo(BigDecimal.ZERO) > 0
+            ? netIncome.multiply(new BigDecimal("100")).divide(accrualRevenue, 2, java.math.RoundingMode.HALF_UP)
+            : BigDecimal.ZERO.setScale(2, java.math.RoundingMode.HALF_UP);
+        BigDecimal averageTicket = customerCount > 0
+            ? accrualRevenue.divide(BigDecimal.valueOf(customerCount), 2, java.math.RoundingMode.HALF_UP)
+            : BigDecimal.ZERO.setScale(2, java.math.RoundingMode.HALF_UP);
+
+        return new ManagerialFinanceSummaryView(
+            OffsetDateTime.now(),
+            "BRL",
+            accrualRevenue.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString(),
+            cashCollected.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString(),
+            ledgerExpenses.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString(),
+            netIncome.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString(),
+            netMarginPct.toPlainString(),
+            openReceivables.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString(),
+            overdueReceivables.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString(),
+            openPayables.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString(),
+            customerCount,
+            averageTicket.toPlainString()
+        );
+    }
+
+    private BigDecimal queryScalarDecimal(String sql, Object... args) {
+        BigDecimal val = jdbc.queryForObject(sql, BigDecimal.class, args);
+        return val == null ? BigDecimal.ZERO : val;
+    }
+
     @GetMapping("/accounts/{accountId}/balance")
     public AccountBalanceView balance(
             @CurrentSecurityContext(expression = "authentication") JwtAuthenticationToken authentication,
@@ -419,4 +529,18 @@ public class EnterpriseFinanceController {
         String difference) {}
     public record TrialBalanceReportView(OffsetDateTime generatedAt, List<TrialBalanceLineView> accounts,
         List<CurrencyTrialBalanceView> currencyTotals) {}
+    public record ManagerialFinanceSummaryView(
+        OffsetDateTime generatedAt,
+        String currency,
+        String accrualRevenue,
+        String cashCollected,
+        String accrualExpenses,
+        String netProfit,
+        String netMarginPct,
+        String openReceivables,
+        String overdueReceivables,
+        String openPayables,
+        int activeCustomersCount,
+        String averageTicket
+    ) {}
 }

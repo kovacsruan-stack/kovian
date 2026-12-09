@@ -49,7 +49,7 @@ public class MembershipController {
         return jdbc.query("""
             SELECT mc.id, mc.customer_id, c.full_name AS customer_name, mc.plan_name,
                    mc.status, mc.billing_interval, mc.agreed_price, mc.currency,
-                   mc.starts_on, mc.ends_on
+                   mc.starts_on, mc.ends_on, mc.monthly_class_target
               FROM membership_contracts mc
               JOIN customers c ON c.tenant_id = mc.tenant_id AND c.id = mc.customer_id
              WHERE mc.tenant_id = ?
@@ -64,7 +64,8 @@ public class MembershipController {
                 rs.getBigDecimal("agreed_price"),
                 rs.getString("currency").trim(),
                 rs.getObject("starts_on", LocalDate.class),
-                rs.getObject("ends_on", LocalDate.class)
+                rs.getObject("ends_on", LocalDate.class),
+                rs.getObject("monthly_class_target", Integer.class)
             ), tenant.tenantId());
     }
 
@@ -95,12 +96,12 @@ public class MembershipController {
         jdbc.update("""
             INSERT INTO membership_contracts
                 (id, tenant_id, customer_id, plan_name, status, billing_interval,
-                 agreed_price, currency, starts_on, ends_on, created_by_membership_id)
-            VALUES (?, ?, ?, ?, 'ACTIVE', ?, ?, ?, ?, ?, ?)
+                 agreed_price, currency, starts_on, ends_on, monthly_class_target, created_by_membership_id)
+            VALUES (?, ?, ?, ?, 'ACTIVE', ?, ?, ?, ?, ?, ?, ?)
             """,
             id, tenant.tenantId(), request.customerId(), request.planName().trim(),
             request.billingInterval(), request.agreedPrice(), request.currency().toUpperCase(),
-            request.startsOn(), request.endsOn(), tenant.membershipId()
+            request.startsOn(), request.endsOn(), request.monthlyClassTarget(), tenant.membershipId()
         );
         jdbc.update("""
             INSERT INTO tenant_audit_events (tenant_id, actor_membership_id, action, resource_type, resource_id, metadata)
@@ -109,7 +110,7 @@ public class MembershipController {
         // This endpoint records a contract only. It does not create a payment or mutate the finance ledger.
         return new MembershipView(id, request.customerId(), customerMatches.get(0),
             request.planName().trim(), "ACTIVE", request.billingInterval(), request.agreedPrice(),
-            request.currency().toUpperCase(), request.startsOn(), request.endsOn());
+            request.currency().toUpperCase(), request.startsOn(), request.endsOn(), request.monthlyClassTarget());
     }
 
 
@@ -148,7 +149,8 @@ public class MembershipController {
             "{\"status\":\"" + request.status() + "\"}");
         return jdbc.queryForObject("""
             SELECT mc.id, mc.customer_id, c.full_name AS customer_name, mc.plan_name,
-                   mc.status, mc.billing_interval, mc.agreed_price, mc.currency, mc.starts_on, mc.ends_on
+                   mc.status, mc.billing_interval, mc.agreed_price, mc.currency, mc.starts_on, mc.ends_on,
+                   mc.monthly_class_target
               FROM membership_contracts mc
               JOIN customers c ON c.tenant_id = mc.tenant_id AND c.id = mc.customer_id
              WHERE mc.tenant_id = ? AND mc.id = ?
@@ -156,7 +158,8 @@ public class MembershipController {
                 rs.getObject("id", UUID.class), rs.getObject("customer_id", UUID.class),
                 rs.getString("customer_name"), rs.getString("plan_name"), rs.getString("status"),
                 rs.getString("billing_interval"), rs.getBigDecimal("agreed_price"), rs.getString("currency").trim(),
-                rs.getObject("starts_on", LocalDate.class), rs.getObject("ends_on", LocalDate.class)
+                rs.getObject("starts_on", LocalDate.class), rs.getObject("ends_on", LocalDate.class),
+                rs.getObject("monthly_class_target", Integer.class)
             ), tenant.tenantId(), membershipId);
     }
 
@@ -171,11 +174,13 @@ public class MembershipController {
         @NotNull @DecimalMin("0.00") BigDecimal agreedPrice,
         @NotBlank @Pattern(regexp = "[A-Za-z]{3}") String currency,
         @NotNull LocalDate startsOn,
-        LocalDate endsOn
+        LocalDate endsOn,
+        @jakarta.validation.constraints.Min(1) @jakarta.validation.constraints.Max(500) Integer monthlyClassTarget
     ) {}
 
     public record MembershipView(
         UUID id, UUID customerId, String customerName, String planName, String status,
-        String billingInterval, BigDecimal agreedPrice, String currency, LocalDate startsOn, LocalDate endsOn
+        String billingInterval, BigDecimal agreedPrice, String currency, LocalDate startsOn, LocalDate endsOn,
+        Integer monthlyClassTarget
     ) {}
 }

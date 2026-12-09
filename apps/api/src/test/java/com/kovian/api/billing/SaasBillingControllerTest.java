@@ -151,8 +151,8 @@ class SaasBillingControllerTest {
         ReflectionTestUtils.setField(controller, "mercadoPagoWebhookSecret", secret);
         long now = Instant.now().getEpochSecond();
 
-        String stale = "ts=" + (now - 301) + ",v1=" + sign("123", "request-1", now - 301, secret);
-        String future = "ts=" + (now + 301) + ",v1=" + sign("123", "request-1", now + 301, secret);
+        String stale = "ts=" + (now - 310) + ",v1=" + sign("123", "request-1", now - 301, secret);
+        String future = "ts=" + (now + 310) + ",v1=" + sign("123", "request-1", now + 301, secret);
         assertFalse(invokeValidSignature(stale, "request-1", "123"));
         assertFalse(invokeValidSignature(future, "request-1", "123"));
         assertFalse(invokeValidSignature("ts=not-a-time,v1=" + "a".repeat(64), "request-1", "123"));

@@ -1,7 +1,7 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
-import { LogOut, ShieldCheck, Building2, Users, CalendarDays, Activity, AlertTriangle, LayoutDashboard, Wallet, ChevronRight } from "lucide-react"
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { LogOut, ShieldCheck, Building2, Users, CalendarDays, Activity, AlertTriangle, CheckCircle2, LayoutDashboard, Wallet, ChevronRight, Settings, Plus } from "lucide-react"
 import { User, UserManager, WebStorageStateStore } from "oidc-client-ts";
-import { createStripeCheckoutSession, getStripeBillingStatus, createStripeBillingPortal, type StripeBillingStatus } from "./lib/api";
+import { createStripeCheckoutSession, getStripeBillingStatus, createStripeBillingPortal, listAllCustomers, type StripeBillingStatus } from "./lib/api";
 import { getMarketByCurrency, SUPPORTED_CHECKOUT_CURRENCIES, type SupportedCheckoutCurrency } from "./lib/market";
 const DemoDashboard = lazy(() => import("./App").then(m => ({ default: m.DemoDashboard })));
 const LandingPage = lazy(() => import("./LandingPage").then(m => ({ default: m.LandingPage })));
@@ -9,28 +9,77 @@ const CompanyLoginPage = lazy(() => import("./CompanyLoginPage").then(m => ({ de
 const PlatformAdminLoginPage = lazy(() => import("./PlatformAdminLoginPage").then(m => ({ default: m.PlatformAdminLoginPage })));
 const PlatformAdminDashboard = lazy(() => import("./PlatformAdminDashboard").then(m => ({ default: m.PlatformAdminDashboard })));
 const PublicBookingPage = lazy(() => import("./PublicBookingPage").then(m => ({ default: m.PublicBookingPage })));
-import { MakeupCreditsPanel } from "./MakeupCreditsPanel";
-import { CustomerPaymentsPanel } from "./CustomerPaymentsPanel";
-import { TrainerModulePanel } from "./components/TrainerModulePanel";
+const PublicAssessmentPage = lazy(() => import("./PublicAssessmentPage").then(m => ({ default: m.PublicAssessmentPage })));
+import { StudioRkSidebar, type StudioNavArea } from "./components/StudioRkSidebar";
+import { StudioRkTopBar } from "./components/StudioRkTopBar";
+import { bootstrapDesktopUpdater, startDesktopAutoUpdateMonitor } from "./lib/desktopUpdater";
+import { isTauriDesktopRuntime, bootstrapDesktopSession, buildDesktopSecurityHeaders, checkDesktopBackendHealth, type DesktopBootstrapSession } from "./lib/desktopBridge";
 
-function KovianPageLoader() {
+const MakeupCreditsPanel = lazy(() => import("./MakeupCreditsPanel").then((m) => ({ default: m.MakeupCreditsPanel })));
+const CustomerPaymentsPanel = lazy(() => import("./CustomerPaymentsPanel").then((m) => ({ default: m.CustomerPaymentsPanel })));
+const TrainerModulePanel = lazy(() => import("./components/TrainerModulePanel").then((m) => ({ default: m.TrainerModulePanel })));
+const McpConnectionManagerPanel = lazy(() => import("./components/McpConnectionManagerPanel").then((m) => ({ default: m.McpConnectionManagerPanel })));
+const MyDayPanel = lazy(() => import("./components/MyDayPanel").then((m) => ({ default: m.MyDayPanel })));
+const NutritionModulePanel = lazy(() => import("./components/NutritionModulePanel").then((m) => ({ default: m.NutritionModulePanel })));
+const ReportsModulePanel = lazy(() => import("./components/ReportsModulePanel").then((m) => ({ default: m.ReportsModulePanel })));
+const MessagesModulePanel = lazy(() => import("./components/MessagesModulePanel").then((m) => ({ default: m.MessagesModulePanel })));
+const PhysicalAssessmentsPanel = lazy(() => import("./components/PhysicalAssessmentsPanel").then((m) => ({ default: m.PhysicalAssessmentsPanel })));
+const AutoUpdateSettingsPanel = lazy(() => import("./components/AutoUpdateSettingsPanel").then((m) => ({ default: m.AutoUpdateSettingsPanel })));
+const Student360Panel = lazy(() => import("./components/Student360Panel").then((m) => ({ default: m.Student360Panel })));
+const TrackingHubPanel = lazy(() => import("./components/TrackingHubPanel").then((m) => ({ default: m.TrackingHubPanel })));
+import { OperationalCalendar } from "./components/OperationalCalendar";
+import { getOperationalCalendarRange, type OperationalCalendarView } from "./lib/operational-calendar";
+const FirstAccessWizard = lazy(() => import("./components/FirstAccessWizard").then((m) => ({ default: m.FirstAccessWizard })));
+
+function KovianPageLoader({ message }: { message?: string } = {}) {
   return (
     <div style={{ minHeight: "100vh", display: "grid", placeItems: "center", backgroundColor: "#f7f8fb" }}>
       <div style={{ textAlign: "center" }}>
         <div style={{ width: "40px", height: "40px", borderRadius: "12px", background: "linear-gradient(135deg, #00D9A9 0%, #008F78 100%)", color: "#fff", display: "grid", placeItems: "center", fontSize: "18px", fontWeight: 800, margin: "0 auto 12px" }}>
           K
         </div>
-        <span style={{ fontSize: "12px", color: "#667085", fontWeight: 500 }}>Carregando...</span>
+        <span style={{ fontSize: "12px", color: "#667085", fontWeight: 500 }}>{message || "Carregando..."}</span>
       </div>
     </div>
   );
 }
 import { KovianLogo } from "./components/KovianLogo";
+import { SessionAttendancePanel } from "./components/SessionAttendancePanel";
+import { QuickCheckIn } from "./components/QuickCheckIn";
+import { AgendaSupportPanel } from "./components/AgendaSupportPanel";
+import { StudentDirectoryPanel } from "./components/StudentDirectoryPanel";
 import { useKovianLanguage } from "./lib/i18n";
 import { createSecureIdempotencyKey } from "./lib/secure-id";
-import { listBookings, listCustomers, listServices, listWorkspaces, getTenantBranding, createCustomer, updateCustomer, createService, updateService, updateTenantBranding, createBooking, updateBookingStatus, cancelBooking, listSessions, createSession, listEnrollments, enrollCustomer, cancelEnrollment, checkInEnrollment, listMembershipContracts, createMembershipContract, updateMembershipContractStatus, listTeamMembers, listTeamInvitations, createTeamInvitation, revokeTeamInvitation, redeemTeamInvitation, listAuditEvents, listKoviTools, listKoviToolRuns, requestKoviCustomerCreate, approveKoviToolRun, rejectKoviToolRun, listSaasPlans, listSaasSubscription, startSaasSubscription, createSaasCheckout, cancelSaasSubscription, listSchedulableResources, createSchedulableResource, assignSchedulableResourcesToBooking, listBookingResourceAssignments, clearBookingResourceAssignments, getRetentionInsights, getTenantTimezone, setTenantTimezone, getPublicBookingSettings, updatePublicBookingSettings, type PublicBookingSettings, listBusinessHours, replaceBusinessHours, listCalendarExceptions, upsertCalendarException, getAvailableSlots, type BusinessHours, type BusinessHoursInput, type CalendarException, type CalendarExceptionInput, type AvailableSlot, listFinanceAccounts, listFinanceJournals, getFinanceJournalDetails, getFinanceTrialBalance, getFinanceAccountBalance, listFinanceDocuments, createFinanceDocument, settleFinanceDocument, voidFinanceDocument, createFinanceAccount, postFinanceJournal, reverseFinanceJournal, type FinanceAccount, type FinanceJournal, type FinanceJournalDetail, type FinanceDocument, type FinanceDocumentKind, type FinanceTrialBalanceReport, type FinanceAccountBalance, type FinanceAccountType, type Booking, type Customer, type Service, type TenantBranding, type WorkspaceMembership, type TeamMember, type TeamInvitation, type CreatedTeamInvitation, type TenantAuditEvent, type KoviToolDefinition, type KoviToolRun, type SaasPlan, type SaasSubscription, type ScheduledSession, type EnrollmentRosterEntry, type MembershipContract, type MembershipBillingInterval, type SchedulableResource, type SchedulableResourceType, type RetentionOverview, provisionWorkspace, type CreateWorkspaceRequest, getTenantBusinessProfile, updateTenantBusinessProfile, type TenantBusinessProfile, getTenantOnboardingPreferences, updateTenantOnboardingPreferences, type TenantOnboardingPreferences, uploadTenantLogo, fetchTenantLogo, deleteTenantLogo } from "./lib/api";
+import { listBookings, listServices, listWorkspaces, getTenantBranding, createCustomer, updateCustomer, createService, updateService, updateTenantBranding, createBooking, updateBookingStatus, cancelBooking, listSessions, createSession, listEnrollments, enrollCustomer, cancelEnrollment, updateEnrollmentAttendance, updateSessionAttendanceBulk, closeSessionAttendance, checkInEnrollment, type SessionAttendanceStatus, listMembershipContracts, createMembershipContract, updateMembershipContractStatus, listTeamMembers, listTeamInvitations, createTeamInvitation, revokeTeamInvitation, redeemTeamInvitation, listAuditEvents, listKoviTools, listKoviToolRuns, requestKoviCustomerCreate, approveKoviToolRun, rejectKoviToolRun, listSaasPlans, listSaasSubscription, startSaasSubscription, createSaasCheckout, cancelSaasSubscription, listSchedulableResources, createSchedulableResource, assignSchedulableResourcesToBooking, listBookingResourceAssignments, clearBookingResourceAssignments, getRetentionInsights, getTenantTimezone, setTenantTimezone, getPublicBookingSettings, updatePublicBookingSettings, type PublicBookingSettings, listBusinessHours, replaceBusinessHours, listCalendarExceptions, upsertCalendarException, getAvailableSlots, type BusinessHours, type BusinessHoursInput, type CalendarException, type CalendarExceptionInput, type AvailableSlot, listFinanceAccounts, listFinanceJournals, getFinanceJournalDetails, getFinanceTrialBalance, getFinanceAccountBalance, getFinanceRevenueSummary, type FinanceRevenueSummary, listFinanceDocuments, createFinanceDocument, settleFinanceDocument, voidFinanceDocument, createFinanceAccount, postFinanceJournal, reverseFinanceJournal, type FinanceAccount, type FinanceJournal, type FinanceJournalDetail, type FinanceDocument, type FinanceDocumentKind, type FinanceTrialBalanceReport, type FinanceAccountBalance, type FinanceAccountType, type Booking, type Customer, type Service, type TenantBranding, type WorkspaceMembership, type TeamMember, type TeamInvitation, type CreatedTeamInvitation, type TenantAuditEvent, type KoviToolDefinition, type KoviToolRun, type SaasPlan, type SaasSubscription, type ScheduledSession, type EnrollmentRosterEntry, type MembershipContract, type MembershipBillingInterval, type SchedulableResource, type SchedulableResourceType, type RetentionOverview, provisionWorkspace, type CreateWorkspaceRequest, getTenantBusinessProfile, updateTenantBusinessProfile, type TenantBusinessProfile, getTenantOnboardingPreferences, updateTenantOnboardingPreferences, type TenantOnboardingPreferences, uploadTenantLogo, fetchTenantLogo, deleteTenantLogo, type ApiClientOptions } from "./lib/api";
 
 type LiveConfig = { authority: string; clientId: string; apiBaseUrl: string; redirectUri: string; postLogoutRedirectUri: string };
+
+const DESKTOP_SELECTED_WORKSPACE_KEY = "kovian.desktop.selected-workspace";
+
+function resolveInitialWorkspaceSlug(
+  workspaces: WorkspaceMembership[],
+  privateDesktop: boolean,
+): string {
+  if (workspaces.length === 0) return "";
+
+  if (privateDesktop && typeof window !== "undefined") {
+    try {
+      const savedSlug = window.localStorage.getItem(DESKTOP_SELECTED_WORKSPACE_KEY);
+      if (savedSlug && workspaces.some((workspace) => workspace.tenantSlug === savedSlug)) {
+        return savedSlug;
+      }
+    } catch {
+      // Workspace selection persistence is optional; the authenticated API remains authoritative.
+    }
+
+    const studioWorkspace = workspaces.find(
+      (workspace) => workspace.displayName.trim().toLocaleLowerCase("pt-BR") === "studio rk",
+    );
+    if (studioWorkspace) return studioWorkspace.tenantSlug;
+  }
+
+  return workspaces[0].tenantSlug;
+}
 const env = import.meta.env;
 const config: LiveConfig = {
   authority: (env.VITE_KOVIAN_OIDC_AUTHORITY ?? "").trim(),
@@ -72,7 +121,6 @@ function exportName(prefix: string) {
   return prefix + "-" + new Date().toISOString().slice(0, 10) + ".csv";
 }
 
-
 const CHECKOUT_HOST_SUFFIXES = [
   "stripe.com",
   "mercadopago.com",
@@ -109,7 +157,6 @@ export function validateHostedCheckoutUrl(value: string): string {
   }
   return url.toString();
 }
-
 
 function formatExactLedgerAmount(value: string, currency: string, locale = "pt-BR"): string {
   const match = /^(-?)(\d+)(?:\.(\d+))?$/.exec(value);
@@ -162,6 +209,108 @@ function validateConfig(value: LiveConfig): string | null {
 
 export function AuthGate() {
   const { t } = useKovianLanguage();
+  const isDesktop = useMemo(() => isTauriDesktopRuntime(), []);
+  const [desktopSession, setDesktopSession] = useState<DesktopBootstrapSession | null>(null);
+  const [desktopWorkspaces, setDesktopWorkspaces] = useState<WorkspaceMembership[] | null>(null);
+  const [desktopLoading, setDesktopLoading] = useState(() => isTauriDesktopRuntime());
+  const [desktopLoadingMessage, setDesktopLoadingMessage] = useState<string | null>(null);
+  const [desktopError, setDesktopError] = useState<string | null>(null);
+
+  const initDesktopSession = useCallback(async () => {
+    try {
+      setDesktopLoading(true);
+      setDesktopError(null);
+      setDesktopLoadingMessage(t("Iniciando ambiente KOVIAN 2.0...", "Starting KOVIAN 2.0 desktop environment..."));
+      const session = await bootstrapDesktopSession();
+      if (!session) {
+        throw new Error(t("Não foi possível conectar ao backend local do KOVIAN. O processo pode ainda estar iniciando.", "Could not connect to the local KOVIAN backend. The process may still be starting."));
+      }
+      setDesktopSession(session);
+
+      // Aguarda o backend local responder com resiliência a cold-start
+      const maxAttempts = 35; // até 35 segundos
+      let backendReady = false;
+
+      for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        setDesktopLoadingMessage(
+          t(
+            `Iniciando serviços locais do KOVIAN... (${attempt}/${maxAttempts})`,
+            `Starting local KOVIAN services... (${attempt}/${maxAttempts})`
+          )
+        );
+
+        const health = await checkDesktopBackendHealth();
+        if (health) {
+          if (!health.jarFound) {
+            throw new Error(t("Arquivo executável do backend (JAR) não encontrado.", "Backend executable JAR file was not found."));
+          }
+          if (!health.javaAvailable) {
+            throw new Error(t("Runtime Java 21 não disponível no sistema.", "Java 21 runtime is not available on this system."));
+          }
+          if (health.diagnosticError) {
+            throw new Error(health.diagnosticError);
+          }
+          if (attempt > 4 && !health.managedProcessRunning && !health.reachable) {
+            throw new Error(
+              t(
+                `O processo Java do backend encerrou inesperadamente. Verifique os logs em: ${health.logPath}`,
+                `The backend Java process terminated unexpectedly. Check logs at: ${health.logPath}`
+              )
+            );
+          }
+        }
+
+        try {
+          // Probe rápido no endpoint /api/health (sem preflight CORS)
+          const resp = await fetch(`${session.apiBaseUrl}/api/health`, {
+            signal: AbortSignal.timeout(2000),
+          });
+          if (resp.ok) {
+            backendReady = true;
+            break;
+          }
+        } catch {
+          // Se a sonda webview falhar mas o Rust confirmar porta loopback respondendo, backend está pronto
+          if (health?.reachable) {
+            backendReady = true;
+            break;
+          }
+        }
+
+        await new Promise((r) => setTimeout(r, 1000));
+      }
+
+      if (!backendReady) {
+        throw new Error(
+          t(
+            "Tempo limite excedido ao aguardar a inicialização do backend local. Verifique se o PostgreSQL está ativo ou consulte os logs locais.",
+            "Timed out waiting for local backend initialization. Verify that PostgreSQL is running or consult local logs."
+          )
+        );
+      }
+
+      setDesktopLoadingMessage(t("Carregando espaço de trabalho...", "Loading workspace..."));
+      const ws = await listWorkspaces({
+        baseUrl: session.apiBaseUrl,
+        auth: {
+          mode: "desktop-local",
+          sessionToken: session.sessionToken,
+          loopbackPort: session.port,
+        },
+      });
+      setDesktopWorkspaces(ws);
+    } catch (err) {
+      setDesktopError(err instanceof Error ? err.message : t("Falha na inicialização da sessão desktop.", "Desktop session initialization failed."));
+    } finally {
+      setDesktopLoading(false);
+      setDesktopLoadingMessage(null);
+    }
+  }, [t]);
+
+  useEffect(() => {
+    if (!isDesktop) return;
+    void initDesktopSession();
+  }, [isDesktop, initDesktopSession]);
   const [currentPath, setCurrentPath] = useState(() => {
     if (typeof window !== "undefined") {
       const hash = window.location.hash;
@@ -217,8 +366,11 @@ export function AuthGate() {
     setLandingPreferred(false);
   };
 
-  const publicBookingMatch = currentPath.match(/^\\/(?:book|booking|agendar)\\/([a-z0-9-]+)\\/?$/i);
+  const publicBookingMatch = currentPath.match(/^\/(?:book|booking|agendar)\/([a-z0-9-]+)\/?$/i);
   if (publicBookingMatch) return <Suspense fallback={<KovianPageLoader />}><PublicBookingPage tenantSlug={publicBookingMatch[1]} /></Suspense>;
+
+  const publicAssessmentMatch = currentPath.match(/^\/(?:avaliacao|checkin|form)\/([a-f0-9-]+)\/?$/i);
+  if (publicAssessmentMatch) return <Suspense fallback={<KovianPageLoader />}><PublicAssessmentPage token={publicAssessmentMatch[1]} /></Suspense>;
   if (window.location.pathname === "/demo" || currentPath === "/demo" || currentPath === "/demo/") {
     if (!isDevelopmentBuild) {
       return <SetupError
@@ -260,6 +412,79 @@ export function AuthGate() {
       </Suspense>
     );
   }
+  if (isDesktop) {
+    if (desktopLoading) {
+      return <KovianPageLoader message={desktopLoadingMessage || undefined} />;
+    }
+    if (desktopError) {
+      return (
+        <main className="auth-shell">
+          <section className="auth-card">
+            <span className="auth-mark"><AlertTriangle size={24} color="#ef4444" /></span>
+            <p className="auth-eyebrow">KOVIAN 2.0 | STUDIO RK</p>
+            <h1>{t("Falha na Inicialização Desktop", "Desktop Initialization Failed")}</h1>
+            <p>{desktopError}</p>
+            <div style={{ marginTop: "20px" }}>
+              <button
+                type="button"
+                className="primary-button auth-primary"
+                onClick={() => void initDesktopSession()}
+              >
+                {t("Tentar novamente", "Retry")}
+              </button>
+            </div>
+          </section>
+        </main>
+      );
+    }
+    if (desktopSession && desktopWorkspaces) {
+      if (desktopWorkspaces.length === 0) {
+        return (
+          <FirstAccessWizard
+            apiOptions={{
+            baseUrl: desktopSession.apiBaseUrl,
+            auth: {
+              mode: "desktop-local",
+              sessionToken: desktopSession.sessionToken,
+              loopbackPort: desktopSession.port,
+            },
+          }}
+            onSuccess={(created) => {
+              const membership: WorkspaceMembership = {
+                tenantId: created.tenantId,
+                tenantSlug: created.tenantSlug,
+                displayName: created.displayName,
+                role: created.role,
+                membershipId: created.membershipId,
+              };
+              try {
+                window.localStorage.setItem("kovian.desktop.selected-workspace", created.tenantSlug);
+              } catch {
+                // Persisting the selected workspace is optional; no credentials are stored here.
+              }
+              setDesktopWorkspaces([membership]);
+            }}
+          />
+        );
+      }
+      return (
+        <LiveWorkspace
+          config={{
+            authority: "",
+            clientId: "",
+            apiBaseUrl: desktopSession.apiBaseUrl,
+            redirectUri: "",
+            postLogoutRedirectUri: "",
+          }}
+          desktopSession={desktopSession}
+          initialWorkspaces={desktopWorkspaces}
+          onOpenLanding={handleOpenLanding}
+        />
+      );
+    }
+    return <KovianPageLoader />;
+  }
+
   if (landingPreferred && (currentPath === "/" || currentPath === "" || currentPath === "/landing")) {
     return <Suspense fallback={<KovianPageLoader />}><LandingPage
       canSubscribe={false}
@@ -307,7 +532,7 @@ function SetupError({
     <main className="auth-shell">
       <section className="auth-card">
         <span className="auth-mark"><ShieldCheck size={24}/></span>
-        <p className="auth-eyebrow">KOVIAN | {t("ACESSO AO SEU NEGÓCIO", "ACCESS TO YOUR BUSINESS")}</p>
+        <p className="auth-eyebrow">KOVIAN | {t("ACESSO AO SEU NEG�CIO", "ACCESS TO YOUR BUSINESS")}</p>
         <h1>{t("Estamos preparando seu acesso", "We are preparing your access")}</h1>
         <p>{message}</p>
         <details className="live-advanced-settings"><summary>Detalhes técnicos</summary>
@@ -354,7 +579,6 @@ function SetupError({
           </button>
         </div>
 
-
       </section>
     </main>
   );
@@ -362,10 +586,14 @@ function SetupError({
 
 function LiveWorkspace({
   config: live,
+  desktopSession,
+  initialWorkspaces,
   onOpenLanding,
   onOpenDemo,
 }: {
   config: LiveConfig;
+  desktopSession?: DesktopBootstrapSession | null;
+  initialWorkspaces?: WorkspaceMembership[];
   onOpenLanding?: () => void;
   onOpenDemo?: () => void;
 }) {
@@ -390,24 +618,49 @@ function LiveWorkspace({
       } as Record<string, string>)[value] ?? value)
     : value;
 
-  const [manager] = useState(() => new UserManager({
-    authority: live.authority,
-    client_id: live.clientId,
-    redirect_uri: live.redirectUri,
-    post_logout_redirect_uri: live.postLogoutRedirectUri,
-    response_type: "code",
-    scope: "openid profile email",
-    // The ID token supplies the browser identity; the API access token is audience-restricted.
-    // Avoid an unnecessary userinfo call that may be rejected when the token is issued for kovian-api.
-    loadUserInfo: false,
-    automaticSilentRenew: false,
-    monitorSession: false,
-    userStore: new WebStorageStateStore({ store: window.sessionStorage }),
-    stateStore: new WebStorageStateStore({ store: window.sessionStorage }),
-  }));
-  const [user, setUser] = useState<User | null>(null);
-  const [workspaces, setWorkspaces] = useState<WorkspaceMembership[]>([]);
-  const [selectedSlug, setSelectedSlug] = useState("");
+  const [manager] = useState<UserManager | null>(() => {
+    if (desktopSession) return null;
+    return new UserManager({
+      authority: live.authority,
+      client_id: live.clientId,
+      redirect_uri: live.redirectUri,
+      post_logout_redirect_uri: live.postLogoutRedirectUri,
+      response_type: "code",
+      scope: "openid profile email",
+      loadUserInfo: false,
+      automaticSilentRenew: false,
+      monitorSession: false,
+      userStore: new WebStorageStateStore({ store: window.sessionStorage }),
+      stateStore: new WebStorageStateStore({ store: window.sessionStorage }),
+    });
+  });
+  const [user, setUser] = useState<User | null>(() => {
+    if (desktopSession) {
+      const now = Math.floor(Date.now() / 1000);
+      return new User({
+        access_token: desktopSession.sessionToken,
+        token_type: "Bearer",
+        profile: {
+          iss: "kovian-desktop-local",
+          aud: "kovian-api",
+          sub: "desktop-local-owner",
+          name: "Ruan Kovacs",
+          email: "kovacsruan@gmail.com",
+          preferred_username: "studio-rk-owner",
+          exp: now + 86400 * 365,
+          iat: now,
+        },
+        expires_at: now + 86400 * 365,
+      });
+    }
+    return null;
+  });
+  // The desktop bootstrap already fetched these memberships with the dedicated local auth mode.
+  // Seed the dashboard immediately instead of waiting for a second, OIDC-only request.
+  const [workspaces, setWorkspaces] = useState<WorkspaceMembership[]>(() => initialWorkspaces ?? []);
+  const [selectedSlug, setSelectedSlug] = useState(() =>
+    resolveInitialWorkspaceSlug(initialWorkspaces ?? [], Boolean(desktopSession)),
+  );
   const [showCreateWorkspace, setShowCreateWorkspace] = useState(false);
   const [workspaceForm, setWorkspaceForm] = useState({ businessName: "", businessType: "GENERAL" as CreateWorkspaceRequest["businessType"], timezone: "America/Sao_Paulo", phone: "", website: "" });
   const [businessProfile, setBusinessProfile] = useState<TenantBusinessProfile>({ businessType: "GENERAL", phone: null, website: null, timezone: "America/Sao_Paulo" });
@@ -426,7 +679,13 @@ function LiveWorkspace({
   const [financeJournalDetailLoading, setFinanceJournalDetailLoading] = useState<string | null>(null);
   const [financeBalances, setFinanceBalances] = useState<Record<string, FinanceAccountBalance>>({});
   const [financeTrialBalance, setFinanceTrialBalance] = useState<FinanceTrialBalanceReport | null>(null);
+  const [financeRevenueSummary, setFinanceRevenueSummary] = useState<FinanceRevenueSummary[]>([]);
+  const [financeRevenueDate, setFinanceRevenueDate] = useState("");
+  const [financeRevenueLoading, setFinanceRevenueLoading] = useState(false);
+  const [financeRevenueUnavailable, setFinanceRevenueUnavailable] = useState(false);
   const [financeUnavailable, setFinanceUnavailable] = useState(false);
+  const [financeSubArea, setFinanceSubArea] = useState<"overview" | "receivables" | "payables" | "accounting" | "charges">("overview");
+  const [financeDocumentFormOpen, setFinanceDocumentFormOpen] = useState(false);
   const [businessHours, setBusinessHours] = useState<BusinessHours[]>([]);
   const [availabilityConfigured, setAvailabilityConfigured] = useState(false);
   const [tenantTimezone, setTenantTimezoneState] = useState("UTC");
@@ -504,11 +763,12 @@ function LiveWorkspace({
     return "month";
   });
   const [branding, setBranding] = useState<TenantBranding | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !desktopSession);
   const [dataLoading, setDataLoading] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [customerForm, setCustomerForm] = useState({ fullName: "", email: "", phone: "" });
+  const [isCustomerCreateOpen, setIsCustomerCreateOpen] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
   const [editCustomerForm, setEditCustomerForm] = useState({ fullName: "", email: "", phone: "", notes: "", status: "ACTIVE" as Customer["status"] });
   const [serviceForm, setServiceForm] = useState({ name: "", durationMinutes: "30", price: "0", currency: "BRL" });
@@ -516,7 +776,7 @@ function LiveWorkspace({
   const [editServiceForm, setEditServiceForm] = useState({ name: "", description: "", durationMinutes: "30", price: "0", currency: "BRL", active: true });
   const [bookingForm, setBookingForm] = useState({ customerId: "", serviceId: "", startsAt: "", notes: "", resourceIds: [] as string[] });
   const [sessionForm, setSessionForm] = useState({ serviceId: "", title: "", startsAt: "", endsAt: "", capacity: "10" });
-  const [contractForm, setContractForm] = useState({ customerId: "", planName: "", billingInterval: "MONTHLY" as MembershipBillingInterval, agreedPrice: "0", currency: "BRL", startsOn: new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0,10), endsOn: "" });
+  const [contractForm, setContractForm] = useState({ customerId: "", planName: "", billingInterval: "MONTHLY" as MembershipBillingInterval, agreedPrice: "0", monthlyClassTarget: "", currency: "BRL", startsOn: new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0,10), endsOn: "" });
   const [brandingForm, setBrandingForm] = useState({ businessName: "", shortName: "", accentColor: "#008F78" });
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [logoFilePreviewUrl, setLogoFilePreviewUrl] = useState("");
@@ -524,18 +784,57 @@ function LiveWorkspace({
   const [publicBookingSettings, setPublicBookingSettings] = useState<PublicBookingSettings>({ enabled: false, maxDaysAhead: 90, minimumNoticeMinutes: 60, holdMinutes: 5 });
   const [publicBookingSettingsUnavailable, setPublicBookingSettingsUnavailable] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [activeArea, setActiveArea] = useState<"overview" | "customers" | "trainer" | "agenda" | "services" | "plans" | "finance" | "management">("overview");
+  const [activeArea, setActiveArea] = useState<StudioNavArea | "services" | "plans">("overview");
+  const [agendaSubArea, setAgendaSubArea] = useState<"appointments" | "list" | "classes" | "credits" | "settings">("appointments");
+  const [agendaFocusDate, setAgendaFocusDate] = useState(() => localDateTimeInput().slice(0, 10));
+  const [agendaView, setAgendaView] = useState<OperationalCalendarView>("month");
+  const [agendaBookings, setAgendaBookings] = useState<Booking[]>([]);
+  const [agendaLoading, setAgendaLoading] = useState(false);
+  const [agendaHasMore, setAgendaHasMore] = useState(false);
+  const [agendaLoadingMore, setAgendaLoadingMore] = useState(false);
+  const agendaRequestKeyRef = useRef("");
+  const [agendaBookingFormOpen, setAgendaBookingFormOpen] = useState(false);
+  const [agendaError, setAgendaError] = useState("");
+  const [selectedAgendaBooking, setSelectedAgendaBooking] = useState<Booking | null>(null);
+  const [managementSubArea, setManagementSubArea] = useState<"all" | "studio" | "services" | "team" | "updater" | "mcp" | "audit" | "assistant" | "platform">("all");
+  const [selectedStudent360CustomerId, setSelectedStudent360CustomerId] = useState<string | null>(null);
+
+  const handleOpenStudent360 = (customerId: string) => {
+    setSelectedStudent360CustomerId(customerId);
+    setActiveArea("student360");
+  };
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [globalSearch, setGlobalSearch] = useState("");
   const [onboarding, setOnboarding] = useState({ tenantSlug: "", dismissed: false, guideOpen: false, guideStep: 0 });
   const [onboardingHydratedTenant, setOnboardingHydratedTenant] = useState("");
   const [dataRefresh, setDataRefresh] = useState(0);
   const [searchInput, setSearchInput] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
-  const configError = useMemo(() => validateConfig(live), [live]);
+  const configError = useMemo(() => (desktopSession ? null : validateConfig(live)), [live, desktopSession]);
   const selected = workspaces.find(item => item.tenantSlug === selectedSlug) ?? null;
   const canManageWorkspace = Boolean(selected && ["OWNER", "ADMIN"].includes(selected.role));
+  const financeDocumentsForView = useMemo(() => {
+    if (financeSubArea === "receivables") return financeDocuments.filter((document) => document.kind === "RECEIVABLE");
+    if (financeSubArea === "payables") return financeDocuments.filter((document) => document.kind === "PAYABLE");
+    return financeDocuments;
+  }, [financeDocuments, financeSubArea]);
+  const financeCurrencySummary = useMemo(() => {
+    const totals = new Map<string, { receivable: number; payable: number; openCount: number }>();
+    for (const document of financeDocuments) {
+      const current = totals.get(document.currency) ?? { receivable: 0, payable: 0, openCount: 0 };
+      const outstanding = Number(document.outstandingAmount);
+      if (Number.isFinite(outstanding) && outstanding > 0) {
+        if (document.kind === "RECEIVABLE") current.receivable += outstanding;
+        else current.payable += outstanding;
+        current.openCount += 1;
+      }
+      totals.set(document.currency, current);
+    }
+    return [...totals.entries()].sort(([a], [b]) => a.localeCompare(b));
+  }, [financeDocuments]);
   const onboardingTasks = [
     { id: "brand", title: "Personalize nome e cores", description: "Dê a cara do seu negócio ao workspace.", done: Boolean(branding?.customized), area: "management" as const },
-    { id: "service", title: "Cadastre um serviço", description: "Defina nome, duração e preço.", done: services.some(item => item.active), area: "services" as const },
+    { id: "service", title: "Cadastre um serviço", description: "Defina nome, duração e preço.", done: services.some(item => item.active), area: canManageWorkspace ? "management" as const : "services" as const },
     { id: "hours", title: "Configure a disponibilidade", description: "Ajuste fuso horário e expediente.", done: availabilityConfigured, area: "agenda" as const },
     { id: "customer", title: "Cadastre o primeiro cliente", description: "Comece seu histórico de relacionamento.", done: customers.length > 0, area: "customers" as const },
     { id: "booking", title: "Crie o primeiro agendamento", description: "Conecte cliente, serviço e horário.", done: bookings.length > 0, area: "agenda" as const },
@@ -543,7 +842,7 @@ function LiveWorkspace({
   const onboardingCompleteCount = onboardingTasks.filter(task => task.done).length;
   const guideSteps = canManageWorkspace ? [
     { title: "1. Identidade do seu negócio", description: "Abra Gestão para configurar nome, nome curto e cor principal. A alteração é salva na API do workspace.", area: "management" as const },
-    { title: "2. Seus serviços", description: "Cadastre ao menos um serviço com duração e preço. Só serviços ativos podem ser usados nos agendamentos.", area: "services" as const },
+    { title: "2. Seus serviços", description: "Cadastre ao menos um serviço com duração e preço. Só serviços ativos podem ser usados nos agendamentos.", area: "management" as const },
     { title: "3. Agenda e horários", description: "Defina o fuso horário e o expediente. Depois, use o formulário de agendamento para testar o fluxo com um cliente.", area: "agenda" as const },
     { title: "4. Seus clientes", description: "Cadastre o primeiro cliente e mantenha os contatos e o histórico organizados.", area: "customers" as const },
   ] : [
@@ -566,7 +865,123 @@ function LiveWorkspace({
     }, 250);
     return () => window.clearTimeout(timeoutId);
   }, [auditSearch]);
-  const apiOptions = useMemo(() => user?.access_token ? ({ baseUrl: live.apiBaseUrl, accessToken: user.access_token }) : null, [live.apiBaseUrl, user]);
+  const [connectionStatus, setConnectionStatus] = useState<"online" | "offline" | "checking">("checking");
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setSearchQuery(globalSearch.trim());
+      setSearchInput(globalSearch);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [globalSearch]);
+
+  useEffect(() => {
+    if (!live.apiBaseUrl) {
+      setConnectionStatus("offline");
+      return;
+    }
+
+    let disposed = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let activeController: AbortController | undefined;
+
+    const checkHealth = async () => {
+      activeController = new AbortController();
+      const timeout = setTimeout(() => activeController?.abort(), 5000);
+
+      try {
+        const response = await fetch(`${live.apiBaseUrl}/actuator/health`, {
+          method: "GET",
+          headers: { Accept: "application/json" },
+          cache: "no-store",
+          signal: activeController.signal,
+        });
+
+        if (!disposed) {
+          setConnectionStatus(response.ok ? "online" : "offline");
+        }
+      } catch {
+        if (!disposed) setConnectionStatus("offline");
+      } finally {
+        clearTimeout(timeout);
+        activeController = undefined;
+        if (!disposed) timer = setTimeout(() => void checkHealth(), 30000);
+      }
+    };
+
+    setConnectionStatus("checking");
+    void checkHealth();
+
+    return () => {
+      disposed = true;
+      if (timer) clearTimeout(timer);
+      activeController?.abort();
+    };
+  }, [live.apiBaseUrl]);
+
+  const dynamicNotifications = useMemo(() => {
+    const list: { id: string; title: string; desc: string; time: string }[] = [];
+    const now = new Date();
+
+    const unconfirmedToday = bookings.filter((b) => {
+      const d = new Date(b.startsAt);
+      return b.status === "PENDING" && d.toDateString() === now.toDateString();
+    });
+    if (unconfirmedToday.length > 0) {
+      list.push({
+        id: "unconfirmed-today",
+        title: "Atendimentos pendentes",
+        desc: `${unconfirmedToday.length} agendamento(s) para hoje aguardando confirmação.`,
+        time: "Hoje",
+      });
+    }
+
+    const noShows = bookings.filter((b) => b.status === "NO_SHOW");
+    if (noShows.length > 0) {
+      list.push({
+        id: "recent-noshows",
+        title: "Alunos com faltas",
+        desc: `${noShows.length} falta(s) registrada(s). Envie uma mensagem de acompanhamento.`,
+        time: "Recente",
+      });
+    }
+
+    const inactive = customers.filter((c) => c.status === "INACTIVE");
+    if (inactive.length > 0) {
+      list.push({
+        id: "inactive-students",
+        title: "Alunos inativos",
+        desc: `${inactive.length} aluno(s) inativo(s) disponíveis para plano de reativação.`,
+        time: "Workspace",
+      });
+    }
+
+    return list;
+  }, [bookings, customers]);
+
+  const apiOptions = useMemo<ApiClientOptions | null>(() => {
+    if (desktopSession) {
+      return {
+        baseUrl: desktopSession.apiBaseUrl,
+        auth: {
+          mode: "desktop-local",
+          sessionToken: desktopSession.sessionToken,
+          loopbackPort: desktopSession.port,
+        },
+      };
+    }
+    return user?.access_token ? {
+      baseUrl: live.apiBaseUrl,
+      auth: { mode: "oidc", accessToken: user.access_token },
+    } : null;
+  }, [desktopSession, live.apiBaseUrl, user]);
+
+  // Central bootstrap for desktop auto-updater reconciliation
+  useEffect(() => {
+    void bootstrapDesktopUpdater(apiOptions ?? undefined);
+    if (!apiOptions) return undefined;
+    return startDesktopAutoUpdateMonitor(apiOptions);
+  }, [apiOptions]);
   useEffect(() => {
     if (!selected) { setOnboardingHydratedTenant(""); return; }
     let cancelled = false;
@@ -574,7 +989,7 @@ function LiveWorkspace({
       let saved: { dismissed?: boolean; guideOpen?: boolean; guideStep?: number } = {};
       try { saved = JSON.parse(window.localStorage.getItem("kovian-onboarding:" + selected.tenantSlug) ?? "{}"); } catch { /* Start with a clean guide if storage is unavailable. */ }
       if (cancelled) return;
-      setOnboarding({ tenantSlug: selected.tenantSlug, dismissed: Boolean(saved.dismissed), guideOpen: saved.guideOpen === undefined ? true : Boolean(saved.guideOpen), guideStep: Number.isInteger(saved.guideStep) ? Math.min(guideSteps.length - 1, Math.max(0, saved.guideStep ?? 0)) : 0 });
+      setOnboarding({ tenantSlug: selected.tenantSlug, dismissed: Boolean(saved.dismissed), guideOpen: Boolean(saved.guideOpen), guideStep: Number.isInteger(saved.guideStep) ? Math.min(guideSteps.length - 1, Math.max(0, saved.guideStep ?? 0)) : 0 });
       setOnboardingHydratedTenant(selected.tenantSlug);
     };
     setOnboardingHydratedTenant("");
@@ -767,13 +1182,42 @@ function LiveWorkspace({
 
   const loadWorkspaces = useCallback(async (activeUser: User) => {
     if (!activeUser.access_token) throw new Error("O provedor não retornou access token. Verifique o escopo e a configuração do cliente OIDC.");
-    const options = { baseUrl: live.apiBaseUrl, accessToken: activeUser.access_token };
+
+    const options: ApiClientOptions = desktopSession
+      ? {
+          baseUrl: desktopSession.apiBaseUrl,
+          auth: {
+            mode: "desktop-local",
+            sessionToken: desktopSession.sessionToken,
+            loopbackPort: desktopSession.port,
+          },
+        }
+      : { baseUrl: live.apiBaseUrl, accessToken: activeUser.access_token };
+
     const result = await listWorkspaces(options);
     setWorkspaces(result);
-    setSelectedSlug(current => result.some(item => item.tenantSlug === current) ? current : (result[0]?.tenantSlug ?? ""));
-  }, [live.apiBaseUrl]);
+    setSelectedSlug(current =>
+      result.some(item => item.tenantSlug === current)
+        ? current
+        : resolveInitialWorkspaceSlug(result, Boolean(desktopSession)),
+    );
+  }, [live.apiBaseUrl, desktopSession]);
 
   useEffect(() => {
+    if (!desktopSession || !selectedSlug || !workspaces.some(item => item.tenantSlug === selectedSlug)) return;
+    try {
+      window.localStorage.setItem(DESKTOP_SELECTED_WORKSPACE_KEY, selectedSlug);
+    } catch {
+      // This is a convenience preference only; it never contains credentials or authorization state.
+    }
+  }, [desktopSession, selectedSlug, workspaces]);
+
+  useEffect(() => {
+    if (desktopSession || !manager) {
+      setLoading(false);
+      return;
+    }
+
     let mounted = true;
     const boot = async () => {
       try {
@@ -803,10 +1247,10 @@ function LiveWorkspace({
     manager.events.addUserUnloaded(onUnloaded);
     void boot();
     return () => { mounted = false; manager.events.removeUserLoaded(onLoaded); manager.events.removeUserUnloaded(onUnloaded); };
-  }, [configError, manager]);
+  }, [configError, manager, desktopSession]);
 
   useEffect(() => {
-    if (!user || !user.access_token)
+    if (!user || !user.access_token) return;
     let cancelled = false;
     setLoading(true); setError("");
     void loadWorkspaces(user).catch(cause => { if (!cancelled) setError(cause instanceof Error ? cause.message : "Falha ao carregar workspaces autorizados."); }).finally(() => { if (!cancelled) setLoading(false); });
@@ -820,7 +1264,7 @@ function LiveWorkspace({
     const slug = selected.tenantSlug;
     const load = async () => {
       const outcomes = await Promise.allSettled([
-        listCustomers(slug, apiOptions, { q: searchQuery, limit: 20 }),
+        listAllCustomers(slug, apiOptions, { q: searchQuery }),
         listServices(slug, apiOptions, { q: searchQuery, limit: 20 }),
         listBookings(slug, apiOptions, { q: searchQuery, limit: 20 }),
         getTenantBranding(slug, apiOptions),
@@ -916,6 +1360,112 @@ function LiveWorkspace({
   }, [selected, apiOptions, activeArea, dataRefresh]);
 
   useEffect(() => {
+    if (!selected || !apiOptions || activeArea !== "agenda" || !["appointments", "list"].includes(agendaSubArea)) {
+      setAgendaBookings([]);
+      setAgendaHasMore(false);
+      setAgendaLoading(false);
+      setAgendaLoadingMore(false);
+      return;
+    }
+
+    let cancelled = false;
+    let range: { from: string; to: string };
+    try {
+      range = getOperationalCalendarRange(agendaFocusDate, agendaView, tenantTimezone || "UTC");
+    } catch (cause) {
+      setAgendaBookings([]);
+      setAgendaHasMore(false);
+      setAgendaLoading(false);
+      setAgendaLoadingMore(false);
+      setAgendaError(cause instanceof Error
+        ? cause.message
+        : "Não foi possível determinar o período da agenda.");
+      agendaRequestKeyRef.current = "";
+      return;
+    }
+    const requestKey = selected.tenantSlug + "|" + range.from + "|" + range.to + "|" + agendaSubArea + "|" + dataRefresh;
+    agendaRequestKeyRef.current = requestKey;
+    setAgendaLoadingMore(false);
+    setAgendaLoading(true);
+    setAgendaError("");
+
+    void listBookings(selected.tenantSlug, apiOptions, {
+      from: range.from,
+      to: range.to,
+      limit: 200,
+      offset: 0,
+    })
+      .then((items) => {
+        if (cancelled) return;
+        setAgendaBookings(items);
+        setAgendaHasMore(items.length === 200);
+      })
+      .catch((cause: unknown) => {
+        if (cancelled) return;
+        setAgendaBookings([]);
+        setAgendaHasMore(false);
+        setAgendaError(cause instanceof Error ? cause.message : "Não foi possível carregar os atendimentos deste período.");
+      })
+      .finally(() => {
+        if (!cancelled) setAgendaLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+      if (agendaRequestKeyRef.current === requestKey) agendaRequestKeyRef.current = "";
+    };
+  }, [selected, apiOptions, activeArea, agendaSubArea, agendaFocusDate, agendaView, tenantTimezone, dataRefresh]);
+
+  const loadMoreAgendaBookings = async () => {
+    if (!selected || !apiOptions || agendaLoading || agendaLoadingMore || !agendaHasMore) return;
+
+    let range: { from: string; to: string };
+    try {
+      range = getOperationalCalendarRange(agendaFocusDate, agendaView, tenantTimezone || "UTC");
+    } catch (cause) {
+      setAgendaError(cause instanceof Error
+        ? cause.message
+        : "Não foi possível determinar o período da agenda.");
+      return;
+    }
+    const requestKey = selected.tenantSlug + "|" + range.from + "|" + range.to + "|" + agendaSubArea + "|" + dataRefresh;
+    if (agendaRequestKeyRef.current !== requestKey) return;
+
+    const offset = agendaBookings.length;
+    setAgendaLoadingMore(true);
+    setAgendaError("");
+
+    try {
+      const nextPage = await listBookings(selected.tenantSlug, apiOptions, {
+        from: range.from,
+        to: range.to,
+        limit: 200,
+        offset,
+      });
+
+      if (agendaRequestKeyRef.current !== requestKey) return;
+
+      setAgendaBookings((current) => {
+        const knownIds = new Set(current.map((booking) => booking.id));
+        const uniqueNextPage = nextPage.filter((booking) => {
+          if (knownIds.has(booking.id)) return false;
+          knownIds.add(booking.id);
+          return true;
+        });
+        return uniqueNextPage.length > 0 ? [...current, ...uniqueNextPage] : current;
+      });
+      setAgendaHasMore(nextPage.length === 200);
+    } catch (cause) {
+      if (agendaRequestKeyRef.current !== requestKey) return;
+      setAgendaError(cause instanceof Error
+        ? cause.message
+        : "Não foi possível carregar mais atendimentos deste período.");
+    } finally {
+      if (agendaRequestKeyRef.current === requestKey) setAgendaLoadingMore(false);
+    }
+  };
+
+  useEffect(() => {
     if (!selected || !apiOptions || !["OWNER", "ADMIN", "MANAGER"].includes(selected.role)) {
       setPublicBookingSettings({ enabled: false, maxDaysAhead: 90, minimumNoticeMinutes: 60, holdMinutes: 5 });
       setPublicBookingSettingsUnavailable(false);
@@ -1006,7 +1556,7 @@ function LiveWorkspace({
       listFinanceAccounts(selected.tenantSlug, apiOptions),
       listFinanceJournals(selected.tenantSlug, apiOptions, 30),
       getFinanceTrialBalance(selected.tenantSlug, apiOptions),
-      listFinanceDocuments(selected.tenantSlug, apiOptions, 100),
+      listFinanceDocuments(selected.tenantSlug, apiOptions, 200),
     ]).then(results => {
       if (cancelled) return;
       if (results[0].status === "fulfilled" && results[1].status === "fulfilled" && results[3].status === "fulfilled") {
@@ -1038,6 +1588,79 @@ function LiveWorkspace({
     });
     return () => { cancelled = true; };
   }, [selected, apiOptions, dataRefresh]);
+
+  useEffect(() => {
+    if (!selected || !apiOptions || activeArea !== "finance") {
+      setFinanceRevenueSummary([]);
+      setFinanceRevenueDate("");
+      setFinanceRevenueUnavailable(false);
+      setFinanceRevenueLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    setFinanceRevenueLoading(true);
+    setFinanceRevenueUnavailable(false);
+
+    void getTenantTimezone(selected.tenantSlug, apiOptions)
+      .then(async ({ timezoneId }) => {
+        if (cancelled) return;
+        const parts = new Intl.DateTimeFormat("en-CA", {
+          timeZone: timezoneId,
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+        }).formatToParts(new Date());
+        const part = (type: string) => parts.find((item) => item.type === type)?.value ?? "";
+        const year = part("year");
+        const month = part("month");
+        const day = part("day");
+        const endDate = year + "-" + month + "-" + day;
+        const monthStart = year + "-" + month + "-01";
+        const rollingStartDate = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+        rollingStartDate.setUTCDate(rollingStartDate.getUTCDate() - 29);
+        const rollingStart = rollingStartDate.toISOString().slice(0, 10);
+
+        const summary = await getFinanceRevenueSummary(selected.tenantSlug, {
+          monthStart,
+          rollingStart,
+          endDate,
+          timeZone: timezoneId,
+        }, apiOptions);
+
+        if (cancelled) return;
+        setTenantTimezoneState(timezoneId);
+        setFinanceRevenueSummary(summary);
+        setFinanceRevenueDate(endDate);
+        setFinanceRevenueUnavailable(false);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setFinanceRevenueSummary([]);
+        setFinanceRevenueDate("");
+        setFinanceRevenueUnavailable(true);
+      })
+      .finally(() => {
+        if (!cancelled) setFinanceRevenueLoading(false);
+      });
+
+    return () => { cancelled = true; };
+  }, [selected, apiOptions, activeArea, dataRefresh]);
+
+  const financeOverdueSummary = useMemo(() => {
+    const totals = new Map<string, { amount: number; count: number }>();
+    if (!financeRevenueDate) return [] as Array<[string, { amount: number; count: number }]>;
+    for (const document of financeDocuments) {
+      if (document.kind !== "RECEIVABLE" || document.dueDate >= financeRevenueDate) continue;
+      const amount = Number(document.outstandingAmount);
+      if (!Number.isFinite(amount) || amount <= 0) continue;
+      const current = totals.get(document.currency) ?? { amount: 0, count: 0 };
+      current.amount += amount;
+      current.count += 1;
+      totals.set(document.currency, current);
+    }
+    return [...totals.entries()].sort(([left], [right]) => left.localeCompare(right));
+  }, [financeDocuments, financeRevenueDate]);
 
   const toggleFinanceJournalDetails = async (journalId: string) => {
     if (financeJournalDetails[journalId]) {
@@ -1222,6 +1845,7 @@ function LiveWorkspace({
       }, apiOptions);
       setFinanceDocumentForm(old => ({...old, reference:"", counterpartyName:"", customerId:"", description:"", amount:"", dueDate:""}));
       setFinanceDocumentIdempotencyKey(createSecureIdempotencyKey());
+      setFinanceDocumentFormOpen(false);
       setNotice("Documento criado e competência lançada no livro-razão. Nenhum pagamento bancário foi processado.");
       setDataRefresh(value => value + 1);
     } catch (cause) {
@@ -1293,18 +1917,26 @@ function LiveWorkspace({
   };
 
   const signIn = async () => {
+    if (!manager) return;
     setError("");
     try { await manager.signinRedirect(); }
     catch (cause) { setError(cause instanceof Error ? cause.message : "Não foi possível iniciar o login."); }
   };
-  const signOut = async () => { setError(""); try { await manager.signoutRedirect(); } catch (cause) { setError(cause instanceof Error ? cause.message : "Não foi possível iniciar o encerramento da sessão no provedor."); } };
+  const signOut = async () => {
+    setError("");
+    if (!manager) {
+      setNotice(t("Modo desktop autônomo (Studio RK). Para sair, feche o aplicativo.", "Autonomous desktop mode (Studio RK). To exit, close the application."));
+      return;
+    }
+    try { await manager.signoutRedirect(); } catch (cause) { setError(cause instanceof Error ? cause.message : "Não foi possível iniciar o encerramento da sessão no provedor."); }
+  };
   const refresh = async () => { if (!user) return; setLoading(true); setDataRefresh(value => value + 1); try { await loadWorkspaces(user); } catch (cause) { setError(cause instanceof Error ? cause.message : "Falha ao atualizar workspaces."); } finally { setLoading(false); } };
   const submitCustomer = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault(); if (!selected || !apiOptions || saving) return;
     const fullName = customerForm.fullName.trim();
     if (!fullName) { setError("Informe o nome completo do cliente."); return; }
     setSaving(true); setError("");
-    try { const created = await createCustomer(selected.tenantSlug, { fullName, email: customerForm.email.trim() || null, phone: customerForm.phone.trim() || null }, apiOptions); setCustomers(old => [created, ...old.filter(item => item.id !== created.id)].slice(0, 20)); setCustomerForm({ fullName: "", email: "", phone: "" }); setNotice("Cliente salvo na API do workspace."); }
+    try { const created = await createCustomer(selected.tenantSlug, { fullName, email: customerForm.email.trim() || null, phone: customerForm.phone.trim() || null }, apiOptions); setCustomers(old => [created, ...old.filter(item => item.id !== created.id)].slice(0, 20)); setCustomerForm({ fullName: "", email: "", phone: "" }); setIsCustomerCreateOpen(false); setNotice("Cliente salvo na API do workspace."); }
     catch (cause) { setError(cause instanceof Error ? cause.message : "Não foi possível criar o cliente."); }
     finally { setSaving(false); }
   };
@@ -1330,7 +1962,7 @@ function LiveWorkspace({
     const selectedProfessional = selectedResourceIds.some(id=>schedulableResources.some(resource=>resource.id===id&&resource.active&&resource.type==="PROFESSIONAL"));
     if (activeProfessionalExists && !selectedProfessional) { setError("Selecione um profissional ou escolha um horário disponível para reservar a capacidade correta."); return; }
     setSaving(true); setError("");
-    try { const created = await createBooking(selected.tenantSlug, { customerId: bookingForm.customerId, serviceId: service.id, startsAt: start.toISOString(), notes: bookingForm.notes.trim() || null, idempotencyKey: createSecureIdempotencyKey(), resourceIds: selectedResourceIds }, apiOptions); setBookings(old => [created,...old.filter(item=>item.id!==created.id)].slice(0,20)); setBookingForm({customerId:"",serviceId:"",startsAt:"",notes:"",resourceIds:[]}); setSelectedSlotResourceId(null); setNotice("Agendamento criado e auditado pela API."); }
+    try { const created = await createBooking(selected.tenantSlug, { customerId: bookingForm.customerId, serviceId: service.id, startsAt: start.toISOString(), notes: bookingForm.notes.trim() || null, idempotencyKey: createSecureIdempotencyKey(), resourceIds: selectedResourceIds }, apiOptions); setBookings(old => [created,...old.filter(item=>item.id!==created.id)].slice(0,20)); setBookingForm({customerId:"",serviceId:"",startsAt:"",notes:"",resourceIds:[]}); setSelectedSlotResourceId(null); setAgendaBookingFormOpen(false); setAgendaBookings(old=>[created,...old.filter(item=>item.id!==created.id)]); setDataRefresh(value=>value+1); setNotice("Agendamento criado e auditado pela API."); }
     catch (cause) { setError(cause instanceof Error ? cause.message : "Não foi possível criar o agendamento."); }
     finally { setSaving(false); }
   };
@@ -1394,9 +2026,10 @@ function LiveWorkspace({
   const submitContract = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault(); if (!selected || !apiOptions || saving) return;
     const price=Number(contractForm.agreedPrice);
-    if (!contractForm.customerId || !contractForm.planName.trim() || !Number.isFinite(price) || price<0 || !/^[A-Z]{3}$/.test(contractForm.currency) || (contractForm.endsOn && contractForm.endsOn<contractForm.startsOn)) { setError("Confira cliente, plano, preço, moeda e período do contrato."); return; }
+    const monthlyClassTarget=contractForm.monthlyClassTarget.trim()===""?null:Number(contractForm.monthlyClassTarget);
+    if (!contractForm.customerId || !contractForm.planName.trim() || !Number.isFinite(price) || price<0 || !/^[A-Z]{3}$/.test(contractForm.currency) || (monthlyClassTarget!==null && (!Number.isInteger(monthlyClassTarget)||monthlyClassTarget<1||monthlyClassTarget>500)) || (contractForm.endsOn && contractForm.endsOn<contractForm.startsOn)) { setError("Confira cliente, plano, preço, meta mensal (1 a 500, se informada), moeda e período do contrato."); return; }
     setSaving(true); setError("");
-    try { const created=await createMembershipContract(selected.tenantSlug,{customerId:contractForm.customerId,planName:contractForm.planName.trim(),billingInterval:contractForm.billingInterval,agreedPrice:price,currency:contractForm.currency,startsOn:contractForm.startsOn,endsOn:contractForm.endsOn||null},apiOptions); setContracts(old=>[created,...old]); setContractForm(old=>({...old,customerId:"",planName:"",agreedPrice:"0",endsOn:""})); setNotice("Contrato registrado pela API. Isso não executa cobrança."); }
+    try { const created=await createMembershipContract(selected.tenantSlug,{customerId:contractForm.customerId,planName:contractForm.planName.trim(),billingInterval:contractForm.billingInterval,agreedPrice:price,monthlyClassTarget,currency:contractForm.currency,startsOn:contractForm.startsOn,endsOn:contractForm.endsOn||null},apiOptions); setContracts(old=>[created,...old]); setContractForm(old=>({...old,customerId:"",planName:"",agreedPrice:"0",monthlyClassTarget:"",endsOn:""})); setNotice("Contrato registrado pela API. Isso não executa cobrança."); }
     catch(cause){setError(cause instanceof Error?cause.message:"Não foi possível criar o contrato.");} finally{setSaving(false);}
   };
   const savePublicBookingSettings = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -1459,7 +2092,31 @@ function LiveWorkspace({
   };
   const loadRoster = async (sessionId: string) => { if (!selected || !apiOptions) throw new Error("Selecione seu negócio antes de continuar."); const roster = await listEnrollments(selected.tenantSlug, sessionId, apiOptions); setSessionRosters(old => ({ ...old, [sessionId]: roster })); };
   const addEnrollment = async (session: ScheduledSession, customerId: string) => { if(!selected || !apiOptions || !customerId || saving) return; setSaving(true);setError(""); try{await enrollCustomer(selected.tenantSlug,session.id,customerId,apiOptions);await loadRoster(session.id);const fresh=await listSessions(selected.tenantSlug,apiOptions);setSessions(fresh);setNotice("Matrícula processada pela API, incluindo lista de espera quando aplicável.");}catch(cause){setError(cause instanceof Error?cause.message:"Não foi possível matricular o cliente.");}finally{setSaving(false);} };
-  const updateEnrollment = async (session: ScheduledSession, enrollment: EnrollmentRosterEntry, action: "checkin"|"cancel") => { if(!selected || !apiOptions || saving) return; setSaving(true);setError("");try{if(action==="checkin") await checkInEnrollment(selected.tenantSlug,session.id,enrollment.id,apiOptions);else await cancelEnrollment(selected.tenantSlug,session.id,enrollment.id,apiOptions);await loadRoster(session.id);setSessions(await listSessions(selected.tenantSlug,apiOptions));setNotice(action==="checkin"?"Presença registrada.":"Matrícula cancelada.");}catch(cause){setError(cause instanceof Error?cause.message:"Não foi possível atualizar a matrícula.");}finally{setSaving(false);} };
+  const cancelRosterEnrollment = async (session: ScheduledSession, enrollment: EnrollmentRosterEntry) => { if(!selected || !apiOptions || saving) return; setSaving(true);setError("");try{await cancelEnrollment(selected.tenantSlug,session.id,enrollment.id,apiOptions);await loadRoster(session.id);setSessions(await listSessions(selected.tenantSlug,apiOptions));setNotice("Inscrição cancelada.");}catch(cause){setError(cause instanceof Error?cause.message:"Não foi possível cancelar a inscrição.");}finally{setSaving(false);} };
+  const registerQuickCheckIn = async (session: ScheduledSession, customerId: string) => {
+    if (!selected || !apiOptions || saving) throw new Error("Selecione o workspace e aguarde as operações em andamento.");
+    setSaving(true); setError("");
+    try {
+      const roster = await listEnrollments(selected.tenantSlug, session.id, apiOptions);
+      const enrollment = roster.find(item => item.customerId === customerId && item.status === "BOOKED");
+      if (!enrollment) throw new Error("O aluno não possui inscrição pendente nesta turma. Confira a turma selecionada.");
+      await checkInEnrollment(selected.tenantSlug, session.id, enrollment.id, apiOptions);
+      const [freshRoster, freshSessions] = await Promise.all([
+        listEnrollments(selected.tenantSlug, session.id, apiOptions),
+        listSessions(selected.tenantSlug, apiOptions),
+      ]);
+      setSessionRosters(old => ({ ...old, [session.id]: freshRoster }));
+      setSessions(freshSessions);
+      setDataRefresh(value => value + 1);
+      setNotice("Check-in registrado com sucesso.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const setRosterAttendance = async (session: ScheduledSession, enrollment: EnrollmentRosterEntry, status: SessionAttendanceStatus) => { if(!selected || !apiOptions || saving) return; setSaving(true);setError("");try{await updateEnrollmentAttendance(selected.tenantSlug,session.id,enrollment.id,status,apiOptions);await loadRoster(session.id);setSessions(await listSessions(selected.tenantSlug,apiOptions));setNotice(status==="ATTENDED"?"Presença registrada.":"Falta registrada.");}catch(cause){setError(cause instanceof Error?cause.message:"Não foi possível atualizar a presença.");}finally{setSaving(false);} };
+  const setBulkRosterAttendance = async (session: ScheduledSession, status: SessionAttendanceStatus) => { if(!selected || !apiOptions || saving) return; const pendingIds=(sessionRosters[session.id]??[]).filter(item=>item.status==="BOOKED").map(item=>item.id);if(!pendingIds.length)return;setSaving(true);setError("");try{const result=await updateSessionAttendanceBulk(selected.tenantSlug,session.id,pendingIds,status,apiOptions);await loadRoster(session.id);setSessions(await listSessions(selected.tenantSlug,apiOptions));setNotice(result.updatedCount+" "+(result.updatedCount===1?"aluno atualizado":"alunos atualizados")+" como "+(status==="ATTENDED"?"presente":"falta")+".");}catch(cause){setError(cause instanceof Error?cause.message:"Não foi possível aplicar a chamada em lote.");}finally{setSaving(false);} };
+  const finishSessionAttendance = async (session: ScheduledSession) => { if(!selected || !apiOptions || saving)return;const pending=(sessionRosters[session.id]??[]).filter(item=>item.status==="BOOKED").length;const message=pending>0?"Encerrar a chamada? Os "+pending+" aluno(s) ainda pendentes serão registrados como falta. Esta ação concluirá a turma.":"Encerrar a chamada e concluir esta turma?";if(!window.confirm(message))return;setSaving(true);setError("");try{const result=await closeSessionAttendance(selected.tenantSlug,session.id,apiOptions);setSessions(old=>old.map(item=>item.id===result.session.id?result.session:item));await loadRoster(session.id);setNotice("Chamada encerrada. "+result.markedAbsent+" "+(result.markedAbsent===1?"falta foi registrada.":"faltas foram registradas."));}catch(cause){setError(cause instanceof Error?cause.message:"Não foi possível encerrar a chamada.");}finally{setSaving(false);} };
   const editCustomer = (customer: Customer) => {
     setEditingCustomer(customer);
     setEditCustomerForm({ fullName: customer.fullName, email: customer.email ?? "", phone: customer.phone ?? "", notes: customer.notes ?? "", status: customer.status });
@@ -1492,7 +2149,7 @@ function LiveWorkspace({
   const changeBookingStatus = async (booking: Booking, status: Booking["status"]) => {
     if (!selected || !apiOptions || saving) return;
     setSaving(true); setError("");
-    try { const updated = status === "CANCELLED" ? await cancelBooking(selected.tenantSlug, booking.id, apiOptions) : await updateBookingStatus(selected.tenantSlug, booking.id, { status }, apiOptions); setBookings(old => old.map(item => item.id === updated.id ? updated : item)); setNotice("Status do agendamento atualizado pela API."); }
+    try { const updated = status === "CANCELLED" ? await cancelBooking(selected.tenantSlug, booking.id, apiOptions) : await updateBookingStatus(selected.tenantSlug, booking.id, { status }, apiOptions); setBookings(old => old.map(item => item.id === updated.id ? updated : item)); setAgendaBookings(old => old.map(item => item.id === updated.id ? updated : item)); setSelectedAgendaBooking(current => current?.id === updated.id ? updated : current); setNotice("Status do agendamento atualizado pela API."); }
     catch (cause) { setError(cause instanceof Error ? cause.message : "Não foi possível atualizar o agendamento."); }
     finally { setSaving(false); }
   };
@@ -1519,31 +2176,189 @@ function LiveWorkspace({
     }}
   /></Suspense>;
 
-  return <main className="live-shell"><header className="live-header"><div className="live-brand"><span className="auth-mark"><ShieldCheck size={21}/></span><div><strong>{branding?.businessName || selected?.displayName || "Kovian"}</strong><small>{t("Seu negócio organizado", "Your business, organized")}</small></div></div><div className="live-actions"><button className="secondary-button" onClick={() => void signOut()}><LogOut size={15}/> {t("Sair", "Sign out")}</button></div></header>
-    <section className="live-content" data-active-area={activeArea}><div className="live-welcome"><div><p className="auth-eyebrow">{t("SEU ESPAÇO", "YOUR SPACE")}</p><h1>{t("O que vamos organizar hoje?", "What would you like to organize today?")}</h1><p>{t("Alunos, treinos, horários e dinheiro em um só lugar.", "Students, training, schedule, and money in one place.")}</p></div></div>
-    {selected && <nav className="live-module-nav" aria-label={t("Navegação principal do KOVIAN", "KOVIAN main navigation")}>
-      <button type="button" className={activeArea==="overview"?"active":""} aria-current={activeArea==="overview"?"page":undefined} onClick={()=>setActiveArea("overview")}><LayoutDashboard size={18}/>{t("Início", "Home")}</button>
-      <button type="button" className={activeArea==="customers"?"active":""} aria-current={activeArea==="customers"?"page":undefined} onClick={()=>setActiveArea("customers")}><Users size={18}/>{t("Alunos", "Students")}</button>
-      <button type="button" className={activeArea==="trainer"?"active":""} aria-current={activeArea==="trainer"?"page":undefined} onClick={()=>setActiveArea("trainer")}><Activity size={18}/>{t("Treinador", "Trainer")}</button>
-      <button type="button" className={activeArea==="agenda"?"active":""} aria-current={activeArea==="agenda"?"page":undefined} onClick={()=>setActiveArea("agenda")}><CalendarDays size={18}/>{t("Agenda", "Schedule")}</button>
-      <button type="button" className={activeArea==="finance"?"active":""} aria-current={activeArea==="finance"?"page":undefined} onClick={()=>setActiveArea("finance")}><Wallet size={18}/>{t("Dinheiro", "Money")}</button>
-    </nav>}
+  return (
+    <div className="studio-app-shell">
+      {selected && (
+        <StudioRkSidebar
+          activeArea={activeArea as StudioNavArea}
+          onSelectArea={(area) => { if (area === "management") setManagementSubArea("all"); setActiveArea(area); }}
+          userName={(typeof user?.profile?.name === "string" ? user.profile.name.trim() : "") || "Usuário"}
+          userRole={selected.role === "OWNER" ? t("Proprietário", "Owner") : selected.role === "ADMIN" ? t("Administrador", "Administrator") : selected.role === "MANAGER" ? t("Gerente", "Manager") : selected.role === "VIEWER" ? t("Somente leitura", "Read only") : t("Equipe", "Staff")}
+          canManage={["OWNER", "ADMIN"].includes(selected.role)}
+          onSignOut={() => void signOut()}
+          unreadMessagesCount={dynamicNotifications.length}
+          isMobileOpen={isMobileMenuOpen}
+          onCloseMobile={() => setIsMobileMenuOpen(false)}
+        />
+      )}
+      <div className="studio-main-viewport">
+        {selected && (
+          <StudioRkTopBar
+            searchQuery={globalSearch}
+            onSearchChange={setGlobalSearch}
+            onToggleMobileMenu={() => setIsMobileMenuOpen((v) => !v)}
+            isMobileMenuOpen={isMobileMenuOpen}
+            canManage={["OWNER", "ADMIN"].includes(selected.role)}
+            notifications={dynamicNotifications}
+            pendingActionsCount={dynamicNotifications.length}
+            connectionStatus={connectionStatus}
+            onSelectAction={(actionKey) => {
+              const destinations: Record<string, StudioNavArea> = {
+                overview: "overview",
+                student360: "student360",
+                tracking: "tracking",
+                customers: "customers",
+                agenda: "agenda",
+                finance: "finance",
+                trainer: "trainer",
+                messages: "messages",
+                assessments: "assessments",
+                nutrition: "nutrition",
+                reports: "reports",
+                management: "management",
+                avaliacao: "assessments",
+                presencial: "agenda",
+                online: "agenda",
+                funcional_adulto: "agenda",
+                funcional_kids: "agenda",
+                retorno: "agenda",
+              };
+              const destination = destinations[actionKey];
+              if (destination) { if (destination === "management") setManagementSubArea("all"); setActiveArea(destination); }
+            }}
+          />
+        )}
+        <main className="live-shell">
+    <section className="live-content" data-active-area={activeArea}>{activeArea !== "overview" ? <div className="live-welcome"><div><p className="auth-eyebrow">{t("SEU ESPAÇO", "YOUR SPACE")}</p><h1>{activeArea === "customers" ? t("Alunos", "Students") : activeArea === "student360" ? "Aluno 360°" : activeArea === "agenda" ? t("Agenda", "Schedule") : activeArea === "tracking" ? "Acompanhamento Integrado" : activeArea === "finance" ? t("Financeiro", "Finances") : activeArea === "trainer" ? "Treinador Ruan IA" : t("Configurações", "Settings")}</h1><p>{activeArea === "customers" ? "Cadastros e relacionamento com seus alunos." : activeArea === "student360" ? "Prontuário unificado, treinos, frequência, avaliações, nutrição e inteligência clínica." : activeArea === "agenda" ? "Organize horários, atendimentos e turmas." : activeArea === "tracking" ? "Gestão integrada de treinos, avaliações físicas, nutrição e evolução do Studio RK." : activeArea === "finance" ? "Acompanhe pagamentos e movimentações do Studio." : activeArea === "trainer" ? "Organize treinos, avaliações e acompanhamento com o Treinador Ruan." : "Serviços, planos, equipe e integrações do seu negócio."}</p></div></div> : <div className="sr-only"><h1>{t("O que vamos organizar hoje?", "What would you like to organize today?")}</h1><p>Meu dia de trabalho</p></div>}
+
+    {selected && apiOptions && activeArea === "overview" && (
+      <MyDayPanel
+        tenantSlug={selected.tenantSlug}
+        apiOptions={apiOptions}
+        timeZone={tenantTimezone}
+        onNavigateToTrainer={() => setActiveArea("trainer")}
+        onNavigateToAgenda={() => setActiveArea("agenda")}
+        onNavigateToFinance={() => setActiveArea("finance")}
+        onNavigateToCustomers={() => setActiveArea("customers")}
+        onNavigateToMessages={() => setActiveArea("messages")}
+        onNavigateToStudent360={handleOpenStudent360}
+      />
+    )}
+    {selected && apiOptions && activeArea === "tracking" && (
+      <TrackingHubPanel
+        tenantSlug={selected.tenantSlug}
+        customers={customers}
+        apiOptions={apiOptions}
+        onNavigateToStudent360={handleOpenStudent360}
+      />
+    )}
     {selected && apiOptions && activeArea === "trainer" && <TrainerModulePanel tenantSlug={selected.tenantSlug} apiOptions={apiOptions} />}
+    {selected && apiOptions && activeArea === "student360" && (
+      <div data-module="student360" style={{ width: "100%" }}>
+        <Student360Panel
+          tenantSlug={selected.tenantSlug}
+          initialCustomerId={selectedStudent360CustomerId}
+          apiOptions={apiOptions}
+          onBackToCustomers={() => setActiveArea("customers")}
+          onNavigateToTrainer={() => setActiveArea("trainer")}
+        />
+      </div>
+    )}
+    {selected && activeArea === "assessments" && (
+      <div data-module="assessments" style={{ width: "100%" }}>
+        <PhysicalAssessmentsPanel customers={customers} tenantSlug={selected.tenantSlug} apiOptions={apiOptions} />
+      </div>
+    )}
+    {selected && apiOptions && activeArea === "nutrition" && (
+      <div data-module="nutrition" style={{ width: "100%" }}>
+        <NutritionModulePanel tenantSlug={selected.tenantSlug} apiOptions={apiOptions} />
+      </div>
+    )}
+    {selected && activeArea === "reports" && (
+      <div data-module="reports" style={{ width: "100%" }}>
+        <ReportsModulePanel
+          customers={customers}
+          bookings={bookings}
+          services={services}
+          tenantSlug={selected.tenantSlug}
+          apiOptions={apiOptions ?? undefined}
+        />
+      </div>
+    )}
+    {selected && activeArea === "messages" && (
+      <div data-module="messages" style={{ width: "100%" }}>
+        <MessagesModulePanel customers={customers} tenantSlug={selected.tenantSlug} apiOptions={apiOptions} onOpenStudent360={handleOpenStudent360} />
+      </div>
+    )}
+    {selected && apiOptions && activeArea === "management" && ["OWNER", "ADMIN"].includes(selected.role) && (
+      <>
+        {managementSubArea !== "all" && (
+          <div className="management-back-row">
+            <button type="button" className="secondary-button" onClick={() => setManagementSubArea("all")}>← Administração</button>
+            <span>{({
+              studio: "Studio RK & Marca",
+              services: "Serviços & Planos",
+              team: "Equipe & Acessos",
+              updater: "Desktop & Atualizações",
+              mcp: "Integrações & MCP",
+              audit: "Auditoria & Segurança",
+              assistant: "IA & Operações",
+              platform: "Plano KOVIAN",
+            } as Record<Exclude<typeof managementSubArea, "all">, string>)[managementSubArea]}</span>
+          </div>
+        )}
+        {managementSubArea === "all" && (
+          <section className="management-overview">
+            <div className="management-overview-heading">
+              <div><h2>O que deseja configurar?</h2><p>Escolha uma área. Os detalhes técnicos ficam separados das tarefas do dia a dia.</p></div>
+            </div>
+            <div className="management-shortcuts">
+              {[
+                { key: "studio", title: "Studio RK & Marca", description: "Identidade visual e dados do negócio." },
+                { key: "services", title: "Serviços & Planos", description: "Serviços, contratos e condições." },
+                { key: "team", title: "Equipe & Acessos", description: "Integrantes, permissões e convites." },
+                { key: "updater", title: "Desktop & Atualizações", description: "Versão instalada e canal de atualização." },
+                { key: "mcp", title: "Integrações & MCP", description: "Conexões externas e ferramentas." },
+                { key: "audit", title: "Auditoria & Segurança", description: "Histórico de ações e controles." },
+                { key: "assistant", title: "IA & Operações", description: "Aprovações e atividade do assistente." },
+                { key: "platform", title: "Plano KOVIAN", description: "Assinatura da plataforma, separada do Studio." },
+              ].map((item) => (
+                <button type="button" className="management-shortcut-card" key={item.key} onClick={() => setManagementSubArea(item.key as typeof managementSubArea)}>
+                  <strong>{item.title}</strong>
+                  <span>{item.description}</span>
+                  <span className="management-shortcut-action">Abrir área →</span>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+        <div style={{ display: managementSubArea === "updater" ? undefined : "none" }}>
+          <AutoUpdateSettingsPanel tenantSlug={selected.tenantSlug} apiOptions={apiOptions} />
+        </div>
+        <div style={{ display: managementSubArea === "mcp" ? undefined : "none" }}>
+        <details className="live-panel live-advanced-settings live-settings-integrations" data-module="management" open={managementSubArea === "mcp"}>
+          <summary>Integrações e conexões avançadas</summary>
+          <p className="live-help-note">Área técnica para conectar serviços externos. Não é necessária para cadastrar alunos, organizar a agenda ou controlar o financeiro.</p>
+          <McpConnectionManagerPanel tenantSlug={selected.tenantSlug} apiOptions={apiOptions} />
+        </details>
+      </div>
+      </>
+    )}
     {error && <p className="auth-error" role="alert"><AlertTriangle size={16}/>{error}</p>}{notice && <p className="auth-notice" role="status">{notice}</p>}
     {!selected && <details className="live-workspace-switcher">
-      <summary>{t("Configurar meu negócio", "Set up my business")} <small>{selected?.displayName ?? t("Escolher negócio", "Choose business")}</small></summary>
-    <section className="live-panel"><label className="live-label" htmlFor="workspace-choice">{t("Meu negócio", "My business")}</label><div className="workspace-select-row"><Building2 size={18}/><select id="workspace-choice" value={selectedSlug} onChange={event => setSelectedSlug(event.target.value)} disabled={!workspaces.length || loading}>{workspaces.map(item => <option key={item.membershipId} value={item.tenantSlug}>{item.displayName} · {item.role}</option>)}</select></div>{!loading && workspaces.length === 0 && <p>{t("Ainda não encontramos seu negócio. Se você recebeu um convite da equipe, aceite abaixo.", "We could not find your business yet. If you received a team invitation, accept it below.")}</p>}{!loading && <form className="live-inline-form" onSubmit={submitInvitationRedemption}><h3>{t("Entrar em outro negócio por convite", "Join another business by invitation")}</h3><label>{t("Código do convite", "Invitation code")}<input required minLength={32} maxLength={128} autoComplete="off" value={invitationTokenToRedeem} onChange={event=>setInvitationTokenToRedeem(event.target.value)} placeholder={t("Cole o código recebido", "Paste the invitation code")}/></label><button className="primary-button" disabled={saving||!invitationTokenToRedeem.trim()}>{t("Aceitar convite", "Accept invitation")}</button><p className="live-help-note">{t("Entre com o e-mail verificado que recebeu o convite. O token é usado apenas nesta solicitação; a associação só é ativada após a validação pelo servidor.", "Sign in with the verified email that received the invitation. The token is used only for this request; membership is activated only after server validation.")}</p></form>}{!loading && workspaces.length > 0 && <button type="button" className="secondary-button" onClick={() => setShowCreateWorkspace(value => !value)}>{showCreateWorkspace ? t("Cancelar", "Cancel") : t("Criar outro negócio", "Create another business")}</button>}{!loading && (showCreateWorkspace || workspaces.length === 0) && <form className="live-inline-form live-workspace-create" onSubmit={submitWorkspaceCreation}><h3>{t("Vamos configurar seu negócio", "Let’s set up your business")}</h3><p className="live-help-note">{t("Cria o espaço do negócio e sua associação de proprietário. Use o e-mail verificado da conta conectada; não é necessário informar senha ou dados de cartão aqui.", "Creates the business workspace and owner membership. Use the verified email of the connected account; you do not need to enter a password or card details here.")}</p><label>{t("Nome do negócio", "Business name")}<input required minLength={2} maxLength={180} value={workspaceForm.businessName} onChange={event => setWorkspaceForm(old => ({...old,businessName:event.target.value}))} placeholder={t("Ex.: Studio Movimento", "e.g. Movement Studio")}/></label><label>{t("Segmento", "Business type")}<select required value={workspaceForm.businessType} onChange={event => setWorkspaceForm(old => ({...old,businessType:event.target.value as CreateWorkspaceRequest["businessType"]}))}><option value="GENERAL">{t("Serviços em geral", "General services")}</option><option value="FITNESS">{t("Fitness e atividade física", "Fitness and physical activity")}</option><option value="BEAUTY">{t("Beleza e estética", "Beauty and aesthetics")}</option><option value="HEALTH">{t("Saúde", "Healthcare")}</option><option value="EDUCATION">{t("Educação", "Education")}</option><option value="CONSULTING">{t("Consultoria", "Consulting")}</option><option value="OTHER">{t("Outro", "Other")}</option></select></label><label>{t("Fuso horário", "Time zone")}<select required value={workspaceForm.timezone} onChange={event => setWorkspaceForm(old => ({...old,timezone:event.target.value}))}><option value="America/Sao_Paulo">Brasília (America/Sao_Paulo)</option><option value="America/Manaus">Manaus (America/Manaus)</option><option value="America/Belem">Belém (America/Belem)</option><option value="America/Fortaleza">Fortaleza (America/Fortaleza)</option><option value="America/Rio_Branco">Rio Branco (America/Rio_Branco)</option><option value="Europe/Lisbon">Lisboa (Europe/Lisbon)</option><option value="UTC">UTC</option></select></label><label>{t("Telefone comercial", "Business phone")}<input type="tel" maxLength={40} value={workspaceForm.phone} onChange={event => setWorkspaceForm(old => ({...old,phone:event.target.value}))} placeholder={t("Opcional", "Optional")}/></label><label>{t("Site do negócio", "Business website")}<input type="url" maxLength={500} value={workspaceForm.website} onChange={event => setWorkspaceForm(old => ({...old,website:event.target.value}))} placeholder="https://yourwebsite.com"/></label><button className="primary-button" disabled={saving||!workspaceForm.businessName.trim()}>{saving ? t("Criando seu negócio…", "Creating your business…") : t("Criar meu negócio", "Create my business")}</button></form>}</section>
+      <summary>{t("Configurar meu negócio", "Set up my business")} <small>{t("Escolher negócio", "Choose business")}</small></summary>
+    <section className="live-panel"><label className="live-label" htmlFor="workspace-choice">{t("Meu negócio", "My business")}</label><div className="workspace-select-row"><Building2 size={18}/><select id="workspace-choice" value={selectedSlug} onChange={event => setSelectedSlug(event.target.value)} disabled={!workspaces.length || loading}>{workspaces.map(item => <option key={item.membershipId} value={item.tenantSlug}>{item.displayName} · {item.role}</option>)}</select></div>{!loading && workspaces.length === 0 && <p>{t("Ainda não encontramos seu negócio. Se você recebeu um convite da equipe, aceite abaixo.", "We could not find your business yet. If you received a team invitation, accept it below.")}</p>}{!loading && <form className="live-inline-form" onSubmit={submitInvitationRedemption}><h3>{t("Entrar em outro negócio por convite", "Join another business by invitation")}</h3><label>{t("Código do convite", "Invitation code")}<input required minLength={32} maxLength={128} autoComplete="off" value={invitationTokenToRedeem} onChange={event=>setInvitationTokenToRedeem(event.target.value)} placeholder={t("Cole o código recebido", "Paste the invitation code")}/></label><button className="primary-button" disabled={saving||!invitationTokenToRedeem.trim()}>{t("Aceitar convite", "Accept invitation")}</button><p className="live-help-note">{t("Entre com o e-mail verificado que recebeu o convite. O token é usado apenas nesta solicitação; a associação só é ativada após a validação pelo servidor.", "Sign in with the verified email that received the invitation. The token is used only for this request; membership is activated only after server validation.")}</p></form>}{!loading && workspaces.length > 0 && <button type="button" className="secondary-button" onClick={() => setShowCreateWorkspace(value => !value)}>{showCreateWorkspace ? t("Cancelar", "Cancel") : t("Criar outro negócio", "Create another business")}</button>}{!loading && (showCreateWorkspace || workspaces.length === 0) && <form className="live-inline-form live-workspace-create" onSubmit={submitWorkspaceCreation}><h3>{t("Vamos configurar seu negócio", "Let's set up your business")}</h3><p className="live-help-note">{t("Cria o espaço do negócio e sua associação de proprietário. Use o e-mail verificado da conta conectada; não é necessário informar senha ou dados de cartão aqui.", "Creates the business workspace and owner membership. Use the verified email of the connected account; you do not need to enter a password or card details here.")}</p><label>{t("Nome do negócio", "Business name")}<input required minLength={2} maxLength={180} value={workspaceForm.businessName} onChange={event => setWorkspaceForm(old => ({...old,businessName:event.target.value}))} placeholder={t("Ex.: Studio Movimento", "e.g. Movement Studio")}/></label><label>{t("Segmento", "Business type")}<select required value={workspaceForm.businessType} onChange={event => setWorkspaceForm(old => ({...old,businessType:event.target.value as CreateWorkspaceRequest["businessType"]}))}><option value="GENERAL">{t("Serviços em geral", "General services")}</option><option value="FITNESS">{t("Fitness e atividade física", "Fitness and physical activity")}</option><option value="BEAUTY">{t("Beleza e estética", "Beauty and aesthetics")}</option><option value="HEALTH">{t("Saúde", "Healthcare")}</option><option value="EDUCATION">{t("Educação", "Education")}</option><option value="CONSULTING">{t("Consultoria", "Consulting")}</option><option value="OTHER">{t("Outro", "Other")}</option></select></label><label>{t("Fuso horário", "Time zone")}<select required value={workspaceForm.timezone} onChange={event => setWorkspaceForm(old => ({...old,timezone:event.target.value}))}><option value="America/Sao_Paulo">Brasília (America/Sao_Paulo)</option><option value="America/Manaus">Manaus (America/Manaus)</option><option value="America/Belem">Belém (America/Belem)</option><option value="America/Fortaleza">Fortaleza (America/Fortaleza)</option><option value="America/Rio_Branco">Rio Branco (America/Rio_Branco)</option><option value="Europe/Lisbon">Lisboa (Europe/Lisbon)</option><option value="UTC">UTC</option></select></label><label>{t("Telefone comercial", "Business phone")}<input type="tel" maxLength={40} value={workspaceForm.phone} onChange={event => setWorkspaceForm(old => ({...old,phone:event.target.value}))} placeholder={t("Opcional", "Optional")}/></label><label>{t("Site do negócio", "Business website")}<input type="url" maxLength={500} value={workspaceForm.website} onChange={event => setWorkspaceForm(old => ({...old,website:event.target.value}))} placeholder="https://yourwebsite.com"/></label><button className="primary-button" disabled={saving||!workspaceForm.businessName.trim()}>{saving ? t("Criando seu negócio⬦", "Creating your business⬦") : t("Criar meu negócio", "Create my business")}</button></form>}</section>
     </details>}
-    {selected && onboarding.dismissed && <div className="live-onboarding-restore"><button type="button" className="secondary-button" onClick={() => setOnboarding(old => ({ ...old, dismissed: false }))}>{t("Mostrar primeiros passos", "Show getting started")} </button></div>}
+    {selected && activeArea === "overview" && onboarding.dismissed && <div className="live-onboarding-restore"><button type="button" className="secondary-button" onClick={() => setOnboarding(old => ({ ...old, dismissed: false }))}>{t("Mostrar primeiros passos", "Show getting started")} </button></div>}
     {selected && <>
-      {!onboarding.dismissed && <section className="live-panel live-onboarding" aria-labelledby="onboarding-title">
-        <div className="live-panel-title"><div><p className="auth-eyebrow">{t("PRIMEIROS PASSOS", "GETTING STARTED")}</p><h2 id="onboarding-title">{t("Vamos organizar seu negócio", "Let’s organize your business")}</h2><p className="live-help-note">{t("Conclua as etapas no seu ritmo. Seu progresso fica salvo na sua conta.", "Complete the steps at your own pace. Your progress is saved to your account.")}</p></div><span>{onboardingCompleteCount}/{onboardingTasks.length}</span></div>
+      {activeArea === "overview" && !onboarding.dismissed && <section className="live-panel live-onboarding" aria-labelledby="onboarding-title">
+        <div className="live-panel-title"><div><p className="auth-eyebrow">{t("PRIMEIROS PASSOS", "GETTING STARTED")}</p><h2 id="onboarding-title">{t("Vamos organizar seu negócio", "Let's organize your business")}</h2><p className="live-help-note">{t("Conclua as etapas no seu ritmo. Seu progresso fica salvo na sua conta.", "Complete the steps at your own pace. Your progress is saved to your account.")}</p></div><span>{onboardingCompleteCount}/{onboardingTasks.length}</span></div>
         <div className="live-onboarding-progress" role="progressbar" aria-label={t("Progresso da configuração", "Setup progress")} aria-valuemin={0} aria-valuemax={onboardingTasks.length} aria-valuenow={onboardingCompleteCount}><span style={{ width: (onboardingCompleteCount / onboardingTasks.length * 100) + "%" }}/></div>
         <div className="live-onboarding-grid">{onboardingTasks.map((task, index) => <button type="button" key={task.id} className={task.done ? "live-onboarding-task is-done" : "live-onboarding-task"} onClick={() => setActiveArea(task.area)}><span className="live-onboarding-check">{task.done ? <ShieldCheck size={16}/> : String(index + 1).padStart(2, "0")}</span><span><strong>{task.title}</strong><small>{task.done ? t("Concluído", "Completed") : task.description}</small></span><ChevronRight size={16}/></button>)}</div>
         <div className="live-onboarding-actions"><button type="button" className="primary-button" onClick={() => { setOnboarding(old => ({ ...old, guideOpen: true })); setActiveArea(guideSteps[onboarding.guideStep]?.area ?? "management"); }}>{onboarding.guideOpen ? t("Continuar tutorial", "Continue tutorial") : t("Iniciar tutorial guiado", "Start guided tour")} <ChevronRight size={15}/></button><button type="button" className="secondary-button" onClick={() => setOnboarding(old => ({ ...old, dismissed: true, guideOpen: false }))}>{t("Dispensar checklist", "Dismiss checklist")}</button></div>
         {onboardingCompleteCount === onboardingTasks.length && <p className="live-onboarding-success" role="status"><ShieldCheck size={16}/> {t("Configuração inicial concluída. Você já pode explorar os módulos do Kovian.", "Initial setup is complete. You can now explore Kovian modules.")}</p>}
       </section>}
-      {onboarding.guideOpen && onboarding.tenantSlug === selected.tenantSlug && <section className="live-panel live-guide-panel" aria-labelledby="live-guide-title">
+      {activeArea === "overview" && onboarding.guideOpen && onboarding.tenantSlug === selected.tenantSlug && <section className="live-panel live-guide-panel" aria-labelledby="live-guide-title">
         <div className="live-panel-title"><div><p className="auth-eyebrow">{t("TUTORIAL INTERATIVO", "INTERACTIVE TOUR")} · {t("ETAPA", "STEP")} {onboarding.guideStep + 1} {t("DE", "OF")} {guideSteps.length}</p><h2 id="live-guide-title">{guideSteps[onboarding.guideStep]?.title}</h2></div><button type="button" className="secondary-button" onClick={() => setOnboarding(old => ({ ...old, guideOpen: false }))}>{t("Pausar", "Pause")}</button></div>
         <p>{guideSteps[onboarding.guideStep]?.description}</p>
         <div className="live-guide-actions"><button type="button" className="secondary-button" disabled={onboarding.guideStep === 0} onClick={() => { const next = Math.max(0, onboarding.guideStep - 1); setOnboarding(old => ({ ...old, guideStep: next })); setActiveArea(guideSteps[next].area); }}>{t("Voltar", "Back")}</button><button type="button" className="primary-button" onClick={() => { if (onboarding.guideStep >= guideSteps.length - 1) { setOnboarding(old => ({ ...old, guideOpen: false, dismissed: true })); setNotice(t("Tutorial concluído. Você pode retomar os primeiros passos pela seção de configuração.", "Tutorial complete. You can resume the getting-started steps in the setup section.")); } else { const next = onboarding.guideStep + 1; setOnboarding(old => ({ ...old, guideStep: next })); setActiveArea(guideSteps[next].area); } }}>{onboarding.guideStep >= guideSteps.length - 1 ? t("Concluir tutorial", "Finish tutorial") : t("Próxima etapa", "Next step")} <ChevronRight size={15}/></button></div>
@@ -1553,9 +2368,98 @@ function LiveWorkspace({
         <article><span><Activity size={18}/></span><small>{t("Serviços carregados", "Services loaded")}</small><strong>{services.length}</strong><p>{t("Serviços cadastrados", "Registered services")}</p></article>
         <article><span><CalendarDays size={18}/></span><small>{t("Agendamentos", "Appointments")}</small><strong>{bookings.length}</strong><p>{t("Registros retornados pela API", "Records returned by the API")}</p></article>
       </div>
+      {activeArea === "agenda" && (
+        <div className="studio-subnav-tabs agenda-subnav-tabs" role="tablist" aria-label="Áreas da agenda">
+          {[
+            { key: "appointments", label: "Calendário" },
+            { key: "list", label: "Lista de atendimentos" },
+            { key: "classes", label: "Turmas" },
+            { key: "credits", label: "Reposições" },
+            { key: "settings", label: "Configurações" },
+          ].map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              role="tab"
+              aria-selected={agendaSubArea === tab.key}
+              className={`studio-subtab ${agendaSubArea === tab.key ? "is-active" : ""}`}
+              onClick={() => setAgendaSubArea(tab.key as any)}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+      )}
+      {activeArea === "agenda" && agendaSubArea === "appointments" && (
+        <section className="agenda-calendar-workspace" aria-label="Calendário do Studio RK">
+          <Suspense fallback={<KovianPageLoader message="Abrindo calendário…" />}>
+            <OperationalCalendar
+              bookings={agendaBookings}
+              sessions={sessions}
+              selectedDate={agendaFocusDate}
+              view={agendaView}
+              timeZone={tenantTimezone || "UTC"}
+              loading={agendaLoading}
+              hasMore={agendaHasMore}
+              loadingMore={agendaLoadingMore}
+              onLoadMore={loadMoreAgendaBookings}
+              onSelectedDateChange={(date) => { setAgendaFocusDate(date); setSelectedAgendaBooking(null); }}
+              onViewChange={(view) => { setAgendaView(view); setSelectedAgendaBooking(null); }}
+              onSelectBooking={setSelectedAgendaBooking}
+              onCreateBooking={(date, time) => {
+                const targetDate = date ?? agendaFocusDate;
+                const targetTime = time ?? "09:00";
+                setBookingForm((current) => ({
+                  ...current,
+                  startsAt: targetDate + "T" + targetTime,
+                }));
+                setSelectedSlotResourceId(null);
+                setAgendaBookingFormOpen(true);
+                setSelectedAgendaBooking(null);
+              }}
+            />
+            <QuickCheckIn
+              sessions={sessions}
+              customers={customers}
+              timeZone={tenantTimezone || "UTC"}
+              busy={saving || dataLoading}
+              onCheckIn={registerQuickCheckIn}
+            />
+            <AgendaSupportPanel
+              sessions={sessions}
+              timeZone={tenantTimezone || "UTC"}
+              onOpenCalendar={() => { setAgendaSubArea("appointments"); setAgendaBookingFormOpen(true); }}
+              onCreateClass={() => setAgendaSubArea("classes")}
+              onOpenAttendance={() => setAgendaSubArea("classes")}
+              onOpenMakeups={() => setAgendaSubArea("credits")}
+            />
+          </Suspense>
+          {agendaError && <p className="auth-error" role="alert">{agendaError}</p>}
+          {selectedAgendaBooking && (
+            <section className="agenda-booking-detail" aria-label="Detalhes do atendimento selecionado">
+              <div className="agenda-booking-detail-main">
+                <span className={`agenda-booking-status status-${selectedAgendaBooking.status.toLowerCase()}`}>{localizedLiveValue(selectedAgendaBooking.status)}</span>
+                <h3>{selectedAgendaBooking.customerName}</h3>
+                <p>{selectedAgendaBooking.serviceName}</p>
+                <div className="agenda-booking-detail-meta">
+                  <span>{new Date(selectedAgendaBooking.startsAt).toLocaleDateString(locale,{timeZone:tenantTimezone,weekday:"long",day:"2-digit",month:"long"})}</span>
+                  <strong>{new Date(selectedAgendaBooking.startsAt).toLocaleTimeString(locale,{timeZone:tenantTimezone,hour:"2-digit",minute:"2-digit"})} – {new Date(selectedAgendaBooking.endsAt).toLocaleTimeString(locale,{timeZone:tenantTimezone,hour:"2-digit",minute:"2-digit"})}</strong>
+                </div>
+              </div>
+              <div className="agenda-booking-detail-actions">
+                <button type="button" className="secondary-button" onClick={() => handleOpenStudent360(selectedAgendaBooking.customerId)}>Abrir ficha do aluno</button>
+                {selectedAgendaBooking.status === "PENDING" && <button type="button" className="primary-button" disabled={saving} onClick={() => void changeBookingStatus(selectedAgendaBooking,"CONFIRMED")}>Confirmar</button>}
+                {selectedAgendaBooking.status === "CONFIRMED" && <><button type="button" className="primary-button" disabled={saving} onClick={() => void changeBookingStatus(selectedAgendaBooking,"COMPLETED")}>Concluir atendimento</button><button type="button" className="secondary-button" disabled={saving} onClick={() => void changeBookingStatus(selectedAgendaBooking,"NO_SHOW")}>Registrar falta</button></>}
+                {["PENDING","CONFIRMED"].includes(selectedAgendaBooking.status) && <button type="button" className="secondary-button is-danger" disabled={saving} onClick={() => void changeBookingStatus(selectedAgendaBooking,"CANCELLED")}>Cancelar</button>}
+                <button type="button" className="agenda-detail-close" aria-label="Fechar detalhes" onClick={() => setSelectedAgendaBooking(null)}>×</button>
+              </div>
+            </section>
+          )}
+        </section>
+      )}
       <div className="live-data-grid">
         <section className="live-panel live-panel-wide" data-module="overview"><div className="live-panel-title"><h2>{t("Pesquisar dados", "Search data")}</h2><span>{t("Busca rápida", "Quick search")}</span></div><form className="live-search-form" onSubmit={event=>{event.preventDefault();setSearchQuery(searchInput.trim());}}><input aria-label={t("Pesquisar clientes, serviços e agenda", "Search customers, services, and schedule")} value={searchInput} onChange={event=>setSearchInput(event.target.value)} placeholder={t("Nome, e-mail, telefone ou serviço", "Name, email, phone, or service")}/><button className="primary-button" type="submit" disabled={dataLoading}>{t("Pesquisar", "Search")}</button><button className="secondary-button" type="button" disabled={dataLoading&&!searchQuery} onClick={()=>{setSearchInput("");setSearchQuery("");}}>{t("Limpar", "Clear")}</button></form><p className="live-help-note">{t("A busca procura alunos, serviços e horários, mostrando apenas os dados do seu negócio.", "Search finds students, services, and schedules, showing only your business data.")}</p></section>
-        <section className="live-panel live-panel-wide" data-module="agenda">
+        <section className="live-panel live-panel-wide" data-module="agenda" style={{ display: activeArea === "agenda" && agendaSubArea === "settings" ? undefined : "none" }}>
           <div className="live-panel-title"><h2>{t("Disponibilidade da agenda", "Schedule availability")}</h2><span>{availabilityConfigured ? t("Configurada", "Configured") : t("Ainda não configurada", "Not configured yet")}</span></div>
           <p className="live-help-note">{t("Configure o fuso IANA da empresa, horários por dia, intervalo entre inícios e buffer entre reservas. O fuso será usado para interpretar o expediente local e calcular horários disponíveis.", "Configure the company IANA time zone, daily business hours, start intervals, and booking buffers. The time zone is used to interpret local hours and calculate available slots.")}</p>
           {["OWNER","ADMIN","MANAGER"].includes(selected?.role ?? "") && <details className="live-advanced-settings"><summary>{t("Configurar expediente e exceções", "Configure business hours and exceptions")}</summary><>
@@ -1569,45 +2473,13 @@ function LiveWorkspace({
             })}</div>
             <button className="primary-button" type="button" disabled={saving||dataLoading} onClick={saveBusinessHours}>{t("Salvar horários semanais", "Save weekly hours")}</button>
             <form className="live-inline-form" onSubmit={saveCalendarException}><div className="live-panel-title"><h3>{t("Exceção de data", "Date exception")}</h3></div><div className="live-form-pair"><label>{t("Data", "Date")}<input type="date" required value={exceptionForm.date} onChange={event=>setExceptionForm(old=>({...old,date:event.target.value}))}/></label><label><input type="checkbox" checked={exceptionForm.isClosed} onChange={event=>setExceptionForm(old=>({...old,isClosed:event.target.checked}))}/> {t("Fechado o dia todo", "Closed all day")}</label></div>{!exceptionForm.isClosed&&<div className="live-form-pair"><label>{t("Abre", "Opens")}<input type="time" required value={exceptionForm.opensAt} onChange={event=>setExceptionForm(old=>({...old,opensAt:event.target.value}))}/></label><label>{t("Fecha", "Closes")}<input type="time" required value={exceptionForm.closesAt} onChange={event=>setExceptionForm(old=>({...old,closesAt:event.target.value}))}/></label></div>}<label>{t("Motivo", "Reason")}<input maxLength={240} value={exceptionForm.reason} onChange={event=>setExceptionForm(old=>({...old,reason:event.target.value}))} placeholder={t("Feriado, evento, horário especial", "Holiday, event, special hours")}/></label><button className="secondary-button" disabled={saving}>{t("Salvar exceção", "Save exception")}</button></form>
-            <section className="live-panel"><div className="live-panel-title"><h3>{t("Exceções cadastradas", "Saved exceptions")}</h3><span>{calendarExceptions.length}</span></div>{calendarExceptions.length?<ul className="live-list">{calendarExceptions.map(item=><li key={item.id}><div><strong>{item.date} · {item.isClosed?t("Fechado", "Closed"):((item.opensAt ?? "")+"–"+(item.closesAt ?? ""))}</strong><small>{item.reason||t("Sem motivo informado", "No reason provided")}</small></div></li>)}</ul>:<p>{t("Nenhuma exceção cadastrada.", "No exceptions saved.")}</p>}</section>
+            <section className="live-panel"><div className="live-panel-title"><h3>{t("Exceções cadastradas", "Saved exceptions")}</h3><span>{calendarExceptions.length}</span></div>{calendarExceptions.length?<ul className="live-list">{calendarExceptions.map(item=><li key={item.id}><div><strong>{item.date} · {item.isClosed?t("Fechado", "Closed"):((item.opensAt ?? "")+"�"+(item.closesAt ?? ""))}</strong><small>{item.reason||t("Sem motivo informado", "No reason provided")}</small></div></li>)}</ul>:<p>{t("Nenhuma exceção cadastrada.", "No exceptions saved.")}</p>}</section>
           </></details>}
           <form className="live-inline-form" onSubmit={searchAvailableSlots}><div className="live-panel-title"><h3>{t("Pesquisar horários disponíveis", "Search available time slots")}</h3><span>{availableSlots.length} resultados</span></div><div className="live-form-pair"><label>{t("Data", "Date")}<input type="date" required value={slotSearch.date} onChange={event=>{setSelectedSlotResourceId(null);setSlotSearch(old=>({...old,date:event.target.value}));}}/></label><label>{t("Serviço", "Service")}<select required value={slotSearch.serviceId} onChange={event=>{setSelectedSlotResourceId(null);setSlotSearch(old=>({...old,serviceId:event.target.value}));}}><option value="">{t("Selecione", "Select")}</option>{services.filter(item=>item.active).map(item=><option key={item.id} value={item.id}>{item.name} · {item.durationMinutes} min</option>)}</select></label></div><label>{t("Profissional específico (opcional)", "Specific professional (optional)")}<select value={slotSearch.resourceId} onChange={event=>{setSelectedSlotResourceId(null);setSlotSearch(old=>({...old,resourceId:event.target.value}));}}><option value="">{t("Qualquer profissional disponível", "Any available professional")}</option>{schedulableResources.filter(item=>item.active&&item.type==="PROFESSIONAL").map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label><button className="secondary-button" disabled={saving||dataLoading||availabilityLoading}>{availabilityLoading?t("Consultando...", "Checking..."):t("Pesquisar horários", "Search times")}</button></form>
           {slotsUnavailable&&<p>{t("Não foi possível consultar os horários. Verifique se a migração V7 e a API estão atualizadas.", "Could not load available times. Check that migration V7 and the API are up to date.")}</p>}
           {availableSlots.length>0&&<ul className="live-list">{availableSlots.map(slot=><li key={slot.startsAt}><div><strong>{new Date(slot.startsAt).toLocaleString(locale,{timeZone:tenantTimezone,dateStyle:"short",timeStyle:"short"})} {tenantTimezone}</strong><small>{t("Até", "Until")} {new Date(slot.endsAt).toLocaleTimeString(locale,{timeZone:tenantTimezone,hour:"2-digit",minute:"2-digit"})} {tenantTimezone}</small><button type="button" className="secondary-button" onClick={()=>chooseAvailableSlot(slot)}>{t("Usar este horário", "Use this time")}</button></div></li>)}</ul>}
         </section>
-        <details className="live-panel live-panel-wide live-collapsible-panel" data-module="agenda"><summary><span>Recursos associados aos agendamentos</span><small>{bookings.filter(item=>["PENDING","CONFIRMED"].includes(item.status)).length} ativos</small></summary>
-          {bookings.filter(item=>["PENDING","CONFIRMED"].includes(item.status)).map(booking=><article className="live-record" key={booking.id}>
-            <div><strong>{booking.customerName} · {booking.serviceName}</strong><small>{new Date(booking.startsAt).toLocaleString(locale,{dateStyle:"short",timeStyle:"short"})}</small></div>
-            <button type="button" className="secondary-button" disabled={saving} onClick={()=>void loadBookingResources(booking.id)}>Carregar recursos</button>
-            <label>Recursos<select multiple value={assignmentSelections[booking.id]??[]} onChange={event=>setAssignmentSelections(old=>({...old,[booking.id]:Array.from(event.target.selectedOptions,option=>option.value)}))}>{schedulableResources.filter(resource=>resource.active).map(resource=><option key={resource.id} value={resource.id}>{resource.name} · {resource.type}</option>)}</select></label>
-            {(bookingResourceAssignments[booking.id]??[]).map(resource=><small key={resource.id}>{resource.name} · {resource.type}</small>)}
-            <div className="live-row-actions"><button type="button" className="primary-button" disabled={saving||!(assignmentSelections[booking.id]??[]).length} onClick={()=>void assignResourcesToBooking(booking)}>Salvar recursos</button>{(bookingResourceAssignments[booking.id]??[]).length>0&&<button type="button" className="secondary-button" disabled={saving} onClick={()=>void clearResourcesFromBooking(booking)}>Remover recursos</button>}</div>
-          </article>)}
-        </details>
-        <section className="live-panel" data-module="customers">
-          <div className="live-panel-title"><h2>Retenção de clientes</h2><span>{retentionInsights ? retentionInsights.atRisk : "—"} em atenção</span></div>
-          {retentionUnavailable ? <p>Insights de retenção indisponíveis no momento. Nenhuma campanha foi enviada.</p> : retentionInsights ? <>
-            <div className="live-metrics">
-              <article><small>Clientes ativos</small><strong>{retentionInsights.activeCustomers}</strong></article>
-              <article><small>Retornaram recentemente</small><strong>{retentionInsights.recentlyReturned}</strong></article>
-              <article><small>Sem retorno recente</small><strong>{retentionInsights.atRisk}</strong></article>
-              <article><small>Sem visita concluída registrada</small><strong>{retentionInsights.neverCompleted}</strong></article>
-            </div>
-            <p className="live-help-note">{retentionInsights.methodology} Janela de análise: {retentionInsights.lookbackDays} dias. Estes sinais não enviam mensagens automaticamente.</p>
-            {retentionInsights.candidates.length>0&&<ul className="live-list">{retentionInsights.candidates.slice(0,8).map(candidate=><li key={candidate.customerId}><div><strong>{candidate.customerName}</strong><small>{candidate.completedVisits} visita(s) concluída(s) · {candidate.inactiveDays} dias sem retorno · {candidate.noShowsInLookback} falta(s)</small></div><span>{candidate.signal==="NO_COMPLETED_VISIT_RECORDED"?"Sem visita concluída":"Sem retorno recente"}</span></li>)}</ul>}
-          </> : <p>Carregando indicadores reais de retenção do workspace.</p>}
-        </section>
-        {selected && apiOptions && <MakeupCreditsPanel tenantSlug={selected.tenantSlug} role={selected.role} customers={customers} apiOptions={apiOptions} />}
-        <details className="live-panel live-collapsible-panel" data-module="agenda"><summary><span>Profissionais e recursos</span><small>{schedulableResources.length} cadastrados</small></summary>
-          {resourcesUnavailable&&<p>Não foi possível carregar recursos. Verifique a migração de recursos e a API.</p>}
-          <form className="live-inline-form" onSubmit={submitSchedulableResource}>
-            <label>Nome do recurso<input required maxLength={160} value={resourceForm.name} onChange={event=>setResourceForm(old=>({...old,name:event.target.value}))} placeholder="Ex.: Sala 2 ou Profissional"/></label>
-            <div className="live-form-pair"><label>Tipo<select value={resourceForm.type} onChange={event=>setResourceForm(old=>({...old,type:event.target.value as SchedulableResourceType}))}>{[["PROFESSIONAL","Profissional"],["ROOM","Sala"],["CHAIR","Cadeira"],["EQUIPMENT","Equipamento"],["OTHER","Outro"]].map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label><label>Unidade (opcional)<input maxLength={100} value={resourceForm.unitName} onChange={event=>setResourceForm(old=>({...old,unitName:event.target.value}))} placeholder="Ex.: Unidade Centro"/></label></div>
-            <button className="primary-button" disabled={saving||dataLoading}>Cadastrar recurso</button>
-          </form>
-          {schedulableResources.length>0&&<ul className="live-list">{schedulableResources.map(resource=><li key={resource.id}><div><strong>{resource.name}</strong><small>{resource.type}{resource.unitName?" · "+resource.unitName:""}</small></div><span>{resource.active?"Ativo":"Inativo"}</span></li>)}</ul>}
-        </details>
-        <section className="live-panel live-panel-wide" data-module="agenda">
+        <section className="live-panel live-panel-wide" data-module="agenda" style={{ display: activeArea === "agenda" && agendaSubArea === "appointments" ? undefined : "none" }}>
           <div className="live-panel-title"><h2>Novo agendamento</h2><span>Agenda</span></div>
           <form className="live-inline-form" onSubmit={submitBooking}>
             <div className="live-form-pair">
@@ -1620,38 +2492,81 @@ function LiveWorkspace({
             <button className="primary-button" disabled={saving||dataLoading||!customers.length||!services.some(item=>item.active)}><CalendarDays size={14}/> {t("Criar agendamento", "Create booking")}</button>
           </form>
         </section>
-        <section className="live-panel" data-module="customers">
-          <div className="live-panel-title"><h2>Clientes</h2><div className="live-title-actions"><span>{customers.length}</span></div></div>
-          <form className="live-inline-form" onSubmit={submitCustomer}>
-            <label>{t("Nome", "Name")}<input required maxLength={180} value={customerForm.fullName} onChange={event => setCustomerForm(old => ({...old,fullName:event.target.value}))} placeholder={t("Nome completo", "Full name")}/></label>
-            <div className="live-form-pair"><label>{t("E-mail", "Email")}<input type="email" maxLength={254} value={customerForm.email} onChange={event => setCustomerForm(old => ({...old,email:event.target.value}))} placeholder="cliente@empresa.com"/></label><label>{t("Telefone", "Phone")}<input maxLength={40} value={customerForm.phone} onChange={event => setCustomerForm(old => ({...old,phone:event.target.value}))} placeholder="Telefone"/></label></div>
-            <button className="primary-button" disabled={saving || dataLoading}><Users size={14}/> {t("Adicionar cliente", "Add customer")}</button>
-          </form>
-
-          {dataLoading ? <p>{t("Carregando dados reais…", "Loading live data…")}</p> : customers.length ? <ul className="live-list">{customers.map(item => <li key={item.id}>
-            <div className="live-record-main"><strong>{item.fullName}</strong><small>{item.email || item.phone || t("Sem contato informado", "No contact information")}</small><div className="live-row-actions"><button type="button" disabled={saving} onClick={()=>void editCustomer(item)}>{t("Editar", "Edit")}</button>{item.status!=="ARCHIVED"&&<button type="button" disabled={saving} onClick={()=>void changeCustomerStatus(item,item.status==="INACTIVE"?"ACTIVE":"INACTIVE")}>{item.status==="INACTIVE"?t("Ativar", "Activate"):t("Inativar", "Deactivate")}</button>}{item.status!=="ARCHIVED"&&<button type="button" disabled={saving} onClick={()=>void changeCustomerStatus(item,"ARCHIVED")}>{t("Arquivar", "Archive")}</button>}</div></div>
-            <span>{localizedLiveValue(item.status)}</span>
-          </li>)}</ul> : <p>{t("Nenhum cliente retornado ou módulo indisponível.", "No customers returned or the module is unavailable.")}</p>}
-        </section>
-        <section className="live-panel" data-module="services">
+        <details className="live-panel live-panel-wide live-collapsible-panel" data-module="agenda" style={{ display: activeArea === "agenda" && agendaSubArea === "settings" ? undefined : "none" }}><summary><span>Recursos associados aos agendamentos</span><small>{bookings.filter(item=>["PENDING","CONFIRMED"].includes(item.status)).length} ativos</small></summary>
+          {bookings.filter(item=>["PENDING","CONFIRMED"].includes(item.status)).map(booking=><article className="live-record" key={booking.id}>
+            <div><strong>{booking.customerName} · {booking.serviceName}</strong><small>{new Date(booking.startsAt).toLocaleString(locale,{dateStyle:"short",timeStyle:"short"})}</small></div>
+            <button type="button" className="secondary-button" disabled={saving} onClick={()=>void loadBookingResources(booking.id)}>Carregar recursos</button>
+            <label>Recursos<select multiple value={assignmentSelections[booking.id]??[]} onChange={event=>setAssignmentSelections(old=>({...old,[booking.id]:Array.from(event.target.selectedOptions,option=>option.value)}))}>{schedulableResources.filter(resource=>resource.active).map(resource=><option key={resource.id} value={resource.id}>{resource.name} · {resource.type}</option>)}</select></label>
+            {(bookingResourceAssignments[booking.id]??[]).map(resource=><small key={resource.id}>{resource.name} · {resource.type}</small>)}
+            <div className="live-row-actions"><button type="button" className="primary-button" disabled={saving||!(assignmentSelections[booking.id]??[]).length} onClick={()=>void assignResourcesToBooking(booking)}>Salvar recursos</button>{(bookingResourceAssignments[booking.id]??[]).length>0&&<button type="button" className="secondary-button" disabled={saving} onClick={()=>void clearResourcesFromBooking(booking)}>Remover recursos</button>}</div>
+          </article>)}
+        </details>
+        {activeArea === "customers" && selected && (
+          <StudentDirectoryPanel
+            customers={customers}
+            bookings={bookings}
+            contracts={contracts}
+            retentionInsights={retentionInsights}
+            retentionUnavailable={retentionUnavailable}
+            loading={dataLoading}
+            saving={saving}
+            onCreate={() => { setCustomerForm({ fullName: "", email: "", phone: "" }); setIsCustomerCreateOpen(true); }}
+            onEdit={editCustomer}
+            onToggleStatus={(customer) => void changeCustomerStatus(customer, customer.status === "INACTIVE" ? "ACTIVE" : "INACTIVE")}
+            onArchive={(customer) => void changeCustomerStatus(customer, "ARCHIVED")}
+            onOpenStudent={handleOpenStudent360}
+            onOpenAgenda={() => setActiveArea("agenda")}
+          />
+        )}
+        {activeArea === "agenda" && agendaSubArea === "credits" && selected && apiOptions && <section data-module="agenda" className="student-credits-section"><MakeupCreditsPanel tenantSlug={selected.tenantSlug} role={selected.role} customers={customers} apiOptions={apiOptions} /></section>}
+        <section className="live-panel" data-module="services" style={{ display: activeArea === "management" && managementSubArea === "services" ? undefined : "none" }}>
           <div className="live-panel-title"><h2>{t("Serviços", "Services")}</h2><div className="live-title-actions"><span>{services.length}</span></div></div>
           <form className="live-inline-form" onSubmit={submitService}><label>{t("Nome do serviço", "Service name")}<input required maxLength={180} value={serviceForm.name} onChange={event => setServiceForm(old => ({...old,name:event.target.value}))} placeholder="Ex.: Atendimento individual"/></label><div className="live-form-pair"><label>{t("Duração (min)", "Duration (min)")}<input required type="number" min="5" max="1440" step="5" value={serviceForm.durationMinutes} onChange={event => setServiceForm(old => ({...old,durationMinutes:event.target.value}))}/></label><label>{t("Preço", "Price")}<input required type="number" min="0" step="0.01" value={serviceForm.price} onChange={event => setServiceForm(old => ({...old,price:event.target.value}))}/></label></div><button className="primary-button" disabled={saving || dataLoading}><Activity size={14}/> {t("Adicionar serviço", "Add service")}</button></form>
-          {dataLoading ? <p>{t("Carregando dados reais…", "Loading live data…")}</p> : services.length ? <ul className="live-list">{services.map(item => <li key={item.id}><div className="live-record-main"><strong>{item.name}</strong><small>{item.durationMinutes} min · {item.currency} {Number(item.price).toLocaleString(locale, {minimumFractionDigits:2})}</small><div className="live-row-actions"><button type="button" disabled={saving} onClick={()=>void editService(item)}>{t("Editar", "Edit")}</button><button type="button" disabled={saving} onClick={()=>void changeService(item)}>{item.active?t("Desativar", "Deactivate"):t("Reativar", "Reactivate")}</button></div></div><span>{item.active ? t("Ativo", "Active") : t("Inativo", "Inactive")}</span></li>)}</ul> : <p>{t("Nenhum serviço retornado ou módulo indisponível.", "No services returned or the module is unavailable.")}</p>}
+          {dataLoading ? <p>{t("Carregando dados reais⬦", "Loading live data⬦")}</p> : services.length ? <ul className="live-list">{services.map(item => <li key={item.id}><div className="live-record-main"><strong>{item.name}</strong><small>{item.durationMinutes} min · {item.currency} {Number(item.price).toLocaleString(locale, {minimumFractionDigits:2})}</small><div className="live-row-actions"><button type="button" disabled={saving} onClick={()=>void editService(item)}>{t("Editar", "Edit")}</button><button type="button" disabled={saving} onClick={()=>void changeService(item)}>{item.active?t("Desativar", "Deactivate"):t("Reativar", "Reactivate")}</button></div></div><span>{item.active ? t("Ativo", "Active") : t("Inativo", "Inactive")}</span></li>)}</ul> : <p>{t("Nenhum serviço retornado ou módulo indisponível.", "No services returned or the module is unavailable.")}</p>}
         </section>
-        <section className="live-panel live-panel-wide" data-module="agenda"><div className="live-panel-title"><h2>{t("Agenda recente", "Recent schedule")}</h2><div className="live-title-actions"><span>{bookings.length}</span></div></div>{dataLoading ? <p>{t("Carregando dados reais…", "Loading live data…")}</p> : bookings.length ? <ul className="live-list">{bookings.map(item => <li key={item.id}><div className="live-record-main"><strong>{item.customerName} · {item.serviceName}</strong><small>{new Date(item.startsAt).toLocaleString(locale, {dateStyle:"short",timeStyle:"short"})}</small><div className="live-row-actions">{item.status === "PENDING" && <button type="button" disabled={saving} onClick={() => void changeBookingStatus(item,"CONFIRMED")}>{t("Confirmar", "Confirm")}</button>}{item.status === "CONFIRMED" && <><button type="button" disabled={saving} onClick={() => void changeBookingStatus(item,"COMPLETED")}>{t("Concluir", "Complete")}</button><button type="button" disabled={saving} onClick={() => void changeBookingStatus(item,"NO_SHOW")}>{t("Não compareceu", "No-show")}</button></>}{["PENDING","CONFIRMED"].includes(item.status) && <button type="button" disabled={saving} onClick={() => void changeBookingStatus(item,"CANCELLED")}>{t("Cancelar", "Cancel")}</button>}</div></div><span>{localizedLiveValue(item.status)}</span></li>)}</ul> : <p>{t("Nenhum agendamento retornado ou módulo indisponível.", "No bookings returned or the module is unavailable.")}</p>}</section>
+        <section className="live-panel live-panel-wide" data-module="agenda" style={{ display: activeArea === "agenda" && agendaSubArea === "list" ? undefined : "none" }}>
+          <div className="live-panel-title"><div><h2>{t("Lista de atendimentos", "Appointment list")}</h2><p className="live-help-note">{t("Ações rápidas para confirmar, concluir ou registrar uma falta.", "Quick actions to confirm, complete, or record a no-show.")}</p></div><span>{agendaBookings.length} {agendaHasMore ? "+":""}</span></div>
+          {agendaError && <p className="auth-error" role="alert">{agendaError}</p>}
+          {agendaLoading ? <p role="status">{t("Carregando atendimentos do período…", "Loading appointments for this period…")}</p> : agendaBookings.length ? <ul className="live-list">{agendaBookings.map(item => <li key={item.id}><div className="live-record-main"><strong><button type="button" className="fitness-text-link" style={{ fontWeight: 600, color: "inherit", textDecoration: "none", cursor: "pointer", border: "none", background: "none", padding: 0 }} onClick={() => handleOpenStudent360(item.customerId)} title="Abrir prontuário 360°">{item.customerName}</button> · {item.serviceName}</strong><small>{new Date(item.startsAt).toLocaleString(locale, {timeZone:tenantTimezone,dateStyle:"short",timeStyle:"short"})} — {new Date(item.endsAt).toLocaleTimeString(locale,{timeZone:tenantTimezone,hour:"2-digit",minute:"2-digit"})}</small><div className="live-row-actions">{item.status === "PENDING" && <button type="button" disabled={saving} onClick={() => void changeBookingStatus(item,"CONFIRMED")}>{t("Confirmar", "Confirm")}</button>}{item.status === "CONFIRMED" && <><button type="button" disabled={saving} onClick={() => void changeBookingStatus(item,"COMPLETED")}>{t("Concluir", "Complete")}</button><button type="button" disabled={saving} onClick={() => void changeBookingStatus(item,"NO_SHOW")}>{t("Não compareceu", "No-show")}</button></>}{["PENDING","CONFIRMED"].includes(item.status) && <button type="button" disabled={saving} onClick={() => void changeBookingStatus(item,"CANCELLED")}>{t("Cancelar", "Cancel")}</button>}</div></div><span>{localizedLiveValue(item.status)}</span></li>)}</ul> : <p>{t("Nenhum atendimento encontrado neste período.", "No appointments found in this period.")}</p>}
+          {!agendaLoading && agendaHasMore && (
+            <div className="operational-calendar-load-more">
+              <p>{t("Há mais atendimentos neste período.", "More appointments are available in this period.")}</p>
+              <button type="button" className="secondary-button" onClick={() => void loadMoreAgendaBookings()} disabled={agendaLoadingMore}>
+                {agendaLoadingMore ? t("Carregando…", "Loading…") : t("Carregar mais atendimentos", "Load more appointments")}
+              </button>
+            </div>
+          )}
+        </section>
       </div>
     </>}
-    <div className="live-data-grid"><section className="live-panel" data-module="agenda"><div className="live-panel-title"><h2>{t("Turmas e sessões", "Classes and sessions")}</h2><span>{sessions.length}</span></div><form className="live-inline-form" onSubmit={submitSession}><label>{t("Serviço", "Service")}<select required value={sessionForm.serviceId} onChange={event=>setSessionForm(old=>({...old,serviceId:event.target.value}))}><option value="">{t("Selecione", "Select")}</option>{services.filter(item=>item.active).map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label><label>{t("Título", "Title")}<input required maxLength={180} value={sessionForm.title} onChange={event=>setSessionForm(old=>({...old,title:event.target.value}))}/></label><div className="live-form-pair"><label>{t("Início", "Start date")}<input required type="datetime-local" value={sessionForm.startsAt} onChange={event=>setSessionForm(old=>({...old,startsAt:event.target.value}))}/></label><label>{t("Término", "End time")}<input required type="datetime-local" value={sessionForm.endsAt} onChange={event=>setSessionForm(old=>({...old,endsAt:event.target.value}))}/></label></div><label>{t("Capacidade", "Capacity")}<input required type="number" min="1" max="500" value={sessionForm.capacity} onChange={event=>setSessionForm(old=>({...old,capacity:event.target.value}))}/></label><button className="primary-button" disabled={saving||dataLoading||!services.some(item=>item.active)}>{t("Criar turma", "Create class")}</button></form>{sessions.map(session=><article className="live-record" key={session.id}><div><strong>{session.title}</strong><small>{new Date(session.startsAt).toLocaleString(locale,{dateStyle:"short",timeStyle:"short"})} ? {session.enrolledCount}/{session.capacity} vagas ? {session.waitlistCount} espera</small></div><button type="button" className="secondary-button" onClick={()=>void loadRoster(session.id).catch(cause=>setError(cause instanceof Error?cause.message:"Não foi possível carregar a lista da turma."))}>{t("Ver lista", "View roster")}</button><label className="live-enroll"><span>{t("Matricular cliente", "Enroll customer")}</span><select defaultValue="" disabled={saving||session.status!=="SCHEDULED"} onChange={event=>{if(event.target.value)void addEnrollment(session,event.target.value);event.currentTarget.value=""}}><option value="">{t("Selecione", "Select")}</option>{customers.filter(item=>item.status==="ACTIVE").map(item=><option key={item.id} value={item.id}>{item.fullName}</option>)}</select></label>{(sessionRosters[session.id]??[]).map(enrollment=><div className="live-roster-row" key={enrollment.id}><span>{enrollment.customerName} ? {enrollment.status}</span><div>{enrollment.status==="BOOKED"&&<button type="button" disabled={saving} onClick={()=>void updateEnrollment(session,enrollment,"checkin")}>{t("Presença", "Check in")}</button>}{["BOOKED","WAITLISTED"].includes(enrollment.status)&&<button type="button" disabled={saving} onClick={()=>void updateEnrollment(session,enrollment,"cancel")}>{t("Cancelar matrícula", "Cancel enrollment")}</button>}</div></div>)}</article>)}</section>
-    <section className="live-panel" data-module="plans"><div className="live-panel-title"><h2>{t("Contratos e planos", "Contracts and plans")}</h2><div className="live-title-actions"><span>{contracts.length}</span></div></div><form className="live-inline-form" onSubmit={submitContract}><label>{t("Cliente", "Customer")}<select required value={contractForm.customerId} onChange={event=>setContractForm(old=>({...old,customerId:event.target.value}))}><option value="">{t("Selecione", "Select")}</option>{customers.filter(item=>item.status!=="ARCHIVED").map(item=><option key={item.id} value={item.id}>{item.fullName}</option>)}</select></label><label>{t("Nome do plano", "Plan name")}<input required maxLength={180} value={contractForm.planName} onChange={event=>setContractForm(old=>({...old,planName:event.target.value}))}/></label><div className="live-form-pair"><label>{t("Periodicidade", "Billing interval")}<select value={contractForm.billingInterval} onChange={event=>setContractForm(old=>({...old,billingInterval:event.target.value as MembershipBillingInterval}))}>{[["ONE_TIME",t("Única", "One-time")],["WEEKLY","Semanal"],["MONTHLY","Mensal"],["QUARTERLY","Trimestral"],["YEARLY","Anual"]].map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label><label>{t("Preço acordado", "Agreed price")}<input required type="number" min="0" step="0.01" value={contractForm.agreedPrice} onChange={event=>setContractForm(old=>({...old,agreedPrice:event.target.value}))}/></label></div><div className="live-form-pair"><label>{t("Moeda", "Currency")}<input required maxLength={3} minLength={3} value={contractForm.currency} onChange={event=>setContractForm(old=>({...old,currency:event.target.value.toUpperCase()}))}/></label><label>{t("Início", "Start date")}<input required type="date" value={contractForm.startsOn} onChange={event=>setContractForm(old=>({...old,startsOn:event.target.value}))}/></label></div><label>{t("Fim (opcional)", "End date (optional)")}<input type="date" value={contractForm.endsOn} min={contractForm.startsOn} onChange={event=>setContractForm(old=>({...old,endsOn:event.target.value}))}/></label><button className="primary-button" disabled={saving||dataLoading||!customers.length}>Registrar contrato</button><p className="live-help-note">{t("Registro contratual não inicia cobranças nem altera o livro-razão.", "Contract registration does not start billing or change the ledger.")}</p></form>{contracts.map(contract=><article className="live-record" key={contract.id}><div><strong>{contract.customerName} · {contract.planName}</strong><small>{localizedLiveValue(contract.billingInterval)} · {contract.currency} {contract.agreedPrice.toLocaleString(locale,{minimumFractionDigits:2})} · {contract.startsOn}{contract.endsOn ? ` · ${t("até", "to")} ${contract.endsOn}` : ""}</small></div><span>{localizedLiveValue(contract.status)}</span>{["ACTIVE","FROZEN"].includes(contract.status)&&<div className="live-row-actions">{contract.status==="ACTIVE"&&<button type="button" disabled={saving} onClick={()=>void setContractStatus(contract,"FROZEN")}>Congelar</button>}{contract.status==="FROZEN"&&<button type="button" disabled={saving} onClick={()=>void setContractStatus(contract,"ACTIVE")}>Reativar</button>}<button type="button" disabled={saving} onClick={()=>void setContractStatus(contract,"CANCELLED")}>Cancelar contrato</button></div>}</article>)}</section>
-    <section className="live-panel" data-module="management"><div className="live-panel-title"><h2>{t("Identidade visual", "Brand identity")}</h2><span>{branding?.customized?"Personalizada":"Padrão"}</span></div><form className="live-inline-form" onSubmit={saveBranding}><label>{t("Nome da empresa", "Business name")}<input required maxLength={120} value={brandingForm.businessName} onChange={event=>setBrandingForm(old=>({...old,businessName:event.target.value}))}/></label><label>{t("Nome curto (1 a 3 letras/números)", "Short name (1–3 letters/numbers)")}<input required maxLength={3} pattern="[A-Za-z0-9]{1,3}" value={brandingForm.shortName} onChange={event=>setBrandingForm(old=>({...old,shortName:event.target.value.toUpperCase()}))}/></label><label>{t("Cor principal", "Primary color")}<input required type="color" value={brandingForm.accentColor} onChange={event=>setBrandingForm(old=>({...old,accentColor:event.target.value}))}/></label><div className="live-logo-editor"><div><strong>{t("Logotipo do negócio", "Business logo")}</strong><small>{t("PNG ou JPEG, até 512 KiB e 2048 × 2048 pixels. SVG não é aceito.", "PNG or JPEG, up to 512 KiB and 2048 × 2048 pixels. SVG is not supported.")}</small></div>{(logoFilePreviewUrl || logoPreviewUrl) && <img className="live-logo-preview" src={logoFilePreviewUrl || logoPreviewUrl} alt={t("Prévia do logotipo do negócio", "Business logo preview")}/>}<label>{t("Selecionar arquivo de logotipo", "Select logo file")}<input type="file" accept="image/png,image/jpeg" onChange={event=>setLogoFile(event.target.files?.[0] ?? null)} disabled={saving}/></label><div className="live-logo-actions"><button type="button" className="secondary-button" disabled={saving||!logoFile} onClick={()=>void submitLogoUpload()}>{saving ? t("Enviando…", "Uploading…") : t("Enviar logotipo", "Upload logo")}</button>{branding?.logoUploaded && <button type="button" className="secondary-button" disabled={saving} onClick={()=>void removeLogo()}>{t("Remover logotipo", "Remove logo")}</button>}<span>{branding?.logoUploaded ? t("Logotipo salvo", "Logo saved") : t("Sem logotipo enviado", "No logo uploaded")}</span></div><p className="live-help-note">{t("O logotipo será usado na identidade visual do seu negócio.", "Your logo will be used in your business identity.")}</p></div><button className="primary-button" disabled={saving||dataLoading}>{t("Salvar identidade visual", "Save brand identity")}</button></form></section><section className="live-panel live-business-profile" data-module="management"><div className="live-panel-title"><h2>{t("Dados do negócio", "Business details")}</h2><span>{businessProfileLoading ? t("Carregando…", "Loading…") : "Workspace"}</span></div><p className="live-help-note">{t("Esses dados ajudam a organizar a agenda e o atendimento. Defina os horários na seção Agenda.", "These details help organize appointments and customer service. Set your hours in Schedule.")}</p><form className="live-inline-form" onSubmit={submitBusinessProfile}><label>{t("Segmento", "Business type")}<select required value={businessProfile.businessType} onChange={event=>setBusinessProfile(old=>({...old,businessType:event.target.value as TenantBusinessProfile["businessType"]}))}><option value="GENERAL">{t("Serviços em geral", "General services")}</option><option value="FITNESS">{t("Fitness e atividade física", "Fitness and physical activity")}</option><option value="BEAUTY">{t("Beleza e estética", "Beauty and aesthetics")}</option><option value="HEALTH">{t("Saúde", "Health")}</option><option value="EDUCATION">{t("Educação", "Education")}</option><option value="CONSULTING">{t("Consultoria", "Consulting")}</option><option value="OTHER">{t("Outro", "Other")}</option></select></label><label>{t("Telefone comercial", "Business phone")}<input type="tel" maxLength={40} value={businessProfile.phone ?? ""} onChange={event=>setBusinessProfile(old=>({...old,phone:event.target.value||null}))} placeholder={t("Opcional", "Optional")}/></label><label>{t("Site do negócio", "Business website")}<input type="url" maxLength={500} value={businessProfile.website ?? ""} onChange={event=>setBusinessProfile(old=>({...old,website:event.target.value||null}))} placeholder="https://seusite.com"/></label><label>{t("Fuso horário", "Time zone")}<select required value={businessProfile.timezone} onChange={event=>setBusinessProfile(old=>({...old,timezone:event.target.value}))}><option value="America/Sao_Paulo">Brasília (America/Sao_Paulo)</option><option value="America/Manaus">Manaus (America/Manaus)</option><option value="America/Belem">Belém (America/Belem)</option><option value="America/Fortaleza">Fortaleza (America/Fortaleza)</option><option value="America/Rio_Branco">Rio Branco (America/Rio_Branco)</option><option value="Europe/Lisbon">Lisboa (Europe/Lisbon)</option><option value="UTC">UTC</option></select></label><button className="primary-button" disabled={saving||businessProfileLoading}>{saving ? "Salvando…" : "Salvar dados do negócio"}</button></form></section></div>
+    <div className="live-data-grid" style={{ display: activeArea === "agenda" && agendaSubArea === "classes" ? undefined : "none" }}><section className="live-panel" data-module="agenda"><div className="live-panel-title"><h2>{t("Turmas e sessões", "Classes and sessions")}</h2><span>{sessions.length}</span></div><form className="live-inline-form" onSubmit={submitSession}><label>{t("Serviço", "Service")}<select required value={sessionForm.serviceId} onChange={event=>setSessionForm(old=>({...old,serviceId:event.target.value}))}><option value="">{t("Selecione", "Select")}</option>{services.filter(item=>item.active).map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label><label>{t("Título", "Title")}<input required maxLength={180} value={sessionForm.title} onChange={event=>setSessionForm(old=>({...old,title:event.target.value}))}/></label><div className="live-form-pair"><label>{t("Início", "Start date")}<input required type="datetime-local" value={sessionForm.startsAt} onChange={event=>setSessionForm(old=>({...old,startsAt:event.target.value}))}/></label><label>{t("Término", "End time")}<input required type="datetime-local" value={sessionForm.endsAt} onChange={event=>setSessionForm(old=>({...old,endsAt:event.target.value}))}/></label></div><label>{t("Capacidade", "Capacity")}<input required type="number" min="1" max="500" value={sessionForm.capacity} onChange={event=>setSessionForm(old=>({...old,capacity:event.target.value}))}/></label><button className="primary-button" disabled={saving||dataLoading||!services.some(item=>item.active)}>{t("Criar turma", "Create class")}</button></form>{sessions.map(session=>(
+          <SessionAttendancePanel
+            key={session.id}
+            session={session}
+            timeZone={tenantTimezone}
+            customers={customers}
+            roster={sessionRosters[session.id]}
+            busy={saving}
+            onLoadRoster={()=>loadRoster(session.id)}
+            onEnroll={(customerId)=>addEnrollment(session,customerId)}
+            onCancel={(enrollment)=>cancelRosterEnrollment(session,enrollment)}
+            onAttendance={(enrollment,status)=>setRosterAttendance(session,enrollment,status)}
+            onBulkAttendance={(status)=>setBulkRosterAttendance(session,status)}
+            onCloseAttendance={()=>finishSessionAttendance(session)}
+            onOpenStudent360={handleOpenStudent360}
+          />
+        ))}</section>
+    <section className="live-panel" data-module="plans" style={{ display: activeArea === "management" && managementSubArea === "services" ? undefined : "none" }}><div className="live-panel-title"><h2>{t("Contratos e planos", "Contracts and plans")}</h2><div className="live-title-actions"><span>{contracts.length}</span></div></div><form className="live-inline-form" onSubmit={submitContract}><label>{t("Cliente", "Customer")}<select required value={contractForm.customerId} onChange={event=>setContractForm(old=>({...old,customerId:event.target.value}))}><option value="">{t("Selecione", "Select")}</option>{customers.filter(item=>item.status!=="ARCHIVED").map(item=><option key={item.id} value={item.id}>{item.fullName}</option>)}</select></label><label>{t("Nome do plano", "Plan name")}<input required maxLength={180} value={contractForm.planName} onChange={event=>setContractForm(old=>({...old,planName:event.target.value}))}/></label><div className="live-form-pair"><label>{t("Periodicidade", "Billing interval")}<select value={contractForm.billingInterval} onChange={event=>setContractForm(old=>({...old,billingInterval:event.target.value as MembershipBillingInterval}))}>{[["ONE_TIME",t("�anica", "One-time")],["WEEKLY","Semanal"],["MONTHLY","Mensal"],["QUARTERLY","Trimestral"],["YEARLY","Anual"]].map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label><label>{t("Preço acordado", "Agreed price")}<input required type="number" min="0" step="0.01" value={contractForm.agreedPrice} onChange={event=>setContractForm(old=>({...old,agreedPrice:event.target.value}))}/></label></div><div className="live-form-pair"><label>{t("Moeda", "Currency")}<input required maxLength={3} minLength={3} value={contractForm.currency} onChange={event=>setContractForm(old=>({...old,currency:event.target.value.toUpperCase()}))}/></label><label>{t("Início", "Start date")}<input required type="date" value={contractForm.startsOn} onChange={event=>setContractForm(old=>({...old,startsOn:event.target.value}))}/></label></div><label>{t("Fim (opcional)", "End date (optional)")}<input type="date" value={contractForm.endsOn} min={contractForm.startsOn} onChange={event=>setContractForm(old=>({...old,endsOn:event.target.value}))}/></label><label>{t("Meta de aulas por mês (opcional)", "Monthly class target (optional)")}<input type="number" min="1" max="500" step="1" inputMode="numeric" value={contractForm.monthlyClassTarget} onChange={event=>setContractForm(old=>({...old,monthlyClassTarget:event.target.value}))} placeholder={t("Ex.: 12", "e.g. 12")}/></label><button className="primary-button" disabled={saving||dataLoading||!customers.length}>Registrar contrato</button><p className="live-help-note">{t("Registro contratual não inicia cobranças nem altera o livro-razão.", "Contract registration does not start billing or change the ledger.")}</p></form>{contracts.map(contract=><article className="live-record" key={contract.id}><div><strong>{contract.customerName} · {contract.planName}</strong><small>{localizedLiveValue(contract.billingInterval)} · {contract.currency} {contract.agreedPrice.toLocaleString(locale,{minimumFractionDigits:2})} · {contract.monthlyClassTarget !== null ? `${contract.monthlyClassTarget} aulas/mês` : "meta mensal não definida"} · {contract.startsOn}{contract.endsOn ? ` · ${t("até", "to")} ${contract.endsOn}` : ""}</small></div><span>{localizedLiveValue(contract.status)}</span>{["ACTIVE","FROZEN"].includes(contract.status)&&<div className="live-row-actions">{contract.status==="ACTIVE"&&<button type="button" disabled={saving} onClick={()=>void setContractStatus(contract,"FROZEN")}>Congelar</button>}{contract.status==="FROZEN"&&<button type="button" disabled={saving} onClick={()=>void setContractStatus(contract,"ACTIVE")}>Reativar</button>}<button type="button" disabled={saving} onClick={()=>void setContractStatus(contract,"CANCELLED")}>Cancelar contrato</button></div>}</article>)}</section>
+    <section className="live-panel" data-module="management" style={{ display: activeArea === "management" && managementSubArea === "studio" ? undefined : "none" }}><div className="live-panel-title"><h2>{t("Identidade visual", "Brand identity")}</h2><span>{branding?.customized?"Personalizada":"Padrão"}</span></div><form className="live-inline-form" onSubmit={saveBranding}><label>{t("Nome da empresa", "Business name")}<input required maxLength={120} value={brandingForm.businessName} onChange={event=>setBrandingForm(old=>({...old,businessName:event.target.value}))}/></label><label>{t("Nome curto (1 a 3 letras/números)", "Short name (1�3 letters/numbers)")}<input required maxLength={3} pattern="[A-Za-z0-9]{1,3}" value={brandingForm.shortName} onChange={event=>setBrandingForm(old=>({...old,shortName:event.target.value.toUpperCase()}))}/></label><label>{t("Cor principal", "Primary color")}<input required type="color" value={brandingForm.accentColor} onChange={event=>setBrandingForm(old=>({...old,accentColor:event.target.value}))}/></label><div className="live-logo-editor"><div><strong>{t("Logotipo do negócio", "Business logo")}</strong><small>{t("PNG ou JPEG, até 512 KiB e 2048 � 2048 pixels. SVG não é aceito.", "PNG or JPEG, up to 512 KiB and 2048 � 2048 pixels. SVG is not supported.")}</small></div>{(logoFilePreviewUrl || logoPreviewUrl) && <img className="live-logo-preview" src={logoFilePreviewUrl || logoPreviewUrl} alt={t("Prévia do logotipo do negócio", "Business logo preview")}/>}<label>{t("Selecionar arquivo de logotipo", "Select logo file")}<input type="file" accept="image/png,image/jpeg" onChange={event=>setLogoFile(event.target.files?.[0] ?? null)} disabled={saving}/></label><div className="live-logo-actions"><button type="button" className="secondary-button" disabled={saving||!logoFile} onClick={()=>void submitLogoUpload()}>{saving ? t("Enviando⬦", "Uploading⬦") : t("Enviar logotipo", "Upload logo")}</button>{branding?.logoUploaded && <button type="button" className="secondary-button" disabled={saving} onClick={()=>void removeLogo()}>{t("Remover logotipo", "Remove logo")}</button>}<span>{branding?.logoUploaded ? t("Logotipo salvo", "Logo saved") : t("Sem logotipo enviado", "No logo uploaded")}</span></div><p className="live-help-note">{t("O logotipo será usado na identidade visual do seu negócio.", "Your logo will be used in your business identity.")}</p></div><button className="primary-button" disabled={saving||dataLoading}>{t("Salvar identidade visual", "Save brand identity")}</button></form></section><section className="live-panel live-business-profile" data-module="management" style={{ display: activeArea === "management" && managementSubArea === "studio" ? undefined : "none" }}><div className="live-panel-title"><h2>{t("Dados do negócio", "Business details")}</h2><span>{businessProfileLoading ? t("Carregando⬦", "Loading⬦") : "Workspace"}</span></div><p className="live-help-note">{t("Esses dados ajudam a organizar a agenda e o atendimento. Defina os horários na seção Agenda.", "These details help organize appointments and customer service. Set your hours in Schedule.")}</p><form className="live-inline-form" onSubmit={submitBusinessProfile}><label>{t("Segmento", "Business type")}<select required value={businessProfile.businessType} onChange={event=>setBusinessProfile(old=>({...old,businessType:event.target.value as TenantBusinessProfile["businessType"]}))}><option value="GENERAL">{t("Serviços em geral", "General services")}</option><option value="FITNESS">{t("Fitness e atividade física", "Fitness and physical activity")}</option><option value="BEAUTY">{t("Beleza e estética", "Beauty and aesthetics")}</option><option value="HEALTH">{t("Saúde", "Health")}</option><option value="EDUCATION">{t("Educação", "Education")}</option><option value="CONSULTING">{t("Consultoria", "Consulting")}</option><option value="OTHER">{t("Outro", "Other")}</option></select></label><label>{t("Telefone comercial", "Business phone")}<input type="tel" maxLength={40} value={businessProfile.phone ?? ""} onChange={event=>setBusinessProfile(old=>({...old,phone:event.target.value||null}))} placeholder={t("Opcional", "Optional")}/></label><label>{t("Site do negócio", "Business website")}<input type="url" maxLength={500} value={businessProfile.website ?? ""} onChange={event=>setBusinessProfile(old=>({...old,website:event.target.value||null}))} placeholder="https://seusite.com"/></label><label>{t("Fuso horário", "Time zone")}<select required value={businessProfile.timezone} onChange={event=>setBusinessProfile(old=>({...old,timezone:event.target.value}))}><option value="America/Sao_Paulo">Brasília (America/Sao_Paulo)</option><option value="America/Manaus">Manaus (America/Manaus)</option><option value="America/Belem">Belém (America/Belem)</option><option value="America/Fortaleza">Fortaleza (America/Fortaleza)</option><option value="America/Rio_Branco">Rio Branco (America/Rio_Branco)</option><option value="Europe/Lisbon">Lisboa (Europe/Lisbon)</option><option value="UTC">UTC</option></select></label><button className="primary-button" disabled={saving||businessProfileLoading}>{saving ? "Salvando⬦" : "Salvar dados do negócio"}</button></form></section></div>
+    {isCustomerCreateOpen && <div className="live-modal-backdrop"><section className="live-modal" role="dialog" aria-modal="true" aria-labelledby="create-customer-title"><div className="live-panel-title"><h2 id="create-customer-title">Novo aluno</h2></div><form className="live-inline-form" onSubmit={submitCustomer}><label>Nome completo<input required autoFocus maxLength={180} value={customerForm.fullName} onChange={event=>setCustomerForm(old=>({...old,fullName:event.target.value}))} placeholder="Nome completo"/></label><div className="live-form-pair"><label>E-mail<input type="email" maxLength={254} value={customerForm.email} onChange={event=>setCustomerForm(old=>({...old,email:event.target.value}))} placeholder="aluno@email.com"/></label><label>Telefone<input type="tel" maxLength={40} value={customerForm.phone} onChange={event=>setCustomerForm(old=>({...old,phone:event.target.value}))} placeholder="(00) 00000-0000"/></label></div><div className="live-modal-actions"><button type="button" className="secondary-button" onClick={()=>setIsCustomerCreateOpen(false)} disabled={saving}>Cancelar</button><button className="primary-button" disabled={saving||dataLoading}>Cadastrar aluno</button></div></form></section></div>}
     {editingCustomer && <div className="live-modal-backdrop"><section className="live-modal" role="dialog" aria-modal="true" aria-labelledby="edit-customer-title"><div className="live-panel-title"><h2 id="edit-customer-title">Editar cliente</h2></div><form className="live-inline-form" onSubmit={submitCustomerEdit}><label>Nome completo<input required maxLength={180} value={editCustomerForm.fullName} onChange={event=>setEditCustomerForm(old=>({...old,fullName:event.target.value}))}/></label><div className="live-form-pair"><label>{t("E-mail", "Email")}<input type="email" maxLength={254} value={editCustomerForm.email} onChange={event=>setEditCustomerForm(old=>({...old,email:event.target.value}))}/></label><label>{t("Telefone", "Phone")}<input maxLength={40} value={editCustomerForm.phone} onChange={event=>setEditCustomerForm(old=>({...old,phone:event.target.value}))}/></label></div><label>Observações<textarea rows={3} maxLength={2000} value={editCustomerForm.notes} onChange={event=>setEditCustomerForm(old=>({...old,notes:event.target.value}))}/></label><label>Status<select value={editCustomerForm.status} onChange={event=>setEditCustomerForm(old=>({...old,status:event.target.value as Customer["status"]}))}>{[["LEAD","Lead"],["ACTIVE","Ativo"],["INACTIVE","Inativo"],["ARCHIVED","Arquivado"]].map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label><div className="live-modal-actions"><button type="button" className="secondary-button" onClick={()=>setEditingCustomer(null)} disabled={saving}>{t("Cancelar", "Cancel")}</button><button className="primary-button" disabled={saving}>Salvar cliente</button></div></form></section></div>}
     {editingService && <div className="live-modal-backdrop"><section className="live-modal" role="dialog" aria-modal="true" aria-labelledby="edit-service-title"><div className="live-panel-title"><h2 id="edit-service-title">Editar serviço</h2></div><form className="live-inline-form" onSubmit={submitServiceEdit}><label>{t("Nome", "Name")}<input required maxLength={180} value={editServiceForm.name} onChange={event=>setEditServiceForm(old=>({...old,name:event.target.value}))}/></label><label>{t("Descrição", "Description")}<textarea rows={2} maxLength={2000} value={editServiceForm.description} onChange={event=>setEditServiceForm(old=>({...old,description:event.target.value}))}/></label><div className="live-form-pair"><label>{t("Duração (min)", "Duration (min)")}<input required type="number" min="5" max="1440" step="5" value={editServiceForm.durationMinutes} onChange={event=>setEditServiceForm(old=>({...old,durationMinutes:event.target.value}))}/></label><label>{t("Preço", "Price")}<input required type="number" min="0" step="0.01" value={editServiceForm.price} onChange={event=>setEditServiceForm(old=>({...old,price:event.target.value}))}/></label></div><label>Moeda<input required maxLength={3} minLength={3} pattern="[A-Z]{3}" value={editServiceForm.currency} onChange={event=>setEditServiceForm(old=>({...old,currency:event.target.value.toUpperCase()}))}/></label><label className="live-toggle"><input type="checkbox" checked={editServiceForm.active} onChange={event=>setEditServiceForm(old=>({...old,active:event.target.checked}))}/> {t("Serviço ativo", "Service active")}</label><div className="live-modal-actions"><button type="button" className="secondary-button" onClick={()=>setEditingService(null)} disabled={saving}>{t("Cancelar", "Cancel")}</button><button className="primary-button" disabled={saving}>Salvar serviço</button></div></form></section></div>}
-    {selected && ["OWNER", "ADMIN"].includes(selected.role) && <div className="live-data-grid live-admin-grid"><section className="live-panel" data-module="management"><div className="live-panel-title"><h2>{t("Equipe do seu negócio", "Your business team")}</h2><span>{team.length}</span></div>{team.length ? <ul className="live-list">{team.map(member => <li key={member.membershipId}><div><strong>{member.displayName}</strong><small>{member.email} ? {member.role}</small></div><span>{localizedLiveValue(member.membershipStatus)}</span></li>)}</ul> : <p>Nenhum membro retornado ou acesso indisponível.</p>}<form className="live-inline-form" onSubmit={submitTeamInvitation}><h3>{t("Convidar integrante", "Invite team member")}</h3><label>E-mail verificado<input required type="email" maxLength={320} value={teamInvitationForm.email} onChange={event=>setTeamInvitationForm(old=>({...old,email:event.target.value}))} placeholder="pessoa@empresa.com"/></label><label>Permissão<select value={teamInvitationForm.role} onChange={event=>setTeamInvitationForm(old=>({...old,role:event.target.value as CreatedTeamInvitation["role"]}))}><option value="STAFF">Equipe</option><option value="MANAGER">Gerente</option><option value="VIEWER">Somente leitura</option></select></label><button className="primary-button" disabled={saving||dataLoading||!teamInvitationForm.email.trim()}>{t("Criar convite", "Create invitation")}</button><p className="live-help-note">O convite expira em 7 dias. O integrante precisa entrar com uma conta OIDC cujo e-mail esteja verificado e corresponda ao convite. A entrega por e-mail ainda não está configurada.</p></form>{createdTeamInvitation && <div className="live-record" role="status"><div><strong>Convite criado para {createdTeamInvitation.email}</strong><small>Permissão {createdTeamInvitation.role} · válido até {new Date(createdTeamInvitation.expiresAt).toLocaleString(locale)}</small><code>{createdTeamInvitation.invitationToken}</code></div><button type="button" className="secondary-button" onClick={()=>void navigator.clipboard.writeText(createdTeamInvitation.invitationToken).then(()=>setNotice("Token copiado. Envie-o apenas ao destinatário correto.")).catch(()=>setError("Não foi possível copiar automaticamente. Selecione e copie o token manualmente."))}>{t("Copiar token", "Copy token")}</button></div>}<h3>{t("Convites pendentes ou expirados", "Pending or expired invitations")}</h3>{teamInvitations.length ? <ul className="live-list">{teamInvitations.map(invitation=><li key={invitation.id}><div><strong>{invitation.email}</strong><small>{invitation.role} · {invitation.status} · expira {new Date(invitation.expiresAt).toLocaleDateString(locale)}</small></div>{invitation.status==="PENDING"&&<button type="button" className="secondary-button" disabled={saving} onClick={()=>void revokeTeamInvitationAction(invitation)}>{t("Revogar", "Revoke")}</button>}</li>)}</ul> : <p>Nenhum convite pendente ou expirado.</p>}<p className="live-help-note">Convites são restritos ao workspace. Somente OWNER/ADMIN podem criá-los ou revogá-los; OWNER/ADMIN não podem ser atribuídos por este fluxo.</p></section><section className="live-panel" data-module="management"><div className="live-panel-title"><h2>{t("Auditoria recente", "Recent audit events")}</h2><div className="live-title-actions"><span>{auditLoading ? "Buscando…" : `${filteredAuditEvents.length} eventos · página ${Math.floor(auditOffset / 100) + 1}`}</span></div></div><div className="live-audit-filters"><label>Filtrar ação<select aria-label="Filtrar ação da auditoria" value={auditAction} onChange={event => {setAuditAction(event.target.value);setAuditOffset(0);}}><option value="ALL">Todas as ações</option>{[...new Set([...visibleAuditActions, ...(auditAction === "ALL" ? [] : [auditAction])])].sort().map(action => <option key={action} value={action}>{action}</option>)}</select></label><label>Pesquisar nos eventos<input aria-label="Pesquisar eventos de auditoria" value={auditSearch} onChange={event => {setAuditSearch(event.target.value);setAuditOffset(0);}} maxLength={160} placeholder="Ação, recurso ou identificador"/></label><label>Data inicial<input aria-label="Data inicial da auditoria" type="date" value={auditDateFrom} onChange={event => {setAuditDateFrom(event.target.value);setAuditOffset(0);}}/></label><label>Data final<input aria-label="Data final da auditoria" type="date" value={auditDateTo} onChange={event => {setAuditDateTo(event.target.value);setAuditOffset(0);}}/></label><button type="button" className="secondary-button" onClick={() => {setAuditAction("ALL");setAuditSearch("");setAuditDateFrom("");setAuditDateTo("");setAuditOffset(0);}} disabled={auditAction === "ALL" && !auditSearch && !auditDateFrom && !auditDateTo}>Limpar filtros</button></div>{auditLoading ? <p role="status">Carregando eventos de auditoria…</p> : filteredAuditEvents.length ? <ul className="live-list">{filteredAuditEvents.map(event => <li key={event.id} className="live-audit-event"><div><strong>{event.action} · {event.resourceType}</strong><small>{new Date(event.occurredAt).toLocaleString(locale, {dateStyle:"short",timeStyle:"short"})} · {event.actorMembershipId ? `Associação ${event.actorMembershipId.slice(0,8)}` : "Ator não informado"}</small><details className="live-audit-details"><summary>Ver metadados e identificadores</summary><small>Evento: {event.id}</small><small>Recurso: {event.resourceId ?? "Não informado"}</small><pre>{event.metadata}</pre></details></div><span>{event.resourceId ? event.resourceId.slice(0,8) : "Evento"}</span></li>)}</ul> : <p>{auditDateFrom && auditDateTo && auditDateFrom > auditDateTo ? "A data inicial deve ser anterior ou igual à data final." : auditSearch || auditAction !== "ALL" || auditDateFrom || auditDateTo ? "Nenhum evento corresponde aos filtros." : "Nenhum evento retornado ou acesso indisponível."}</p>}<div className="live-row-actions"><button type="button" className="secondary-button" disabled={auditLoading || auditOffset === 0} onClick={() => setAuditOffset(offset => Math.max(0, offset - 100))}>Eventos mais recentes</button><button type="button" className="secondary-button" disabled={auditLoading || !visibleAuditHasMore} onClick={() => setAuditOffset(offset => Math.min(10_000, offset + 100))}>Eventos anteriores</button></div><p className="live-help-note">A busca e os filtros mostram apenas os dados do seu negócio.</p></section></div>}
-<details className="live-advanced-settings"><summary>Atividade do assistente</summary><section className="live-panel live-panel-wide" data-module="overview" aria-labelledby="kovi-tools-title">
+    {selected && ["OWNER", "ADMIN"].includes(selected.role) && <div className="live-data-grid live-admin-grid"><section className="live-panel" data-module="management" style={{ display: activeArea === "management" && managementSubArea === "team" ? undefined : "none" }}><div className="live-panel-title"><h2>{t("Equipe do seu negócio", "Your business team")}</h2><span>{team.length}</span></div>{team.length ? <ul className="live-list">{team.map(member => <li key={member.membershipId}><div><strong>{member.displayName}</strong><small>{member.email} ? {member.role}</small></div><span>{localizedLiveValue(member.membershipStatus)}</span></li>)}</ul> : <p>Nenhum membro retornado ou acesso indisponível.</p>}<form className="live-inline-form" onSubmit={submitTeamInvitation}><h3>{t("Convidar integrante", "Invite team member")}</h3><label>E-mail verificado<input required type="email" maxLength={320} value={teamInvitationForm.email} onChange={event=>setTeamInvitationForm(old=>({...old,email:event.target.value}))} placeholder="pessoa@empresa.com"/></label><label>Permissão<select value={teamInvitationForm.role} onChange={event=>setTeamInvitationForm(old=>({...old,role:event.target.value as CreatedTeamInvitation["role"]}))}><option value="STAFF">Equipe</option><option value="MANAGER">Gerente</option><option value="VIEWER">Somente leitura</option></select></label><button className="primary-button" disabled={saving||dataLoading||!teamInvitationForm.email.trim()}>{t("Criar convite", "Create invitation")}</button><p className="live-help-note">O convite expira em 7 dias. O integrante precisa entrar com uma conta OIDC cujo e-mail esteja verificado e corresponda ao convite. A entrega por e-mail ainda não está configurada.</p></form>{createdTeamInvitation && <div className="live-record" role="status"><div><strong>Convite criado para {createdTeamInvitation.email}</strong><small>Permissão {createdTeamInvitation.role} · válido até {new Date(createdTeamInvitation.expiresAt).toLocaleString(locale)}</small><code>{createdTeamInvitation.invitationToken}</code></div><button type="button" className="secondary-button" onClick={()=>void navigator.clipboard.writeText(createdTeamInvitation.invitationToken).then(()=>setNotice("Token copiado. Envie-o apenas ao destinatário correto.")).catch(()=>setError("Não foi possível copiar automaticamente. Selecione e copie o token manualmente."))}>{t("Copiar token", "Copy token")}</button></div>}<h3>{t("Convites pendentes ou expirados", "Pending or expired invitations")}</h3>{teamInvitations.length ? <ul className="live-list">{teamInvitations.map(invitation=><li key={invitation.id}><div><strong>{invitation.email}</strong><small>{invitation.role} · {invitation.status} · expira {new Date(invitation.expiresAt).toLocaleDateString(locale)}</small></div>{invitation.status==="PENDING"&&<button type="button" className="secondary-button" disabled={saving} onClick={()=>void revokeTeamInvitationAction(invitation)}>{t("Revogar", "Revoke")}</button>}</li>)}</ul> : <p>Nenhum convite pendente ou expirado.</p>}<p className="live-help-note">Convites são restritos ao workspace. Somente OWNER/ADMIN podem criá-los ou revogá-los; OWNER/ADMIN não podem ser atribuídos por este fluxo.</p></section><section className="live-panel" data-module="management" style={{ display: activeArea === "management" && managementSubArea === "audit" ? undefined : "none" }}><div className="live-panel-title"><h2>{t("Auditoria recente", "Recent audit events")}</h2><div className="live-title-actions"><span>{auditLoading ? "Buscando⬦" : `${filteredAuditEvents.length} eventos · página ${Math.floor(auditOffset / 100) + 1}`}</span></div></div><div className="live-audit-filters"><label>Filtrar ação<select aria-label="Filtrar ação da auditoria" value={auditAction} onChange={event => {setAuditAction(event.target.value);setAuditOffset(0);}}><option value="ALL">Todas as ações</option>{[...new Set([...visibleAuditActions, ...(auditAction === "ALL" ? [] : [auditAction])])].sort().map(action => <option key={action} value={action}>{action}</option>)}</select></label><label>Pesquisar nos eventos<input aria-label="Pesquisar eventos de auditoria" value={auditSearch} onChange={event => {setAuditSearch(event.target.value);setAuditOffset(0);}} maxLength={160} placeholder="Ação, recurso ou identificador"/></label><label>Data inicial<input aria-label="Data inicial da auditoria" type="date" value={auditDateFrom} onChange={event => {setAuditDateFrom(event.target.value);setAuditOffset(0);}}/></label><label>Data final<input aria-label="Data final da auditoria" type="date" value={auditDateTo} onChange={event => {setAuditDateTo(event.target.value);setAuditOffset(0);}}/></label><button type="button" className="secondary-button" onClick={() => {setAuditAction("ALL");setAuditSearch("");setAuditDateFrom("");setAuditDateTo("");setAuditOffset(0);}} disabled={auditAction === "ALL" && !auditSearch && !auditDateFrom && !auditDateTo}>Limpar filtros</button></div>{auditLoading ? <p role="status">Carregando eventos de auditoria⬦</p> : filteredAuditEvents.length ? <ul className="live-list">{filteredAuditEvents.map(event => <li key={event.id} className="live-audit-event"><div><strong>{event.action} · {event.resourceType}</strong><small>{new Date(event.occurredAt).toLocaleString(locale, {dateStyle:"short",timeStyle:"short"})} · {event.actorMembershipId ? `Associação ${event.actorMembershipId.slice(0,8)}` : "Ator não informado"}</small><details className="live-audit-details"><summary>Ver metadados e identificadores</summary><small>Evento: {event.id}</small><small>Recurso: {event.resourceId ?? "Não informado"}</small><pre>{event.metadata}</pre></details></div><span>{event.resourceId ? event.resourceId.slice(0,8) : "Evento"}</span></li>)}</ul> : <p>{auditDateFrom && auditDateTo && auditDateFrom > auditDateTo ? "A data inicial deve ser anterior ou igual à data final." : auditSearch || auditAction !== "ALL" || auditDateFrom || auditDateTo ? "Nenhum evento corresponde aos filtros." : "Nenhum evento retornado ou acesso indisponível."}</p>}<div className="live-row-actions"><button type="button" className="secondary-button" disabled={auditLoading || auditOffset === 0} onClick={() => setAuditOffset(offset => Math.max(0, offset - 100))}>Eventos mais recentes</button><button type="button" className="secondary-button" disabled={auditLoading || !visibleAuditHasMore} onClick={() => setAuditOffset(offset => Math.min(10_000, offset + 100))}>Eventos anteriores</button></div><p className="live-help-note">A busca e os filtros mostram apenas os dados do seu negócio.</p></section></div>}
+<details className="live-advanced-settings" style={{ display: activeArea === "management" && managementSubArea === "assistant" ? undefined : "none" }}><summary>Atividade do assistente</summary><section className="live-panel live-panel-wide" data-module="management" aria-labelledby="kovi-tools-title">
       <div className="live-panel-title"><h2 id="kovi-tools-title">Kovi AI · operações controladas</h2><span>{visibleKoviUnavailable ? "Indisponível" : `${visibleKoviRuns.length} solicitações`}</span></div>
       <p className="live-help-note">O assistente só realiza ações importantes após a aprovação de uma pessoa autorizada.</p>
       {visibleKoviUnavailable ? <p>O assistente ainda não está pronto para executar ações por aqui.</p> : <>
-        {koviTools.map(tool => <p key={tool.key}><strong>{tool.name}</strong> · {tool.risk} · {tool.effect} — {tool.description}</p>)}
+        {koviTools.map(tool => <p key={tool.key}><strong>{tool.name}</strong> · {tool.risk} · {tool.effect} � {tool.description}</p>)}
         <form className="live-inline-form" onSubmit={submitKoviCustomerRequest}>
           <div className="live-panel-title"><h3>Solicitar criação de cliente</h3><span>Requer aprovação</span></div>
           <label>Nome completo<input required maxLength={180} value={koviCustomerForm.fullName} onChange={event=>setKoviCustomerForm(old=>({...old,fullName:event.target.value}))}/></label>
@@ -1660,10 +2575,10 @@ function LiveWorkspace({
           <button className="primary-button" disabled={saving||koviLoading||koviLoadedTenantSlug!==selected?.tenantSlug||koviUnavailable||!koviTools.some(tool=>tool.key==="customer.create")}>Enviar para aprovação</button>
         </form>
         <div className="live-panel-title"><h3>Fila de operações</h3><button type="button" className="secondary-button" disabled={koviLoading||saving} onClick={()=>void refreshKoviRuns().catch(cause=>setError(cause instanceof Error?cause.message:"Não foi possível atualizar a fila KOVI."))}>Atualizar</button></div>
-        {koviLoading || koviLoadedTenantSlug !== selected?.tenantSlug ? <p role="status">Carregando operações KOVI…</p> : visibleKoviRuns.length ? <ul className="live-list">{visibleKoviRuns.map(run => <li key={run.id}><div className="live-record-main"><strong>{run.toolKey} · {run.status}</strong><small>Solicitada em {new Date(run.createdAt).toLocaleString(locale,{dateStyle:"short",timeStyle:"short"})}</small><details className="live-audit-details" open={run.status === "PENDING_APPROVAL"}><summary>Revisar dados da solicitação e resultado</summary><pre>{run.arguments}</pre>{run.result && <pre>{run.result}</pre>}<small>Solicitante: {run.requestedByMembershipId.slice(0,8)}{run.approvedByMembershipId ? ` · Aprovador: ${run.approvedByMembershipId.slice(0,8)}` : " · Aguardando aprovação"}</small></details>{run.status === "PENDING_APPROVAL" && ["OWNER","ADMIN"].includes(selected?.role ?? "") && run.requestedByMembershipId !== selected?.membershipId && <div className="live-row-actions"><button type="button" className="primary-button" disabled={saving} onClick={()=>setKoviDecisionToConfirm({runId:run.id,decision:"approve"})}>Revisar aprovação</button><button type="button" className="secondary-button" disabled={saving} onClick={()=>setKoviDecisionToConfirm({runId:run.id,decision:"reject"})}>Revisar rejeição</button></div>}{koviDecisionToConfirm?.runId === run.id && <div className="live-help-note" role="group" aria-label="Confirmar decisão KOVI"><strong>{koviDecisionToConfirm.decision === "approve" ? "Confirmação de execução" : "Confirmação de rejeição"}</strong><p>{koviDecisionToConfirm.decision === "approve" ? "Ao confirmar, um novo cliente será criado neste workspace e a ação ficará registrada na auditoria. Confira os dados acima antes de continuar." : "Ao confirmar, a solicitação será encerrada como rejeitada e a decisão ficará registrada na auditoria."}</p><div className="live-row-actions"><button type="button" className="primary-button" disabled={saving} onClick={()=>void decideKoviRun(run,koviDecisionToConfirm.decision)}>{koviDecisionToConfirm.decision === "approve" ? "Confirmar e executar" : "Confirmar rejeição"}</button><button type="button" className="secondary-button" disabled={saving} onClick={()=>setKoviDecisionToConfirm(null)}>{t("Cancelar", "Cancel")}</button></div></div>}</div></li>)}</ul> : <p>Nenhuma operação KOVI solicitada neste workspace.</p>}
+        {koviLoading || koviLoadedTenantSlug !== selected?.tenantSlug ? <p role="status">Carregando operações KOVI⬦</p> : visibleKoviRuns.length ? <ul className="live-list">{visibleKoviRuns.map(run => <li key={run.id}><div className="live-record-main"><strong>{run.toolKey} · {run.status}</strong><small>Solicitada em {new Date(run.createdAt).toLocaleString(locale,{dateStyle:"short",timeStyle:"short"})}</small><details className="live-audit-details" open={run.status === "PENDING_APPROVAL"}><summary>Revisar dados da solicitação e resultado</summary><pre>{run.arguments}</pre>{run.result && <pre>{run.result}</pre>}<small>Solicitante: {run.requestedByMembershipId.slice(0,8)}{run.approvedByMembershipId ? ` · Aprovador: ${run.approvedByMembershipId.slice(0,8)}` : " · Aguardando aprovação"}</small></details>{run.status === "PENDING_APPROVAL" && ["OWNER","ADMIN"].includes(selected?.role ?? "") && run.requestedByMembershipId !== selected?.membershipId && <div className="live-row-actions"><button type="button" className="primary-button" disabled={saving} onClick={()=>setKoviDecisionToConfirm({runId:run.id,decision:"approve"})}>Revisar aprovação</button><button type="button" className="secondary-button" disabled={saving} onClick={()=>setKoviDecisionToConfirm({runId:run.id,decision:"reject"})}>Revisar rejeição</button></div>}{koviDecisionToConfirm?.runId === run.id && <div className="live-help-note" role="group" aria-label="Confirmar decisão KOVI"><strong>{koviDecisionToConfirm.decision === "approve" ? "Confirmação de execução" : "Confirmação de rejeição"}</strong><p>{koviDecisionToConfirm.decision === "approve" ? "Ao confirmar, um novo cliente será criado neste workspace e a ação ficará registrada na auditoria. Confira os dados acima antes de continuar." : "Ao confirmar, a solicitação será encerrada como rejeitada e a decisão ficará registrada na auditoria."}</p><div className="live-row-actions"><button type="button" className="primary-button" disabled={saving} onClick={()=>void decideKoviRun(run,koviDecisionToConfirm.decision)}>{koviDecisionToConfirm.decision === "approve" ? "Confirmar e executar" : "Confirmar rejeição"}</button><button type="button" className="secondary-button" disabled={saving} onClick={()=>setKoviDecisionToConfirm(null)}>{t("Cancelar", "Cancel")}</button></div></div>}</div></li>)}</ul> : <p>Nenhuma operação KOVI solicitada neste workspace.</p>}
       </>}
     </section></details>
-    <details className="live-advanced-settings"><summary>Assinatura da plataforma</summary><section className="live-panel live-panel-wide" data-module="overview" aria-labelledby="saas-billing-title">
+    <details className="live-advanced-settings" style={{ display: activeArea === "management" && managementSubArea === "platform" ? undefined : "none" }}><summary>Assinatura da plataforma</summary><section className="live-panel live-panel-wide" data-module="management" aria-labelledby="saas-billing-title">
       <div className="live-panel-title"><h2 id="saas-billing-title">{t("Plano e assinatura KOVIAN", "KOVIAN plan and subscription")}</h2><span>{stripeBillingStatus && stripeBillingStatus.status !== "not_subscribed" ? stripeBillingStatus.status : visibleSaasUnavailable ? "API indisponível" : visibleSaasSubscription[0]?.status === "PENDING" ? "Aguardando pagamento" : visibleSaasSubscription[0]?.status ?? "Sem assinatura"}</span></div>
       <p className="live-help-note">Esta é a assinatura da plataforma KOVIAN, separada do financeiro do seu negócio. Planos pagos usam checkout hospedado do Mercado Pago ou checkout internacional do Stripe (/billing/checkout-session) e aguardam confirmação do provedor.</p>
       {["OWNER", "ADMIN"].includes(selected?.role ?? "") && (() => {
@@ -1710,35 +2625,238 @@ function LiveWorkspace({
           </div>
         );
       })()}
-      {visibleSaasUnavailable ? <p>O catálogo de planos não está disponível. Confira se a API e a migração V15 estão instaladas.</p> : saasLoading ? <p role="status">Carregando planos…</p> : <>
+      {visibleSaasUnavailable ? <p>O catálogo de planos não está disponível. Confira se a API e a migração V15 estão instaladas.</p> : saasLoading ? <p role="status">Carregando planos⬦</p> : <>
         {visibleSaasSubscription[0] && <article className="live-record"><div><strong>{visibleSaasSubscription[0].planName}</strong><small>{visibleSaasSubscription[0].currency} {visibleSaasSubscription[0].priceAmount.toLocaleString(locale,{minimumFractionDigits:2})} · {visibleSaasSubscription[0].billingInterval}</small></div><span>{visibleSaasSubscription[0].status === "PENDING" ? "Aguardando pagamento" : visibleSaasSubscription[0].status}</span></article>}
         {!visibleSaasSubscription.length && <p>Nenhuma assinatura ativa neste workspace.</p>}
         {visibleSaasPlans.map(plan => <article className="live-record" key={plan.id}><div><strong>{plan.displayName} · {plan.code}</strong><small>{plan.description} · {new Intl.NumberFormat(locale,{style:"currency",currency:plan.currency}).format(plan.priceAmount)} / {plan.billingInterval === "MONTHLY" ? "mês" : plan.billingInterval === "YEARLY" ? "ano" : "pagamento único"}</small></div>{["OWNER","ADMIN"].includes(selected?.role ?? "") && ((!visibleSaasSubscription.length && plan.priceAmount === 0) || plan.priceAmount > 0 && (!visibleSaasSubscription.length || visibleSaasSubscription[0]?.priceAmount === 0 || visibleSaasSubscription[0]?.status === "PENDING" && visibleSaasSubscription[0]?.planCode === plan.code)) && <button type="button" className="primary-button" disabled={saving} onClick={()=>void startSaasPlan(plan)}>{plan.priceAmount === 0 ? "Ativar plano gratuito" : visibleSaasSubscription[0]?.status === "PENDING" ? "Continuar checkout" : "Assinar plano"}</button>}</article>)}
         {visibleSaasSubscription.length > 0 && ["OWNER","ADMIN"].includes(selected?.role ?? "") && <button type="button" className="secondary-button" disabled={saving} onClick={()=>void cancelSaasPlan()}>{visibleSaasSubscription[0]?.billingProvider === "MERCADO_PAGO" ? "Cancelar assinatura paga" : "Cancelar plano gratuito"}</button>}
       </>}
     </section></details>
-    <section className="live-panel live-panel-wide" data-module="finance">
-      <div className="live-panel-title"><h2>Dinheiro</h2><span>{financeUnavailable ? "Dados indisponíveis" : financeDocuments.length + " contas a pagar/receber"}</span></div>
-      {selected && apiOptions && <CustomerPaymentsPanel key={selected.tenantId + ":" + selected.tenantSlug} tenantSlug={selected.tenantSlug} role={selected.role} customers={customers} apiOptions={apiOptions}/>}
+    <section className="live-panel live-panel-wide" data-module="finance" style={{ display: activeArea === "finance" ? undefined : "none" }}>
+      <div className="finance-workspace-heading">
+        <div className="finance-heading-copy">
+          <span className="finance-heading-icon" aria-hidden="true"><Wallet size={29}/></span>
+          <div className="finance-heading-text">
+            <p className="finance-eyebrow">CONTROLE DO STUDIO RK</p>
+            <h2>Financeiro</h2>
+            <p>Controle financeiro, recebimentos e inadimplência.</p>
+            <p className="live-help-note finance-capabilities-note">Conciliação bancária, provedores para cobrar os clientes e tributos ainda não estão integrados.</p>
+          </div>
+        </div>
+        <span className={financeUnavailable ? "finance-data-status is-unavailable" : "finance-data-status"}>{financeUnavailable ? "Dados indisponíveis" : "Dados do workspace"}</span>
+        {["OWNER", "ADMIN", "MANAGER"].includes(selected?.role ?? "") && (
+          <button
+            type="button"
+            className="primary-button finance-new-entry-btn"
+            onClick={() => {
+              setFinanceSubArea("receivables");
+              setFinanceDocumentForm((current) => ({
+                ...current,
+                kind: "RECEIVABLE",
+                controlAccountId: "",
+                offsetAccountId: "",
+              }));
+              setFinanceDocumentFormOpen(true);
+            }}
+          >
+            <Plus size={16}/> Novo lançamento
+          </button>
+        )}
+      </div>
+      <nav className="finance-subnav" aria-label="Áreas do financeiro">
+        {[
+          { key: "overview", label: "Visão geral" },
+          { key: "receivables", label: "A receber" },
+          { key: "payables", label: "A pagar" },
+          { key: "accounting", label: "Contabilidade" },
+          { key: "charges", label: "Cobranças de alunos" },
+        ].map((tab) => (
+          <button
+            key={tab.key}
+            type="button"
+            className={financeSubArea === tab.key ? "is-active" : ""}
+            aria-pressed={financeSubArea === tab.key}
+            onClick={() => {
+              const area = tab.key as typeof financeSubArea;
+              setFinanceSubArea(area);
+              if (area === "receivables" || area === "payables") {
+                setFinanceDocumentForm((current) => ({
+                  ...current,
+                  kind: area === "receivables" ? "RECEIVABLE" : "PAYABLE",
+                  controlAccountId: "",
+                  offsetAccountId: "",
+                }));
+              }
+              setFinanceDocumentFormOpen(false);
+            }}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </nav>
+      {selected && apiOptions && financeSubArea === "charges" && (
+        <section className="finance-section">
+          <div className="finance-section-heading">
+            <div><h3>Cobranças de alunos</h3><p>Registros manuais e confirmações de recebimento.</p></div>
+          </div>
+          <CustomerPaymentsPanel key={selected.tenantId + ":" + selected.tenantSlug} tenantSlug={selected.tenantSlug} role={selected.role} customers={customers} apiOptions={apiOptions}/>
+        </section>
+      )}
 
-      {financeUnavailable ? <p>Não foi possível carregar seus dados financeiros. Tente novamente mais tarde.</p> : <>
-        <p className="live-help-note">Acompanhe valores a receber, pagar e os movimentos do seu negócio. Algumas integrações financeiras ainda não estão disponíveis.</p>
-        {["OWNER","ADMIN","MANAGER"].includes(selected?.role ?? "") && <form className="live-inline-form" onSubmit={submitFinanceAccount}>
+      {financeUnavailable ? <p>Não foi possível carregar seus dados financeiros. Nenhum saldo fictício foi exibido. Tente novamente mais tarde.</p> : <>
+        {financeSubArea === "overview" && (
+          <>
+            <section className="finance-reference-kpis" aria-label="Indicadores financeiros">
+              <article className="finance-reference-card is-purple">
+                <span className="finance-reference-icon"><Wallet size={22}/></span>
+                <div className="finance-reference-copy">
+                  <small>Recebido no mês</small>
+                  {financeRevenueLoading ? <strong>Carregando…</strong> : financeRevenueUnavailable ? <strong>Indisponível</strong> : financeRevenueSummary.length ? financeRevenueSummary.map((item) => <strong key={item.currency}>{formatLedgerAmount(item.monthAmount, item.currency)}</strong>) : <strong>Sem recebimentos</strong>}
+                  <span>{financeRevenueSummary.reduce((total, item) => total + item.settlementCount, 0)} baixa(s) confirmada(s) no período</span>
+                </div>
+                <Activity className="finance-reference-decoration"/>
+              </article>
+              <article className="finance-reference-card is-green">
+                <span className="finance-reference-icon"><CheckCircle2 size={22}/></span>
+                <div className="finance-reference-copy">
+                  <small>A receber</small>
+                  {financeCurrencySummary.filter(([, totals]) => totals.receivable > 0).length ? financeCurrencySummary.filter(([, totals]) => totals.receivable > 0).map(([currency, totals]) => <strong key={currency}>{formatLedgerAmount(totals.receivable.toFixed(2), currency)}</strong>) : <strong>Sem valores</strong>}
+                  <span>{financeDocuments.filter((document) => document.kind === "RECEIVABLE" && Number(document.outstandingAmount) > 0).length} título(s) em aberto nos registros carregados</span>
+                </div>
+              </article>
+              <article className="finance-reference-card is-orange">
+                <span className="finance-reference-icon"><Wallet size={22}/></span>
+                <div className="finance-reference-copy">
+                  <small>A pagar</small>
+                  {financeCurrencySummary.filter(([, totals]) => totals.payable > 0).length ? financeCurrencySummary.filter(([, totals]) => totals.payable > 0).map(([currency, totals]) => <strong key={currency}>{formatLedgerAmount(totals.payable.toFixed(2), currency)}</strong>) : <strong>Sem despesas</strong>}
+                  <span>Nos títulos carregados pelo workspace</span>
+                </div>
+              </article>
+              <article className="finance-reference-card is-blue">
+                <span className="finance-reference-icon"><AlertTriangle size={22}/></span>
+                <div className="finance-reference-copy">
+                  <small>Vencidos</small>
+                  <strong>{financeOverdueSummary.reduce((total, [, item]) => total + item.count, 0)}</strong>
+                  {financeOverdueSummary.length ? financeOverdueSummary.map(([currency, item]) => <span key={currency}>{formatLedgerAmount(item.amount.toFixed(2), currency)} · {currency}</span>) : <span>Nenhuma cobrança vencida entre os títulos carregados</span>}
+                </div>
+              </article>
+            </section>
+
+            <section className="finance-reference-insights" aria-label="Resumo do período e pendências">
+              <article className="finance-reference-panel finance-period-panel">
+                <header><div><h3>Recebimentos por período</h3><p>Valores confirmados pela API, sem misturar moedas.</p></div><span>{financeRevenueDate ? new Date(financeRevenueDate + "T12:00:00").toLocaleDateString("pt-BR") : "—"}</span></header>
+                {financeRevenueLoading ? <p className="finance-reference-empty">Consultando recebimentos…</p> : financeRevenueUnavailable ? <p className="finance-reference-empty">Não foi possível consultar o resumo de recebimentos.</p> : financeRevenueSummary.length ? (
+                  <div className="finance-period-list">
+                    {financeRevenueSummary.map((item) => {
+                      const monthAmount = Number(item.monthAmount);
+                      const rollingAmount = Number(item.rollingAmount);
+                      const ratio = Number.isFinite(monthAmount) && Number.isFinite(rollingAmount) && rollingAmount > 0
+                        ? Math.max(0, Math.min(100, Math.round(monthAmount / rollingAmount * 100)))
+                        : 0;
+                      return <div className="finance-period-row" key={item.currency}>
+                        <div className="finance-period-row-heading"><strong>{item.currency}</strong><span>{item.settlementCount} recebimento(s)</span></div>
+                        <div className="finance-period-values"><div><small>Mês atual</small><strong>{formatLedgerAmount(item.monthAmount, item.currency)}</strong></div><div><small>Últimos 30 dias</small><strong>{formatLedgerAmount(item.rollingAmount, item.currency)}</strong></div></div>
+                        <div className="finance-period-progress" role="img" aria-label={ratio + "% do recebido nos últimos 30 dias corresponde ao mês atual"}><span style={{width: ratio + "%"}}/></div>
+                      </div>;
+                    })}
+                  </div>
+                ) : <p className="finance-reference-empty">Nenhum recebimento confirmado no período consultado.</p>}
+              </article>
+              <article className="finance-reference-panel finance-overdue-panel">
+                <header><div><h3>Contas que exigem atenção</h3><p>Cobranças em aberto e vencimentos ultrapassados.</p></div><button type="button" onClick={() => setFinanceSubArea("receivables")}>Ver contas <ChevronRight size={14}/></button></header>
+                {financeDocuments.filter((document) => document.kind === "RECEIVABLE" && Number(document.outstandingAmount) > 0).length ? (
+                  <ul className="finance-attention-list">
+                    {financeDocuments.filter((document) => document.kind === "RECEIVABLE" && Number(document.outstandingAmount) > 0).slice(0, 5).map((document) => {
+                      const overdue = Boolean(financeRevenueDate && document.dueDate < financeRevenueDate);
+                      return <li key={document.id}>
+                        <span className={overdue ? "finance-attention-dot is-overdue" : "finance-attention-dot"}/>
+                        <div><strong>{document.counterpartyName}</strong><small>{document.description} · vence {new Date(document.dueDate + "T12:00:00").toLocaleDateString("pt-BR")}</small></div>
+                        <div><strong>{formatLedgerAmount(document.outstandingAmount, document.currency)}</strong><small>{overdue ? "Vencido" : "Em aberto"}</small></div>
+                      </li>;
+                    })}
+                  </ul>
+                ) : <p className="finance-reference-empty">Nenhuma conta a receber em aberto.</p>}
+              </article>
+            </section>
+
+            <section className="finance-overview">
+              <div className="finance-overview-heading">
+                <div><h3>Resumo financeiro</h3><p>Valores em aberto, separados por moeda.</p></div>
+                <span>{financeDocuments.filter((document) => Number(document.outstandingAmount) > 0).length} pendência(s)</span>
+              </div>
+              {financeCurrencySummary.length ? (
+                <div className="finance-currency-grid">
+                  {financeCurrencySummary.map(([currency, totals]) => (
+                    <article className="finance-currency-card" key={currency}>
+                      <div className="finance-currency-card-heading"><strong>{currency}</strong><span>{totals.openCount} em aberto</span></div>
+                      <div className="finance-currency-line"><span>A receber</span><strong>{formatLedgerAmount(totals.receivable.toFixed(2), currency)}</strong></div>
+                      <div className="finance-currency-line"><span>A pagar</span><strong>{formatLedgerAmount(totals.payable.toFixed(2), currency)}</strong></div>
+                    </article>
+                  ))}
+                </div>
+              ) : (
+                <div className="finance-empty-overview"><strong>Nenhum título financeiro registrado</strong><span>Comece registrando um valor a receber ou uma despesa a pagar.</span></div>
+              )}
+              {["OWNER","ADMIN","MANAGER"].includes(selected?.role ?? "") && (
+                <div className="finance-quick-actions">
+                  <button type="button" className="primary-button" onClick={() => { setFinanceSubArea("receivables"); setFinanceDocumentForm((current) => ({...current,kind:"RECEIVABLE",controlAccountId:"",offsetAccountId:""})); setFinanceDocumentFormOpen(true); }}>
+                    Registrar valor a receber
+                  </button>
+                  <button type="button" className="secondary-button" onClick={() => { setFinanceSubArea("payables"); setFinanceDocumentForm((current) => ({...current,kind:"PAYABLE",customerId:"",controlAccountId:"",offsetAccountId:""})); setFinanceDocumentFormOpen(true); }}>
+                    Registrar despesa
+                  </button>
+                </div>
+              )}
+              <div className="finance-overview-heading finance-recent-heading"><div><h3>Movimentações recentes</h3><p>Últimos documentos registrados no workspace.</p></div><button type="button" className="secondary-button" onClick={() => setFinanceSubArea("receivables")}>Ver títulos</button></div>
+              {financeDocuments.slice(0, 5).length ? (
+                <ul className="finance-recent-list">
+                  {financeDocuments.slice(0, 5).map((document) => (
+                    <li key={document.id}>
+                      <span className={document.kind === "RECEIVABLE" ? "finance-kind-icon is-in" : "finance-kind-icon is-out"}>{document.kind === "RECEIVABLE" ? "↑" : "↓"}</span>
+                      <div><strong>{document.counterpartyName}</strong><small>{document.reference || document.description} · vence em {document.dueDate}</small></div>
+                      <div className="finance-recent-value"><strong>{formatLedgerAmount(document.outstandingAmount, document.currency)}</strong><small>{document.kind === "RECEIVABLE" ? "A receber" : "A pagar"}</small></div>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </section>
+          </>
+        )}
+        {(financeSubArea === "receivables" || financeSubArea === "payables") && (
+          <section className="finance-section">
+            <div className="finance-section-heading">
+              <div><h3>{financeSubArea === "receivables" ? "Valores a receber" : "Despesas a pagar"}</h3><p>{financeSubArea === "receivables" ? "Acompanhe compromissos de clientes e recebimentos." : "Organize fornecedores, vencimentos e pagamentos."}</p></div>
+              {["OWNER","ADMIN","MANAGER"].includes(selected?.role ?? "") && (
+                <button type="button" className="primary-button" onClick={() => { setFinanceDocumentFormOpen((open) => !open); setFinanceDocumentForm((current) => ({...current,kind:financeSubArea === "receivables" ? "RECEIVABLE" : "PAYABLE",customerId:financeSubArea === "payables" ? "" : current.customerId,controlAccountId:"",offsetAccountId:""})); }}>
+                  {financeDocumentFormOpen ? "Fechar formulário" : financeSubArea === "receivables" ? "Novo recebimento" : "Nova despesa"}
+                </button>
+              )}
+            </div>
+            <p className="live-help-note">Os registros são documentos internos. A confirmação de uma baixa não executa PIX, cartão, boleto ou transferência bancária.</p>
+          </section>
+        )}
+        {financeSubArea === "accounting" && (
+          <section className="finance-section finance-accounting-intro">
+            <div><h3>Contabilidade</h3><p>Plano de contas, partidas balanceadas, livro-razão e balancete. Use esta área para controles contábeis avançados.</p></div>
+          </section>
+        )}
+        {financeSubArea === "accounting" && ["OWNER","ADMIN","MANAGER"].includes(selected?.role ?? "") && <details className="live-advanced-settings finance-accounting-actions"><summary>Nova conta contábil</summary><form className="live-inline-form" onSubmit={submitFinanceAccount}>
           <div className="live-panel-title"><h3>Nova conta contábil</h3></div>
           <div className="live-form-pair"><label>Código<input required maxLength={40} pattern="[A-Za-z0-9._-]+" value={financeAccountForm.code} onChange={event=>setFinanceAccountForm(old=>({...old,code:event.target.value.toUpperCase()}))} placeholder="Ex.: 1000"/></label><label>{t("Nome", "Name")}<input required maxLength={160} value={financeAccountForm.name} onChange={event=>setFinanceAccountForm(old=>({...old,name:event.target.value}))} placeholder="Ex.: Caixa"/></label></div>
           <div className="live-form-pair"><label>Tipo<select value={financeAccountForm.accountType} onChange={event=>setFinanceAccountForm(old=>({...old,accountType:event.target.value as FinanceAccountType}))}>{[["ASSET","Ativo"],["LIABILITY","Passivo"],["EQUITY","Patrimônio líquido"],["REVENUE","Receita"],["EXPENSE","Despesa"]].map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label><label>Moeda<input required maxLength={3} minLength={3} pattern="[A-Za-z]{3}" value={financeAccountForm.currency} onChange={event=>setFinanceAccountForm(old=>({...old,currency:event.target.value.toUpperCase()}))}/></label></div>
           <button className="primary-button" disabled={saving||dataLoading}>Criar conta</button>
-        </form>}
-        {["OWNER","ADMIN","MANAGER"].includes(selected?.role ?? "") && financeAccounts.filter(account => account.active).length >= 2 && <form className="live-inline-form" onSubmit={submitFinanceJournal}>
+        </form></details>}
+        {financeSubArea === "accounting" && ["OWNER","ADMIN","MANAGER"].includes(selected?.role ?? "") && financeAccounts.filter(account => account.active).length >= 2 && <details className="live-advanced-settings finance-accounting-actions"><summary>Novo lançamento contábil</summary><form className="live-inline-form" onSubmit={submitFinanceJournal}>
           <div className="live-panel-title"><h3>Novo lançamento balanceado</h3></div>
           <label>Descrição<input required maxLength={500} value={financeJournalForm.description} onChange={event=>setFinanceJournalForm(old=>({...old,description:event.target.value}))} placeholder="Ex.: Aporte inicial"/></label>
           <div className="live-form-pair"><label>Conta de débito<select required value={financeJournalForm.debitAccountId} onChange={event=>setFinanceJournalForm(old=>({...old,debitAccountId:event.target.value}))}><option value="">{t("Selecione", "Select")}</option>{financeAccounts.filter(account=>account.active).map(account=><option key={account.id} value={account.id}>{account.code} · {account.name} ({account.currency})</option>)}</select></label><label>Conta de crédito<select required value={financeJournalForm.creditAccountId} onChange={event=>setFinanceJournalForm(old=>({...old,creditAccountId:event.target.value}))}><option value="">{t("Selecione", "Select")}</option>{financeAccounts.filter(account=>account.active).map(account=><option key={account.id} value={account.id}>{account.code} · {account.name} ({account.currency})</option>)}</select></label></div>
           <label>Valor<input required inputMode="decimal" maxLength={24} value={financeJournalForm.amount} onChange={event=>setFinanceJournalForm(old=>({...old,amount:event.target.value.replace(",", ".")}))} placeholder="0.00"/></label>
           <button className="primary-button" disabled={saving||dataLoading}>Registrar débito e crédito</button>
           <p className="live-help-note">O sistema registra os dois lados com a mesma quantia. Lançamento contábil não movimenta dinheiro nem confirma uma transação bancária.</p>
-        </form>}
-        {["OWNER","ADMIN","MANAGER"].includes(selected?.role ?? "") && <form className="live-inline-form" onSubmit={submitFinanceDocument}>
-          <div className="live-panel-title"><h3>Nova conta a receber/pagar</h3></div>
+        </form></details>}
+        {financeSubArea === "accounting" && ["OWNER","ADMIN","MANAGER"].includes(selected?.role ?? "") && <p className="live-help-note finance-advanced-note">Os lançamentos manuais são ferramentas contábeis avançadas. Para operações do dia a dia, use A receber ou A pagar.</p>}
+        {(financeSubArea === "receivables" || financeSubArea === "payables") && financeDocumentFormOpen && ["OWNER","ADMIN","MANAGER"].includes(selected?.role ?? "") && <form className="live-inline-form finance-document-form" onSubmit={submitFinanceDocument}>
+          <div className="live-panel-title"><h3>{financeDocumentForm.kind === "RECEIVABLE" ? "Novo valor a receber" : "Nova despesa a pagar"}</h3><button type="button" className="secondary-button" onClick={() => setFinanceDocumentFormOpen(false)}>Fechar</button></div>
           <div className="live-form-pair"><label>Tipo<select value={financeDocumentForm.kind} onChange={event=>setFinanceDocumentForm(old=>({...old,kind:event.target.value as FinanceDocumentKind,controlAccountId:"",offsetAccountId:"",customerId:event.target.value==="PAYABLE"?"":old.customerId}))}><option value="RECEIVABLE">A receber</option><option value="PAYABLE">A pagar</option></select></label><label>Referência<input maxLength={80} value={financeDocumentForm.reference} onChange={event=>setFinanceDocumentForm(old=>({...old,reference:event.target.value}))} placeholder="Ex.: INV-2026-001"/></label></div>
           <div className="live-form-pair"><label>Cliente/fornecedor<input required maxLength={160} value={financeDocumentForm.counterpartyName} onChange={event=>setFinanceDocumentForm(old=>({...old,counterpartyName:event.target.value}))}/></label>{financeDocumentForm.kind==="RECEIVABLE"&&<label>Vincular cliente (opcional)<select value={financeDocumentForm.customerId} onChange={event=>setFinanceDocumentForm(old=>({...old,customerId:event.target.value}))}><option value="">Sem vínculo</option>{customers.filter(customer=>customer.status==="ACTIVE").map(customer=><option key={customer.id} value={customer.id}>{customer.fullName}</option>)}</select></label>}</div>
           <label>Descrição<input required maxLength={500} value={financeDocumentForm.description} onChange={event=>setFinanceDocumentForm(old=>({...old,description:event.target.value}))}/></label>
@@ -1748,8 +2866,8 @@ function LiveWorkspace({
           <button className="primary-button" disabled={saving||dataLoading||financeAccounts.filter(account=>account.active).length<2}>Registrar documento</button>
           <p className="live-help-note">A criação lança competência contábil balanceada. Registrar uma conta não realiza pagamento nem cobrança automaticamente.</p>
         </form>}
-        <section className="live-panel"><div className="live-panel-title"><h3>Contas a receber e pagar</h3><div><span>{financeDocuments.length}</span> </div></div>
-          {financeDocuments.length ? <div className="live-table-wrap"><table className="live-table"><thead><tr><th>Tipo / referência</th><th>Contraparte</th><th>Vencimento</th><th>Total</th><th>Baixado</th><th>Em aberto</th><th>Status</th></tr></thead><tbody>{financeDocuments.map(document=><tr key={document.id}><td>{document.kind==="RECEIVABLE"?"A receber":"A pagar"} · {document.reference||document.id.slice(0,8)}<small>{document.description}</small></td><td>{document.counterpartyName}</td><td>{document.dueDate}</td><td>{formatLedgerAmount(document.totalAmount,document.currency)}</td><td>{formatLedgerAmount(document.settledAmount,document.currency)}</td><td>{formatLedgerAmount(document.outstandingAmount,document.currency)}</td><td><span>{document.status}</span>{["OPEN","PARTIALLY_SETTLED"].includes(document.status)&&["OWNER","ADMIN","MANAGER"].includes(selected?.role??"")&&<button type="button" className="secondary-button" disabled={saving} onClick={()=>{const cash=financeAccounts.find(account=>account.active&&account.accountType==="ASSET"&&account.currency===document.currency&&account.id!==document.controlAccountId);setFinanceSettlementForm({documentId:document.id,amount:document.outstandingAmount,cashAccountId:cash?.id??"",occurredAt:localDateTimeInput()});setFinanceSettlementIdempotencyKey(createSecureIdempotencyKey());}}>Registrar baixa</button>}{document.status==="OPEN"&&document.settledAmount==="0"&&["OWNER","ADMIN","MANAGER"].includes(selected?.role??"")&&<button type="button" className="secondary-button" disabled={saving} onClick={()=>voidFinanceDocumentAction(document)}>Cancelar e estornar</button>}</td></tr>)}</tbody></table></div> : <p>Nenhuma conta a receber ou pagar foi registrada neste workspace.</p>}
+        <section className="live-panel finance-document-list" style={{ display: financeSubArea === "receivables" || financeSubArea === "payables" ? undefined : "none" }}><div className="live-panel-title"><h3>{financeSubArea === "receivables" ? "Valores a receber" : "Despesas a pagar"}</h3><span>{financeDocumentsForView.length}</span></div>
+          {financeDocumentsForView.length ? <div className="live-table-wrap"><table className="live-table"><thead><tr><th>Referência</th><th>Contraparte</th><th>Vencimento</th><th>Total</th><th>Baixado</th><th>Em aberto</th><th>Status / ações</th></tr></thead><tbody>{financeDocumentsForView.map(document=><tr key={document.id}><td>{document.kind==="RECEIVABLE"?"A receber":"A pagar"} · {document.reference||document.id.slice(0,8)}<small>{document.description}</small></td><td>{document.counterpartyName}</td><td>{document.dueDate}</td><td>{formatLedgerAmount(document.totalAmount,document.currency)}</td><td>{formatLedgerAmount(document.settledAmount,document.currency)}</td><td>{formatLedgerAmount(document.outstandingAmount,document.currency)}</td><td><span>{document.status}</span>{["OPEN","PARTIALLY_SETTLED"].includes(document.status)&&["OWNER","ADMIN","MANAGER"].includes(selected?.role??"")&&<button type="button" className="secondary-button" disabled={saving} onClick={()=>{const cash=financeAccounts.find(account=>account.active&&account.accountType==="ASSET"&&account.currency===document.currency&&account.id!==document.controlAccountId);setFinanceSettlementForm({documentId:document.id,amount:document.outstandingAmount,cashAccountId:cash?.id??"",occurredAt:localDateTimeInput()});setFinanceSettlementIdempotencyKey(createSecureIdempotencyKey());}}>Registrar baixa</button>}{document.status==="OPEN"&&document.settledAmount==="0"&&["OWNER","ADMIN","MANAGER"].includes(selected?.role??"")&&<button type="button" className="secondary-button" disabled={saving} onClick={()=>voidFinanceDocumentAction(document)}>Cancelar e estornar</button>}</td></tr>)}</tbody></table></div> : <p>Nenhuma conta a receber ou pagar foi registrada neste workspace.</p>}
           {financeSettlementForm.documentId&&<form className="live-inline-form" onSubmit={submitFinanceSettlement}>
             <div className="live-panel-title"><h3>Registrar baixa parcial ou total</h3><button type="button" className="secondary-button" onClick={()=>setFinanceSettlementForm(old=>({...old,documentId:""}))} disabled={saving}>{t("Cancelar", "Cancel")}</button></div>
             <p className="live-help-note">{(()=>{const doc=financeDocuments.find(item=>item.id===financeSettlementForm.documentId);return doc?((doc.kind==="RECEIVABLE"?"Recebimento":"Pagamento")+" · "+doc.counterpartyName+" · em aberto "+formatLedgerAmount(doc.outstandingAmount,doc.currency)):"Documento não disponível";})()}</p>
@@ -1759,20 +2877,13 @@ function LiveWorkspace({
             <p className="live-help-note">A baixa gera partidas contábeis e reduz o saldo em aberto. Não confirma movimento bancário externo.</p>
           </form>}
         </section>
-        {!financeSettlementForm.documentId && ["OWNER","ADMIN","MANAGER"].includes(selected?.role ?? "") && financeDocuments.some(document=>document.status==="OPEN"||document.status==="PARTIALLY_SETTLED") && <form className="live-inline-form" onSubmit={submitFinanceSettlement}>
-          <div className="live-panel-title"><h3>Registrar baixa parcial/total</h3></div>
-          <label>Documento<select required value={financeSettlementForm.documentId} onChange={event=>{const document=financeDocuments.find(item=>item.id===event.target.value);const cash=financeAccounts.find(account=>account.active&&account.accountType==="ASSET"&&account.currency===document?.currency);setFinanceSettlementForm(old=>({...old,documentId:event.target.value,amount:document?.outstandingAmount??"",cashAccountId:cash?.id??""}));}}><option value="">{t("Selecione", "Select")}</option>{financeDocuments.filter(document=>document.status==="OPEN"||document.status==="PARTIALLY_SETTLED").map(document=><option key={document.id} value={document.id}>{document.kind==="RECEIVABLE"?"Receber":"Pagar"} · {document.reference||document.id.slice(0,8)} · em aberto {formatLedgerAmount(document.outstandingAmount,document.currency)}</option>)}</select></label>
-          <div className="live-form-pair"><label>Valor da baixa<input required inputMode="decimal" maxLength={24} value={financeSettlementForm.amount} onChange={event=>setFinanceSettlementForm(old=>({...old,amount:event.target.value.replace(",",".")}))}/></label><label>Conta de caixa/banco<select required value={financeSettlementForm.cashAccountId} onChange={event=>setFinanceSettlementForm(old=>({...old,cashAccountId:event.target.value}))}><option value="">{t("Selecione", "Select")}</option>{financeAccounts.filter(account=>account.active&&account.accountType==="ASSET"&&account.currency===financeDocuments.find(document=>document.id===financeSettlementForm.documentId)?.currency).map(account=><option key={account.id} value={account.id}>{account.code} · {account.name} ({account.currency})</option>)}</select></label></div>
-          <label>Data da baixa<input required type="datetime-local" value={financeSettlementForm.occurredAt} onChange={event=>setFinanceSettlementForm(old=>({...old,occurredAt:event.target.value}))}/></label>
-          <button className="primary-button" disabled={saving||dataLoading}>Registrar baixa</button>
-          <p className="live-help-note">A baixa atualiza o saldo em aberto e gera lançamento contábil balanceado. Não processa PIX, cartão ou transferência real.</p>
-        </form>}
-        {!financeTrialBalance && !financeUnavailable && <p className="live-help-note">O balancete avançado não está disponível neste plano ou não pôde ser carregado agora. As contas, os lançamentos e os documentos financeiros continuam disponíveis.</p>}
-        {financeTrialBalance && <section className="live-panel"><div className="live-panel-title"><h3>{t("Balancete do livro-razão", "General ledger trial balance")}</h3><div><span>{new Date(financeTrialBalance.generatedAt).toLocaleString(locale)}</span> <button type="button" className="secondary-button" onClick={()=>downloadCsv(exportName("kovian-balancete"),["Código","Conta","Tipo","Moeda","Débitos","Créditos","Saldo líquido devedor"],financeTrialBalance.accounts.map(account=>[account.code,account.name,account.accountType,account.currency,account.totalDebits,account.totalCredits,account.netDebit]))}>Exportar contas</button> <button type="button" className="secondary-button" onClick={()=>downloadCsv(exportName("kovian-balancete-moedas"),["Moeda","Total de débitos","Total de créditos","Diferença"],financeTrialBalance.currencyTotals.map(total=>[total.currency,total.totalDebits,total.totalCredits,total.difference]))}>Exportar moedas</button></div></div><p className="live-help-note">Totais por moeda, sem somar moedas diferentes. Diferença zero indica igualdade entre débitos e créditos registrados.</p><div className="live-data-grid">{financeTrialBalance.currencyTotals.map(total=><article className="live-panel" key={total.currency}><strong>{total.currency}</strong><small>Débitos: {formatLedgerAmount(total.totalDebits,total.currency)}</small><small>Créditos: {formatLedgerAmount(total.totalCredits,total.currency)}</small><small>Diferença: {formatLedgerAmount(total.difference,total.currency)}</small></article>)}</div><div className="live-table-wrap"><table className="live-table"><thead><tr><th>Conta</th><th>Tipo</th><th>Moeda</th><th>Débitos</th><th>Créditos</th><th>Saldo líquido devedor</th></tr></thead><tbody>{financeTrialBalance.accounts.map(account=><tr key={account.accountId}><td>{account.code} · {account.name}</td><td>{account.accountType}</td><td>{account.currency}</td><td>{formatLedgerAmount(account.totalDebits,account.currency)}</td><td>{formatLedgerAmount(account.totalCredits,account.currency)}</td><td>{formatLedgerAmount(account.netDebit,account.currency)}</td></tr>)}</tbody></table></div></section>}
-        <div className="live-data-grid"><section className="live-panel"><div className="live-panel-title"><h3>Plano de contas</h3><span>{financeAccounts.length}</span></div>{financeAccounts.length ? <ul className="live-list">{financeAccounts.map(account=><li key={account.id}><div><strong>{account.code} · {account.name}</strong><small>{account.accountType} · {account.currency}</small><small>{financeBalances[account.id] ? "Saldo líquido devedor: " + formatLedgerAmount(financeBalances[account.id].netDebit,account.currency) : "Saldo indisponível"}</small></div><span>{account.active?"Ativa":"Inativa"}</span></li>)}</ul> : <p>Nenhuma conta cadastrada neste workspace.</p>}</section>
-        <section className="live-panel"><div className="live-panel-title"><h3>{t("Livro-razão recente", "Recent general ledger")}</h3><div><span>{financeJournals.length}</span> <button type="button" className="secondary-button" disabled={!financeJournals.length} onClick={()=>downloadCsv(exportName("kovian-lancamentos"),["Data","Descrição","Moeda","Status","Chave de idempotência","ID"],financeJournals.map(journal=>[journal.occurredAt,journal.description,journal.currency,journal.status,journal.idempotencyKey,journal.id]))}>Exportar CSV</button></div></div>{financeJournals.length ? <ul className="live-list">{financeJournals.map(journal=><li key={journal.id}><div><strong>{journal.description}</strong><small>{new Date(journal.occurredAt).toLocaleString(locale,{dateStyle:"short",timeStyle:"short"})} · {journal.currency} · chave {journal.idempotencyKey}</small></div><div><span>{journal.status}</span><button type="button" className="secondary-button" disabled={financeJournalDetailLoading===journal.id} onClick={()=>void toggleFinanceJournalDetails(journal.id)}>{financeJournalDetailLoading===journal.id?"Carregando…":financeJournalDetails[journal.id]?"Ocultar partidas":"Ver partidas"}</button>{journal.status==="POSTED"&&["OWNER","ADMIN","MANAGER"].includes(selected?.role??"")&&<button type="button" className="secondary-button" disabled={saving} onClick={()=>{setJournalToCorrect(journal.id);setCorrectionReason("");}}>{t("Corrigir", "Correct")}</button>}</div>{financeJournalDetails[journal.id]&&<div className="live-journal-lines"><strong>Partidas contábeis</strong><ul className="live-list">{financeJournalDetails[journal.id].lines.map((line,index)=><li key={line.accountId+":"+line.direction+":"+index}><div><strong>{line.accountCode} · {line.accountName}</strong><small>{line.direction==="DEBIT"?"Débito":"Crédito"}{line.memo?" · "+line.memo:""}</small></div><span>{formatLedgerAmount(line.amount,journal.currency)}</span></li>)}</ul>{financeJournalDetails[journal.id].reversesJournalId&&<small>Entrada inversa de {financeJournalDetails[journal.id].reversesJournalId}</small>}{financeJournalDetails[journal.id].reversedByJournalId&&<small>Corrigido por {financeJournalDetails[journal.id].reversedByJournalId}</small>}</div>}{journalToCorrect===journal.id&&<form className="live-inline-form" onSubmit={submitJournalCorrection}><label>Motivo da correção<input maxLength={500} value={correctionReason} onChange={event=>setCorrectionReason(event.target.value)} placeholder="Ex.: valor lançado incorretamente"/></label><button className="primary-button" disabled={saving}>{t("Confirmar entrada inversa", "Confirm reversal entry")}</button><button type="button" className="secondary-button" onClick={()=>setJournalToCorrect(null)}>{t("Cancelar", "Cancel")}</button></form>}</li>)}</ul> : <p>Nenhum lançamento contábil registrado.</p>}</section></div>
+
+        {financeSubArea === "accounting" && !financeTrialBalance && !financeUnavailable && <p className="live-help-note">O balancete avançado não está disponível neste plano ou não pôde ser carregado agora. As contas, os lançamentos e os documentos financeiros continuam disponíveis.</p>}
+        {financeSubArea === "accounting" && financeTrialBalance && <section className="live-panel"><div className="live-panel-title"><h3>{t("Balancete do livro-razão", "General ledger trial balance")}</h3><div><span>{new Date(financeTrialBalance.generatedAt).toLocaleString(locale)}</span> <button type="button" className="secondary-button" onClick={()=>downloadCsv(exportName("kovian-balancete"),["Código","Conta","Tipo","Moeda","Débitos","Créditos","Saldo líquido devedor"],financeTrialBalance.accounts.map(account=>[account.code,account.name,account.accountType,account.currency,account.totalDebits,account.totalCredits,account.netDebit]))}>Exportar contas</button> <button type="button" className="secondary-button" onClick={()=>downloadCsv(exportName("kovian-balancete-moedas"),["Moeda","Total de débitos","Total de créditos","Diferença"],financeTrialBalance.currencyTotals.map(total=>[total.currency,total.totalDebits,total.totalCredits,total.difference]))}>Exportar moedas</button></div></div><p className="live-help-note">Totais por moeda, sem somar moedas diferentes. Diferença zero indica igualdade entre débitos e créditos registrados.</p><div className="live-data-grid">{financeTrialBalance.currencyTotals.map(total=><article className="live-panel" key={total.currency}><strong>{total.currency}</strong><small>Débitos: {formatLedgerAmount(total.totalDebits,total.currency)}</small><small>Créditos: {formatLedgerAmount(total.totalCredits,total.currency)}</small><small>Diferença: {formatLedgerAmount(total.difference,total.currency)}</small></article>)}</div><div className="live-table-wrap"><table className="live-table"><thead><tr><th>Conta</th><th>Tipo</th><th>Moeda</th><th>Débitos</th><th>Créditos</th><th>Saldo líquido devedor</th></tr></thead><tbody>{financeTrialBalance.accounts.map(account=><tr key={account.accountId}><td>{account.code} · {account.name}</td><td>{account.accountType}</td><td>{account.currency}</td><td>{formatLedgerAmount(account.totalDebits,account.currency)}</td><td>{formatLedgerAmount(account.totalCredits,account.currency)}</td><td>{formatLedgerAmount(account.netDebit,account.currency)}</td></tr>)}</tbody></table></div></section>}
+        <div className="live-data-grid finance-accounting-data" style={{ display: financeSubArea === "accounting" ? undefined : "none" }}><section className="live-panel"><div className="live-panel-title"><h3>Plano de contas</h3><span>{financeAccounts.length}</span></div>{financeAccounts.length ? <ul className="live-list">{financeAccounts.map(account=><li key={account.id}><div><strong>{account.code} · {account.name}</strong><small>{account.accountType} · {account.currency}</small><small>{financeBalances[account.id] ? "Saldo líquido devedor: " + formatLedgerAmount(financeBalances[account.id].netDebit,account.currency) : "Saldo indisponível"}</small></div><span>{account.active?"Ativa":"Inativa"}</span></li>)}</ul> : <p>Nenhuma conta cadastrada neste workspace.</p>}</section>
+        <section className="live-panel"><div className="live-panel-title"><h3>{t("Livro-razão recente", "Recent general ledger")}</h3><div><span>{financeJournals.length}</span> <button type="button" className="secondary-button" disabled={!financeJournals.length} onClick={()=>downloadCsv(exportName("kovian-lancamentos"),["Data","Descrição","Moeda","Status","Chave de idempotência","ID"],financeJournals.map(journal=>[journal.occurredAt,journal.description,journal.currency,journal.status,journal.idempotencyKey,journal.id]))}>Exportar CSV</button></div></div>{financeJournals.length ? <ul className="live-list">{financeJournals.map(journal=><li key={journal.id}><div><strong>{journal.description}</strong><small>{new Date(journal.occurredAt).toLocaleString(locale,{dateStyle:"short",timeStyle:"short"})} · {journal.currency} · chave {journal.idempotencyKey}</small></div><div><span>{journal.status}</span><button type="button" className="secondary-button" disabled={financeJournalDetailLoading===journal.id} onClick={()=>void toggleFinanceJournalDetails(journal.id)}>{financeJournalDetailLoading===journal.id?"Carregando⬦":financeJournalDetails[journal.id]?"Ocultar partidas":"Ver partidas"}</button>{journal.status==="POSTED"&&["OWNER","ADMIN","MANAGER"].includes(selected?.role??"")&&<button type="button" className="secondary-button" disabled={saving} onClick={()=>{setJournalToCorrect(journal.id);setCorrectionReason("");}}>{t("Corrigir", "Correct")}</button>}</div>{financeJournalDetails[journal.id]&&<div className="live-journal-lines"><strong>Partidas contábeis</strong><ul className="live-list">{financeJournalDetails[journal.id].lines.map((line,index)=><li key={line.accountId+":"+line.direction+":"+index}><div><strong>{line.accountCode} · {line.accountName}</strong><small>{line.direction==="DEBIT"?"Débito":"Crédito"}{line.memo?" · "+line.memo:""}</small></div><span>{formatLedgerAmount(line.amount,journal.currency)}</span></li>)}</ul>{financeJournalDetails[journal.id].reversesJournalId&&<small>Entrada inversa de {financeJournalDetails[journal.id].reversesJournalId}</small>}{financeJournalDetails[journal.id].reversedByJournalId&&<small>Corrigido por {financeJournalDetails[journal.id].reversedByJournalId}</small>}</div>}{journalToCorrect===journal.id&&<form className="live-inline-form" onSubmit={submitJournalCorrection}><label>Motivo da correção<input maxLength={500} value={correctionReason} onChange={event=>setCorrectionReason(event.target.value)} placeholder="Ex.: valor lançado incorretamente"/></label><button className="primary-button" disabled={saving}>{t("Confirmar entrada inversa", "Confirm reversal entry")}</button><button type="button" className="secondary-button" onClick={()=>setJournalToCorrect(null)}>{t("Cancelar", "Cancel")}</button></form>}</li>)}</ul> : <p>Nenhum lançamento contábil registrado.</p>}</section></div>
       </>}
     </section>
     <p className="live-footnote">Seu negócio reúne alunos, agenda, serviços e financeiro. Ações externas só acontecem após confirmação.</p>
-  </section></main>;
+  </section></main></div></div>);
 }

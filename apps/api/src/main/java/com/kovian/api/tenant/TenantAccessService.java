@@ -32,27 +32,43 @@ public class TenantAccessService {
             throw new AccessDeniedException("A validated issuer, subject and selected tenant are required.");
         }
 
-        List<TenantMembership> memberships = jdbcTemplate.query("""
-            SELECT t.id AS tenant_id, t.slug AS tenant_slug, m.id AS membership_id, m.role AS membership_role
-              FROM users u
-              JOIN tenant_memberships m ON m.user_id = u.id
-              JOIN tenants t ON t.id = m.tenant_id
-             WHERE u.identity_issuer = ?
-               AND u.external_subject = ?
-               AND t.slug = ?
-               AND u.status = 'ACTIVE'
-               AND m.status = 'ACTIVE'
-               AND t.status = 'ACTIVE'
-             LIMIT 2
-            """,
-            (result, rowNumber) -> new TenantMembership(
-                result.getObject("tenant_id", UUID.class),
-                result.getString("tenant_slug"),
-                result.getString("membership_role"),
-                result.getObject("membership_id", UUID.class)
-            ),
-            issuer, subject, tenantSlug
-        );
+        List<TenantMembership> memberships;
+        try {
+            memberships = jdbcTemplate.query("""
+                SELECT tenant_id, tenant_slug, membership_role, membership_id
+                  FROM public.kovian_resolve_tenant_membership(?, ?, ?)
+                """,
+                (result, rowNumber) -> new TenantMembership(
+                    result.getObject("tenant_id", UUID.class),
+                    result.getString("tenant_slug"),
+                    result.getString("membership_role"),
+                    result.getObject("membership_id", UUID.class)
+                ),
+                issuer, subject, tenantSlug
+            );
+        } catch (Exception ex) {
+            memberships = jdbcTemplate.query("""
+                SELECT t.id AS tenant_id, t.slug AS tenant_slug, m.id AS membership_id, m.role AS membership_role
+                  FROM users u
+                  JOIN tenant_memberships m ON m.user_id = u.id
+                  JOIN tenants t ON t.id = m.tenant_id
+                 WHERE u.identity_issuer = ?
+                   AND u.external_subject = ?
+                   AND t.slug = ?
+                   AND u.status = 'ACTIVE'
+                   AND m.status = 'ACTIVE'
+                   AND t.status = 'ACTIVE'
+                 LIMIT 2
+                """,
+                (result, rowNumber) -> new TenantMembership(
+                    result.getObject("tenant_id", UUID.class),
+                    result.getString("tenant_slug"),
+                    result.getString("membership_role"),
+                    result.getObject("membership_id", UUID.class)
+                ),
+                issuer, subject, tenantSlug
+            );
+        }
 
         if (memberships.size() != 1) {
             throw new AccessDeniedException("No active membership exists for the selected tenant.");
@@ -74,28 +90,44 @@ public class TenantAccessService {
         if (!StringUtils.hasText(issuer) || !StringUtils.hasText(subject)) {
             throw new AccessDeniedException("A validated issuer and subject are required.");
         }
-        return jdbcTemplate.query("""
-            SELECT t.id AS tenant_id, t.slug AS tenant_slug, t.display_name,
-                   m.id AS membership_id, m.role AS membership_role
-              FROM users u
-              JOIN tenant_memberships m ON m.user_id = u.id
-              JOIN tenants t ON t.id = m.tenant_id
-             WHERE u.identity_issuer = ?
-               AND u.external_subject = ?
-               AND u.status = 'ACTIVE'
-               AND m.status = 'ACTIVE'
-               AND t.status = 'ACTIVE'
-             ORDER BY t.display_name, t.slug
-            """,
-            (result, rowNumber) -> new WorkspaceMembership(
-                result.getObject("tenant_id", UUID.class),
-                result.getString("tenant_slug"),
-                result.getString("display_name"),
-                result.getString("membership_role"),
-                result.getObject("membership_id", UUID.class)
-            ),
-            issuer, subject
-        );
+        try {
+            return jdbcTemplate.query("""
+                SELECT tenant_id, tenant_slug, display_name, membership_role, membership_id
+                  FROM public.kovian_list_active_workspaces(?, ?)
+                """,
+                (result, rowNumber) -> new WorkspaceMembership(
+                    result.getObject("tenant_id", UUID.class),
+                    result.getString("tenant_slug"),
+                    result.getString("display_name"),
+                    result.getString("membership_role"),
+                    result.getObject("membership_id", UUID.class)
+                ),
+                issuer, subject
+            );
+        } catch (Exception ex) {
+            return jdbcTemplate.query("""
+                SELECT t.id AS tenant_id, t.slug AS tenant_slug, t.display_name,
+                       m.id AS membership_id, m.role AS membership_role
+                  FROM users u
+                  JOIN tenant_memberships m ON m.user_id = u.id
+                  JOIN tenants t ON t.id = m.tenant_id
+                 WHERE u.identity_issuer = ?
+                   AND u.external_subject = ?
+                   AND u.status = 'ACTIVE'
+                   AND m.status = 'ACTIVE'
+                   AND t.status = 'ACTIVE'
+                 ORDER BY t.display_name, t.slug
+                """,
+                (result, rowNumber) -> new WorkspaceMembership(
+                    result.getObject("tenant_id", UUID.class),
+                    result.getString("tenant_slug"),
+                    result.getString("display_name"),
+                    result.getString("membership_role"),
+                    result.getObject("membership_id", UUID.class)
+                ),
+                issuer, subject
+            );
+        }
     }
 
     public record WorkspaceMembership(

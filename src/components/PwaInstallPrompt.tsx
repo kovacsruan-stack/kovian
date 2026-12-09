@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { isTauriDesktopRuntime } from "../lib/desktopBridge";
 
 type InstallChoice = "accepted" | "dismissed";
 
@@ -26,7 +27,7 @@ export function PwaInstallPrompt() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (isStandalone()) return;
+    if (isTauriDesktopRuntime() || isStandalone()) return;
 
     const handleBeforeInstallPrompt = (event: Event) => {
       event.preventDefault();

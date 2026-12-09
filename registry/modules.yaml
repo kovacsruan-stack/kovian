@@ -11,6 +11,10 @@ modules:
   - { id: sales, version: "1.0.0", owner: core, scope: shared, whiteLabelSafe: true }
   - { id: enterprise-finance, version: "1.0.0", owner: core, scope: shared, whiteLabelSafe: true, contract: enterprise-finance-v1 }
   - { id: personal-finance, version: "1.0.0", owner: kovian, scope: personal, whiteLabelSafe: true }
+  - { id: training, version: "1.0.0", owner: kovian, scope: internal, lifecycle: active-development, whiteLabelSafe: true }
+  - { id: exercise-library, version: "1.0.0", owner: kovian, scope: internal, lifecycle: active-development, whiteLabelSafe: true }
+  - { id: nutrition, version: "1.0.0", owner: kovian, scope: internal, lifecycle: active-development, whiteLabelSafe: true }
+  - { id: progress-tracking, version: "1.0.0", owner: kovian, scope: internal, lifecycle: active-development, whiteLabelSafe: true }
   - { id: fitness-training, version: "1.0.0", owner: kovian, scope: internal, lifecycle: active-development, whiteLabelSafe: true }
   - { id: fitness-memberships, version: "1.0.0", owner: kovian, scope: internal, lifecycle: active-development, whiteLabelSafe: true }
   - { id: fitness-assessments, version: "1.0.0", owner: kovian, scope: internal, lifecycle: active-development, whiteLabelSafe: true }

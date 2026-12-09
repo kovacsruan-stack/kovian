@@ -24,10 +24,11 @@ test("product definition contract declares unique required fields, supported edi
   ]) assert.ok(productDefinition.rules.includes(rule), rule);
 });
 
-test("one canonical white-label Kovian product and one embedded AI platform", () => {
+test("one canonical private Windows desktop Kovian product and one embedded AI platform", () => {
   assert.equal(kovian.id, "kovian");
   assert.equal(kovian.lifecycle, "canonical");
-  assert.equal(kovian.whiteLabel, true);
+  assert.equal(kovian.edition, "private-windows-desktop");
+  assert.equal(kovian.whiteLabel, false);
   assert.equal(koviAI.id, "kovi-ai");
   assert.equal(koviAI.whiteLabel, false);
   assert.equal(kovian.koviAI.embedded, true);
@@ -38,18 +39,20 @@ test("all unified Kovian modules resolve to registered modules", () => {
   for (const id of kovian.modules) assert.ok(moduleIds.has(id), `kovian -> ${id}`);
 });
 
-test("white-label configuration and finance ownership are explicit", () => {
-  assert.equal(kovian.branding.source, "authenticated-tenant");
-  assert.equal(kovian.branding.clientStorageIsPreviewOnly, true);
+test("fixed owner branding configuration and finance ownership are explicit", () => {
+  assert.equal(kovian.branding.mode, "fixed-owner-branding");
+  assert.equal(kovian.branding.source, "local-application-configuration");
+  assert.equal(kovian.branding.clientStorageIsPreviewOnly, false);
   assert.equal(kovian.finance.module, "enterprise-finance");
   assert.equal(kovian.finance.allowDirectLedgerWrites, false);
   assert.equal(kovian.finance.requiresIdempotency, true);
 });
 
-test("fitness-only capabilities are excluded from the shared product", () => {
-  for (const id of ["workout-prescriptions","exercise-library","workout-logs","fitness-assessments","body-measurements","nutrition-plans","progress-photos","personal-records"]) {
-    assert.ok(kovian.excludedFromCore.includes(id), id);
+test("training and fitness capabilities are integrated as native KOVIAN modules while non-product helpers remain excluded", () => {
+  for (const id of ["trainer-ruan", "training", "fitness-assessments", "exercise-library", "nutrition", "progress-tracking"]) {
+    assert.ok(kovian.modules.includes(id), id);
   }
+  assert.ok(kovian.excludedFromCore.includes("crypto-payment-helpers"));
 });
 
 test("legacy product manifests are migration references, not canonical shells", () => {

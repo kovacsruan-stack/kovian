@@ -82,13 +82,18 @@ test("service updates reject a missing price and currency normalization is local
 });
 
 
-test("workspace discovery is scoped to the validated identity and active memberships", () => {
+test("workspace discovery delegates to the tenant security-definer membership resolver", () => {
+  const bootstrapSecurity = read("../apps/api/src/main/resources/db/migration/V34__database_security_policies_and_bootstrap.sql");
+
   assert.match(apiClient, /export function listWorkspaces\(/);
   assert.match(workspaces, /@GetMapping\("\/workspaces"\)/);
-  assert.match(workspaces, /u\.identity_issuer = \?/);
-  assert.match(workspaces, /u\.external_subject = \?/);
-  assert.match(workspaces, /u\.status = 'ACTIVE'/);
-  assert.match(workspaces, /m\.status = 'ACTIVE'/);
-  assert.match(workspaces, /t\.status = 'ACTIVE'/);
+  assert.match(workspaces, /instanceof JwtAuthenticationToken/);
+  assert.match(workspaces, /tenantAccess\.listActiveMemberships\(jwt\)/);
+  assert.doesNotMatch(workspaces, /FROM users|JOIN tenant_memberships/);
   assert.doesNotMatch(workspaces, /@RequestParam|@PathVariable/);
+
+  assert.match(tenantAccess, /FROM public\.kovian_list_active_workspaces\(\?, \?\)/);
+  assert.match(bootstrapSecurity, /CREATE OR REPLACE FUNCTION public\.kovian_list_active_workspaces/);
+  assert.match(bootstrapSecurity, /SECURITY DEFINER/);
+  assert.match(bootstrapSecurity, /REVOKE ALL ON FUNCTION public\.kovian_list_active_workspaces\(text, text\) FROM PUBLIC/);
 });

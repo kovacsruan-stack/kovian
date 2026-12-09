@@ -2,6 +2,23 @@ name: Windows Desktop Build
 
 on:
   workflow_dispatch:
+    inputs:
+      profile:
+        description: "Build Profile"
+        required: true
+        default: "PRIVATE_FIRST_INSTALL"
+        type: choice
+        options:
+          - PRIVATE_FIRST_INSTALL
+          - AUTO_UPDATE
+      channel:
+        description: "Distribution Channel"
+        required: true
+        default: "BETA"
+        type: choice
+        options:
+          - BETA
+          - STABLE
   push:
     tags:
       - "desktop-v*"
@@ -18,21 +35,130 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+          cache: "maven"
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri -> target
+      - name: Validate Tauri Rust source and unit tests
+        shell: pwsh
+        run: |
+          cargo fmt --manifest-path src-tauri/Cargo.toml -- --check
+          if ($LASTEXITCODE -ne 0) { throw "Rust formatting validation failed." }
+          cargo test --release --locked --manifest-path src-tauri/Cargo.toml
+          if ($LASTEXITCODE -ne 0) { throw "Rust release unit tests failed." }
       - name: Install frontend dependencies
         run: npm ci
       - name: Validate frontend
         run: npm run check
+      - name: Build Spring Boot managed backend JAR
+        shell: pwsh
+        run: |
+          Set-Location apps/api
+          .\mvnw.cmd -B -ntp clean verify
+          if (-not (Test-Path target/kovian-api-0.1.0-SNAPSHOT.jar)) {
+            throw "ERRO CRÍTICO: Falha ao compilar apps/api/target/kovian-api-0.1.0-SNAPSHOT.jar para empacotamento no bundle desktop."
+          }
+          $jarPath = (Resolve-Path target/kovian-api-0.1.0-SNAPSHOT.jar).Path
+          Set-Location ../..
+          New-Item -ItemType Directory -Force -Path artifacts/private-install | Out-Null
+          Copy-Item $jarPath artifacts/private-install/kovian-api-0.1.0-SNAPSHOT.jar -Force
+          if (-not (Test-Path artifacts/private-install/kovian-api-0.1.0-SNAPSHOT.jar)) {
+            throw "ERRO CRÍTICO: O JAR do backend não foi copiado para artifacts/private-install."
+          }
+      - name: Generate autonomous Java runtime with jlink
+        shell: pwsh
+        run: |
+          $jlinkPath = "$env:JAVA_HOME\bin\jlink.exe"
+          $outPath = "artifacts/private-install/runtime/java-runtime"
+          if (Test-Path $outPath) { Remove-Item -Recurse -Force $outPath }
+          New-Item -ItemType Directory -Force -Path "artifacts/private-install/runtime"
+          & $jlinkPath --no-header-files --no-man-pages --compress=2 --strip-debug `
+            --add-modules java.base,java.logging,java.sql,java.naming,java.management,java.instrument,java.xml,java.desktop,java.net.http,jdk.crypto.ec,jdk.unsupported,java.security.jgss,java.security.sasl,jdk.management,jdk.httpserver `
+            --output $outPath
+          if (-not (Test-Path "$outPath\bin\java.exe")) {
+            throw "ERRO CRÍTICO: Falha ao gerar java-runtime com jlink."
+          }
+      - name: Configure Tauri Build Profile
+        shell: pwsh
+        env:
+          INPUT_PROFILE: ${{ inputs.profile || 'PRIVATE_FIRST_INSTALL' }}
+          INPUT_CHANNEL: ${{ inputs.channel || 'BETA' }}
+          KOVIAN_UPDATER_PUBLIC_KEY: ${{ vars.KOVIAN_UPDATER_PUBLIC_KEY }}
+          KOVIAN_UPDATER_ENDPOINT: ${{ vars.KOVIAN_UPDATER_ENDPOINT }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          node scripts/configure-tauri-build.mjs --profile $env:INPUT_PROFILE --channel $env:INPUT_CHANNEL
+      - name: Validate updater configuration & cryptographic keys
+        if: ${{ inputs.profile == 'AUTO_UPDATE' }}
+        shell: pwsh
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          KOVIAN_UPDATER_PUBLIC_KEY: ${{ vars.KOVIAN_UPDATER_PUBLIC_KEY }}
+          KOVIAN_UPDATER_ENDPOINT: ${{ vars.KOVIAN_UPDATER_ENDPOINT }}
+          INPUT_CHANNEL: ${{ inputs.channel || 'BETA' }}
+        run: |
+          $channelFlag = if ($env:INPUT_CHANNEL -eq "PREVIEW") { "--preview" } else { "" }
+          node scripts/validate-updater-config.mjs --check-release $channelFlag
       - name: Build Windows desktop bundle
-        run: npx --yes @tauri-apps/cli@^2 build
+        shell: pwsh
+        env:
+          INPUT_PROFILE: ${{ inputs.profile || 'PRIVATE_FIRST_INSTALL' }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          KOVIAN_UPDATER_PUBLIC_KEY: ${{ vars.KOVIAN_UPDATER_PUBLIC_KEY }}
+          KOVIAN_UPDATER_ENDPOINT: ${{ vars.KOVIAN_UPDATER_ENDPOINT }}
+          KOVIAN_UPDATER_CHANNEL: ${{ inputs.channel || 'BETA' }}
+        run: |
+          $configFile = if ($env:INPUT_PROFILE -eq "PRIVATE_FIRST_INSTALL") { "src-tauri/tauri.private-first-install.json" } else { "src-tauri/tauri.auto-update.json" }
+          npx --yes @tauri-apps/cli@^2 build --config $configFile
+      - name: Verify installer artifacts and generate SHA-256 release manifest
+        shell: pwsh
+        run: |
+          $artifacts = Get-ChildItem -Path src-tauri/target/release/bundle -Include *.msi,*.exe,*.sig,*.zip -Recurse -File
+          if (-not $artifacts) { throw "No Windows installer artifacts found." }
+          $hashes = foreach ($item in $artifacts) {
+            [pscustomobject]@{
+              file = $item.Name
+              bytes = $item.Length
+              sha256 = (Get-FileHash -LiteralPath $item.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            }
+          }
+          $hashes | ConvertTo-Json -Depth 4 | Set-Content -Path src-tauri/target/release/bundle/kovian-release-checksums.json -Encoding UTF8
+
+      - name: Verify signed Tauri updater packages
+        if: ${{ inputs.profile == 'AUTO_UPDATE' }}
+        shell: pwsh
+        run: |
+          $bundleRoot = "src-tauri/target/release/bundle"
+          $packages = @(Get-ChildItem -Path $bundleRoot -Filter "*.zip" -Recurse -File)
+          if ($packages.Count -eq 0) {
+            throw "AUTO_UPDATE build produced no Tauri updater ZIP packages."
+          }
+          foreach ($package in $packages) {
+            $signaturePath = "$($package.FullName).sig"
+            if ($package.Length -le 0 -or -not (Test-Path -LiteralPath $signaturePath -PathType Leaf)) {
+              throw "Unsigned or empty updater package: $($package.Name)"
+            }
+            if ((Get-Item -LiteralPath $signaturePath).Length -le 0) {
+              throw "Empty updater signature: $signaturePath"
+            }
+          }
+          Write-Host "Verified $($packages.Count) signed Tauri updater package(s)."
       - name: Upload Windows installers
         uses: actions/upload-artifact@v4
         with:
           name: kovian-windows-installers
           path: |
             src-tauri/target/release/bundle/msi/*.msi
+            src-tauri/target/release/bundle/msi/*.zip
+            src-tauri/target/release/bundle/msi/*.sig
             src-tauri/target/release/bundle/nsis/*.exe
+            src-tauri/target/release/bundle/nsis/*.zip
+            src-tauri/target/release/bundle/nsis/*.sig
+            src-tauri/target/release/bundle/kovian-release-checksums.json
           if-no-files-found: error

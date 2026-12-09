@@ -1,18 +1,60 @@
-# Applied only when the desktop launcher explicitly starts the API with the "desktop" profile.
-# Keep the service unreachable from the LAN; the desktop bridge must provide its own authenticated IPC.
 server:
   address: 127.0.0.1
   port: ${KOVIAN_DESKTOP_API_PORT:18741}
 
+spring:
+  datasource:
+    url: ${KOVIAN_DATABASE_URL:${KOVIAN_DESKTOP_DATABASE_URL:jdbc:postgresql://${KOVIAN_DB_HOST:127.0.0.1}:${KOVIAN_DB_PORT:5434}/${KOVIAN_DB_NAME:kovian}}}
+    username: ${KOVIAN_DATABASE_USERNAME:${KOVIAN_DB_USER:kovian_app}}
+    password: ${KOVIAN_DATABASE_APP_PASSWORD:}
+  flyway:
+    enabled: false
+    # Desktop startup is schema-read-only; use the controlled migration manager.
+    user: ${KOVIAN_DATABASE_MIGRATOR_USERNAME:kovian}
+    password: ${KOVIAN_DATABASE_PASSWORD:}
+    target: 41
+    validate-on-migrate: true
+
 kovian:
   api-docs:
     enabled: false
-  billing:
-    stripe:
-      allow-live-checkout: false
-  public-region:
+  security:
+    cors:
+      allowed-origins: ${KOVIAN_DESKTOP_CORS_ALLOWED_ORIGINS:http://127.0.0.1:3000,http://tauri.localhost,https://tauri.localhost,http://localhost:3000}
+  desktop:
+    auth:
+      enabled: ${KOVIAN_DESKTOP_AUTH_ENABLED:true}
+      session-token: ${KOVIAN_DESKTOP_SESSION_TOKEN:}
+      owner-subject: ${KOVIAN_DESKTOP_OWNER_SUBJECT:desktop-owner-ruan}
+      owner-email: ${KOVIAN_DESKTOP_OWNER_EMAIL:kovacsruan@gmail.com}
+    vault:
+      directory: ${KOVIAN_DESKTOP_VAULT_DIR:}
+    ai:
+      mode: ${KOVIAN_DESKTOP_AI_MODE:HYBRID}
+      local-endpoint: ${KOVIAN_LOCAL_AI_ENDPOINT:http://127.0.0.1:11434/api/generate}
+      local-model: ${KOVIAN_LOCAL_AI_MODEL:llama3.2:3b}
+      local-enabled: ${KOVIAN_LOCAL_AI_ENABLED:false}
+    updater:
+      directory: ${KOVIAN_DESKTOP_UPDATER_DIR:}
+      public-key: ${KOVIAN_UPDATER_PUBLIC_KEY:}
+      endpoint: ${KOVIAN_UPDATER_ENDPOINT:}
+  updater:
+    storage:
+      root: ${KOVIAN_DESKTOP_UPDATER_DIR:artifacts/releases}
+  whatsapp:
+    evolution:
+      enabled: ${KOVIAN_WHATSAPP_EVOLUTION_ENABLED:false}
+      base-url: ${KOVIAN_WHATSAPP_EVOLUTION_BASE_URL:}
+      api-key: ${KOVIAN_WHATSAPP_EVOLUTION_API_KEY:}
+      instance: ${KOVIAN_WHATSAPP_EVOLUTION_INSTANCE:studio-rk}
+      webhook-secret: ${KOVIAN_WHATSAPP_WEBHOOK_SECRET:}
+      auto-sync: ${KOVIAN_WHATSAPP_AUTO_SYNC:true}
+      send-enabled: ${KOVIAN_WHATSAPP_SEND_ENABLED:false}
+  geoip:
     trust-proxy-headers: false
-  email:
+  saas-billing:
+    allow-live-checkout: false
+  mail:
     enabled: false
 
 management:

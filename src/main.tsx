@@ -1,9 +1,11 @@
 import React, { Suspense } from "react";
 import { createRoot } from "react-dom/client";
+import { isTauriDesktopRuntime } from "./lib/desktopBridge";
 import { AuthGate } from "./AuthGate";
 import { PwaInstallPrompt } from "./components/PwaInstallPrompt";
 import { KovianErrorBoundary } from "./components/KovianErrorBoundary";
 import "./styles.css";
+import "./styles/studio-rk-redesign.css";
 
 // Demo mode is deliberately separate from the private-pilot deployment flag.
 // A stale Vercel variable must never route an operational Preview to localStorage.
@@ -49,21 +51,54 @@ function PrivatePilotShell() {
   );
 }
 
-if ("serviceWorker" in navigator && import.meta.env.PROD) {
+async function clearDesktopPwaState(): Promise<void> {
+  try {
+    const registrations = await navigator.serviceWorker.getRegistrations();
+    const sameOriginRegistrations = registrations.filter(
+      (registration) => new URL(registration.scope).origin === window.location.origin,
+    );
+
+    await Promise.all(sameOriginRegistrations.map((registration) => registration.unregister()));
+
+    if ("caches" in window) {
+      const cacheNames = await caches.keys();
+      await Promise.all(
+        cacheNames
+          .filter((cacheName) => cacheName.startsWith("kovian-shell-"))
+          .map((cacheName) => caches.delete(cacheName)),
+      );
+    }
+  } catch (error: unknown) {
+    console.warn("KOVIAN Desktop: não foi possível limpar caches PWA antigos.", error);
+  }
+}
+
+if (isTauriDesktopRuntime()) {
+  // The desktop bundle is versioned and embedded by Tauri; a PWA service worker
+  // can otherwise keep serving an obsolete index.html/CSS across app upgrades.
+  if ("serviceWorker" in navigator) {
+    void clearDesktopPwaState();
+  }
+} else if ("serviceWorker" in navigator && import.meta.env.PROD) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js").catch((error: unknown) => {
-      console.warn("KOVIAN: não foi possível ativar o suporte offline.", error);
-    });
+    navigator.serviceWorker
+      .register("/sw.js", { updateViaCache: "none" })
+      .then((registration) => registration.update())
+      .catch((error: unknown) => {
+        console.warn("KOVIAN: não foi possível atualizar o suporte offline.", error);
+      });
   });
 }
 
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <KovianErrorBoundary>
-      <>
-        <PwaInstallPrompt />
-        {demoModeEnabled ? <PrivatePilotShell /> : <AuthGate />}
-      </>
+      <Suspense fallback={<div role="status" style={{ minHeight: "100vh", display: "grid", placeItems: "center", color: "#475467" }}>Carregando KOVIAN...</div>}>
+        <>
+          <PwaInstallPrompt />
+          {demoModeEnabled ? <PrivatePilotShell /> : <AuthGate />}
+        </>
+      </Suspense>
     </KovianErrorBoundary>
   </React.StrictMode>,
 );

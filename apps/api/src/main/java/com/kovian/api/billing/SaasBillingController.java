@@ -2,6 +2,7 @@ package com.kovian.api.billing;
 
 import com.kovian.api.tenant.TenantAccessService;
 import com.kovian.api.tenant.TenantAccessService.TenantMembership;
+import com.kovian.api.tenant.TenantScoped;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -64,6 +65,7 @@ public class SaasBillingController {
     }
 
     @GetMapping("/plans")
+    @com.kovian.api.tenant.TenantScoped
     public List<PlanView> plans(@CurrentSecurityContext(expression="authentication") JwtAuthenticationToken auth,
                                 @PathVariable String tenantSlug) {
         tenantAccess.resolveActiveMembership(auth, tenantSlug);
@@ -77,6 +79,7 @@ public class SaasBillingController {
     }
 
     @GetMapping("/subscription")
+    @com.kovian.api.tenant.TenantScoped
     public List<SubscriptionView> current(@CurrentSecurityContext(expression="authentication") JwtAuthenticationToken auth,
                                           @PathVariable String tenantSlug) {
         TenantMembership tenant = tenantAccess.resolveActiveMembership(auth, tenantSlug);
@@ -85,6 +88,7 @@ public class SaasBillingController {
     }
 
     @PostMapping("/subscription")
+    @com.kovian.api.tenant.TenantScoped
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
     public SubscriptionView startSubscription(@CurrentSecurityContext(expression="authentication") JwtAuthenticationToken auth,
@@ -130,6 +134,7 @@ public class SaasBillingController {
     }
 
     @DeleteMapping("/subscription")
+    @com.kovian.api.tenant.TenantScoped
     @Transactional
     public SubscriptionView cancelFreeSubscription(@CurrentSecurityContext(expression="authentication") JwtAuthenticationToken auth,
             @PathVariable String tenantSlug) {
@@ -168,6 +173,7 @@ public class SaasBillingController {
     }
 
     @PostMapping("/checkout")
+    @com.kovian.api.tenant.TenantScoped
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
     public CheckoutView createPaidCheckout(

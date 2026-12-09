@@ -1,8 +1,8 @@
 package com.kovian.api.tenant;
 
+import com.kovian.api.tenant.TenantAccessService.WorkspaceMembership;
 import java.util.List;
 import java.util.UUID;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
@@ -11,14 +11,18 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Resolves only workspaces already granted to the authenticated identity. */
+/**
+ * Lists only workspaces resolved by the database's security-definer membership function.
+ * Direct table joins are intentionally avoided because tenant RLS hides memberships
+ * when no tenant context has been selected yet.
+ */
 @RestController
 @RequestMapping("/api/me")
 public class TenantWorkspaceController {
-    private final JdbcTemplate jdbc;
+    private final TenantAccessService tenantAccess;
 
-    public TenantWorkspaceController(JdbcTemplate jdbc) {
-        this.jdbc = jdbc;
+    public TenantWorkspaceController(TenantAccessService tenantAccess) {
+        this.tenantAccess = tenantAccess;
     }
 
     @GetMapping("/workspaces")
@@ -27,6 +31,7 @@ public class TenantWorkspaceController {
         if (!(authentication instanceof JwtAuthenticationToken jwt) || jwt.getToken() == null) {
             throw new AccessDeniedException("Validated bearer identity is required.");
         }
+
         String issuer = jwt.getToken().getIssuer() == null
             ? null : jwt.getToken().getIssuer().toString();
         String subject = jwt.getToken().getSubject();
@@ -34,27 +39,15 @@ public class TenantWorkspaceController {
             throw new AccessDeniedException("A validated issuer and subject are required.");
         }
 
-        return jdbc.query("""
-            SELECT t.id AS tenant_id, t.slug AS tenant_slug, t.display_name,
-                   m.role AS membership_role, m.id AS membership_id
-              FROM users u
-              JOIN tenant_memberships m ON m.user_id = u.id
-              JOIN tenants t ON t.id = m.tenant_id
-             WHERE u.identity_issuer = ?
-               AND u.external_subject = ?
-               AND u.status = 'ACTIVE'
-               AND m.status = 'ACTIVE'
-               AND t.status = 'ACTIVE'
-             ORDER BY t.display_name, t.slug
-            """,
-            (result, rowNumber) -> new WorkspaceMembershipView(
-                result.getObject("tenant_id", UUID.class),
-                result.getString("tenant_slug"),
-                result.getString("display_name"),
-                result.getString("membership_role"),
-                result.getObject("membership_id", UUID.class)
-            ),
-            issuer, subject);
+        return tenantAccess.listActiveMemberships(jwt).stream()
+            .map(workspace -> new WorkspaceMembershipView(
+                workspace.tenantId(),
+                workspace.tenantSlug(),
+                workspace.displayName(),
+                workspace.role(),
+                workspace.membershipId()
+            ))
+            .toList();
     }
 
     public record WorkspaceMembershipView(

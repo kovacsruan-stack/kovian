@@ -15,7 +15,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
  * Resolves global platform administrator sessions from X-Kovian-Admin-Token
- * (or Authorization: Admin <token>) only for /api/admin/** routes.
+ * (or Authorization: Admin <token>) for /api/admin/** and /api/platform/releases/** routes.
  * Tenant OIDC Bearer tokens are never accepted as platform admin sessions.
  */
 public class PlatformAdminAuthenticationFilter extends OncePerRequestFilter {
@@ -28,7 +28,9 @@ public class PlatformAdminAuthenticationFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getRequestURI();
-        return path == null || !path.startsWith("/api/admin");
+        return path == null || !(path.equals("/api/admin") || path.startsWith("/api/admin/")
+
+            || path.equals("/api/platform/releases") || path.startsWith("/api/platform/releases/"));
     }
 
     @Override

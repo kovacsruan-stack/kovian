@@ -82,9 +82,14 @@ test('CRM retention insights disclose methodology and never send campaigns', () 
 test('authenticated workspace exposes resources in Agenda and retention in CRM without a separate AI menu', () => {
   const ui = readFileSync(resolve(root, 'src/AuthGate.tsx'), 'utf8');
   const apiClient = readFileSync(resolve(root, 'src/lib/api.ts'), 'utf8');
-  assert.match(ui, /data-module="agenda"[\s\S]{0,300}Recursos associados aos agendamentos/);
-  assert.ok(ui.includes('data-module="customers"'));
-  assert.match(ui, /Reten.{0,10}o de clientes/);
+  assert.ok(ui.includes('data-module="agenda"'));
+  assert.ok(ui.includes('Recursos associados aos agendamentos'));
+  const students = readFileSync(resolve(root, 'src/components/StudentDirectoryPanel.tsx'), 'utf8');
+  assert.ok(students.includes('data-module="customers"'));
+  assert.match(students, /Destaques do mês/);
+  assert.match(students, /Em atenção/);
+  assert.match(students, /retentionInsights\?\.candidates/);
+  assert.match(students, /Nenhuma campanha foi enviada/);
   assert.match(apiClient, /tenantPath\(tenantSlug, "\/resources"\)/);
   assert.match(apiClient, /tenantPath\(tenantSlug, "\/crm\/retention"\)/);
   assert.match(apiClient, /assignSchedulableResourcesToBooking/);

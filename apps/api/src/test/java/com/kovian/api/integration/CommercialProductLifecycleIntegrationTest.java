@@ -154,7 +154,7 @@ class CommercialProductLifecycleIntegrationTest {
 
         // 4. Ciclo de Agendamento: Criar, Concluir e Cancelar
         var bookingCtrl = new BookingController(jdbc, tenantAccess);
-        OffsetDateTime startsAt = OffsetDateTime.now(ZoneOffset.UTC).plusDays(3).withNano(0);
+        OffsetDateTime startsAt = OffsetDateTime.now(ZoneOffset.UTC).plusDays(3).withHour(14).withMinute(0).withSecond(0).withNano(0);
         OffsetDateTime endsAt = startsAt.plusMinutes(60);
 
         var bookReq = new BookingController.CreateBookingRequest(
@@ -269,7 +269,7 @@ class CommercialProductLifecycleIntegrationTest {
         var betaService = transactions.execute(status -> serviceCtrl.create(beta.slug(), betaSvcReq));
         UUID betaServiceId = UUID.fromString(betaService.id());
 
-        OffsetDateTime startsAt = OffsetDateTime.now(ZoneOffset.UTC).plusDays(2).withNano(0);
+        OffsetDateTime startsAt = OffsetDateTime.now(ZoneOffset.UTC).plusDays(2).withHour(14).withMinute(0).withSecond(0).withNano(0);
         var betaBookReq = new BookingController.CreateBookingRequest(
             betaCustomerId, betaServiceId, startsAt, startsAt.plusMinutes(45), "Nota Beta", "beta-key-01", List.of()
         );
@@ -320,7 +320,7 @@ class CommercialProductLifecycleIntegrationTest {
         UUID c2Id = UUID.fromString(cust2.id());
         UUID sId = UUID.fromString(service.id());
 
-        OffsetDateTime startsAt = OffsetDateTime.now(ZoneOffset.UTC).plusDays(5).withNano(0);
+        OffsetDateTime startsAt = OffsetDateTime.now(ZoneOffset.UTC).plusDays(5).withHour(14).withMinute(0).withSecond(0).withNano(0);
         OffsetDateTime endsAt = startsAt.plusMinutes(60);
 
         // Duas threads simultâneas tentam agendar exatamente o mesmo serviço/horário

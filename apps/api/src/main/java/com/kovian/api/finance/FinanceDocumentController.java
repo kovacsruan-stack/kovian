@@ -13,6 +13,8 @@ import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.time.DateTimeException;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -46,6 +48,43 @@ public class FinanceDocumentController {
         this.jdbc = jdbc;
         this.tenantAccess = tenantAccess;
         this.ledger = ledger;
+    }
+
+    @GetMapping("/revenue-summary")
+    public List<FinanceRevenueSummaryView> revenueSummary(
+            @CurrentSecurityContext(expression = "authentication") JwtAuthenticationToken authentication,
+            @PathVariable String tenantSlug,
+            @RequestParam LocalDate monthStart,
+            @RequestParam LocalDate rollingStart,
+            @RequestParam LocalDate endDate,
+            @RequestParam(defaultValue = "America/Sao_Paulo") String timeZone) {
+        TenantMembership tenant = tenantAccess.resolveActiveMembership(authentication, tenantSlug);
+        if (monthStart.isAfter(endDate) || rollingStart.isAfter(endDate)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Revenue summary date range is invalid");
+        }
+        final String zone;
+        try {
+            zone = ZoneId.of(timeZone).getId();
+        } catch (DateTimeException exception) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown business timezone", exception);
+        }
+        return jdbc.query("""
+            SELECT d.currency,
+                   COALESCE(SUM(CASE WHEN DATE(s.occurred_at AT TIME ZONE ?) >= ? THEN s.amount ELSE 0 END), 0) AS month_amount,
+                   COALESCE(SUM(CASE WHEN DATE(s.occurred_at AT TIME ZONE ?) >= ? THEN s.amount ELSE 0 END), 0) AS rolling_amount,
+                   COUNT(*) AS settlement_count
+              FROM finance_document_settlements s
+              JOIN finance_documents d ON d.tenant_id = s.tenant_id AND d.id = s.document_id
+             WHERE s.tenant_id = ? AND d.kind = 'RECEIVABLE'
+               AND s.occurred_at >= (CAST(? AS date)::timestamp AT TIME ZONE ?)
+               AND s.occurred_at < ((CAST(? AS date) + INTERVAL '1 day')::timestamp AT TIME ZONE ?)
+             GROUP BY d.currency
+             ORDER BY d.currency
+            """, (rs, row) -> new FinanceRevenueSummaryView(
+                rs.getString("currency"), rs.getBigDecimal("month_amount"),
+                rs.getBigDecimal("rolling_amount"), rs.getLong("settlement_count")),
+            zone, monthStart, zone, rollingStart, tenant.tenantId(),
+            rollingStart.isBefore(monthStart) ? rollingStart : monthStart, zone, endDate, zone);
     }
 
     @GetMapping
@@ -376,4 +415,6 @@ public class FinanceDocumentController {
         OffsetDateTime occurredAt, String settledAmount, String outstandingAmount, OffsetDateTime createdAt) {}
     public record FinanceSettlementView(UUID id, UUID documentId, String idempotencyKey, BigDecimal amount,
         OffsetDateTime occurredAt, UUID cashAccountId, UUID journalId, OffsetDateTime createdAt) {}
+    public record FinanceRevenueSummaryView(String currency, BigDecimal monthAmount,
+        BigDecimal rollingAmount, long settlementCount) {}
 }

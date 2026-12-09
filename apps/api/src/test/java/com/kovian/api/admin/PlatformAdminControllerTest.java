@@ -349,6 +349,14 @@ class PlatformAdminControllerTest {
         );
 
         SecurityContextHolder.clearContext();
+        MockHttpServletRequest releaseRequest = new MockHttpServletRequest("POST", "/api/platform/releases");
+        releaseRequest.addHeader("X-Kovian-Admin-Token", "a".repeat(43));
+        filter.doFilter(releaseRequest, response, chain);
+        assertNotNull(SecurityContextHolder.getContext().getAuthentication());
+        assertTrue(SecurityContextHolder.getContext().getAuthentication().getAuthorities().stream()
+            .anyMatch(authority -> "ROLE_PLATFORM_ADMIN".equals(authority.getAuthority())));
+
+        SecurityContextHolder.clearContext();
         MockHttpServletRequest tenantRequest = new MockHttpServletRequest("GET", "/api/tenants/acme/customers");
         tenantRequest.addHeader("X-Kovian-Admin-Token", "a".repeat(43));
         filter.doFilter(tenantRequest, response, chain);

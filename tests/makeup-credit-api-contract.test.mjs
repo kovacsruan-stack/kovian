@@ -82,3 +82,17 @@ test('confirmed replacement booking reserves one credit and cancelled booking ca
   assert.match(panel, /Aula confirmada para usar um crédito/);
   assert.match(panel, /Aula cancelada com crédito usado/);
 });
+
+
+test('make-up credit UI exposes a selected-customer operational summary and filterable ledger history', () => {
+  assert.match(panel, /const ledgerMetrics = useMemo/);
+  assert.match(panel, /entry\.entryType === "GRANT"/);
+  assert.match(panel, /entry\.entryType === "REDEMPTION"/);
+  assert.match(panel, /entry\.entryType === "RESTORE"/);
+  assert.match(panel, /entry\.entryType === "EXPIRY"/);
+  assert.match(panel, /makeup-credit-metrics/);
+  assert.match(panel, /makeup-credit-history-toolbar/);
+  assert.match(panel, /visibleEntries\.map/);
+  assert.match(panel, /ledger\.entries\.length >= ledger\.limit/);
+  assert.match(panel, /role="alert" aria-live="assertive"/);
+});

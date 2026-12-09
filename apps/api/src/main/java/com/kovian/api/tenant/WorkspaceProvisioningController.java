@@ -81,6 +81,16 @@ public class WorkspaceProvisioningController {
         String idempotencyKey = request.idempotencyKey().trim();
         String requestHash = sha256(lengthEncoded(businessName, businessType, phone, website, timezone));
 
+        // Establish transaction-local identity context before touching users.
+        // FORCE RLS on public.users requires this verified OIDC identity for bootstrap.
+        String configuredIssuer = jdbc.queryForObject(
+            "SELECT set_config('kovian.auth_issuer', ?, true)", String.class, issuer);
+        String configuredSubject = jdbc.queryForObject(
+            "SELECT set_config('kovian.auth_subject', ?, true)", String.class, subject);
+        if (!issuer.equals(configuredIssuer) || !subject.equals(configuredSubject)) {
+            throw new IllegalStateException("Failed to establish transaction-local identity context.");
+        }
+
         // Serialize concurrent provisioning attempts for the same validated identity.
         jdbc.queryForObject("""
             SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtextextended(? || ':' || ?, 0))) AS identity_lock
@@ -154,6 +164,18 @@ public class WorkspaceProvisioningController {
 
         String slug = slugBase(businessName) + "-" + UUID.randomUUID().toString().substring(0, 8);
         UUID tenantId = UUID.randomUUID();
+
+        // FORCE ROW LEVEL SECURITY also protects the initial tenant INSERT.
+        // true scopes this context to the current transaction, preventing pool leakage.
+        String configuredTenantId = jdbc.queryForObject(
+            "SELECT set_config('kovian.tenant_id', ?, true)",
+            String.class,
+            tenantId.toString()
+        );
+        if (!tenantId.toString().equals(configuredTenantId)) {
+            throw new IllegalStateException("Failed to establish transaction-local tenant context for workspace bootstrap.");
+        }
+
         jdbc.update("INSERT INTO tenants (id, slug, display_name, status) VALUES (?, ?, ?, 'ACTIVE')",
             tenantId, slug, businessName);
         UUID membershipId = UUID.randomUUID();

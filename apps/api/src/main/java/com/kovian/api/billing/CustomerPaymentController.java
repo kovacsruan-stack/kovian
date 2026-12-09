@@ -55,10 +55,18 @@ public class CustomerPaymentController {
 
     private final JdbcTemplate jdbc;
     private final TenantAccessService tenantAccess;
+    private final com.kovian.api.whatsapp.WhatsAppAutomationService whatsappAutomation;
 
     public CustomerPaymentController(JdbcTemplate jdbc, TenantAccessService tenantAccess) {
+        this(jdbc, tenantAccess, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public CustomerPaymentController(JdbcTemplate jdbc, TenantAccessService tenantAccess,
+            com.kovian.api.whatsapp.WhatsAppAutomationService whatsappAutomation) {
         this.jdbc = jdbc;
         this.tenantAccess = tenantAccess;
+        this.whatsappAutomation = whatsappAutomation;
     }
 
     @GetMapping("/charges")
@@ -211,6 +219,25 @@ public class CustomerPaymentController {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                 "Payment event conflicts with an existing audit record.");
         }
+
+        // Enqueue the confirmation in the same transaction as the PAID transition.
+        // A missing phone skips messaging; an outbox failure rolls back the payment update.
+        if (whatsappAutomation != null) {
+            List<CustomerContact> contacts = jdbc.query("""
+                SELECT full_name, phone FROM customers
+                 WHERE tenant_id = ? AND id = ? AND status = 'ACTIVE'
+                """, (rs, row) -> new CustomerContact(rs.getString("full_name"), rs.getString("phone")),
+                membership.tenantId(), charge.customerId());
+            if (!contacts.isEmpty() && contacts.get(0).phone() != null && !contacts.get(0).phone().isBlank()) {
+                CustomerContact contact = contacts.get(0);
+                String amount = java.text.NumberFormat.getCurrencyInstance(java.util.Locale.forLanguageTag("pt-BR"))
+                    .format(charge.amountMinor() / 100.0);
+                String paidAt = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
+                    .withZone(java.time.ZoneId.of("America/Sao_Paulo")).format(java.time.Instant.now());
+                whatsappAutomation.schedulePaymentConfirmation(membership.tenantId(), chargeId,
+                    contact.phone(), contact.fullName(), amount, paidAt);
+            }
+        }
         return getOne(membership.tenantId(), chargeId);
     }
 
@@ -313,6 +340,8 @@ public class CustomerPaymentController {
     ) {}
     private record PaymentSettings(String provider, String currency, boolean chargesEnabled) {}
     private record PaymentEvent(UUID chargeId, String eventType, String reference) {}
+
+    private record CustomerContact(String fullName, String phone) {}
 
     public record CreateChargeRequest(
         @NotNull UUID customerId,

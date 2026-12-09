@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 const component = await readFile(new URL("../src/components/PwaInstallPrompt.tsx", import.meta.url), "utf8");
 const entrypoint = await readFile(new URL("../src/main.tsx", import.meta.url), "utf8");
 const manifest = await readFile(new URL("../public/manifest.webmanifest", import.meta.url), "utf8");
+const serviceWorker = await readFile(new URL("../public/sw.js", import.meta.url), "utf8");
 
 test("PWA install prompt uses the browser install event and handles appinstalled", () => {
   assert.match(component, /beforeinstallprompt/);
@@ -25,7 +26,7 @@ test("PWA install prompt avoids persistent token or user-data storage", () => {
 
 test("KOVIAN entrypoint renders install prompt and keeps service-worker registration", () => {
   assert.match(entrypoint, /PwaInstallPrompt/);
-  assert.match(entrypoint, /navigator\.serviceWorker\.register\("\/sw\.js"\)/);
+  assert.match(entrypoint, /navigator\.serviceWorker\s*\.register\("\/sw\.js", \{ updateViaCache: "none" \}\)/);
 });
 
 test("PWA manifest is installable in standalone mode", () => {
@@ -33,4 +34,22 @@ test("PWA manifest is installable in standalone mode", () => {
   assert.equal(parsed.display, "standalone");
   assert.equal(parsed.start_url, "/?source=installed-app");
   assert.ok(Array.isArray(parsed.icons) && parsed.icons.length > 0);
+});
+
+test("service worker versions its shell cache to invalidate stale desktop assets", () => {
+  assert.match(serviceWorker, /kovian-shell-v2/);
+  assert.match(serviceWorker, /key !== CACHE_NAME/);
+  assert.match(serviceWorker, /caches\.delete\(key\)/);
+});
+
+test("service worker fetches current assets before falling back to cache", () => {
+  const assetHandler = serviceWorker.slice(serviceWorker.indexOf('if (url.pathname.startsWith("/assets/"))'));
+  assert.match(assetHandler, /fetch\(request\)/);
+  assert.match(assetHandler, /\.catch\(async \(\) =>/);
+  assert.doesNotMatch(assetHandler, /cache\.match\(request\)\.then\(\(cached\) => cached \?\? fetch/);
+});
+
+test("service worker never intercepts API or authentication requests", () => {
+  assert.match(serviceWorker, /url\.pathname\.startsWith\("\/api\/"\)/);
+  assert.match(serviceWorker, /url\.pathname\.includes\("\/auth"\)/);
 });

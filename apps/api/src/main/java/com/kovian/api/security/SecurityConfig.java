@@ -6,6 +6,8 @@ import java.util.List;
 import java.util.Locale;
 import com.kovian.api.admin.PlatformAdminAuthService;
 import com.kovian.api.admin.PlatformAdminAuthenticationFilter;
+import com.kovian.api.desktop.DesktopLocalAuthService;
+import com.kovian.api.desktop.DesktopLocalAuthenticationFilter;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
@@ -34,30 +36,57 @@ public class SecurityConfig {
             HttpSecurity http,
             @Qualifier("apiCorsConfigurationSource") CorsConfigurationSource corsConfigurationSource,
             ObjectProvider<PlatformAdminAuthService> platformAdminAuthServiceProvider,
+            ObjectProvider<DesktopLocalAuthService> desktopLocalAuthServiceProvider,
             @Value("${kovian.security.issuer-uri:}") String issuerUri,
             @Value("${kovian.security.audience:kovian-api}") String expectedAudience,
             @Value("${kovian.api-docs.enabled:false}") boolean apiDocsEnabled
     ) throws Exception {
         boolean oidcConfigured = issuerUri != null && !issuerUri.isBlank()
             && expectedAudience != null && !expectedAudience.isBlank();
+        DesktopLocalAuthService desktopLocalAuthService = desktopLocalAuthServiceProvider.getIfAvailable();
+        boolean desktopLocalAuthEnabled = desktopLocalAuthService != null && desktopLocalAuthService.isEnabled();
 
         http
             .cors(cors -> cors.configurationSource(corsConfigurationSource))
             .csrf(csrf -> csrf.disable())
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(authorize -> {
-                authorize.requestMatchers("/api/health", "/api/health/ready", "/api/public/region", "/api/tenants/*/billing/webhook", "/actuator/health", "/actuator/health/**").permitAll();
+                authorize.requestMatchers(
+                    "/api/health", "/api/health/ready", "/api/public/region",
+                    "/api/tenants/*/billing/webhook", "/actuator/health", "/actuator/health/**",
+                    "/api/public/whatsapp/webhook", "/api/public/whatsapp/webhook/**",
+                    "/api/public/assessment-forms", "/api/public/assessment-forms/**"
+                ).permitAll();
                 authorize.requestMatchers("/api/public/booking/**").denyAll();
                 authorize.requestMatchers(HttpMethod.POST, "/api/tenants/*/saas-billing/webhook").permitAll();
                 authorize.requestMatchers(HttpMethod.GET, "/api/admin/auth/status", "/api/admin/auth/bootstrap-status").permitAll();
                 authorize.requestMatchers(HttpMethod.POST, "/api/admin/auth/bootstrap", "/api/admin/auth/login", "/api/admin/auth/logout").permitAll();
                 authorize.requestMatchers("/api/admin/**").hasRole("PLATFORM_ADMIN");
+                authorize.requestMatchers(HttpMethod.GET, "/api/updates/check", "/api/updates/tauri/**", "/api/updates/releases/**").permitAll();
+                authorize.requestMatchers("/api/platform/releases", "/api/platform/releases/**").hasRole("PLATFORM_ADMIN");
+                if (desktopLocalAuthEnabled) {
+                    authorize.requestMatchers(
+                        "/api/updates/policies", "/api/updates/installations", "/api/updates/installations/**", "/api/updates/history"
+                    ).hasAuthority("DESKTOP_LOCAL_OWNER");
+                } else {
+                    authorize.requestMatchers(
+                        "/api/updates/policies", "/api/updates/installations", "/api/updates/installations/**", "/api/updates/history"
+                    ).hasRole("PLATFORM_ADMIN");
+                }
+
                 authorize.requestMatchers(HttpMethod.GET, "/api/portal/invitations/validate").permitAll();
                 authorize.requestMatchers(HttpMethod.POST, "/api/portal/invitations/activate").permitAll();
                 authorize.requestMatchers(HttpMethod.POST, "/api/portal/auth/login", "/api/portal/auth/logout", "/api/portal/auth/forgot-password", "/api/portal/auth/reset-password").permitAll();
                 authorize.requestMatchers("/api/portal/**").permitAll();
                 if (apiDocsEnabled) {
                     authorize.requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll();
+                }
+                if (desktopLocalAuthEnabled) {
+                    authorize.requestMatchers(HttpMethod.POST, "/api/onboarding/workspaces").hasAuthority("DESKTOP_LOCAL_OWNER");
+                    authorize.requestMatchers("/api/workspaces", "/api/workspaces/**").hasAuthority("DESKTOP_LOCAL_OWNER");
+                    authorize.requestMatchers("/api/me", "/api/me/**").hasAuthority("DESKTOP_LOCAL_OWNER");
+                    authorize.requestMatchers("/api/desktop/**").hasAuthority("DESKTOP_LOCAL_OWNER");
+                    authorize.requestMatchers("/api/tenants/**").hasAuthority("DESKTOP_LOCAL_OWNER");
                 }
                 if (!oidcConfigured) {
                     // Fail closed until a real OIDC issuer is configured.
@@ -75,6 +104,13 @@ public class SecurityConfig {
             );
         }
 
+        if (desktopLocalAuthEnabled) {
+            http.addFilterBefore(
+                new DesktopLocalAuthenticationFilter(desktopLocalAuthService),
+                UsernamePasswordAuthenticationFilter.class
+            );
+        }
+
         if (oidcConfigured) {
             NimbusJwtDecoder decoder = NimbusJwtDecoder.withIssuerLocation(issuerUri).build();
             OAuth2TokenValidator<Jwt> issuerAndTime = JwtValidators.createDefaultWithIssuer(issuerUri);
@@ -86,7 +122,7 @@ public class SecurityConfig {
         }
         return http.build();
     }
-    
+
     @Bean
     CorsConfigurationSource apiCorsConfigurationSource(
             @Value("${kovian.security.cors.allowed-origins:}") String configuredOrigins
@@ -105,7 +141,9 @@ public class SecurityConfig {
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of(
             HttpHeaders.AUTHORIZATION, HttpHeaders.CONTENT_TYPE, HttpHeaders.ACCEPT,
-            "Idempotency-Key", "X-Request-Id", "X-Kovian-Admin-Token"
+            "Idempotency-Key", "X-Request-Id", "X-Kovian-Admin-Token",
+            "X-Kovian-Desktop-Token", "X-Kovian-Desktop-Client",
+            "X-Kovian-Desktop-Timestamp", "X-Kovian-Desktop-Nonce"
         ));
         configuration.setExposedHeaders(List.of("X-Request-Id"));
         configuration.setAllowCredentials(false);
@@ -113,6 +151,7 @@ public class SecurityConfig {
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/**", configuration);
+        source.registerCorsConfiguration("/actuator/**", configuration);
         return source;
     }
 
@@ -126,7 +165,7 @@ public class SecurityConfig {
         String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
         String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase(Locale.ROOT);
         boolean localHttp = scheme.equals("http")
-            && (host.equals("localhost") || host.equals("127.0.0.1") || host.equals("[::1]"));
+            && (host.equals("localhost") || host.equals("127.0.0.1") || host.equals("[::1]") || host.endsWith(".localhost"));
         if ((!scheme.equals("https") && !localHttp) || host.isBlank()
                 || uri.getRawUserInfo() != null || uri.getRawQuery() != null
                 || uri.getRawFragment() != null

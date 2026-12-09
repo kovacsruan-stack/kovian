@@ -5,6 +5,15 @@
  * reads tokens from localStorage, never fabricates a tenant identity, and
  * never falls back to demo data after an authorization or network failure.
  */
+import { buildDesktopSecurityHeaders, getActiveDesktopSession, isTauriDesktopRuntime } from "./desktopBridge";
+import { createSecureIdempotencyKey } from "./secure-id";
+import {
+  isUpdateBarrierActive,
+  getUpdateBarrierReason,
+  runWithCriticalLease,
+  type CriticalModuleKind,
+} from "./criticalOperationsGuard";
+
 export type WorkspaceMembership = {
   tenantId: string;
   tenantSlug: string;
@@ -358,20 +367,56 @@ function isApiErrorPayload(value: unknown): value is ApiErrorPayload {
     )));
 }
 
+export type ApiAuthOptions =
+  | { mode: "oidc"; accessToken: string }
+  | { mode: "desktop-local"; sessionToken: string; loopbackPort: number }
+  | { mode: "hybrid-cloud"; accessToken: string; remoteApiUrl?: string }
+  | { mode: "anonymous" };
+
 export type ApiClientOptions = {
   baseUrl?: string;
-  accessToken: string;
+  auth?: ApiAuthOptions;
+  /** @deprecated Pass auth: { mode: "oidc", accessToken } or auth: { mode: "desktop-local", sessionToken, loopbackPort } */
+  accessToken?: string;
   signal?: AbortSignal;
   /** Request timeout in milliseconds. Defaults to 20 seconds. */
   timeoutMs?: number;
 };
+
+export function resolveApiAuth(options: ApiClientOptions): ApiAuthOptions {
+  if (options.auth) {
+    return options.auth;
+  }
+  const desktopSession = getActiveDesktopSession();
+  if (options.accessToken && options.accessToken.trim()) {
+    if (isTauriDesktopRuntime() && desktopSession && desktopSession.sessionToken === options.accessToken.trim()) {
+      return {
+        mode: "desktop-local",
+        sessionToken: desktopSession.sessionToken,
+        loopbackPort: desktopSession.port,
+      };
+    }
+    return {
+      mode: "oidc",
+      accessToken: options.accessToken.trim(),
+    };
+  }
+  if (isTauriDesktopRuntime() && desktopSession?.sessionToken) {
+    return {
+      mode: "desktop-local",
+      sessionToken: desktopSession.sessionToken,
+      loopbackPort: desktopSession.port,
+    };
+  }
+  return { mode: "anonymous" };
+}
 
 // In local development, use the same-origin Vite server, which proxies /api to the backend.
 // Production builds must provide an explicit HTTPS API base URL.
 const configuredBaseUrl = (import.meta.env.VITE_KOVIAN_API_BASE_URL ?? "").trim()
   || (import.meta.env.DEV && typeof window !== "undefined" ? window.location.origin : "");
 
-function normalizedBaseUrl(baseUrl?: string): string {
+export function normalizedBaseUrl(baseUrl?: string, auth?: ApiAuthOptions): string {
   const value = (baseUrl ?? configuredBaseUrl).trim();
   if (!value) {
     throw new Error(
@@ -396,26 +441,81 @@ function normalizedBaseUrl(baseUrl?: string): string {
       "Kovian API URL must use HTTP(S) and cannot contain credentials, query parameters or a fragment.",
     );
   }
-  if (!import.meta.env.DEV && parsed.protocol !== "https:") {
+
+  if (auth?.mode === "desktop-local") {
+    if (parsed.protocol !== "http:") {
+      throw new Error("Desktop local authentication requires HTTP loopback protocol.");
+    }
+    if (parsed.hostname !== "127.0.0.1") {
+      throw new Error(
+        "Desktop local credentials cannot be transmitted to external host or non-loopback IP: " + parsed.hostname,
+      );
+    }
+    if (!isTauriDesktopRuntime()) {
+      throw new Error("Desktop local authentication is only permitted inside the Tauri desktop runtime.");
+    }
+    if (auth.loopbackPort > 0) {
+      const parsedPort = parsed.port ? parseInt(parsed.port, 10) : 80;
+      if (parsedPort !== auth.loopbackPort) {
+        throw new Error(
+          "Desktop local request destination port (" + parsedPort + ") does not match active session port (" + auth.loopbackPort + ").",
+        );
+      }
+    }
+    return parsed.toString().replace(/\/+$/, "");
+  }
+
+  const isLoopback = parsed.hostname === "127.0.0.1" || parsed.hostname === "localhost" || parsed.hostname === "[::1]";
+  if (!import.meta.env.DEV && parsed.protocol !== "https:" && !isLoopback) {
     throw new Error("Production Kovian builds require an HTTPS API endpoint.");
   }
   if (
     typeof window !== "undefined" &&
     window.location.protocol === "https:" &&
-    parsed.protocol !== "https:"
+    parsed.protocol !== "https:" &&
+    !isLoopback
   ) {
     throw new Error("An HTTPS Kovian workspace cannot call an HTTP API endpoint.");
   }
   return parsed.toString().replace(/\/+$/, "");
 }
 
-function authorizationHeaders(accessToken: string, hasBody: boolean): Headers {
-  if (!accessToken.trim()) {
-    throw new Error("A valid OIDC access token must be provided by the authentication layer.");
-  }
+export function authorizationHeaders(auth: ApiAuthOptions, hasBody: boolean): Headers {
   const headers = new Headers({ Accept: "application/json" });
-  headers.set("Authorization", `Bearer ${accessToken}`);
   if (hasBody) headers.set("Content-Type", "application/json");
+
+  switch (auth.mode) {
+    case "oidc": {
+      if (!auth.accessToken || !auth.accessToken.trim()) {
+        throw new Error("A valid OIDC access token must be provided by the authentication layer.");
+      }
+      headers.set("Authorization", "Bearer " + auth.accessToken.trim());
+      break;
+    }
+    case "desktop-local": {
+      if (!auth.sessionToken || auth.sessionToken.trim().length < 32) {
+        throw new Error("A valid desktop local session token must be provided.");
+      }
+      const epochSeconds = String(Math.floor(Date.now() / 1000));
+      const nonce = createSecureIdempotencyKey();
+      headers.set("X-Kovian-Desktop-Token", auth.sessionToken.trim());
+      headers.set("X-Kovian-Desktop-Client", "tauri-v2");
+      headers.set("X-Kovian-Desktop-Timestamp", epochSeconds);
+      headers.set("X-Kovian-Desktop-Nonce", nonce);
+      break;
+    }
+    case "hybrid-cloud": {
+      if (!auth.accessToken || !auth.accessToken.trim()) {
+        throw new Error("A valid hybrid cloud access token must be provided.");
+      }
+      headers.set("Authorization", "Bearer " + auth.accessToken.trim());
+      break;
+    }
+    case "anonymous": {
+      break;
+    }
+  }
+
   return headers;
 }
 
@@ -423,11 +523,42 @@ async function requestJson<T>(
   path: string,
   options: ApiClientOptions & { method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE"; body?: unknown },
 ): Promise<T> {
-  const baseUrl = normalizedBaseUrl(options.baseUrl);
-  const hasBody = options.body !== undefined;
-  // Validate configuration and credentials before the network error boundary so
-  // programmer/configuration errors are not mislabeled as connectivity failures.
-  const headers = authorizationHeaders(options.accessToken, hasBody);
+  const method = options.method ?? "GET";
+  const isMutation = method !== "GET";
+  const isUpdaterControl = path.includes("/auto-update/");
+
+  if (isMutation && !isUpdaterControl && isUpdateBarrierActive()) {
+    throw new KovianApiError(
+      "OPERAÇÃO BLOQUEADA: " + (getUpdateBarrierReason() || "Atualização em andamento. Novas operações estão temporariamente suspensas."),
+      0
+    );
+  }
+
+  const executeRequest = async (): Promise<T> => {
+    const auth = resolveApiAuth(options);
+    const baseUrl = normalizedBaseUrl(options.baseUrl, auth);
+    const hasBody = options.body !== undefined;
+    // Validate configuration and credentials before the network error boundary so
+    // programmer/configuration errors are not mislabeled as connectivity failures.
+    const headers = authorizationHeaders(auth, hasBody);
+
+    // Fail-closed target verification to prevent credential leakage
+    const fullUrl = new URL(path, baseUrl);
+    if (auth.mode === "desktop-local") {
+      if (fullUrl.hostname !== "127.0.0.1" || fullUrl.protocol !== "http:") {
+        throw new Error(
+          "CRITICAL SECURITY VIOLATION: Refusing to send desktop credentials to non-loopback destination: " + fullUrl.origin,
+        );
+      }
+      if (auth.loopbackPort > 0) {
+        const port = fullUrl.port ? parseInt(fullUrl.port, 10) : 80;
+        if (port !== auth.loopbackPort) {
+          throw new Error(
+            "Desktop local request destination port (" + port + ") does not match active session port (" + auth.loopbackPort + ").",
+          );
+        }
+      }
+    }
   let response: Response;
   const timeoutMs = options.timeoutMs ?? 20_000;
   if (!Number.isFinite(timeoutMs) || timeoutMs < 1 || timeoutMs > 120_000) {
@@ -500,6 +631,34 @@ async function requestJson<T>(
       response.headers.get("x-request-id"),
     );
   }
+  };
+
+  if (isMutation && !isUpdaterControl) {
+    let moduleKind: CriticalModuleKind = "CRM";
+    if (path.includes("/bookings") || path.includes("/group-sessions") || path.includes("/availability")) {
+      moduleKind = "SCHEDULE";
+    } else if (path.includes("/workouts") || path.includes("/trainer") || path.includes("/mfit")) {
+      moduleKind = "WORKOUT";
+    } else if (path.includes("/finance") || path.includes("/billing") || path.includes("/checkout")) {
+      moduleKind = "FINANCE";
+    } else if (path.includes("/assessments")) {
+      moduleKind = "ASSESSMENT";
+    } else if (path.includes("/nutrition")) {
+      moduleKind = "NUTRITION";
+    } else if (path.includes("/mcp")) {
+      moduleKind = "MCP";
+    } else if (path.includes("/backup")) {
+      moduleKind = "BACKUP";
+    }
+
+    return await runWithCriticalLease(
+      moduleKind,
+      "API Mutation (" + method + " " + path.split("?")[0] + ")",
+      executeRequest
+    );
+  }
+
+  return await executeRequest();
 }
 
 function tenantPath(tenantSlug: string, suffix: string): string {
@@ -533,6 +692,39 @@ export function listCustomers(
   filters: CustomerListFilters = {},
 ): Promise<Customer[]> {
   return requestJson(withQuery(tenantPath(tenantSlug, "/customers"), filters), options);
+}
+
+export async function listAllCustomers(
+  tenantSlug: string,
+  options: ApiClientOptions,
+  filters: Omit<CustomerListFilters, "limit" | "offset"> = {},
+): Promise<Customer[]> {
+  const pageSize = 100;
+  const maximumOffset = 10_000;
+  const customers: Customer[] = [];
+  const seenIds = new Set<string>();
+
+  for (let offset = 0; offset <= maximumOffset; offset += pageSize) {
+    const page = await listCustomers(tenantSlug, options, {
+      ...filters,
+      limit: pageSize,
+      offset,
+    });
+
+    for (const customer of page) {
+      if (!seenIds.has(customer.id)) {
+        seenIds.add(customer.id);
+        customers.push(customer);
+      }
+    }
+
+    if (page.length < pageSize) return customers;
+    if (offset === maximumOffset) {
+      throw new Error("O workspace excede o limite de paginação disponível para carregar todos os alunos.");
+    }
+  }
+
+  return customers;
 }
 
 export function createCustomer(
@@ -585,6 +777,86 @@ export function updateCustomer(
   return requestJson(
     tenantPath(tenantSlug, `/customers/${encodeURIComponent(customerId)}`),
     { ...options, method: "PATCH", body: input },
+  );
+}
+
+export type CustomerGuardianRelationship =
+  | "RESPONSIBLE"
+  | "FATHER"
+  | "MOTHER"
+  | "LEGAL_GUARDIAN"
+  | "EMERGENCY_CONTACT";
+
+export type CustomerGuardianView = {
+  id: string;
+  studentId: string;
+  studentName: string;
+  guardianId: string;
+  guardianName: string;
+  guardianEmail: string | null;
+  guardianPhone: string | null;
+  relationshipType: CustomerGuardianRelationship | string;
+  isPrimaryContact: boolean;
+  isEmergencyContact: boolean;
+  emergencyPhone: string | null;
+  notes: string | null;
+};
+
+export type AssociateGuardianInput = {
+  guardianId: string;
+  relationshipType?: CustomerGuardianRelationship | string;
+  isPrimaryContact?: boolean;
+  isEmergencyContact?: boolean;
+  emergencyPhone?: string | null;
+  notes?: string | null;
+};
+
+export function listCustomerGuardians(
+  tenantSlug: string,
+  customerId: string,
+  options: ApiClientOptions,
+): Promise<CustomerGuardianView[]> {
+  return requestJson(
+    tenantPath(tenantSlug, `/customers/${encodeURIComponent(customerId)}/guardians`),
+    options,
+  );
+}
+
+export function associateCustomerGuardian(
+  tenantSlug: string,
+  customerId: string,
+  input: AssociateGuardianInput,
+  options: ApiClientOptions,
+): Promise<CustomerGuardianView> {
+  return requestJson(
+    tenantPath(tenantSlug, `/customers/${encodeURIComponent(customerId)}/guardians`),
+    { ...options, method: "POST", body: input },
+  );
+}
+
+export function removeCustomerGuardian(
+  tenantSlug: string,
+  customerId: string,
+  guardianId: string,
+  options: ApiClientOptions,
+): Promise<void> {
+  return requestJson(
+    tenantPath(
+      tenantSlug,
+      `/customers/${encodeURIComponent(customerId)}/guardians/${encodeURIComponent(guardianId)}`,
+    ),
+    { ...options, method: "DELETE" },
+  );
+}
+
+export function listCustomerDependents(
+  tenantSlug: string,
+  customerId: string,
+  options: ApiClientOptions,
+): Promise<CustomerGuardianView[]> {
+  return requestJson(
+    tenantPath(tenantSlug, `/customers/${encodeURIComponent(customerId)}/dependents`),
+    options,
   );
 }
 
@@ -798,6 +1070,72 @@ export type EnrollmentRosterEntry = SessionEnrollment & {
   createdAt: string;
 };
 
+export type SessionAttendanceStatus = "ATTENDED" | "NO_SHOW";
+
+export type AttendanceBatchResult = {
+  updatedCount: number;
+  status: SessionAttendanceStatus;
+};
+
+export type AttendanceCloseResult = {
+  session: ScheduledSession;
+  markedAbsent: number;
+};
+
+export function updateEnrollmentAttendance(
+  tenantSlug: string,
+  sessionId: string,
+  enrollmentId: string,
+  status: SessionAttendanceStatus,
+  options: ApiClientOptions,
+): Promise<SessionEnrollment> {
+  return requestJson(
+    tenantPath(
+      tenantSlug,
+      "/sessions/" + encodeURIComponent(sessionId) + "/enrollments/" +
+        encodeURIComponent(enrollmentId) + "/attendance",
+    ),
+    { ...options, method: "POST", body: { status } },
+  );
+}
+
+export function updateSessionAttendanceBulk(
+  tenantSlug: string,
+  sessionId: string,
+  enrollmentIds: string[],
+  status: SessionAttendanceStatus,
+  options: ApiClientOptions,
+): Promise<AttendanceBatchResult> {
+  if (enrollmentIds.length === 0 || enrollmentIds.length > 500) {
+    throw new Error("Bulk attendance requires between 1 and 500 enrollment IDs.");
+  }
+  const uniqueIds = [...new Set(enrollmentIds)];
+  if (uniqueIds.length !== enrollmentIds.length || uniqueIds.some(id => !id.trim())) {
+    throw new Error("Enrollment IDs must be non-empty and unique.");
+  }
+  return requestJson(
+    tenantPath(
+      tenantSlug,
+      "/sessions/" + encodeURIComponent(sessionId) + "/attendance",
+    ),
+    { ...options, method: "POST", body: { enrollmentIds: uniqueIds, status } },
+  );
+}
+
+export function closeSessionAttendance(
+  tenantSlug: string,
+  sessionId: string,
+  options: ApiClientOptions,
+): Promise<AttendanceCloseResult> {
+  return requestJson(
+    tenantPath(
+      tenantSlug,
+      "/sessions/" + encodeURIComponent(sessionId) + "/attendance/close",
+    ),
+    { ...options, method: "POST" },
+  );
+}
+
 export function listEnrollments(
   tenantSlug: string,
   sessionId: string,
@@ -894,6 +1232,7 @@ export type MembershipContract = {
   currency: string;
   startsOn: string;
   endsOn: string | null;
+  monthlyClassTarget: number | null;
 };
 
 export type CreateMembershipContract = {
@@ -904,6 +1243,7 @@ export type CreateMembershipContract = {
   currency: string;
   startsOn: string;
   endsOn?: string | null;
+  monthlyClassTarget?: number | null;
 };
 
 export type UpdateMembershipContractStatus = {
@@ -949,6 +1289,10 @@ export function createMembershipContract(
   }
   if (input.endsOn && input.endsOn < input.startsOn) {
     throw new Error("Contract end date cannot be before its start date.");
+  }
+  if (input.monthlyClassTarget !== undefined && input.monthlyClassTarget !== null &&
+      (!Number.isInteger(input.monthlyClassTarget) || input.monthlyClassTarget < 1 || input.monthlyClassTarget > 500)) {
+    throw new Error("Monthly class target must be an integer between 1 and 500.");
   }
   return requestJson(tenantPath(tenantSlug, "/memberships"), {
     ...options,
@@ -1249,6 +1593,38 @@ export type SettleFinanceDocument = {
   idempotencyKey: string; amount: string; occurredAt: string; cashAccountId: string;
 };
 
+export type FinanceRevenueSummary = {
+  currency: string;
+  monthAmount: string;
+  rollingAmount: string;
+  settlementCount: number;
+};
+
+export function getFinanceRevenueSummary(
+  tenantSlug: string,
+  input: { monthStart: string; rollingStart: string; endDate: string; timeZone: string },
+  options: ApiClientOptions,
+): Promise<FinanceRevenueSummary[]> {
+  for (const [name, value] of Object.entries({ monthStart: input.monthStart, rollingStart: input.rollingStart, endDate: input.endDate })) {
+    const parsed = new Date(`${value}T00:00:00.000Z`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)
+        || !Number.isFinite(parsed.getTime())
+        || parsed.toISOString().slice(0, 10) !== value) {
+      throw new Error(`Invalid ${name} for finance revenue summary.`);
+    }
+  }
+  if (input.monthStart > input.endDate || input.rollingStart > input.endDate
+      || !input.timeZone.trim() || input.timeZone.length > 80) {
+    throw new Error("Invalid date range or timezone for finance revenue summary.");
+  }
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: input.timeZone });
+  } catch {
+    throw new Error("Invalid business timezone for finance revenue summary.");
+  }
+  return requestJson(withQuery(tenantPath(tenantSlug, "/finance/documents/revenue-summary"), input), options);
+}
+
 export function listFinanceDocuments(
   tenantSlug: string, options: ApiClientOptions, limit = 100, status?: FinanceDocumentStatus,
 ): Promise<FinanceDocument[]> {
@@ -1440,9 +1816,12 @@ async function tenantLogoRequest(
   method: "GET" | "PUT" | "DELETE",
   file?: File,
 ): Promise<TenantLogoUpload | Blob | void> {
-  const baseUrl = normalizedBaseUrl(options.baseUrl);
-  if (!options.accessToken.trim()) throw new Error("A valid OIDC access token must be provided by the authentication layer.");
-  const headers = new Headers({ Accept: method === "GET" ? "image/png, image/jpeg" : "application/json", Authorization: `Bearer ${options.accessToken}` });
+  const auth = resolveApiAuth(options);
+  const baseUrl = normalizedBaseUrl(options.baseUrl, auth);
+  const headers = authorizationHeaders(auth, method === "PUT");
+  if (method === "GET") {
+    headers.set("Accept", "image/png, image/jpeg");
+  }
   let body: FormData | undefined;
   if (method === "PUT") {
     if (!file) throw new Error("Choose a PNG or JPEG logo.");
@@ -1843,6 +2222,25 @@ export type CustomerPortalBooking = {
   endsAt: string;
   status: string;
 };
+export type CustomerPortalAttendanceRecord = {
+  id: string;
+  className: string;
+  startsAt: string;
+  endsAt: string;
+  type: "INDIVIDUAL" | "GROUP";
+  status: "ATTENDED" | "NO_SHOW";
+};
+export type CustomerPortalMonthlyAttendance = {
+  month: string;
+  timezone: string;
+  planName: string | null;
+  monthlyClassTarget: number | null;
+  attendedCount: number;
+  missedCount: number;
+  remainingCount: number | null;
+  goalReached: boolean;
+  records: CustomerPortalAttendanceRecord[];
+};
 export type CustomerPortalCreditEntry = {
   id: string;
   type: string;
@@ -1861,7 +2259,7 @@ export type CustomerPortalLink = {
   email: string;
 };
 
-function customerPortalPath(tenantSlug: string, resource: "me" | "bookings" | "makeup-credits" | "payments"): string {
+function customerPortalPath(tenantSlug: string, resource: "me" | "bookings" | "attendance" | "makeup-credits" | "payments"): string {
   if (!/^[a-z0-9](?:[a-z0-9-]{0,78}[a-z0-9])?$/i.test(tenantSlug)) {
     throw new Error("Workspace do portal inválido.");
   }
@@ -2674,6 +3072,20 @@ export function listCustomerPortalBookingsBySession(
   return requestCustomerPortalJson(customerPortalPath(tenantSlug, "bookings"), options);
 }
 
+export function listCustomerPortalAttendanceBySession(
+  tenantSlug: string,
+  month: string,
+  options: CustomerPortalClientOptions,
+): Promise<CustomerPortalMonthlyAttendance> {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
+    throw new Error("Attendance month must use the YYYY-MM format.");
+  }
+  return requestCustomerPortalJson(
+    customerPortalPath(tenantSlug, "attendance") + "?month=" + encodeURIComponent(month),
+    options,
+  );
+}
+
 export function listCustomerPortalCreditsBySession(
   tenantSlug: string,
   options: CustomerPortalClientOptions,
@@ -2687,6 +3099,8 @@ export function listCustomerPortalPaymentsBySession(
 ): Promise<CustomerPortalPayment[]> {
   return requestCustomerPortalJson(customerPortalPath(tenantSlug, "payments"), options);
 }
+
+
 
 export type CustomerPortalServiceItem = {
   id: string;
@@ -2706,7 +3120,7 @@ export function listCustomerPortalServices(
 
 export function requestCustomerPortalBooking(
   tenantSlug: string,
-  input: { serviceId: string; startsAt: string; notes?: string },
+  input: { serviceId: string; startsAt: string; notes?: string; idempotencyKey: string },
   options: CustomerPortalClientOptions,
 ): Promise<CustomerPortalBooking> {
   return requestCustomerPortalJson(`/api/portal/${encodeURIComponent(tenantSlug)}/bookings`, {
@@ -2752,8 +3166,8 @@ export type TrainerModuleOverview = {
     message: string;
   };
   mfit: {
-    connectionStatus: "NOT_CONNECTED" | "CONNECTED" | "ERROR";
-    transport: "MCP_UNVERIFIED_TRANSPORT";
+    connectionStatus: "NOT_CONNECTED" | "CONNECTED" | "ERROR" | "UNAVAILABLE_PENDING_AUTHORIZATION" | "DISCONNECTED";
+    transport: string;
     endpointHost: string;
     adapterStatus: string;
     message: string;
@@ -2770,4 +3184,1691 @@ export function getTrainerModuleOverview(
   options: ApiClientOptions,
 ): Promise<TrainerModuleOverview> {
   return requestJson(tenantPath(tenantSlug, "/trainer/overview"), options);
+}
+
+
+export type TrainerHybridRouterStatus = {
+  routingMode: string;
+  onlineProviderConfigured: boolean;
+  onlineModel: string;
+  localRuntimeEnabled: boolean;
+  localEndpoint: string;
+  localModel: string;
+  activeModel: string;
+  piiRedactionEnabled: boolean;
+  humanConfirmationRequired: boolean;
+  scopeDisclaimer: string;
+};
+
+export type TrainerDashboardSummary = {
+  workspaceSlug: string;
+  activeStudents: number;
+  activeWorkouts: number;
+  draftWorkoutsPendingApproval: number;
+  sessionsLoggedLast30Days: number;
+  physicalAssessmentsCount: number;
+  pendingMfitPreviewsCount: number;
+  aiRouter: TrainerHybridRouterStatus;
+};
+
+export type TrainerStudentProfile = {
+  id: string;
+  customerId: string;
+  customerName: string;
+  trainingGoal: string;
+  experienceLevel: "BEGINNER" | "INTERMEDIATE" | "ADVANCED" | "ATHLETE";
+  weeklyFrequency: number;
+  sessionDurationMinutes: number;
+  injuriesAndRestrictions: string | null;
+  equipmentAccess: string;
+  activeMesocycle: string | null;
+  mfitExternalStudentId: string | null;
+  coachNotes: string | null;
+  status: "ACTIVE" | "PAUSED" | "ARCHIVED";
+  updatedAt: string;
+};
+
+export type TrainerWorkoutExercise = {
+  exerciseName: string;
+  sets: number;
+  reps: string;
+  targetIntensity: string;
+  restSeconds: number;
+  progressionNote: string;
+};
+
+export type TrainerWorkoutPlan = {
+  id: string;
+  customerId: string;
+  customerName: string;
+  title: string;
+  splitCode: string;
+  mesocyclePhase: string;
+  status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+  origin: "MANUAL" | "AI_DRAFT" | "MFIT_IMPORT";
+  humanConfirmed: boolean;
+  confirmedAt: string | null;
+  coachInstructions: string | null;
+  exercises: TrainerWorkoutExercise[];
+  updatedAt: string;
+};
+
+export type TrainerSessionLog = {
+  id: string;
+  customerId: string;
+  customerName: string;
+  workoutPlanId: string | null;
+  performedAt: string;
+  durationMinutes: number;
+  rpe: number;
+  totalSets: number;
+  totalVolumeKg: number;
+  adherenceStatus: "COMPLETED" | "PARTIAL" | "MISSED";
+  sessionNotes: string | null;
+};
+
+export type TrainerPhysicalAssessment = {
+  id: string;
+  customerId: string;
+  customerName: string;
+  assessedAt: string;
+  weightKg: number;
+  bodyFatPct: number | null;
+  muscleMassKg: number | null;
+  waistCm: number | null;
+  hipCm: number | null;
+  chestCm: number | null;
+  heightCm?: number | null;
+  bmi?: number | null;
+  protocolMethod?: string | null;
+  posturalNotes: string | null;
+  summaryNotes: string | null;
+};
+
+export type TrainerWellnessCheckin = {
+  id: string; customerId: string; customerName: string; checkedAt: string;
+  energyLevel: number; sleepQuality: number; trainingAdherencePct: number;
+  nutritionAdherencePct: number; sorenessLevel: number; painReported: boolean;
+  painNotes: string | null; generalNotes: string | null; createdAt: string;
+};
+
+export function listTrainerWellnessCheckins(tenantSlug: string, options: ApiClientOptions): Promise<TrainerWellnessCheckin[]> {
+  return requestJson(tenantPath(tenantSlug, "/trainer/checkins"), options);
+}
+
+export function createTrainerWellnessCheckin(
+  tenantSlug: string,
+  input: { customerId: string; checkedAt?: string; energyLevel: number; sleepQuality: number;
+    trainingAdherencePct: number; nutritionAdherencePct: number; sorenessLevel: number;
+    painReported: boolean; painNotes?: string; generalNotes?: string },
+  options: ApiClientOptions,
+): Promise<TrainerWellnessCheckin> {
+  return requestJson(tenantPath(tenantSlug, "/trainer/checkins"), { ...options, method: "POST", body: input });
+}
+
+export type TrainerAiAssistanceResult = {
+  taskType: "WORKOUT_DRAFT" | "PROGRESSION_ANALYSIS" | "ASSESSMENT_COMPARISON" | "STUDENT_FEEDBACK" | "NUTRITION_ORGANIZATION";
+  selectedProvider: "ONLINE_GEMINI" | "LOCAL_RUNTIME" | "GOVERNED_DETERMINISTIC";
+  modelName: string;
+  piiRedacted: boolean;
+  requiresHumanConfirmation: boolean;
+  latencyMs: number;
+  outcome: string;
+  recommendationText: string;
+  suggestedExercises: TrainerWorkoutExercise[];
+  disclaimer: string;
+};
+
+export type TrainerMfitSyncOperation = {
+  id: string;
+  customerId: string | null;
+  capabilityKey: string;
+  operationSummary: string;
+  status: "PREVIEWED" | "APPROVED_PENDING_TRANSPORT" | "CANCELLED" | "FAILED";
+  requiresReconciliation: boolean;
+  approvedAt: string | null;
+  createdAt: string;
+  message: string;
+};
+
+export function getTrainerDashboard(
+  tenantSlug: string,
+  options: ApiClientOptions,
+): Promise<TrainerDashboardSummary> {
+  return requestJson(tenantPath(tenantSlug, "/trainer/dashboard"), options);
+}
+
+export function listTrainerStudentProfiles(
+  tenantSlug: string,
+  options: ApiClientOptions,
+): Promise<TrainerStudentProfile[]> {
+  return requestJson(tenantPath(tenantSlug, "/trainer/students"), options);
+}
+
+export function saveTrainerStudentProfile(
+  tenantSlug: string,
+  input: {
+    customerId: string;
+    trainingGoal: string;
+    experienceLevel: TrainerStudentProfile["experienceLevel"];
+    weeklyFrequency: number;
+    sessionDurationMinutes?: number;
+    injuriesAndRestrictions?: string;
+    equipmentAccess?: string;
+    activeMesocycle?: string;
+    mfitExternalStudentId?: string;
+    coachNotes?: string;
+  },
+  options: ApiClientOptions,
+): Promise<TrainerStudentProfile> {
+  return requestJson(tenantPath(tenantSlug, "/trainer/students"), {
+    ...options,
+    method: "POST",
+    body: input,
+  });
+}
+
+export function listTrainerWorkouts(
+  tenantSlug: string,
+  options: ApiClientOptions,
+): Promise<TrainerWorkoutPlan[]> {
+  return requestJson(tenantPath(tenantSlug, "/trainer/workouts"), options);
+}
+
+export function createTrainerWorkoutPlan(
+  tenantSlug: string,
+  input: {
+    customerId: string;
+    title: string;
+    splitCode: string;
+    mesocyclePhase?: string;
+    origin?: "MANUAL" | "AI_DRAFT" | "MFIT_IMPORT";
+    confirmImmediately?: boolean;
+    coachInstructions?: string;
+    exercises: TrainerWorkoutExercise[];
+  },
+  options: ApiClientOptions,
+): Promise<TrainerWorkoutPlan> {
+  return requestJson(tenantPath(tenantSlug, "/trainer/workouts"), {
+    ...options,
+    method: "POST",
+    body: input,
+  });
+}
+
+export function confirmTrainerWorkoutPlan(
+  tenantSlug: string,
+  workoutId: string,
+  options: ApiClientOptions,
+): Promise<TrainerWorkoutPlan> {
+  return requestJson(tenantPath(tenantSlug, `/trainer/workouts/${encodeURIComponent(workoutId)}/confirm`), {
+    ...options,
+    method: "POST",
+  });
+}
+
+export function listTrainerSessionLogs(
+  tenantSlug: string,
+  options: ApiClientOptions,
+): Promise<TrainerSessionLog[]> {
+  return requestJson(tenantPath(tenantSlug, "/trainer/sessions"), options);
+}
+
+export function createTrainerSessionLog(
+  tenantSlug: string,
+  input: {
+    customerId: string;
+    workoutPlanId?: string | null;
+    durationMinutes: number;
+    rpe: number;
+    totalSets: number;
+    totalVolumeKg: number;
+    adherenceStatus?: "COMPLETED" | "PARTIAL" | "MISSED";
+    sessionNotes?: string;
+  },
+  options: ApiClientOptions,
+): Promise<TrainerSessionLog> {
+  return requestJson(tenantPath(tenantSlug, "/trainer/sessions"), {
+    ...options,
+    method: "POST",
+    body: input,
+  });
+}
+
+export function listTrainerAssessments(
+  tenantSlug: string,
+  options: ApiClientOptions,
+): Promise<TrainerPhysicalAssessment[]> {
+  return requestJson(tenantPath(tenantSlug, "/trainer/assessments"), options);
+}
+
+export function createTrainerAssessment(
+  tenantSlug: string,
+  input: {
+    customerId: string;
+    assessedAt?: string;
+    weightKg: number;
+    bodyFatPct?: number | null;
+    muscleMassKg?: number | null;
+    waistCm?: number | null;
+    hipCm?: number | null;
+    chestCm?: number | null;
+    heightCm?: number | null;
+    bmi?: number | null;
+    protocolMethod?: string | null;
+    posturalNotes?: string;
+    summaryNotes?: string;
+  },
+  options: ApiClientOptions,
+): Promise<TrainerPhysicalAssessment> {
+  return requestJson(tenantPath(tenantSlug, "/trainer/assessments"), {
+    ...options,
+    method: "POST",
+    body: input,
+  });
+}
+
+export function requestTrainerAiAssistance(
+  tenantSlug: string,
+  input: {
+    customerId?: string | null;
+    taskType: TrainerAiAssistanceResult["taskType"];
+    goal: string;
+    experienceLevel?: string;
+    weeklyFrequency?: number;
+    splitCode?: string;
+    contextNotes?: string;
+  },
+  options: ApiClientOptions,
+): Promise<TrainerAiAssistanceResult> {
+  return requestJson(tenantPath(tenantSlug, "/trainer/ai/assist"), {
+    ...options,
+    method: "POST",
+    body: input,
+  });
+}
+
+export function listTrainerMfitOperations(
+  tenantSlug: string,
+  options: ApiClientOptions,
+): Promise<TrainerMfitSyncOperation[]> {
+  return requestJson(tenantPath(tenantSlug, "/trainer/mfit/operations"), options);
+}
+
+export function createTrainerMfitPreview(
+  tenantSlug: string,
+  input: {
+    customerId?: string | null;
+    capabilityKey: string;
+    operationSummary: string;
+    previewPayload?: Record<string, unknown>;
+    idempotencyKey: string;
+  },
+  options: ApiClientOptions,
+): Promise<TrainerMfitSyncOperation> {
+  return requestJson(tenantPath(tenantSlug, "/trainer/mfit/preview"), {
+    ...options,
+    method: "POST",
+    body: input,
+  });
+}
+
+export function confirmTrainerMfitOperation(
+  tenantSlug: string,
+  operationId: string,
+  options: ApiClientOptions,
+): Promise<TrainerMfitSyncOperation> {
+  return requestJson(tenantPath(tenantSlug, `/trainer/mfit/operations/${encodeURIComponent(operationId)}/confirm`), {
+    ...options,
+    method: "POST",
+  });
+}
+
+export function cancelTrainerMfitOperation(
+  tenantSlug: string,
+  operationId: string,
+  options: ApiClientOptions,
+): Promise<TrainerMfitSyncOperation> {
+  return requestJson(tenantPath(tenantSlug, `/trainer/mfit/operations/${encodeURIComponent(operationId)}/cancel`), {
+    ...options,
+    method: "POST",
+  });
+}
+
+export type TrainerExerciseCatalogItem = {
+  id: string;
+  name: string;
+  primaryMuscleGroup: string;
+  secondaryMuscles: string | null;
+  equipment: string;
+  movementPattern: string;
+  executionNotes: string | null;
+  substitutions: string | null;
+  active: boolean;
+};
+
+export type TrainerNutritionalTargetsCalculation = {
+  bmrKcal: number;
+  tdeeKcal: number;
+  targetKcal: number;
+  proteinG: number;
+  carbsG: number;
+  fatG: number;
+  hydrationMl: number;
+  clinicalDisclaimer: string;
+};
+
+export type TrainerNutritionPlan = {
+  id: string;
+  customerId: string;
+  customerName: string;
+  title: string;
+  objective: string;
+  bmrKcal: number;
+  tdeeKcal: number;
+  targetKcal: number;
+  proteinG: number;
+  carbsG: number;
+  fatG: number;
+  hydrationMl: number;
+  dietaryRestrictions: string | null;
+  estimatedWeeklyCostBrl: number | null;
+  status: "DRAFT" | "PENDING_NUTRITIONIST_APPROVAL" | "APPROVED" | "ARCHIVED";
+  nutritionistApproved: boolean;
+  nutritionistName: string | null;
+  nutritionistCrn: string | null;
+  clinicalDisclaimer: string;
+  mealPlanJson: string;
+  updatedAt: string;
+};
+
+export type HybridSyncReceipt = {
+  idempotencyKey: string;
+  clientChannel: "WINDOWS_DESKTOP" | "PRIVATE_WEB";
+  sequenceNumber: number;
+  status: "APPLIED" | "DUPLICATE_IGNORED" | "CONFLICT_DETECTED" | "DEAD_LETTER";
+  verifiedState: boolean;
+  conflictReason: string | null;
+  processedAt: string;
+};
+
+export type FinanceManagerialSummary = {
+  generatedAt: string;
+  currency: string;
+  accrualRevenue: string;
+  cashCollected: string;
+  accrualExpenses: string;
+  netProfit: string;
+  netMarginPct: string;
+  openReceivables: string;
+  overdueReceivables: string;
+  openPayables: string;
+  activeCustomersCount: number;
+  averageTicket: string;
+};
+
+export function listTrainerExerciseCatalog(
+  tenantSlug: string,
+  options: ApiClientOptions,
+): Promise<TrainerExerciseCatalogItem[]> {
+  return requestJson(tenantPath(tenantSlug, "/trainer/exercises"), options);
+}
+
+export function upsertTrainerExerciseCatalogItem(
+  tenantSlug: string,
+  input: {
+    name: string;
+    primaryMuscleGroup: string;
+    secondaryMuscles?: string;
+    equipment?: string;
+    movementPattern?: string;
+    executionNotes?: string;
+    substitutions?: string;
+  },
+  options: ApiClientOptions,
+): Promise<TrainerExerciseCatalogItem> {
+  return requestJson(tenantPath(tenantSlug, "/trainer/exercises"), {
+    ...options,
+    method: "POST",
+    body: input,
+  });
+}
+
+export function calculateTrainerNutritionTargets(
+  tenantSlug: string,
+  input: {
+    weightKg: number;
+    heightCm: number;
+    ageYears: number;
+    biologicalSex: string;
+    activityFactor?: number;
+    objective: string;
+  },
+  options: ApiClientOptions,
+): Promise<TrainerNutritionalTargetsCalculation> {
+  return requestJson(tenantPath(tenantSlug, "/trainer/nutrition/calculate"), {
+    ...options,
+    method: "POST",
+    body: input,
+  });
+}
+
+export function listTrainerNutritionPlans(
+  tenantSlug: string,
+  options: ApiClientOptions,
+): Promise<TrainerNutritionPlan[]> {
+  return requestJson(tenantPath(tenantSlug, "/trainer/nutrition/plans"), options);
+}
+
+export function createTrainerNutritionPlan(
+  tenantSlug: string,
+  input: {
+    customerId: string;
+    title: string;
+    objective: string;
+    bmrKcal: number;
+    tdeeKcal: number;
+    targetKcal: number;
+    proteinG: number;
+    carbsG: number;
+    fatG: number;
+    hydrationMl?: number;
+    dietaryRestrictions?: string;
+    estimatedWeeklyCostBrl?: number;
+    mealPlanJson?: string;
+  },
+  options: ApiClientOptions,
+): Promise<TrainerNutritionPlan> {
+  return requestJson(tenantPath(tenantSlug, "/trainer/nutrition/plans"), {
+    ...options,
+    method: "POST",
+    body: input,
+  });
+}
+
+export function approveTrainerNutritionPlan(
+  tenantSlug: string,
+  planId: string,
+  input: {
+    nutritionistName: string;
+    nutritionistCrn: string;
+  },
+  options: ApiClientOptions,
+): Promise<TrainerNutritionPlan> {
+  return requestJson(tenantPath(tenantSlug, `/trainer/nutrition/plans/${encodeURIComponent(planId)}/approve`), {
+    ...options,
+    method: "POST",
+    body: input,
+  });
+}
+
+export function syncHybridClientBatch(
+  tenantSlug: string,
+  input: {
+    clientChannel: "WINDOWS_DESKTOP" | "PRIVATE_WEB";
+    commands: Array<{
+      idempotencyKey: string;
+      operationType: string;
+      entityType: string;
+      entityId?: string | null;
+      baseVersion?: number;
+      sequenceNumber?: number;
+      retryCount?: number;
+    }>;
+  },
+  options: ApiClientOptions,
+): Promise<HybridSyncReceipt[]> {
+  return requestJson(tenantPath(tenantSlug, "/trainer/sync/batch"), {
+    ...options,
+    method: "POST",
+    body: input,
+  });
+}
+
+export function getFinanceManagerialSummary(
+  tenantSlug: string,
+  options: ApiClientOptions,
+): Promise<FinanceManagerialSummary> {
+  return requestJson(tenantPath(tenantSlug, "/finance/reports/managerial-summary"), options);
+}
+
+export interface AutoUpdateHistoryEntry {
+  id: string;
+  occurredAt: string;
+  channel: "STABLE" | "BETA";
+  fromVersion: string;
+  toVersion: string | null;
+  eventType: string;
+  summary: string;
+}
+
+export interface AutoUpdateStatusView {
+  installedDesktopVersion: string;
+  frontendVersion: string;
+  backendVersion: string;
+  apiContractVersion: string;
+  databaseSchemaVersion: string;
+  channel: "STABLE" | "BETA";
+  checkOnStartup: boolean;
+  periodicCheckIntervalSeconds: number;
+  signingPublicKeyConfigured: boolean;
+  manifestEndpoint: string;
+  lifecycleState: string;
+  availableVersion: string | null;
+  postponedUntil: string | null;
+  lastCheckedAt: string | null;
+  lastError: string | null;
+  independentCyclesPolicy: {
+    desktopCycle: string;
+    frontendWebCycle: string;
+    backendApiCycle: string;
+    databaseMigrationCycle: string;
+    desktopUpdaterCanMutateDatabaseDirectly: boolean;
+  };
+  history: AutoUpdateHistoryEntry[];
+}
+
+export interface UpdateEvaluationResult {
+  updateReadyToInstall: boolean;
+  status: string;
+  installedVersion: string;
+  targetVersion: string;
+  channel: "STABLE" | "BETA";
+  compatible: boolean;
+  signatureVerified: boolean;
+  message: string;
+  changelog: string[];
+  fixesAndImprovements: string[];
+}
+
+export interface AutoUpdateDecisionResult {
+  accepted: boolean;
+  lifecycleState: string;
+  restartTriggered: boolean;
+  message: string;
+}
+
+export function getDesktopAutoUpdateStatus(options: ApiClientOptions): Promise<AutoUpdateStatusView> {
+  return requestJson("/api/desktop/runtime/auto-update/status", options);
+}
+
+export function switchDesktopAutoUpdateChannel(
+  channel: "STABLE" | "BETA",
+  options: ApiClientOptions,
+): Promise<AutoUpdateStatusView> {
+  return requestJson("/api/desktop/runtime/auto-update/channel", {
+    ...options,
+    method: "PUT",
+    body: { channel },
+  });
+}
+
+export function evaluateDesktopAutoUpdateManifest(
+  input: {
+    targetVersion: string;
+    channel: "STABLE" | "BETA";
+    artifactUrl: string;
+    expectedSha256: string;
+    downloadedArtifactSha256?: string;
+    signatureBase64: string;
+    manifestPayloadBase64: string;
+    manifestSignatureBase64: string;
+    minBackendVersion?: string;
+    requiredApiContractVersion?: string;
+    minDatabaseSchemaVersion?: number;
+    changelog?: string[];
+    fixesAndImprovements?: string[];
+  },
+  options: ApiClientOptions,
+): Promise<UpdateEvaluationResult> {
+  return requestJson("/api/desktop/runtime/auto-update/check", {
+    ...options,
+    method: "POST",
+    body: input,
+  });
+}
+
+export function applyDesktopAutoUpdateDecision(
+  input: {
+    action: "INSTALL_NOW" | "INSTALL_LATER" | "INTERRUPT_DOWNLOAD" | "RECOVER_FAILED_UPDATE";
+    criticalOperationInProgress?: boolean;
+    simulateInstallerFailure?: boolean;
+    attemptId?: string;
+    idempotencyKey?: string;
+    targetVersion?: string;
+  },
+  options: ApiClientOptions,
+): Promise<AutoUpdateDecisionResult> {
+  return requestJson("/api/desktop/runtime/auto-update/decision", {
+    ...options,
+    method: "POST",
+    body: input,
+  });
+}
+
+export function confirmDesktopAutoUpdateInstallation(
+  input: {
+    action?: string;
+    runningVersion: string;
+    targetVersion: string;
+    success: boolean;
+    idempotencyKey: string;
+    attemptId?: string;
+    error?: string;
+  },
+  options: ApiClientOptions,
+): Promise<AutoUpdateDecisionResult> {
+  return requestJson("/api/desktop/runtime/auto-update/confirm", {
+    ...options,
+    method: "POST",
+    body: {
+      action: "CONFIRM_INSTALLATION",
+      ...input,
+    },
+  });
+}
+
+// ---------------------------------------------------------------------------
+// ---------------------------------------------------------------------------
+// KOVIAN Update Center (Remote Releases, Manifests, Policies, History)
+// ---------------------------------------------------------------------------
+
+export interface RemoteReleaseManifest {
+  schemaVersion: number;
+  product: string;
+  release: {
+    version: string;
+    channel: "DEV" | "BETA" | "STABLE";
+    status: string;
+    mandatory: boolean;
+    publishedAt: string;
+  };
+  compatibility: {
+    platform: string;
+    minimumVersion: string;
+    maximumVersion?: string | null;
+    minimumSchemaVersion: number;
+    targetSchemaVersion: number;
+  };
+  components: Array<{
+    name: string;
+    version: string;
+    artifact: {
+      uri: string;
+      sha256: string;
+      size: number;
+    };
+    signature?: string;
+  }>;
+  releaseNotes: {
+    summary: string;
+    changes: string[];
+    fixes: string[];
+    knownIssues: string[];
+  };
+  signature?: string;
+}
+
+export interface RemoteUpdatePolicy {
+  id?: string;
+  tenantId?: string;
+  channel: "DEV" | "BETA" | "STABLE";
+  autoDownload: boolean;
+  requireAdminApproval: boolean;
+  checkIntervalSeconds: number;
+  autoRecoveryEnabled: boolean;
+  maxPostponeDays: number;
+}
+
+export interface RemoteUpdateInstallationRecord {
+  id: string;
+  tenantId?: string;
+  clientId: string;
+  previousVersion: string;
+  targetVersion: string;
+  channel: string;
+  lifecycleState: string;
+  scheduledAt: string;
+  downloadedAt?: string | null;
+  approvedAt?: string | null;
+  approvedBy?: string | null;
+  installStartedAt?: string | null;
+  completedAt?: string | null;
+  errorMessage?: string | null;
+  rollbackReason?: string | null;
+  metadata?: Record<string, unknown>;
+}
+
+export function checkRemoteUpdates(
+  params: { channel?: string; installedVersion?: string; platform?: string },
+  options: ApiClientOptions,
+): Promise<RemoteReleaseManifest | null> {
+  const query = new URLSearchParams();
+  if (params.channel) query.set("channel", params.channel);
+  if (params.installedVersion) query.set("installedVersion", params.installedVersion);
+  if (params.platform) query.set("platform", params.platform);
+  const qStr = query.toString();
+  const url = qStr ? `/api/updates/check?${qStr}` : "/api/updates/check";
+  return requestJson<RemoteReleaseManifest>(url, options).catch((err) => {
+    if (String(err).includes("204") || String(err).includes("No Content")) {
+      return null;
+    }
+    throw err;
+  });
+}
+
+export function fetchRemoteReleaseManifest(
+  version: string,
+  platform: string = "windows-x64",
+  options: ApiClientOptions,
+): Promise<RemoteReleaseManifest> {
+  return requestJson(`/api/updates/releases/${encodeURIComponent(version)}/manifest?platform=${encodeURIComponent(platform)}`, options);
+}
+
+export function fetchRemoteUpdatePolicy(
+  options: ApiClientOptions,
+  tenantId?: string,
+): Promise<RemoteUpdatePolicy> {
+  const url = tenantId ? `/api/updates/policies?tenantId=${encodeURIComponent(tenantId)}` : "/api/updates/policies";
+  return requestJson(url, options);
+}
+
+export function registerRemoteInstallationAttempt(
+  input: {
+    tenantId?: string;
+    clientId: string;
+    previousVersion: string;
+    targetVersion: string;
+    channel?: string;
+    lifecycleState?: string;
+    metadata?: Record<string, unknown>;
+  },
+  options: ApiClientOptions,
+): Promise<string> {
+  return requestJson("/api/updates/installations", {
+    ...options,
+    method: "POST",
+    body: input,
+  });
+}
+
+export function recordRemoteInstallationEvent(
+  installationId: string,
+  input: {
+    eventType: string;
+    correlationId?: string;
+    payload?: Record<string, unknown>;
+  },
+  options: ApiClientOptions,
+): Promise<void> {
+  return requestJson(`/api/updates/installations/${encodeURIComponent(installationId)}/events`, {
+    ...options,
+    method: "POST",
+    body: input,
+  });
+}
+
+export function fetchRemoteUpdateHistory(
+  options: ApiClientOptions,
+  params?: { limit?: number; offset?: number },
+): Promise<RemoteUpdateInstallationRecord[]> {
+  const query = new URLSearchParams();
+  if (params?.limit) query.set("limit", String(params.limit));
+  if (params?.offset) query.set("offset", String(params.offset));
+  const qStr = query.toString();
+  const url = qStr ? `/api/updates/history?${qStr}` : "/api/updates/history";
+  return requestJson(url, options);
+}
+
+// Central de Conexões MCP (Universal MCP Connection Manager)
+// ---------------------------------------------------------------------------
+
+export type McpServerConnectionView = {
+  id: string;
+  tenantId: string;
+  name: string;
+  serverUrl: string;
+  transportType: "AUTO_DETECT" | "STREAMABLE_HTTP" | "HTTP_SSE";
+  authType: "AUTO_DETECT" | "OAUTH" | "MANUAL" | "NONE";
+  connectionStatus:
+    | "UNCONFIGURED"
+    | "DISCOVERING"
+    | "WAITING_AUTH"
+    | "WAITING_USER_APPROVAL"
+    | "CONNECTING"
+    | "CONNECTED"
+    | "DEGRADED"
+    | "AUTH_EXPIRED"
+    | "UNAVAILABLE_PENDING_AUTHORIZATION"
+    | "DISCONNECTED";
+  authStatus: string;
+  protocolVersion?: string | null;
+  discoveredToolsCount: number;
+  discoveredResourcesCount: number;
+  lastConnectedAt?: string | null;
+  lastErrorMessage?: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type McpDiscoveredToolView = {
+  id: string;
+  connectionId: string;
+  toolName: string;
+  description: string;
+  inputSchema?: Record<string, unknown>;
+  riskLevel: "READ" | "WRITE" | "SEND" | "DELETE" | "ADMIN" | "UNKNOWN";
+  enabled: boolean;
+  requiresHumanApproval: boolean;
+  createdAt: string;
+};
+
+export type McpOAuthInitiationResult = {
+  connectionId: string;
+  authorizationUrl: string;
+  stateToken: string;
+  callbackPort: number;
+  redirectUri: string;
+  expiresAt: string;
+};
+
+export type McpToolCallResult = {
+  success: boolean;
+  isError: boolean;
+  content: Array<Record<string, unknown>>;
+  rawOutput?: string;
+  errorMessage?: string;
+};
+
+export function listMcpConnections(
+  tenantSlug: string,
+  options: ApiClientOptions,
+): Promise<McpServerConnectionView[]> {
+  return requestJson(tenantPath(tenantSlug, "/mcp/connections"), options);
+}
+
+export function createMcpConnection(
+  tenantSlug: string,
+  input: {
+    name: string;
+    serverUrl: string;
+    transportType?: "AUTO_DETECT" | "STREAMABLE_HTTP" | "HTTP_SSE";
+    authType?: "AUTO_DETECT" | "OAUTH" | "MANUAL" | "NONE";
+  },
+  options: ApiClientOptions,
+): Promise<McpServerConnectionView> {
+  return requestJson(tenantPath(tenantSlug, "/mcp/connections"), {
+    ...options,
+    method: "POST",
+    body: input,
+  });
+}
+
+export function rediscoverMcpServer(
+  tenantSlug: string,
+  connectionId: string,
+  options: ApiClientOptions,
+): Promise<McpServerConnectionView> {
+  return requestJson(tenantPath(tenantSlug, `/mcp/connections/${connectionId}/discover`), {
+    ...options,
+    method: "POST",
+  });
+}
+
+export function initiateMcpOAuth(
+  tenantSlug: string,
+  connectionId: string,
+  options: ApiClientOptions,
+): Promise<McpOAuthInitiationResult> {
+  return requestJson(tenantPath(tenantSlug, `/mcp/connections/${connectionId}/oauth/initiate`), {
+    ...options,
+    method: "POST",
+  });
+}
+
+export function listMcpTools(
+  tenantSlug: string,
+  connectionId: string,
+  options: ApiClientOptions,
+): Promise<McpDiscoveredToolView[]> {
+  return requestJson(tenantPath(tenantSlug, `/mcp/connections/${connectionId}/tools`), options);
+}
+
+export function updateMcpToolPermission(
+  tenantSlug: string,
+  connectionId: string,
+  toolName: string,
+  input: {
+    enabled: boolean;
+    requiresHumanApproval: boolean;
+  },
+  options: ApiClientOptions,
+): Promise<{ success: boolean; toolName: string; enabled: boolean; requiresHumanApproval: boolean }> {
+  return requestJson(tenantPath(tenantSlug, `/mcp/connections/${connectionId}/tools/${encodeURIComponent(toolName)}`), {
+    ...options,
+    method: "PUT",
+    body: input,
+  });
+}
+
+export function callMcpTool(
+  tenantSlug: string,
+  connectionId: string,
+  toolName: string,
+  input: {
+    arguments?: Record<string, unknown>;
+    approvalRequestId?: string;
+    humanApprovalProvided?: boolean;
+  },
+  options: ApiClientOptions,
+): Promise<McpToolCallResult> {
+  return requestJson(tenantPath(tenantSlug, `/mcp/connections/${connectionId}/tools/${encodeURIComponent(toolName)}/call`), {
+    ...options,
+    method: "POST",
+    body: input,
+  });
+}
+
+export type McpApprovalRequestView = {
+  id: string;
+  tenantId: string;
+  connectionId: string;
+  toolName: string;
+  argumentsHash: string;
+  argumentsJson: string;
+  riskLevel: string;
+  requestedBy: string;
+  approvedBy?: string | null;
+  status: "PENDING" | "APPROVED" | "REJECTED" | "CONSUMED" | "EXPIRED";
+  expiresAt: string;
+  consumedAt?: string | null;
+  createdAt: string;
+};
+
+export type McpToolExecutionLogView = {
+  id: string;
+  tenantId: string;
+  connectionId: string;
+  toolName: string;
+  approvalRequestId?: string | null;
+  executedBy: string;
+  argumentsHash: string;
+  executionStatus: "SUCCESS" | "FAILED" | "BLOCKED";
+  outputSummary?: string | null;
+  errorMessage?: string | null;
+  durationMs: number;
+  createdAt: string;
+};
+
+export function createMcpApprovalRequest(
+  tenantSlug: string,
+  connectionId: string,
+  toolName: string,
+  args: Record<string, unknown>,
+  options: ApiClientOptions,
+): Promise<McpApprovalRequestView> {
+  return requestJson(tenantPath(tenantSlug, `/mcp/connections/${connectionId}/tools/${encodeURIComponent(toolName)}/approval-requests`), {
+    ...options,
+    method: "POST",
+    body: args,
+  });
+}
+
+export function listMcpApprovalRequests(
+  tenantSlug: string,
+  connectionId: string,
+  options: ApiClientOptions,
+): Promise<McpApprovalRequestView[]> {
+  return requestJson(tenantPath(tenantSlug, `/mcp/connections/${connectionId}/approval-requests`), options);
+}
+
+export function approveMcpApprovalRequest(
+  tenantSlug: string,
+  requestId: string,
+  options: ApiClientOptions,
+): Promise<McpApprovalRequestView> {
+  return requestJson(tenantPath(tenantSlug, `/mcp/connections/approval-requests/${requestId}/approve`), {
+    ...options,
+    method: "POST",
+  });
+}
+
+export function rejectMcpApprovalRequest(
+  tenantSlug: string,
+  requestId: string,
+  options: ApiClientOptions,
+): Promise<McpApprovalRequestView> {
+  return requestJson(tenantPath(tenantSlug, `/mcp/connections/approval-requests/${requestId}/reject`), {
+    ...options,
+    method: "POST",
+  });
+}
+
+export function listMcpExecutionLogs(
+  tenantSlug: string,
+  connectionId: string,
+  options: ApiClientOptions,
+): Promise<McpToolExecutionLogView[]> {
+  return requestJson(tenantPath(tenantSlug, `/mcp/connections/${connectionId}/logs`), options);
+}
+
+export type KoviAssistantChatResponse = {
+  reply: string;
+  toolUsed?: string | null;
+  data?: Record<string, unknown>;
+};
+
+export type KoviInternalToolDefinition = {
+  name: string;
+  description: string;
+  module: string;
+  requiredParams: string[];
+};
+
+export function askKoviAssistant(
+  tenantSlug: string,
+  prompt: string,
+  options: ApiClientOptions,
+): Promise<KoviAssistantChatResponse> {
+  return requestJson(tenantPath(tenantSlug, "/kovi/assistant/chat"), {
+    ...options,
+    method: "POST",
+    body: { prompt },
+  });
+}
+
+export function listKoviInternalTools(
+  tenantSlug: string,
+  options: ApiClientOptions,
+): Promise<KoviInternalToolDefinition[]> {
+  return requestJson(tenantPath(tenantSlug, "/kovi/assistant/tools"), options);
+}
+
+export function executeKoviInternalTool(
+  tenantSlug: string,
+  toolName: string,
+  args: Record<string, unknown>,
+  options: ApiClientOptions,
+): Promise<{ success: boolean; toolName: string; data: Record<string, unknown>; summary: string; errorMessage?: string }> {
+  return requestJson(tenantPath(tenantSlug, "/kovi/assistant/tools/execute"), {
+    ...options,
+    method: "POST",
+    body: { toolName, arguments: args },
+  });
+}
+
+export function disconnectMcpServer(
+  tenantSlug: string,
+  connectionId: string,
+  options: ApiClientOptions,
+): Promise<{ success: boolean; status: string }> {
+  return requestJson(tenantPath(tenantSlug, `/mcp/connections/${connectionId}/disconnect`), {
+    ...options,
+    method: "POST",
+  });
+}
+
+export function deleteMcpConnection(
+  tenantSlug: string,
+  connectionId: string,
+  options: ApiClientOptions,
+): Promise<{ success: boolean; removed: boolean }> {
+  return requestJson(tenantPath(tenantSlug, `/mcp/connections/${connectionId}`), {
+    ...options,
+    method: "DELETE",
+  });
+}
+
+
+export interface WhatsAppStatus {
+  id: string;
+  tenantId: string;
+  instanceName: string;
+  connectionStatus: "CONNECTED" | "CONNECTING" | "DISCONNECTED" | string;
+  qrCode?: string | null;
+  phoneNumber?: string | null;
+  profileName?: string | null;
+  lastConnectedAt?: string | null;
+  lastDisconnectedAt?: string | null;
+  isConfigured: boolean;
+}
+
+export interface WhatsAppConversationSummary {
+  id: string;
+  tenantId: string;
+  instanceId: string;
+  customerId?: string | null;
+  customerName?: string | null;
+  remoteJid: string;
+  contactName?: string | null;
+  contactPhone: string;
+  unreadCount: number;
+  lastMessageText?: string | null;
+  lastMessageAt: string;
+  createdAt: string;
+}
+
+export interface WhatsAppMessageItem {
+  id: string;
+  tenantId: string;
+  conversationId: string;
+  direction: "INBOUND" | "OUTBOUND";
+  senderPhone?: string | null;
+  recipientPhone: string;
+  messageText: string;
+  externalMessageId?: string | null;
+  deliveryStatus: "PENDING" | "SENDING" | "SENT" | "DELIVERED" | "READ" | "FAILED";
+  category?: string | null;
+  errorMessage?: string | null;
+  sentAt?: string | null;
+  deliveredAt?: string | null;
+  readAt?: string | null;
+  createdAt: string;
+}
+
+export interface WhatsAppOutboxItem {
+  id: string;
+  tenantId: string;
+  instanceId?: string | null;
+  messageId?: string | null;
+  phoneNumber: string;
+  messageText: string;
+  category: string;
+  status: string;
+  retryCount: number;
+  maxRetries: number;
+  nextAttemptAt: string;
+  errorMessage?: string | null;
+  idempotencyKey: string;
+  createdAt: string;
+}
+
+export function getWhatsAppStatus(
+  tenantSlug: string,
+  options: ApiClientOptions,
+): Promise<WhatsAppStatus> {
+  return requestJson(tenantPath(tenantSlug, "/whatsapp/status"), options);
+}
+
+export function connectWhatsApp(
+  tenantSlug: string,
+  options: ApiClientOptions,
+): Promise<WhatsAppStatus> {
+  return requestJson(tenantPath(tenantSlug, "/whatsapp/connect"), {
+    ...options,
+    method: "POST",
+  });
+}
+
+export function disconnectWhatsApp(
+  tenantSlug: string,
+  options: ApiClientOptions,
+): Promise<WhatsAppStatus> {
+  return requestJson(tenantPath(tenantSlug, "/whatsapp/disconnect"), {
+    ...options,
+    method: "POST",
+  });
+}
+
+export function listWhatsAppConversations(
+  tenantSlug: string,
+  options: ApiClientOptions,
+  limit = 30,
+  offset = 0,
+): Promise<WhatsAppConversationSummary[]> {
+  return requestJson(tenantPath(tenantSlug, `/whatsapp/conversations?limit=${limit}&offset=${offset}`), options);
+}
+
+export function listWhatsAppMessages(
+  tenantSlug: string,
+  conversationId: string,
+  options: ApiClientOptions,
+  limit = 50,
+  offset = 0,
+): Promise<WhatsAppMessageItem[]> {
+  return requestJson(tenantPath(tenantSlug, `/whatsapp/conversations/${conversationId}/messages?limit=${limit}&offset=${offset}`), options);
+}
+
+export function sendWhatsAppMessage(
+  tenantSlug: string,
+  payload: { recipientPhone: string; message: string; category?: string; idempotencyKey?: string },
+  options: ApiClientOptions,
+): Promise<WhatsAppOutboxItem> {
+  return requestJson(tenantPath(tenantSlug, "/whatsapp/send"), {
+    ...options,
+    method: "POST",
+    body: payload,
+  });
+}
+
+export function triggerWhatsAppReminder(
+  tenantSlug: string,
+  payload: { type: string; entityId?: string; phone: string; name?: string; detail?: string; dueOrTime?: string },
+  options: ApiClientOptions,
+): Promise<WhatsAppOutboxItem> {
+  return requestJson(tenantPath(tenantSlug, "/whatsapp/automations/reminder"), {
+    ...options,
+    method: "POST",
+    body: payload,
+  });
+}
+
+
+// ============================================================================
+// KOVIAN IA — Avaliação e Evolução Física Studio RK
+// ============================================================================
+
+export interface EvolutionOverview {
+  totalStudentsTracked: number;
+  assessmentsUpToDate: number;
+  assessmentsPending: number;
+  studentsNeedingAttention: number;
+  recommendationsPending: number;
+  recommendationsApproved: number;
+}
+
+export interface StudentAttentionCard {
+  customerId: string;
+  customerName: string;
+  phone: string | null;
+  mainObjective: string;
+  priority: "URGENT" | "HIGH" | "MEDIUM" | "NORMAL";
+  reasons: string[];
+  lastAssessmentDate: string | null;
+  lastCheckinDate: string | null;
+}
+
+export interface PhysicalMetricDelta {
+  metricName: string;
+  currentValue: number;
+  previousValue: number;
+  absoluteDelta: number;
+  percentageDelta: number;
+  unit: string;
+  interpretation: string;
+}
+
+export interface EvolutionComparisonResult {
+  customerId: string;
+  currentPeriodDate: string;
+  previousPeriodDate: string;
+  daysBetween: number;
+  metrics: PhysicalMetricDelta[];
+  averageTrainingAdherence: number;
+  averageNutritionAdherence: number;
+  averageEnergyLevel: number;
+  painReported: boolean;
+  painNotes: string | null;
+  priority: "URGENT" | "HIGH" | "MEDIUM" | "NORMAL";
+  attentionReasons: string[];
+}
+
+export interface AnamnesisView {
+  id: string;
+  customerId: string;
+  mainObjective: string;
+  priorExerciseHistory?: string;
+  injuriesPainRestrictions?: string;
+  healthConditions?: string;
+  safetyMedications?: string;
+  additionalNotes?: string;
+  completedAt: string;
+}
+
+export interface AiRecommendationItem {
+  id: string;
+  tenantId: string;
+  customerId: string;
+  customerName: string;
+  assessmentId?: string;
+  checkinId?: string;
+  currentWorkoutSummary?: string;
+  problemOpportunity: string;
+  evidence: string;
+  suggestion: string;
+  rationale: string;
+  expectedBenefit: string;
+  risksLimitations: string;
+  confidenceLevel: string;
+  status: "PENDING" | "APPROVED" | "EDITED_AND_APPROVED" | "REJECTED" | "FAILED" | "APPLIED";
+  editedSuggestion?: string;
+  rejectionReason?: string;
+  reviewedAt?: string;
+  appliedAt?: string;
+  createdAt: string;
+}
+
+export interface EvolutionReportView {
+  id: string;
+  customerId: string;
+  reportTitle: string;
+  periodStart: string;
+  periodEnd: string;
+  aiInterpretationText: string;
+  trainerObservations?: string;
+  createdAt: string;
+}
+
+export interface PublicFormMetadata {
+  valid: boolean;
+  formType: "ANAMNESIS" | "CHECKIN" | "FULL_ASSESSMENT" | null;
+  customerFirstName: string | null;
+  rejectionReason: string | null;
+}
+
+export function getEvolutionOverview(tenantSlug: string, options: ApiClientOptions): Promise<EvolutionOverview> {
+  return requestJson(tenantPath(tenantSlug, "/trainer/evolution/overview"), options);
+}
+
+export function listStudentsNeedingAttention(tenantSlug: string, options: ApiClientOptions): Promise<StudentAttentionCard[]> {
+  return requestJson(tenantPath(tenantSlug, "/trainer/evolution/attention-list"), options);
+}
+
+export function getStudentEvolutionComparison(tenantSlug: string, customerId: string, options: ApiClientOptions): Promise<EvolutionComparisonResult> {
+  return requestJson(tenantPath(tenantSlug, `/trainer/evolution/students/${customerId}/comparison`), options);
+}
+
+export function getStudentAnamnesis(tenantSlug: string, customerId: string, options: ApiClientOptions): Promise<AnamnesisView> {
+  return requestJson(tenantPath(tenantSlug, `/trainer/evolution/students/${customerId}/anamnesis`), options);
+}
+
+export function saveStudentAnamnesis(
+  tenantSlug: string,
+  customerId: string,
+  data: Partial<AnamnesisView>,
+  options: ApiClientOptions
+): Promise<AnamnesisView> {
+  return requestJson(tenantPath(tenantSlug, `/trainer/evolution/students/${customerId}/anamnesis`), {
+    ...options,
+    method: "POST",
+    body: data,
+  });
+}
+
+export function generateAssessmentToken(
+  tenantSlug: string,
+  customerId: string,
+  formType: string,
+  sendViaWhatsApp: boolean,
+  options: ApiClientOptions
+): Promise<{ tokenId: string; customerId: string; publicUrl: string; formType: string; expiresAt: string; queuedViaWhatsApp: boolean }> {
+  return requestJson(tenantPath(tenantSlug, `/trainer/evolution/students/${customerId}/generate-token`), {
+    ...options,
+    method: "POST",
+    body: { formType, sendViaWhatsApp, customBaseUrl: typeof window !== "undefined" ? window.location.origin : "https://kovian.app" },
+  });
+}
+
+export function triggerStudentAiRecommendation(
+  tenantSlug: string,
+  customerId: string,
+  options: ApiClientOptions
+): Promise<AiRecommendationItem> {
+  return requestJson(tenantPath(tenantSlug, `/trainer/evolution/students/${customerId}/ai-recommendation`), {
+    ...options,
+    method: "POST",
+  });
+}
+
+export function listAiRecommendations(
+  tenantSlug: string,
+  statusFilter: string | undefined,
+  options: ApiClientOptions
+): Promise<AiRecommendationItem[]> {
+  const query = statusFilter ? `?status=${encodeURIComponent(statusFilter)}` : "";
+  return requestJson(tenantPath(tenantSlug, `/trainer/evolution/recommendations${query}`), options);
+}
+
+export function approveAiRecommendation(
+  tenantSlug: string,
+  recommendationId: string,
+  options: ApiClientOptions
+): Promise<AiRecommendationItem> {
+  return requestJson(tenantPath(tenantSlug, `/trainer/evolution/recommendations/${recommendationId}/approve`), {
+    ...options,
+    method: "POST",
+  });
+}
+
+export function editAndApproveAiRecommendation(
+  tenantSlug: string,
+  recommendationId: string,
+  editedSuggestion: string,
+  options: ApiClientOptions
+): Promise<AiRecommendationItem> {
+  return requestJson(tenantPath(tenantSlug, `/trainer/evolution/recommendations/${recommendationId}/edit-and-approve`), {
+    ...options,
+    method: "POST",
+    body: { editedSuggestion },
+  });
+}
+
+export function rejectAiRecommendation(
+  tenantSlug: string,
+  recommendationId: string,
+  rejectionReason: string,
+  options: ApiClientOptions
+): Promise<AiRecommendationItem> {
+  return requestJson(tenantPath(tenantSlug, `/trainer/evolution/recommendations/${recommendationId}/reject`), {
+    ...options,
+    method: "POST",
+    body: { rejectionReason },
+  });
+}
+
+export function generateEvolutionReport(
+  tenantSlug: string,
+  customerId: string,
+  options: ApiClientOptions
+): Promise<EvolutionReportView> {
+  return requestJson(tenantPath(tenantSlug, `/trainer/evolution/students/${customerId}/reports/generate`), options);
+}
+
+export async function getPublicAssessmentMetadata(rawToken: string): Promise<PublicFormMetadata> {
+  const response = await fetch(`/api/public/assessment-forms/${encodeURIComponent(rawToken)}`, {
+    headers: { Accept: "application/json" },
+  });
+  return response.json();
+}
+
+export async function submitPublicAnamnesis(rawToken: string, data: Record<string, unknown>): Promise<{ status: string; message: string }> {
+  const response = await fetch(`/api/public/assessment-forms/${encodeURIComponent(rawToken)}/anamnesis`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify(data),
+  });
+  if (!response.ok) {
+    const err = await response.json().catch(() => ({ error: "Falha ao enviar anamnese." }));
+    throw new Error(err.error || "Falha ao enviar anamnese.");
+  }
+  return response.json();
+}
+
+export async function submitPublicCheckin(rawToken: string, data: Record<string, unknown>): Promise<{ status: string; message: string }> {
+  const response = await fetch(`/api/public/assessment-forms/${encodeURIComponent(rawToken)}/checkin`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify(data),
+  });
+  if (!response.ok) {
+    const err = await response.json().catch(() => ({ error: "Falha ao enviar check-in." }));
+    throw new Error(err.error || "Falha ao enviar check-in.");
+  }
+  return response.json();
+}
+
+
+// ==========================================
+// KOVIAN 2.0 - STUDENT 360° AGGREGATOR TYPES
+// ==========================================
+
+export type ModuleSectionStatus = "AVAILABLE" | "UNAVAILABLE" | "EMPTY";
+
+export interface Student360ProfileSection {
+  status: ModuleSectionStatus;
+  id: string;
+  fullName: string;
+  email: string | null;
+  phone: string | null;
+  statusLabel: string;
+  notes: string | null;
+  enrolledAt: string | null;
+  guardiansCount: number;
+  trainingGoal: string | null;
+  experienceLevel: string | null;
+}
+
+export interface Student360UpcomingSession {
+  sessionId: string;
+  title: string;
+  startsAt: string;
+  endsAt: string;
+  status: string;
+}
+
+export interface Student360RecentAttendance {
+  enrollmentId: string;
+  sessionTitle: string;
+  startsAt: string;
+  status: string;
+  checkedInAt: string | null;
+}
+
+export interface Student360SchedulingSection {
+  status: ModuleSectionStatus;
+  monthlyClassTarget: number;
+  attendedThisMonth: number;
+  missedThisMonth: number;
+  makeupCreditsAvailable: number;
+  upcomingSessions: Student360UpcomingSession[];
+  recentAttendance: Student360RecentAttendance[];
+}
+
+export interface Student360TrainingSection {
+  status: ModuleSectionStatus;
+  activePlanId: string | null;
+  planTitle: string | null;
+  splitCode: string | null;
+  mesocyclePhase: string | null;
+  humanConfirmed: boolean;
+  confirmedAt: string | null;
+  coachInstructions: string | null;
+  totalSessionsCompleted: number;
+  averageRpe: number;
+  totalVolumeAccumulatedKg: number;
+  lastSessionAt: string | null;
+}
+
+export interface Student360AssessmentsSection {
+  status: ModuleSectionStatus;
+  hasAnamnesis: boolean;
+  primaryObjective: string | null;
+  injuryHistory: string | null;
+  healthConditions: string | null;
+  lastAssessmentDate: string | null;
+  currentWeightKg: number | null;
+  heightCm: number | null;
+  bmi: number | null;
+  weightDeltaKg: number | null;
+  abdomenCm: number | null;
+  waistCm: number | null;
+  hipCm: number | null;
+  totalAssessmentsCount: number;
+  totalCheckinsCount: number;
+  lastCheckinDate: string | null;
+  lastEnergyLevel: number | null;
+  painReportedInLastCheckin: boolean;
+  lastReportedPainNotes: string | null;
+}
+
+export interface Student360NutritionSection {
+  status: ModuleSectionStatus;
+  hasProfile: boolean;
+  nutritionalObjective: string | null;
+  mealRoutine: string | null;
+  foodPreferences: string[];
+  avoidedFoods: string[];
+  allergies: string[];
+  intolerances: string[];
+  restrictions: string[];
+  activePlanId: string | null;
+  activePlanTitle: string | null;
+  planStatus: string | null;
+  nutritionistValidated: boolean;
+  nutritionistName: string | null;
+  nutritionistCrn: string | null;
+  validatedAt: string | null;
+}
+
+export interface Student360FinanceSection {
+  status: ModuleSectionStatus;
+  financialStanding: "UP_TO_DATE" | "PENDING" | "OVERDUE" | "NO_CONTRACT";
+  activeContractId: string | null;
+  contractStatus: string;
+  priceAmount: number;
+  currency: string;
+  billingInterval: string;
+  contractStartsAt: string | null;
+  contractEndsAt: string | null;
+  openDocumentsCount: number;
+  totalOutstandingAmount: number;
+  nextDueDate: string | null;
+}
+
+export interface Student360CommunicationSection {
+  status: ModuleSectionStatus;
+  whatsappConfigured: boolean;
+  conversationId: string | null;
+  contactPhone: string | null;
+  unreadCount: number;
+  lastMessageText: string | null;
+  lastMessageAt: string | null;
+  pendingOutboxCount: number;
+}
+
+export interface Student360AiSection {
+  status: ModuleSectionStatus;
+  triagePriority: "URGENT" | "HIGH" | "MEDIUM" | "NORMAL";
+  triageTags: string[];
+  pendingRecommendationsCount: number;
+  latestRecommendationId: string | null;
+  problemOpportunity: string | null;
+  suggestion: string | null;
+  rationale: string | null;
+  expectedBenefit: string | null;
+  confidenceLevel: string;
+  recommendationCreatedAt: string | null;
+}
+
+export interface Student360TimelineItem {
+  id: string;
+  category: "AGENDA" | "AVALIACAO" | "CHECKIN" | "TREINO" | "IA" | "FINANCEIRO" | "MENSAGEM";
+  title: string;
+  description: string;
+  occurredAt: string;
+  badgeVariant: "brand" | "success" | "warning" | "danger" | "info" | "purple" | "neutral";
+  metadataJson: string;
+}
+
+export interface Student360View {
+  customerId: string;
+  tenantSlug: string;
+  generatedAt: string;
+  profile: Student360ProfileSection;
+  scheduling: Student360SchedulingSection;
+  training: Student360TrainingSection;
+  assessments: Student360AssessmentsSection;
+  nutrition: Student360NutritionSection;
+  finance: Student360FinanceSection;
+  communication: Student360CommunicationSection;
+  ai: Student360AiSection;
+  timeline: Student360TimelineItem[];
+}
+
+export function getStudent360View(
+  tenantSlug: string,
+  customerId: string,
+  options: ApiClientOptions
+): Promise<Student360View> {
+  return requestJson(tenantPath(tenantSlug, `/customers/${encodeURIComponent(customerId)}/student-360`), options);
 }

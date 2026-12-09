@@ -17,8 +17,13 @@ import org.springframework.transaction.support.TransactionTemplate;
  */
 @Service
 public class TenantTransactionExecutor {
+    public static final String REQUIRED_RUNTIME_ROLE = "kovian_runtime";
     private static final String SET_TENANT_CONTEXT_SQL =
         "select set_config('kovian.tenant_id', ?, true)";
+    private static final String SET_ROLE_SQL =
+        "SET LOCAL ROLE " + REQUIRED_RUNTIME_ROLE;
+    private static final String VERIFY_ROLE_SQL =
+        "SELECT current_user";
 
     private final TenantAccessService tenantAccessService;
     private final JdbcTemplate jdbcTemplate;
@@ -58,6 +63,16 @@ public class TenantTransactionExecutor {
             if (!tenantId.toString().equals(configuredTenant)) {
                 throw new IllegalStateException("PostgreSQL tenant context did not match the validated membership.");
             }
+
+            // Switch to unprivileged runtime role transaction-locally so RLS is strictly enforced.
+            // Any failure to apply the unprivileged role is fatal and immediately rolls back.
+            jdbcTemplate.execute(SET_ROLE_SQL);
+            String effectiveRole = jdbcTemplate.queryForObject(VERIFY_ROLE_SQL, String.class);
+            if (!REQUIRED_RUNTIME_ROLE.equals(effectiveRole)) {
+                throw new IllegalStateException("Failed to switch to required runtime role '"
+                    + REQUIRED_RUNTIME_ROLE + "'; active role is '" + effectiveRole + "'");
+            }
+
             return work.apply(membership);
         });
     }

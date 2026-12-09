@@ -194,7 +194,7 @@ export function DemoDashboard() {
   // Agenda view state
   const [agendaDate, setAgendaDate] = useState(today());
   const [agendaView, setAgendaView] = useState<"list" | "day" | "week" | "month">("list");
-  const [agendaStatussetAgendaStatusFilter] = useState("Todos");
+  const [agendaStatusFilter, setAgendaStatusFilter] = useState("Todos");
   const [agendaServiceFilter, setAgendaServiceFilter] = useState("Todos");
 
   // Filters for other modules

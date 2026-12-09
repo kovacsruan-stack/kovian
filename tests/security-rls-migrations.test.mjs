@@ -75,6 +75,10 @@ const tenantControllerPaths = [
   '../apps/api/src/main/java/com/kovian/api/tenant/TenantBusinessProfileController.java',
   '../apps/api/src/main/java/com/kovian/api/tenant/TenantOnboardingPreferencesController.java',
   '../apps/api/src/main/java/com/kovian/api/tenant/TenantTeamController.java',
+  '../apps/api/src/main/java/com/kovian/api/tenant/TenantBrandingController.java',
+  '../apps/api/src/main/java/com/kovian/api/kovi/KoviAiAssistantController.java',
+  '../apps/api/src/main/java/com/kovian/api/kovi/KoviToolController.java',
+  '../apps/api/src/main/java/com/kovian/api/trainer/TrainerModuleController.java',
 ].map(path => readFileSync(new URL(path, import.meta.url), 'utf8'));
 
 test('tables without tenant_id derive onboarding preference access through the active tenant membership', () => {
@@ -91,7 +95,78 @@ test('tenant database controllers establish a validated transaction-local RLS co
   assert.match(tenantAspect, /JwtAuthenticationToken/);
   assert.match(tenantAspect, /URI_TEMPLATE_VARIABLES_ATTRIBUTE/);
   assert.match(tenantAspect, /executeForTenant\(jwt, tenantSlug/);
-  for (const controller of tenantControllerPaths) {
-    assert.match(controller, /@TenantScoped\s+public class/);
+  for (const path of [
+    '../apps/api/src/main/java/com/kovian/api/tenant/TenantTeamInvitationController.java',
+    '../apps/api/src/main/java/com/kovian/api/billing/SaasBillingController.java',
+    '../apps/api/src/main/java/com/kovian/api/billing/StripeBillingController.java',
+  ]) {
+    assert.match(readFileSync(new URL(path, import.meta.url), 'utf8'), /@(?:com\.kovian\.api\.tenant\.)?TenantScoped/);
   }
+  for (const controller of tenantControllerPaths) {
+    assert.match(controller, /@(?:com\.kovian\.api\.tenant\.)?TenantScoped\s+public class/);
+  }
+});
+
+const bootstrapSecurity = readFileSync(new URL('../apps/api/src/main/resources/db/migration/V34__database_security_policies_and_bootstrap.sql', import.meta.url), 'utf8');
+test('V34 bootstrap functions are backend-only and tenant RLS fails closed without context', () => {
+  assert.match(bootstrapSecurity, /SET search_path = pg_catalog, public/);
+  assert.match(bootstrapSecurity, /REVOKE ALL ON FUNCTION public\.kovian_resolve_tenant_membership\(text, text, text\) FROM PUBLIC/);
+  assert.match(bootstrapSecurity, /GRANT EXECUTE ON FUNCTION public\.kovian_resolve_tenant_membership\(text, text, text\) TO kovian_app/);
+  assert.match(bootstrapSecurity, /REVOKE ALL ON FUNCTION public\.kovian_list_active_workspaces\(text, text\) FROM PUBLIC/);
+  assert.doesNotMatch(bootstrapSecurity, /CREATE POLICY kovian_tenants_active_read/);
+  assert.doesNotMatch(bootstrapSecurity, /kovian\.tenant_id'', true\), ''''\) IS NULL/);
+});
+const trainerDomain = readFileSync(new URL('../apps/api/src/main/resources/db/migration/V29__trainer_ruan_native_domain_and_hybrid_ai.sql', import.meta.url), 'utf8');
+const mcpDomain = readFileSync(new URL('../apps/api/src/main/resources/db/migration/V31__mcp_connection_manager_and_tools.sql', import.meta.url), 'utf8');
+const checkinDomain = readFileSync(new URL('../apps/api/src/main/resources/db/migration/V40__nutrition_meal_plans_and_fortnightly_checkins.sql', import.meta.url), 'utf8');
+const physicalEvolution = readFileSync(new URL('../apps/api/src/main/resources/db/migration/V41__kovian_ai_physical_evaluation_and_evolution.sql', import.meta.url), 'utf8');
+
+test('trainer and MCP foreign keys prevent cross-tenant membership and connection references', () => {
+  assert.match(trainerDomain, /FOREIGN KEY \(tenant_id, confirmed_by_membership_id\) REFERENCES tenant_memberships\(tenant_id, id\)/);
+  assert.match(trainerDomain, /FOREIGN KEY \(tenant_id, created_by_membership_id\) REFERENCES tenant_memberships\(tenant_id, id\)/);
+  assert.match(trainerDomain, /FOREIGN KEY \(tenant_id, approved_by_membership_id\) REFERENCES tenant_memberships\(tenant_id, id\)/);
+  assert.doesNotMatch(trainerDomain.split('CREATE TABLE trainer_ai_routing_ledger')[1], /created_by_membership_id|approved_by_membership_id/);
+  assert.match(mcpDomain, /UNIQUE \(tenant_id, id\)/);
+  assert.match(mcpDomain, /FOREIGN KEY \(tenant_id, connection_id\) REFERENCES mcp_connections\(tenant_id, id\)/);
+  assert.match(mcpDomain, /FOREIGN KEY \(tenant_id, approval_request_id\) REFERENCES mcp_approval_requests\(tenant_id, id\)/);
+});
+
+test('physical evolution references keep assessments, check-ins and reviewers inside the tenant', () => {
+  assert.match(checkinDomain, /UNIQUE \(tenant_id, id\)/);
+  assert.match(physicalEvolution, /FOREIGN KEY \(tenant_id, assessment_id\)[\s\S]*?trainer_physical_assessments\(tenant_id, id\)/);
+  assert.match(physicalEvolution, /FOREIGN KEY \(tenant_id, checkin_id\)[\s\S]*?trainer_wellness_checkins\(tenant_id, id\)/);
+  assert.match(physicalEvolution, /FOREIGN KEY \(tenant_id, reviewed_by_membership_id\)[\s\S]*?tenant_memberships\(tenant_id, id\)/);
+  assert.match(physicalEvolution, /FOREIGN KEY \(tenant_id, generated_by_membership_id\)[\s\S]*?tenant_memberships\(tenant_id, id\)/);
+});
+
+const trainerEvolution = readFileSync(new URL('../apps/api/src/main/resources/db/migration/V30__trainer_evolution_nutrition_and_hybrid_outbox.sql', import.meta.url), 'utf8');
+
+test('nutrition approval and sync authorship are constrained to the owning tenant', () => {
+  assert.match(trainerEvolution, /FOREIGN KEY \(tenant_id, approved_by_membership_id\) REFERENCES tenant_memberships\(tenant_id, id\)/);
+  assert.match(trainerEvolution, /FOREIGN KEY \(tenant_id, applied_by_membership_id\) REFERENCES tenant_memberships\(tenant_id, id\)/);
+  assert.doesNotMatch(trainerEvolution, /(?:approved_by|applied_by)_membership_id UUID REFERENCES tenant_memberships\(id\)/);
+});
+
+test('first workspace bootstrap establishes and verifies transaction-local tenant context before the FORCE RLS insert', () => {
+  const provisioningController = readFileSync(new URL('../apps/api/src/main/java/com/kovian/api/tenant/WorkspaceProvisioningController.java', import.meta.url), 'utf8');
+  const contextSetup = provisioningController.indexOf("SELECT set_config('kovian.tenant_id', ?, true)");
+  const contextVerification = provisioningController.indexOf('if (!tenantId.toString().equals(configuredTenantId))');
+  const tenantInsert = provisioningController.indexOf('INSERT INTO tenants (id, slug, display_name, status)');
+
+  assert.ok(contextSetup >= 0, 'Workspace provisioning must establish tenant context on the transaction connection.');
+  assert.ok(contextVerification > contextSetup, 'The database must confirm that the expected tenant context was applied.');
+  assert.ok(tenantInsert > contextVerification, 'The tenant row must not be inserted before the RLS context is verified.');
+  assert.match(provisioningController, /@Transactional\s+public ProvisionedWorkspace createWorkspace/);
+});
+
+
+test('first-access hotfix is process-guarded, checksum-pinned, backed up, and reversible', () => {
+  const hotfixScript = readFileSync(new URL('../scripts/apply-first-access-hotfix.ps1', import.meta.url), 'utf8');
+  assert.match(hotfixScript, /kovian-desktop\.exe/);
+  assert.match(hotfixScript, /kovian-api-0\.1\.0-SNAPSHOT\.jar/);
+  assert.match(hotfixScript, /D205E6A5502D8907BA2FBD57B411B04D19A48D2DEC810FB271AEAF8453812150/);
+  assert.match(hotfixScript, /F9F2A2713EE8B1399D8262E5975763A5D52E40C32B01240033CB9CA807B28B45/);
+  assert.match(hotfixScript, /Move-Item -LiteralPath \$targetJar -Destination \$backupJar/);
+  assert.match(hotfixScript, /Move-Item -LiteralPath \$backupJar -Destination \$targetJar/);
+  assert.match(hotfixScript, /Database migrations were not changed/);
 });

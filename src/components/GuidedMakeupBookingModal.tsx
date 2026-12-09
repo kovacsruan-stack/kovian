@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   Calendar,
   Check,
@@ -46,6 +46,7 @@ export function GuidedMakeupBookingModal({
   onSuccess,
 }: GuidedMakeupBookingModalProps) {
   const [step, setStep] = useState<WizardStep>("service");
+  const bookingIdempotency = useRef<{ signature: string; key: string } | null>(null);
   const [loadingServices, setLoadingServices] = useState(false);
   const [services, setServices] = useState<CustomerPortalServiceItem[]>([]);
   const [selectedService, setSelectedService] = useState<CustomerPortalServiceItem | null>(null);
@@ -163,24 +164,38 @@ export function GuidedMakeupBookingModal({
     if (!selectedService || !selectedDateStr || !selectedTimeSlot) return;
     const combined = new Date(`${selectedDateStr}T${selectedTimeSlot}:00`);
 
+    const fullNotes = `[CRÉDITO DE REPOSIÇÃO] ${bookingNotes}`.trim();
+    const requestSignature = JSON.stringify({ serviceId: selectedService.id, startsAt: combined.toISOString(), notes: fullNotes });
+    if (!bookingIdempotency.current || bookingIdempotency.current.signature !== requestSignature) {
+      const bytes = new Uint8Array(16);
+      crypto.getRandomValues(bytes);
+      bookingIdempotency.current = {
+        signature: requestSignature,
+        key: Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join(""),
+      };
+    }
+
     setSubmitting(true);
     setError("");
     try {
-      const fullNotes = `[CRÉDITO DE REPOSIÇÃO] ${bookingNotes}`.trim();
       const booking = await requestCustomerPortalBooking(
         tenantSlug,
         {
           serviceId: selectedService.id,
           startsAt: combined.toISOString(),
           notes: fullNotes,
+          idempotencyKey: bookingIdempotency.current.key,
         },
         { customerToken },
       );
 
-      const nextBalance = Math.max(0, currentCreditBalance - 1);
+      // Customer portal requests are created as PENDING. Do not debit credits
+      // or present the appointment as confirmed until the server atomically
+      // reserves the credit and confirms the booking.
       setConfirmedBooking(booking);
+      bookingIdempotency.current = null;
       setStep("success");
-      onSuccess(booking, nextBalance);
+      onSuccess(booking, currentCreditBalance);
     } catch (err) {
       setError(
         err instanceof Error
@@ -212,7 +227,7 @@ export function GuidedMakeupBookingModal({
       `DTEND:${formatIcsDate(end)}`,
       `SUMMARY:${selectedService.name} - ${tenantName}`,
       `DESCRIPTION:Atendimento agendado via Crédito de Reposição KOVIAN. Estabelecimento: ${tenantName}`,
-      "STATUS:CONFIRMED",
+      `STATUS:${confirmedBooking.status === "CONFIRMED" ? "CONFIRMED" : "TENTATIVE"}`,
       "END:VEVENT",
       "END:VCALENDAR",
     ].join("\r\n");
@@ -279,7 +294,7 @@ export function GuidedMakeupBookingModal({
             </div>
             <h2 id="guided-makeup-title" style={{ fontSize: "20px", fontWeight: 850, margin: 0, color: "#0f172a", letterSpacing: "-0.02em" }}>
               {step === "success"
-                ? t("Atendimento Agendado!", "Appointment Confirmed!")
+                ? t("Solicitação Enviada", "Request Submitted")
                 : t("Agendar com Crédito de Reposição", "Book with Make-up Credit")}
             </h2>
           </div>
@@ -378,7 +393,7 @@ export function GuidedMakeupBookingModal({
                     {t("Saldo disponível para esta sessão:", "Balance for this session:")}
                   </strong>
                   <span style={{ fontSize: "11px", opacity: 0.9 }}>
-                    {t("1 crédito será deduzido sem custo financeiro", "1 credit will be deducted without financial charge")}
+                    {t("O crédito só será debitado após confirmação do estabelecimento.", "The credit is deducted only after the business confirms.")}
                   </span>
                 </div>
               </div>
@@ -460,9 +475,9 @@ export function GuidedMakeupBookingModal({
             {/* Projection indicator */}
             {selectedService && (
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 14px", background: "#f8fafc", borderRadius: "10px", fontSize: "12px", color: "#475569" }}>
-                <span>{t("Saldo projetado após o agendamento:", "Projected balance after booking:")}</span>
+                <span>{t("Saldo atual (não debitado):", "Current balance (not deducted):")}</span>
                 <strong style={{ color: "#004C4A", fontSize: "13px" }}>
-                  {Math.max(0, currentCreditBalance - 1)} {t("crédito(s) restante(s)", "credit(s) remaining")}
+                  {currentCreditBalance} {t("crédito(s)", "credit(s)")}
                 </strong>
               </div>
             )}
@@ -735,8 +750,8 @@ export function GuidedMakeupBookingModal({
               <div>
                 <strong>{t("Política de Reposição:", "Make-up Policy:")}</strong>{" "}
                 {t(
-                  "Este agendamento consome 1 crédito imediatamente. Caso precise cancelar posteriormente, faça-o com pelo menos 2 horas de antecedência para manter o direito a um novo crédito.",
-                  "This appointment consumes 1 credit immediately. If you need to cancel later, do so at least 2 hours in advance to retain a make-up credit.",
+                  "O crédito só será debitado após a confirmação do estabelecimento. A política de cancelamento e reposição será aplicada pelo servidor.",
+                  "The credit will only be deducted after the business confirms. Cancellation and make-up rules are enforced by the server.",
                 )}
               </div>
             </div>
@@ -818,12 +833,14 @@ export function GuidedMakeupBookingModal({
 
             <div>
               <h3 style={{ fontSize: "18px", fontWeight: 800, color: "#004C4A", margin: "0 0 6px" }}>
-                {t("Reposição Confirmada com Sucesso!", "Make-up Booking Confirmed!")}
+                {confirmedBooking?.status === "CONFIRMED"
+                  ? t("Reposição Confirmada!", "Make-up Booking Confirmed!")
+                  : t("Solicitação de reposição enviada", "Make-up request submitted")}
               </h3>
               <p style={{ fontSize: "13px", color: "#64748b", margin: 0, lineHeight: 1.5 }}>
                 {t(
-                  "Seu horário foi reservado. O crédito foi debitado do seu saldo e o atendimento já está sincronizado com a agenda do estabelecimento.",
-                  "Your slot has been reserved. The credit was deducted from your balance and the appointment is synced with the business schedule.",
+                  "Sua solicitação foi recebida e aguarda confirmação do estabelecimento. Seu crédito ainda não foi debitado.",
+                  "Your request was received and is awaiting business confirmation. Your credit has not been deducted.",
                 )}
               </p>
             </div>
@@ -851,15 +868,15 @@ export function GuidedMakeupBookingModal({
                 </strong>
               </div>
               <div>
-                <span style={{ color: "#64748b" }}>{t("Saldo Restante:", "Remaining Balance:")}</span>{" "}
+                <span style={{ color: "#64748b" }}>{t("Saldo atual:", "Current balance:")}</span>{" "}
                 <strong style={{ color: "#008F78" }}>
-                  {Math.max(0, currentCreditBalance - 1)} {t("crédito(s)", "credit(s)")}
+                  {currentCreditBalance} {t("crédito(s)", "credit(s)")}
                 </strong>
               </div>
             </div>
 
             <div style={{ display: "grid", gap: "10px", marginTop: "6px" }}>
-              <button
+              {confirmedBooking?.status === "CONFIRMED" && <button
                 type="button"
                 onClick={handleDownloadIcs}
                 style={{
@@ -879,7 +896,7 @@ export function GuidedMakeupBookingModal({
               >
                 <Download size={14} />
                 <span>{t("Adicionar à minha Agenda (.ics)", "Add to Calendar (.ics)")}</span>
-              </button>
+              </button>}
 
               <button
                 type="button"

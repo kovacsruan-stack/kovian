@@ -1,3 +1,342 @@
+# Continuidade técnica — 10/11/2026 (rodada adicional)
+
+## Alterações
+- Financeiro autenticado recebeu tema grafite/índigo/violeta responsivo, mantendo dados reais do ledger e agrupamento por moeda.
+- MyDayPanel ganhou proteção contra respostas assíncronas obsoletas em troca de tenant/identidade e desmontagem.
+- Adicionados contratos de regressão para tema Financeiro e ciclo de vida do dashboard.
+
+## Evidências
+- Frontend: npm run check aprovado; TypeScript/Vite OK; 436/436 testes Node.
+- API: Maven Wrapper clean verify; 328 testes, 0 falhas, 0 erros, 4 ignorados.
+- Contratos: 2 produtos, 5 contratos, 33 módulos.
+- git diff --check: aprovado.
+- JAR de validação gerado apenas em apps/api/target; não instalado/distribuído.
+- PostgreSQL 16 descartável: **370 testes, 0 falhas, 0 erros, 2 ignorados**; migrations V1–V41, papéis restritos, membership do release manager e FORCE RLS em todas as tabelas de aplicação + 7 tabelas do Update Center validados. Container removido ao final.
+
+## Preservação e bloqueios
+- Branch feat/kovian-private-windows-desktop, HEAD 20296a22a1df preservados.
+- Working tree extensa e dirty preservada; nenhuma limpeza, staging, commit, push, merge ou troca de branch.
+- Banco persistente não foi acessado para escrita; nenhuma migration aplicada.
+- Desktop instalado, backend em execução, serviços e integrações externas não foram reiniciados ou modificados.
+- MFIT permanece plataforma independente; nenhuma chamada externa de escrita foi executada.
+- Pendentes: homologação visual WebView2, integração PostgreSQL descartável, fluxo de backup/restore e instalação/upgrade/rollback, toolchain MSVC para testes/build Rust se ainda ausente, assinatura Authenticode e autorização OAuth/MCP oficial do MFIT.
+
+## Percentuais
+- Maturidade técnica global: 82% (estimativa anterior mantida; não equivale a aceite operacional).
+- Prontidão operacional/release: 60% (sem avanço de homologação/assinatura nesta rodada).
+- Integração MFIT: 48% (sem autorização/transportes oficiais novos).
+
+---
+
+# Continuidade técnica — 10/11/2026 08:38
+
+## Estado verificado nesta sessão
+
+- Repositório: `D:\GitHub\kovian`.
+- Branch: `feat/kovian-private-windows-desktop`.
+- HEAD preservado: `20296a22a1df` (`20296a22a1df299a83ca9ae5603d1af7dd9bc4a8`).
+- Working tree: 0 staged, 77 unstaged e 200 untracked; alterações preexistentes preservadas. Nenhum reset, clean, stash, checkout, commit, push ou merge.
+- Maven `clean verify`: **315 testes, 0 falhas, 0 erros, 4 ignorados**.
+- Integração PostgreSQL 16 descartável: **357 testes, 0 falhas, 0 erros, 2 ignorados**; migrations V1–V41, papéis restritos, membership do release manager e FORCE RLS validados. O container temporário foi removido.
+- Frontend: **408/408 testes**, TypeScript aprovado e Vite compilou 1.628 módulos.
+- Contratos de plataforma: 2 produtos canônicos, 5 contratos e 33 módulos registrados.
+- `git diff --check` e `cargo fmt --check` aprovados.
+- `cargo test` não foi concluído: o host não possui o linker MSVC `link.exe`/Visual C++ Build Tools. É bloqueio do toolchain local, não falha de teste Rust.
+- JAR de build local: `apps/api/target/kovian-api-0.1.0-SNAPSHOT.jar`, 66.144.519 bytes, SHA-256 `BFF8F0662720B763ACBD275414C30743285FA5B9D91AEA181D7A0D8BD393B9D3`. Não foi instalado.
+- Executável desktop existente preservado: SHA-256 `629AC0206C85ED67B6F6C0C7195D62BB716B1F3A8BBE723634CFFA7BB8BFCE27`.
+- JAR de distribuição preexistente preservado: SHA-256 `807835F365B67578E53A082E110B19C3C0EE966315E8689FE5551A7BF83E1A2C`.
+- Nenhuma migration foi aplicada ao banco persistente; nenhuma credencial foi lida ou modificada; nenhuma chamada de escrita ao MFIT foi executada.
+- Ao final, não havia container de integração temporário, listener na porta 18741 ou listener local na porta 5432. Nenhum serviço foi reiniciado.
+
+## Correções desta sessão
+
+- Financeiro IA: inadimplência agora retorna contagem e valor total de todos os documentos vencidos, mantendo apenas os 20 mais antigos no payload; `count` e `returnedCount` passaram a ter semânticas distintas.
+- Financeiro IA e Student 360: agregação de liquidações com `LEFT JOIN LATERAL` por tenant/documento, aproveitando índice composto e evitando agregação global.
+- Cofre DPAPI: chamadas PowerShell têm timeout de 15 segundos, encerramento de processos descendentes, captura concorrente em thread virtual, limite de saída de 8 KB e nenhum arquivo temporário com material descriptografado.
+- MFIT: cenário de integração corrigido para não criar prévia de mutação usando capacidade read-only; novo teste assegura HTTP 400 e zero chamadas JDBC.
+- Documentação: README desktop alinhado às 42 migrations presentes no repositório e aos 9 slots do cofre; auditoria detalhada em `docs/audits/KOVIAN_2.0_FINANCE_DPAPI_HARDENING_20261110.md`.
+
+## Próximos bloqueios para concluir
+
+1. Disponibilizar Visual C++ Build Tools/MSVC linker no host e concluir `cargo test` + build Tauri Windows.
+2. Executar homologação de instalação limpa, atualização, rollback e recuperação em ambiente isolado; não substituir a instalação do Studio RK antes do aceite.
+3. Homologar o backend com dados de teste em PostgreSQL descartável e validar backup/restauração ponta a ponta.
+4. Concluir autorização OAuth/MCP servidor-a-servidor e schemas oficiais do MFIT. MFIT continua plataforma independente; KOVIAN mantém somente integração autorizada e governada.
+5. Assinatura Authenticode e provisionamento seguro das chaves/endpoint de distribuição permanecem pendentes.
+
+## Percentuais de acompanhamento
+
+- Maturidade técnica global: **82%** — última estimativa consolidada; não recalculada integralmente nesta sessão.
+- Prontidão operacional/release: **60%** — instalação/upgrade/rollback final, MSVC/Tauri e assinatura continuam pendentes.
+- Integração MFIT: **48%** — governança e testes evoluíram; OAuth, transporte real e homologação oficial continuam pendentes.
+
+---
+
+# Atualização de continuidade — 09/11/2026 17:05
+
+## Estado verificado nesta sessão
+
+- Repositório local: D:\GitHub\kovian
+- Branch: feat/kovian-private-windows-desktop
+- HEAD preservado: 20296a22a1df299a83ca9ae5603d1af7dd9bc4a8
+- O trabalho existente permaneceu no working tree; não houve reset, clean, stash, checkout, commit, push ou merge.
+- O frontend passou por build TypeScript/Vite e 381 testes Node, sem falhas.
+- A API passou por 308 testes Maven, sem falhas ou erros; 4 testes foram ignorados pelas condições existentes da suíte.
+- Validação de contratos: 5 contratos e 33 módulos registrados.
+- API local: HTTP 200.
+- git diff --check: aprovado.
+
+## Evolução desta sessão
+
+- Composer nativo de fichas no Treinador Ruan IA com prescrições completas e rascunho KOVIAN.
+- Prévia MFIT local explicitamente identificada como não executada no provedor.
+- Conexão MFIT padrão provisionada por tenant no MCP persistente.
+- Status do MFIT no Treinador Ruan ligado ao estado MCP e ao cofre DPAPI.
+- Aprovação e reconciliação com transições de estado concorrentes protegidas.
+- Chaves idempotentes removidas das respostas JSON e da interface.
+- Cancelamento idempotente sem depender da janela de 50 operações.
+- Documentação técnica atualizada em docs/audits/KOVIAN_2.0_MFIT_WORKOUT_COMPOSER_20261109.md e docs/integrations/MFIT_MCP_CONNECTION.md.
+
+## Banco de dados e release
+
+- PostgreSQL persistente do Desktop: Flyway V38.
+- Preflight somente leitura: 76 tabelas públicas, todas com RLS e FORCE RLS; zero migrações falhas.
+- Limite aprovado para migração controlada: V41. V42 permanece fora do escopo aprovado.
+- Nenhuma migration foi executada e nenhum dado persistente foi alterado.
+- O backend em execução não foi reiniciado e o instalador não foi substituído.
+- O MFIT ainda depende de autorização OAuth independente e validação real de ferramentas/schemas; nenhuma escrita externa foi realizada.
+
+## Percentuais de acompanhamento
+
+- Maturidade técnica global: 82% (última estimativa global documentada em KOVIAN_2.0_EXECUTION_SESSION_20261109.md; não recalculada integralmente nesta sessão).
+- Prontidão operacional/release: 60% (estimativa da última auditoria; assinatura, instalação limpa/upgrade e aceite final permanecem pendentes).
+- Fluxo nativo de preparação e governança MFIT: 48%.
+
+A estimativa MFIT é específica desse fluxo e não substitui o percentual global. A integração externa real ainda não está concluída.
+
+---
+## Estado verificado após PROMPT 36 — 2026-11-08
+
+> **Situação atual:** build e testes automatizados avançaram; homologação operacional do instalador ainda está em execução. Não considerar este estado como autorização para usar dados reais do Studio RK.
+
+### Evidências concluídas nesta rodada
+- `npm run check`: build TypeScript/Vite e suíte Node concluídos com exit code 0.
+- Testes focados de Update Center, assinatura Minisign, cenários E2E e desktop: 43/43 aprovados; a suíte específica `private-desktop-contract` também passou após adicionar o contrato do novo script de QA.
+- PostgreSQL 16 descartável: Maven `clean verify` com **307 testes, 0 falhas, 0 erros, 0 ignorados**; migrations V1–V38; cobertura FORCE RLS completa verificada pelo script; role `kovian_app` restrita; role de release manager NOLOGIN; container removido ao final.
+- Rust: `cargo fmt --check` aprovado e `cargo test --locked` compilado/executado com sucesso (o binário não contém testes unitários Rust definidos).
+- Scripts PowerShell de build, integração PostgreSQL e inicialização desktop passaram pelo parser.
+
+### Correções desta rodada
+- Origem CORS `http://tauri.localhost` adicionada para WebView Tauri no Windows.
+- Script de integração atualizado para exigir V38, exatamente 38 migrations SQL e cobertura FORCE RLS de todas as tabelas públicas da aplicação.
+- Bootstrap desktop deixou de criar role desnecessária com `BYPASSRLS`.
+- Resolução de recursos do bundle Tauri alinhada à estrutura real `_up_` (JAR, Java 21, script PostgreSQL e Compose).
+- Launcher deixou de confiar em qualquer processo que responda HTTP 200 na porta da API; conflito de porta agora falha fechado para não entregar token de sessão a um processo local não identificado.
+- Gerador de manifesto agora exige artefato local, chave pública Minisign e verificação criptográfica efetiva em toda publicação; URL HTTPS deve ser explícita, válida e sem credenciais/fragmento.
+- Build dos instaladores passa a executar `mvn clean verify` e `npm run check`, e armazena os pacotes em `artifacts/installers/` fora do diretório `dist/` recriado pelo Vite.
+- Criado `scripts/verify-windows-installer.ps1` para extração/instalação isolada, runtime Java, boot do JAR, PostgreSQL descartável, autenticação desktop, anti-replay, migrations e RLS.
+
+### Bloqueios ainda abertos
+- Build final MSI/NSIS e teste do JAR extraído contra PostgreSQL descartável ainda precisam concluir.
+- MSI/EXE permanecem sem assinatura Authenticode comercial.
+- Auto-update público não está habilitado: endpoint e chaves reais de distribuição não foram provisionados; a instalação privada mantém updater desabilitado.
+- Evolution API continua sendo apenas um adaptador HTTP testado; não há fluxo completo de outbox, webhook, configuração multi-tenant e cobrança/aviso integrado ao produto.
+- Não foi autorizada instalação operacional nem uso dos bancos persistentes do Studio RK.
+
+---
+
+## KOVIAN Auto Update Engine (`PROMPT 23`) — 2026-11-07
+
+- **Mecanismo Completo de Atualização Automática Desktop Windows (Tauri 2)**:
+  - Implementado o ciclo de vida completo de atualização para o aplicativo desktop privado do Studio RK via `tauri-plugin-updater` em `src-tauri`.
+  - Canais de distribuição configuráveis: **STABLE** (produção oficial) e **PREVIEW/BETA** (pré-lançamento).
+  - Endpoints de consulta privada parametrizados: `https://releases.kovian.internal/desktop/stable/{{target}}/{{current_version}}/latest.json`.
+- **Assinatura Digital Criptográfica Minisign Ed25519**:
+  - Implementado utilitário nativo `scripts/tauri-signature-tool.mjs` para geração de chaves Minisign Ed25519, assinatura de artefatos e validação constante em tempo real, sem dependências externas.
+  - Rejeição determinística e fail-closed de pacotes adulterados, hashes SHA-256 divergentes e assinaturas violadas.
+- **Gerador de Manifesto de Release (`scripts/generate-update-manifest.mjs`)**:
+  - Implementadas todas as 10 regras de governança exigidas: validação SemVer 2.0.0, anti-downgrade, cálculo de SHA-256, descoberta automática de `.sig`, coerência de versão/nome, allowlist de canais e HTTPS estrito.
+- **Preservação de Dados e Política Expand-and-Contract (Seção 11)**:
+  - Criados `scripts/verify-update-db-safety.mjs` e `scripts/verify-update-db-safety.ps1` que garantem que o instalador desktop nunca execute migrações destrutivas na base de dados.
+  - Validação estrita de compatibilidade de schema Flyway (`V30`/`V31`) combinada com backup integral pré-atualização validado por SHA-256.
+- **Interface Visual de Atualização e Governança (`AutoUpdateSettingsPanel.tsx`)**:
+  - Painel montado na área de Configurações/Gestão (`src/AuthGate.tsx`, `data-module="management"`).
+  - Apresenta resumo de versões dos componentes (Desktop, Frontend, Backend, Contrato, Flyway), seletor de canais com aviso de risco, indicador de chave Minisign, progresso de instalação, histórico de auditoria e proteção de reinício em sessão ativa (`RESTART_BLOCKED_ACTIVE_SESSION`).
+- **Servidor Mock de Distribuição (`scripts/mock-update-server.mjs`)**:
+  - Servidor HTTP leve para validação de cenários `200` (atualização disponível), `204` (já na versão mais recente), `404` (canal/recurso ausente) e `500` (falha transitória).
+- **Pipeline de CI/CD Integrado (`.github/workflows/windows-desktop-build.yml`)**:
+  - Suporte a `workflow_dispatch` parametrizado por canal (`STABLE` ou `PREVIEW`) e geração do manifesto `latest.json`.
+- **Validação de Qualidade e Homologação**:
+  - Suíte Node automatizada: **264/264 testes aprovados** com 9 testes dedicados ao auto-update em `tests/auto-update-engine.test.mjs`.
+  - Frontend TypeScript/Vite: compilado com sucesso sem erros.
+  - Relatório de auditoria publicado em `docs/audits/KOVIAN_AUTO_UPDATE_PROMPT_23.md`.
+
+---
+
+
+
+- **Eliminação Completa de Dados Fictícios (Prioridade Zero)**:
+  - Eliminados todos os números e textos simulados (`127 alunos ativos`, `24 atendimentos`, `R$ 28.750`, `92% meta`, `87% frequência`, nomes fictícios como "Carlos Mendes" e "Juliana Souza").
+  - Quando os dados estão vazios, o sistema exibe `0`, "R$ 0,00", "0%", "Não configurada" e mensagens semânticas de estado vazio (*empty states*), mantendo total fidelidade aos dados persistidos.
+- **Painel Meu Dia (`MyDayPanel.tsx`) 100% Integrado à API e Banco**:
+  - `Alunos Ativos`: calculado em tempo real a partir de `listCustomers(tenantSlug)` com status `ACTIVE`.
+  - `Atendimentos de Hoje`: calculado a partir de `listBookings(tenantSlug)` e categorizado em presencial e online pelos tipos reais dos serviços agendados para hoje.
+  - `Financeiro do Mês`: soma real dos recebimentos liquidados do mês corrente via `listFinanceDocuments(tenantSlug)` (`kind == RECEIVABLE && status IN (SETTLED, PARTIALLY_SETTLED)`).
+  - `Meta do Mês`: configurável pelo operador e persistida isoladamente por tenant em `localStorage` (`kovian:monthly-goal:<tenantSlug>`). Exibe "Não configurada" quando ausente e porcentagem de progresso real quando definida.
+  - `Desempenho dos Alunos`: frequência média real dos últimos 30 dias calculada via bookings `COMPLETED` vs `NO_SHOW`.
+  - `Check-in/Falta da Agenda`: atualização do estado da interface garantida somente após confirmação do backend (`updateBookingStatus`). Tratamento de erros exibido amigavelmente sem estados visuais falsos.
+  - `Próximas Ações`: geradas dinamicamente com base em mensalidades em aberto vencidas, alunos ativos sem avaliação física há mais de 60 dias e alunos faltantes nos últimos 7 dias.
+- **Avaliações Físicas (`PhysicalAssessmentsPanel.tsx` e `TrainerModuleController.java`)**:
+  - Integradas integralmente à tabela `trainer_physical_assessments` (schema `V30`) com persistência real via `listTrainerAssessments` e `createTrainerAssessment`.
+  - Implementadas equações reais de Jackson-Pollock 3 Dobras, 7 Dobras e Bioimpedância com cálculo de densidade corporal ($D$), fórmula de Siri ($\%G$) e cálculo automático de IMC no backend.
+  - Modal de comparativo entre avaliações físicas reais do aluno selecionado.
+- **Módulo de Nutrição (`NutritionModulePanel.tsx`)**:
+  - Eliminado o silenciamento de erros (`.catch(() => [])`).
+  - Implementadas fórmulas metabólicas individuais Mifflin-St Jeor para TMB e GET.
+  - Validação rigorosa de registro profissional CRN (`^CRN-[0-9]{1,2}[ /A-Z0-9-]{2,20}$`) e rastreabilidade de auditoria.
+- **Relatórios Gerenciais (`ReportsModulePanel.tsx`)**:
+  - Implementada filtragem temporal real (mês atual, último trimestre de 90 dias, ano atual e intervalo de datas personalizado).
+  - Nova aba "Financeiro & Faturamento" conectada aos documentos contábeis do tenant com métricas de receitas, inadimplência e despesas.
+  - Exportação CSV íntegra para alunos, treinamentos, financeiro e distribuição por modalidades.
+- **TopBar, Busca Global e Diagnóstico do Desktop**:
+  - Busca unificada e debounced no TopBar integrando a pesquisa global do workspace.
+  - Central de notificações alimentada com pendências operacionais reais.
+  - Monitoramento contínuo de integridade da API via `/actuator/health` refletindo dinamicamente status "Online" ou "Offline".
+  - Diagnóstico transparente de inicialização do backend local no Tauri (`src-tauri/src/main.rs`) com captura de erros de JAR ausente ou JRE/JDK 21 não disponível no PATH.
+- **Validação de Qualidade**:
+  - Suíte Node: **255/255 testes aprovados (0 falhas, 0 erros)**.
+  - Suíte Maven Java: **218/218 testes aprovados (0 falhas, 0 erros, 0 ignorados)**.
+  - Build Vite / TypeScript: **1.609 módulos compilados sem erros em 5.54s**.
+  - `git diff --check`: 0 erros.
+
+---
+
+## Conclusão e Evolução Integral dos 24 Blocos do KOVIAN (`PROMPT MESTRE`) — 2026-11-07
+
+- **Execução e Consolidação da Matriz dos 24 Blocos de Desenvolvimento**:
+  - Estruturada a governança completa dos 24 blocos divididos em 9 fases em [`docs/ROADMAP_24_BLOCKS.md`](ROADMAP_24_BLOCKS.md) e [`docs/EXECUTION_STATE.md`](EXECUTION_STATE.md).
+  - Percentual global ponderado calculado em **93,16%** com base em entregáveis técnicos reais e testados.
+- **Investigação e Resolução da Falha em `tests/security-rls-migrations.test.mjs:103`**:
+  - Regularizada a verificação de anotação para reconhecer tanto o formato simples `@TenantScoped` quanto o totalmente qualificado `@com.kovian.api.tenant.TenantScoped` em `SaasBillingController.java` e `StripeBillingController.java`. Suíte Node 100% verde (**242/242 testes aprovados**).
+- **Decisão Arquitetural de Banco de Dados (`ADR-003`)**:
+  - Publicada [`docs/adr/ADR-003-DATABASE-SELECTION-SQLITE-VS-POSTGRESQL.md`](adr/ADR-003-DATABASE-SELECTION-SQLITE-VS-POSTGRESQL.md), fundamentando a permanência do PostgreSQL 16.15 como fonte canônica da verdade ACID combinada com o Outbox Durável no cliente Tauri (`%LOCALAPPDATA%\KOVIAN\outbox\hybrid-outbox.v1.json`) para operação offline-first.
+- **Publicação do Acervo Técnico de Referência**:
+  - Publicados [`docs/ARCHITECTURE.md`](ARCHITECTURE.md), [`docs/SECURITY.md`](SECURITY.md), [`docs/TESTING.md`](TESTING.md), [`docs/ROADMAP_24_BLOCKS.md`](ROADMAP_24_BLOCKS.md) e [`docs/EXECUTION_STATE.md`](EXECUTION_STATE.md).
+
+---
+
+## Auditoria Integral, Consolidação Arquitetural, Hardening e Homologação End-to-End do Studio RK (`PROMPT 13`) — 2026-11-07
+
+- **Hardening de Escopo Transacional `@TenantScoped` nos 34 Controllers**:
+  - Auditados todos os 34 `@RestController` da API e adicionado `@TenantScoped` em `KoviAiAssistantController`, `KoviToolController`, `TenantBrandingController` e nos métodos autenticados de workspace de `TenantTeamInvitationController`, `SaasBillingController` e `StripeBillingController`, protegido por teste de contrato em `tests/security-rls-migrations.test.mjs`.
+- **Correção Crítica em Banco PostgreSQL 16 Real (`TrainerModuleController.recordAudit`)**:
+  - Corrigido o erro `25P02` (`current transaction is aborted`) causado pela inserção de `String` na coluna `resource_id` (`UUID`) de `tenant_audit_events`. Agora `recordAudit` converte identificadores UUID válidos para `java.util.UUID` e grava referências textuais em `metadata` (`CAST(? AS jsonb)`).
+- **Reconciliação Governada MFIT e Reprocessamento de Outbox `DEAD_LETTER`**:
+  - Implementados `GET /api/tenants/{tenantSlug}/trainer/mfit/reconciliation`, `POST /api/tenants/{tenantSlug}/trainer/mfit/operations/{operationId}/reconcile` (rastreando `MFIT_ORIGIN` vs `KOVIAN_ORIGIN` e estados `SYNCHRONIZED`, `PENDING`, `CONFLICT_DETECTED`, `REJECTED`) e `POST /api/tenants/{tenantSlug}/trainer/sync/dead-letter/{idempotencyKey}/reprocess` + `requeueDeadLetterHybridOutboxCommand` (`desktopBridge.ts`).
+- **Homologação End-to-End dos Cenários 1–8 do Studio RK, `EXPLAIN ANALYZE` e Upgrade `Versão A -> Versão B`**:
+  - Adicionado `studioRkEndToEndScenariosAndExplainAnalyzePerformanceAreHomologatedInRealPostgres` em `TenantRlsPostgresIntegrationTest.java` e expandido `DesktopLocalAuthAndVaultTest.java` para validar persistência pós-restart (`1.0.0 -> 1.2.0`) e preservação do cofre DPAPI.
+  - Suíte completa aprovada: **242/242 testes Node** + **245/245 testes JUnit/PostgreSQL 16.15 real (0 falhas, 0 erros, 0 ignorados)**.
+  - Indicadores separados calculados em [`docs/audits/KOVIAN_AUDIT_PROMPT_13.md`](audits/KOVIAN_AUDIT_PROMPT_13.md): **Indicador A (Maturidade Técnica) = 95,10%** e **Indicador B (Prontidão Operacional) = 91,80%**.
+
+---
+
+## Fechamento de Bloqueios, Homologação Real, Hardening Final e KOVIAN Auto Update (`PROMPT 12`) — 2026-11-07
+
+- **Homologação Real em PostgreSQL 16.15 (`V1`–`V30` + RLS)**:
+  - Desbloqueado o daemon do Docker Desktop (`v29.8.0`) no host Windows e corrigido o race condition de inicialização TCP (`pg_isready -h 127.0.0.1` + `psql -h 127.0.0.1`) em `scripts/run-postgres-integration.ps1` e `scripts/verify-kovian-postgres-backup.ps1`.
+  - Executado `.\scripts\run-postgres-integration.ps1` contra PostgreSQL 16.15 real: **30/30 migrações Flyway (`V1`–`V30`) validadas e aplicadas a partir de banco vazio**, **244/244 testes JUnit + integração aprovados (0 falhas, 0 ignorados)**, incluindo `TenantRlsPostgresIntegrationTest` expandido (SELECT, INSERT, UPDATE, DELETE cruzados, JOIN indireto, pool reuse e constraints `V29`/`V30`).
+- **Drill Completo de Backup & Restauração (`KVN2` `AES-256-GCM`) em PostgreSQL 16.15 Real**:
+  - Executados `scripts/backup-kovian-postgres.ps1` e `scripts/verify-kovian-postgres-backup.ps1` contra container PostgreSQL 16.15 real com dados sintéticos: `RestoreVerified = True`, `FlywayVersion = 30`, `TenantRows = 1` tanto para `.dump` quanto para `.dump.aes256gcm`, além de rejeição comprovada de senha incorreta, byte adulterado e arquivo `.partial`.
+- **Novo Módulo Oficial: `KOVIAN Auto Update` (`KovianAutoUpdateService.java`, `DesktopRuntimeController.java`, `src-tauri/src/main.rs`, `TrainerModulePanel.tsx`)**:
+  - Implementado mecanismo governado de atualização com transporte estrito `HTTPS`, assinatura criptográfica `Ed25519` + `SHA-256`, proteção anti-downgrade (`DOWNGRADE_BLOCKED`), validação de compatibilidade cruzada (`Desktop`, `Frontend`, `Backend`, `API Contract 2026-11-v2`, `DB V30`), canais `STABLE` e `BETA`, proteção de sessão crítica (`RESTART_BLOCKED_ACTIVE_SESSION`), adiamento (`INSTALL_LATER`), rollback em falha de instalação (`INSTALL_FAILED_ROLLED_BACK`) e histórico persistido, coberto por 11 cenários automatizados.
+- **Documentação e Scripts Operacionais**:
+  - Criados [`docs/audits/KOVIAN_AUDIT_PROMPT_12.md`](audits/KOVIAN_AUDIT_PROMPT_12.md), [`docs/WINDOWS_DESKTOP_AND_AUTO_UPDATE.md`](WINDOWS_DESKTOP_AND_AUTO_UPDATE.md) e `scripts/setup-windows-tauri-toolchain.ps1`.
+  - Percentual real recalculado com base em evidências executáveis: **91,00% ponderado** (**242/242** testes Node + **244/244** testes JUnit/PostgreSQL 16.15 aprovados).
+
+---
+
+## Auditoria Forense, Hardening e Validação de Produção (`PROMPT 11`) — 2026-11-07
+
+- **Fotografia Forense do Git e `.gitignore`**:
+  - Explicada a diferença entre `10` itens em `git status --short` (que agrupa 2 diretórios não rastreados contendo 5 arquivos + 8 arquivos avulsos) e `13` arquivos individuais em `git ls-files --others --exclude-standard`.
+  - Corrigido `.gitignore` (`!.env.*.example` e `!**/.env.*.example`) para que `.env.cloud.example` não seja ocultado pela regra `.env.*`.
+- **Correções Críticas de Banco (`V29`/`V30`) e RLS**:
+  - Incluído `'NUTRITION_ORGANIZATION'` na constraint `chk_trainer_ai_routing_task_type` (`V29` e `V30`).
+  - Fortalecida `chk_nutrition_plan_approved_requires_nutritionist` em `V30` com validação regex de CRN (`^CRN-[0-9]{1,2}[ /A-Z0-9-]{2,20}$`) e adicionadas colunas `sequence_number`, `retry_count` e status `'DEAD_LETTER'` em `hybrid_client_sync_ledger`.
+  - Expandido `TenantRlsPostgresIntegrationTest.java` para cobrir isolamento RLS cruzado sobre `trainer_student_profiles`.
+- **Hardening de Segurança (`WindowsDpapiCredentialVault` e Backups `KVN2` `AES-256-GCM`)**:
+  - `WindowsDpapiCredentialVault.java` endurecido para operar **fail-closed** (recusa sobrescrever `master.key.dpapi` corrompido ou fazer fallback para `master.key.bin` em texto puro no Windows), trafegar material de chave via `stdin` (`[Console]::In.ReadLine()`) em vez de argumentos de linha de comando, gravar `master.key.dpapi` atomicamente via `.tmp` e zerar `byte[] raw` em memória.
+  - `scripts/backup-kovian-postgres.ps1` e `scripts/verify-kovian-postgres-backup.ps1` endurecidos com escrita atômica `.aes256gcm.partial`, rejeição de arquivos `.partial` ou truncados (`< 48 bytes`) e teste criptográfico real em `tests/operational-backup-contract.test.mjs`.
+- **Outbox Durável e Reconciliação Híbrida (`src-tauri/src/main.rs`, `desktopBridge.ts`, `TrainerModuleController.java`)**:
+  - Persistência durável em disco (`%LOCALAPPDATA%\KOVIAN\outbox\hybrid-outbox.v1.json`) via comandos Tauri `desktop_load_durable_outbox` e `desktop_save_durable_outbox`, ordenação por `sequenceNumber`, limite `MAX_HYBRID_OUTBOX_RETRIES = 5`, transição `DEAD_LETTER` e reconciliação por item (`reconcileHybridOutboxReceipts` validando `verifiedState`).
+- **Auditoria e Correção Matemática do Financeiro Gerencial (`EnterpriseFinanceController.java`)**:
+  - Corrigidos 5 defeitos SQL/matemáticos em `managerialSummary` (`d.kind` em vez de `document_type`, `d.status IN ('OPEN', 'PARTIALLY_SETTLED')` em vez de `'ISSUED'`, subconsulta em `finance_document_settlements` em vez de `settled_amount`, inclusão de `j.status IN ('POSTED', 'REVERSED')` para abater estornos, filtro `status = 'ACTIVE'` em `customers` e remoção do `try/catch` silencioso em `queryScalarDecimal`), com 2 novos testes unitários determinísticos em `EnterpriseFinanceControllerTest.java`.
+- **Validação Completa**:
+  - Frontend + Contratos Node: **241/241 testes Node aprovados, 0 falhas**, build de produção concluído (1.601 módulos) e `npm audit` com **0 vulnerabilidades**.
+  - Backend Java 21: **204/204 testes JUnit aprovados, 0 falhas, 0 erros**.
+  - Relatório forense completo registrado em [`docs/audits/KOVIAN_AUDIT_PROMPT_11.md`](audits/KOVIAN_AUDIT_PROMPT_11.md).
+
+---
+
+## Evolução Estrutural KOVIAN Private Hybrid V2 (`PROMPT 10`) — 2026-11-06
+
+- **Segurança Local & Cloud Híbrida (`Windows DPAPI` + `AES-256-GCM`)**:
+  - `WindowsDpapiCredentialVault.java` fortalecido para proteger a chave mestra com **Windows DPAPI real** (`[Security.Cryptography.ProtectedData]::Protect` / `Unprotect` no escopo `CurrentUser`, persistida em `master.key.dpapi` com prefixo `DPAPI:CURRENT_USER:`), migrando automaticamente qualquer `master.key.bin` legado.
+  - `scripts/backup-kovian-postgres.ps1` e `scripts/verify-kovian-postgres-backup.ps1` evoluídos para criptografia autenticada **AES-256-GCM-PBKDF2-SHA256** (cabeçalho versionado `KVN2`, salt aleatório de 16 bytes, nonce único de 12 bytes e tag de autenticação de 16 bytes), preservando descriptografia retrocompatível para backups legados em `AES-256-CBC`.
+- **Evolução de Domínio (`V30`), Nutrição Inteligente, Biblioteca de Exercícios, Outbox Híbrido e Financeiro Gerencial**:
+  - Criada migração `V30__trainer_evolution_nutrition_and_hybrid_outbox.sql` com RLS ativo (`kovian_tenant_isolation`) para `trainer_exercise_catalog`, `trainer_nutrition_plans` (com constraint `chk_nutrition_plan_approved_requires_nutritionist`) e `hybrid_client_sync_ledger`.
+  - `HybridAiRouterService.java` expandido com defesa contra prompt injection (`containsPromptInjectionAttempt`), cálculo energético Mifflin-St Jeor (`calculateNutritionalTargets`) e guardrail clínico nutricional (`NUTRITION_CLINICAL_DISCLAIMER`).
+  - `TrainerModuleController.java` e `TrainerModulePanel.tsx` expandidos com endpoints e UI para Biblioteca de Exercícios (`/exercises`), Calculadora e Planos de Nutrição Inteligente (`/nutrition/calculate`, `/nutrition/plans`, `/nutrition/plans/{planId}/approve`) e Sincronização Idempotente Outbox (`/sync/batch`).
+  - `EnterpriseFinanceController.java` expandido com relatório financeiro gerencial (`/finance/reports/managerial-summary`) calculando receita por competência, caixa realizado, despesas, lucro líquido, margem percentual, contas a receber/pagar, inadimplência e ticket médio com `BigDecimal`.
+- **Topologia Private Hybrid V2 (`application-cloud.yml`, Tauri 2 & Bridge)**:
+  - Adicionados `apps/api/src/main/resources/application-cloud.yml` e `.env.cloud.example` para operação 24/7 independente do backend cloud.
+  - `src-tauri/src/main.rs` e `src/lib/desktopBridge.ts` evoluídos para suportar `KOVIAN_HYBRID_REMOTE_API_URL` (`hybrid-cloud` vs `desktop-local`) e fila de sincronização offline com backoff exponencial.
+- **Validação Automatizada**:
+  - Frontend + Contratos Node (`npm run check` + `validate-platform-contracts.mjs`): **240/240 testes Node aprovados, 0 falhas**, build de produção concluído (1.601 módulos) e 33 módulos validados.
+  - Backend Java 21 (`apps/api/mvnw.cmd test`): **200/200 testes JUnit aprovados, 0 falhas, 0 erros**.
+
+---
+
+## Consolidação Desktop Privado Windows + Módulo Nativo Treinador Ruan IA — 2026-11-06
+
+- **Suíte Node 100% verde (`238/238 PASSOU, 0 FALHAS`)**:
+  - As 13 falhas anteriores foram auditadas individualmente, classificadas e resolvidas:
+    - Regressões reais corrigidas no código: restauração das garantias de honestidade financeira em `src/AuthGate.tsx`, dependência `[locale]` e tipagem `KovianLanguage` em `src/lib/i18n.ts`, e registro dos módulos `training`, `exercise-library`, `nutrition` e `progress-tracking` em `registry/modules.yaml`.
+    - Contratos legados reconciliados com `ADR-001` e com a simplificação operacional: `tests/product-definition-contract.test.mjs`, `tests/customer-csv-import-contract.test.mjs`, `tests/customer-portal-contract.test.mjs`, `tests/platform-admin-contract.test.mjs`, `tests/market-pricing.test.mjs` e `scripts/validate-platform-contracts.mjs` (`ok: true`, 33 módulos registrados).
+  - Adicionados 4 novos contratos automatizados cobrindo autenticação local desktop, cofre de credenciais AES-256-GCM, migração `V29` com RLS e roteador híbrido de IA + adaptador MFIT.
+- **Ciclo de Vida Tauri 2 + Autenticação Local Loopback + Cofre de Credenciais (`Etapas 2 e 3`)**:
+  - `src-tauri/src/main.rs` gerencia o processo filho Spring Boot em `127.0.0.1:18741`, gera token efêmero de 256 bits (`KOVIAN_DESKTOP_SESSION_TOKEN`), expõe comandos IPC (`desktop_bootstrap_session`, `desktop_backend_health`) e encerra o processo Java em `RunEvent::Exit`.
+  - `DesktopLocalAuthService` + `DesktopLocalAuthenticationFilter` impõem socket loopback (`127.0.0.1`/`::1`), cabeçalho `X-Kovian-Desktop-Client: tauri-v2`, origem permitida, comparação em tempo constante (`MessageDigest.isEqual`) e proteção contra replay (`X-Kovian-Desktop-Timestamp` + `X-Kovian-Desktop-Nonce`).
+  - `WindowsDpapiCredentialVault` + `DesktopRuntimeController` armazenam segredos criptografados com `AES-256-GCM` em `%LOCALAPPDATA%\KOVIAN\vault` sem jamais expor segredos em texto puro.
+- **Módulo Nativo Treinador Ruan IA + Camada Governada MFIT + Roteador Híbrido de IA (`Etapas 4, 5 e 6`)**:
+  - Criada migração `V29__trainer_ruan_native_domain_and_hybrid_ai.sql` com RLS ativo (`kovian_tenant_isolation`) para `trainer_student_profiles`, `trainer_workout_plans` (com constraint `chk_trainer_workout_active_requires_confirmation`), `trainer_session_logs`, `trainer_physical_assessments`, `trainer_mfit_sync_operations` e `trainer_ai_routing_ledger`.
+  - Implementados `HybridAiRouterService` (modos `ONLINE_GEMINI`, `LOCAL_RUNTIME` em loopback e `GOVERNED_DETERMINISTIC`, com redação automática de PII e bloqueio de escopo médico), `MfitIntegrationAdapterService` (fluxo `PREVIEWED` -> aprovação humana -> `APPROVED_PENDING_TRANSPORT` com idempotência) e expansão de `TrainerModuleController` + `TrainerModulePanel.tsx`.
+- **Backup Local + Cópia Criptografada Client-Side (`Etapa 7`)**:
+  - `scripts/backup-kovian-postgres.ps1` e `scripts/verify-kovian-postgres-backup.ps1` atualizados com registro de `schemaVersion` e criptografia client-side opcional `AES-256-CBC-PBKDF2-SHA256` (`.dump.aes256`).
+- **Validação Backend Java 21 (`apps/api/mvnw.cmd test`)**:
+  - **199 testes executados, 0 falhas, 0 erros, 0 ignorados** (incluindo `DesktopLocalAuthAndVaultTest`, `TrainerModuleControllerTest` e `MfitCapabilityCatalogTest`).
+- **Bloqueios externos reais do ambiente local**:
+  - Daemon do Docker Desktop (`dockerDesktopLinuxEngine`) está parado neste host no momento da execução, impedindo a criação do container descartável PostgreSQL 16 em `scripts/run-postgres-integration.ps1`.
+  - Toolchain `cargo`/`rustc` não está instalado neste host Windows, mantendo a compilação do instalador `.msi`/`.exe` delegada ao runner Windows (`.github/workflows/windows-desktop-build.yml`).
+
+---
+
+## Validação local no Windows — 2026-11-06
+
+- Alinhado `src-tauri/tauri.conf.json` ao servidor Vite: o `devUrl` agora usa `127.0.0.1:3000`, exatamente como os scripts `dev` e `preview`; o contrato desktop também verifica a origem loopback da conexão.
+- Revalidação após o alinhamento: build frontend PASSOU; contratos focados desktop/Treinador Ruan 9/9 PASSARAM; API Maven 192/192 PASSOU; `npm audit --omit=dev` reportou 0 vulnerabilidades; `git diff --check` PASSOU.
+- Limites ainda ativos: a suíte Node completa permanece com 13 falhas a classificar; testes PostgreSQL condicionais não executaram; Cargo/Rust não estão disponíveis, então o bundle Tauri não foi compilado. Nenhum instalador ou fluxo desktop operacional foi homologado.
+- Ambiente validado pelo SentinelX no host Windows 11 x64; repositório ativo em `D:\GitHub\kovian`, branch `feat/kovian-private-windows-desktop`. O checkout anterior foi preservado em `D:\GitHub\kovian-local-preserved-20261106`; nenhuma alteração anterior foi descartada.
+- Corrigidos defeitos de compilação: regex de rota de agendamento público com escapes duplicados; declaração do estado `agendaStatusFilter`; guarda ausente no efeito de carregamento de workspaces; narrowing incorreto do idioma; referências a `CompactLanguageSwitch` inexistente removidas das duas páginas do portal; resumo do workspace sem acesso a propriedade impossível no ramo `!selected`.
+- `npm run build`: PASSOU (TypeScript + Vite; 1.601 módulos). `npm audit`: 0 vulnerabilidades após atualização compatível do Vite para 6.4.5.
+- Contratos focados desktop/Treinador Ruan: 9/9 passaram. `git diff --check`: passou.
+- API: `apps/api/mvnw.cmd test`: 192 testes, 0 falhas, 0 erros, 0 ignorados. Testes de integração que dependem de PostgreSQL reportaram 0 casos executados; portanto, esta rodada não valida persistência real, Flyway em banco descartável ou RLS end-to-end.
+- Suíte Node completa: 234 testes, 221 passaram e 13 falharam. As falhas envolvem contratos de importação CSV, portal/convites de clientes, idioma/regionalização, rotas administrativas, contratos históricos SaaS/white-label e leitura financeira. Não declarar a suíte verde; cada falha ainda precisa ser classificada como regressão ou teste obsoleto diante da direção desktop privada.
+- Build Tauri Windows não executado localmente: Rust/Cargo não estão instalados/disponíveis no PATH deste host. O workflow Windows continua sendo o caminho de compilação do bundle; nenhum instalador foi produzido nesta validação.
+- `npm ci` foi executado e as dependências ficaram instaladas no checkout ativo. Nenhum segredo, credencial MFIT, dado operacional ou banco foi alterado. Nenhum commit, push, merge ou deploy foi realizado.
+
+---
+
 ## KOVIAN Desktop privado Windows — atualização 2026-11-06
 
 - Direção de produto atualizada: aplicação privada, single-user, Windows-first; SaaS, multi-tenant e acesso operacional por navegador estão fora do escopo atual.
@@ -1108,3 +1447,149 @@ A integração não está pronta para produção. Próximos gates: enforcement d
 - Nenhuma credencial foi copiada, nenhum dado real de aluno foi importado, nenhuma escrita MFIT foi executada e nenhum deploy/merge foi realizado.
 - Validação desta atualização: os arquivos foram atualizados em commits sequenciais na branch. A suíte não foi executada nesta sessão. O único status observado no último commit foi falha do check Vercel por limite de builds da conta; não há workflow de CI associado a esse commit no retorno consultado.
 - Próximos gates: alinhar schemas oficiais MFIT; provisionar autorização do provedor; implementar cliente MCP server-side com timeouts e validação; armazenar credenciais cifradas; persistir referências externas no banco canônico; sync read-only com proveniência e reconciliação; preview/aprovação/idempotência para escritas; testes tenant-isolation e browser QA.
+
+
+## Atualização após build e homologação dos instaladores — 08/11/2026 16:11 BRT
+
+Este bloco substitui qualquer estado anterior que indique homologação de instalador ainda em execução. A auditoria independente completa está em `docs/audits/KOVIAN_2.0_AUDITORIA_FULLSTACK_20261108.md`.
+
+### Resultado atual
+- **Build MSI + NSIS:** aprovado pelo script oficial `scripts/build-windows-installer.ps1 -BundleType ALL`.
+- **Homologação E2E do pacote:** aprovada por `scripts/verify-windows-installer.ps1`. MSI passou por extração administrativa; NSIS passou por instalação silenciosa isolada. O JAR empacotado iniciou contra PostgreSQL 16 descartável, health UP, autenticação desktop fail-closed, sessão válida e proteção anti-replay aprovadas.
+- **PostgreSQL de integração:** `scripts/run-postgres-integration.ps1` aprovado em banco descartável: 310 testes, 0 falhas, 0 erros, 0 ignorados; migrations até V38; FORCE RLS em todas as tabelas; nenhuma tabela FORCE RLS sem policy; role runtime restrita; 7/7 tabelas Update Center protegidas.
+- **Artefatos:** MSI SHA-256 `5D5125BAD94FA641222AF69440B58525B98CB82A0AF67C8E9D58AF7E3FA56041`; NSIS SHA-256 `C8E6E736E5DC1CA38C3AF239B299FA8EB6549F499C75FAA7AC2FBF85E95C168D`.
+- **Assinatura:** ambos os artefatos permanecem `NotSigned` no Authenticode. O build local usa `--no-sign`.
+- **Limite de homologação:** MSI validado por extração administrativa, não por instalação MSI registrada no Windows Installer do host. NSIS teve instalação silenciosa isolada. A versão é para piloto controlado, não distribuição externa.
+
+### Pendências antes de declarar 100%
+1. Executar `cargo test --release --locked` em runner Windows com MSVC nativo. A toolchain Zig/rust-lld deste host compilou o binário Tauri, mas apresentou falha ao linkar o binário de testes por símbolos UBSan/chkstk; `cargo fmt --check` passou.
+2. Homologar instalação MSI efetiva em Windows isolado/VM.
+3. Assinar MSI/EXE com certificado Authenticode confiável antes de distribuição externa.
+4. Manter o updater desabilitado até provisionar chave Minisign e endpoint HTTPS real.
+5. Completar Evolution API no nível de produto (outbox, webhook, consentimento/opt-out, tenant config e fluxos de cobrança/declaração/confirmação); adaptador HTTP sozinho não autoriza mensagens reais.
+6. Instalação desktop ainda depende do Docker Desktop/PostgreSQL local. Homologar primeiro em máquina limpa do Studio RK e confirmar backup/restore.
+
+**Classificação:** apto para piloto controlado e assistido no Studio RK, com dados de homologação e integrações externas desabilitadas. Não apto para release geral assinada.
+
+## Auto Update Desktop — atualização de 08/11/2026
+
+- Pipeline local agora aceita `PRIVATE_FIRST_INSTALL` (padrão) e `AUTO_UPDATE` (BETA), com verificação e exportação dos pacotes Tauri `.zip` e `.zip.sig`.
+- Workflow CI não tenta mais gerar um `latest.json` sem URL/credenciais nem chama isso de publicação; valida os ZIPs assinados e os entrega como artefatos.
+- O backend desktop não tem mais chave pública de teste nem endpoint localhost como defaults.
+- O processo Tauri reporta metadados do updater incorporados no binário durante o build.
+- No perfil AUTO_UPDATE, `requireSignedVersion=true` vincula a versão anunciada à versão assinada do ZIP e mantém downgrades desabilitados.
+- Testes focados do updater: 32/32 aprovados.
+- Bloqueio restante: chaves reais, endpoint e origem HTTPS pública, release BETA aprovada no Update Center e teste de atualização em VM.
+- Runbook: `docs/operations/KOVIAN_AUTO_UPDATE_ENABLEMENT.md`.
+
+
+## Continuidade de produto e hardening nutricional — 09/11/2026 18:00 BRT
+
+### Fronteira de propriedade e integração externa
+- MFIT permanece uma plataforma de terceiros, independente do KOVIAN. O KOVIAN não controla nem modifica código, banco, infraestrutura ou regras internas do MFIT.
+- Treinador Ruan IA continua como módulo nativo do KOVIAN. A integração MFIT é somente um adaptador externo desacoplado, acessível por MCP/API oficial e autorização independente.
+- Nenhuma sessão MCP do ChatGPT foi reutilizada pelo backend; nenhuma chamada ou escrita externa no MFIT foi executada nesta etapa.
+- A indisponibilidade do MFIT não deve impedir o uso dos módulos nativos do KOVIAN.
+
+### Correção de segurança funcional no módulo Nutrição
+- Removidos valores antropométricos presumidos da calculadora: peso, altura, idade, sexo biológico, nível de atividade e objetivo precisam ser informados explicitamente.
+- O cálculo fica vinculado a um aluno selecionado; o plano só pode ser criado para o mesmo aluno usado na calculadora.
+- Qualquer alteração dos dados de cálculo invalida a estimativa anterior, impedindo reutilização de resultados desatualizados.
+- Removidos os fallbacks artificiais de peso de 70 kg, altura de 170 cm, idade de 28 anos e peso de 75 kg.
+- BMR, TDEE, meta calórica ajustada ao objetivo, macronutrientes e hidratação usam a resposta da calculadora; alterações manuais de calorias/proteína/gordura recalculam carboidratos quando não informados, com bloqueio quando proteína + gordura já excedem a meta energética. O objetivo gravado acompanha a opção escolhida.
+- Adicionada validação de limites para peso alvo, calorias, proteínas, carboidratos, gorduras e hidratação antes do envio.
+- Adicionado teste de regressão de contrato para origem dos dados e vínculo do aluno.
+- Corrigida a interpretação do objetivo FAT_LOSS no backend: agora aplica o ajuste energético de déficit previsto, coberto por teste unitário junto com manutenção.
+
+### Validação executada
+| Verificação | Resultado |
+|---|---:|
+| npm run build | Aprovado |
+| npm test | 386/386 aprovados |
+| Maven (apps/api/mvnw.cmd -q test) | 308 testes, 0 falhas, 0 erros, 4 ignorados |
+| Contratos da plataforma | 5/5 contratos; 33 módulos |
+| git diff --check | Aprovado; apenas avisos existentes de conversão LF/CRLF |
+| API local /api/health | HTTP 200, status ok |
+| Preflight PostgreSQL persistente | V38; 0 migrations com falha; 76 tabelas; 0 sem RLS; 0 sem FORCE RLS |
+
+### Limites preservados
+- Nenhuma migration foi executada. V42 continua fora do limite operacional aprovado V1–V41; banco persistente permanece em V38.
+- Nenhum dado persistente foi alterado, nenhum instalador foi executado e o KOVIAN Desktop não foi reinstalado.
+- O backend atualmente em execução não foi reiniciado; o HTTP 200 confirma a saúde do processo atual, não o carregamento das alterações locais desta etapa.
+- Nenhum commit, push, merge, checkout, reset, clean ou stash foi executado.
+- Estado Git ao final: branch feat/kovian-private-windows-desktop, HEAD 20296a22a1df299a83ca9ae5603d1af7dd9bc4a8, 75 arquivos rastreados modificados e 190 itens não rastreados. Todas as alterações preexistentes foram preservadas.
+
+### Progresso
+- A estimativa global anterior de 82% não foi recalculada nesta etapa.
+- O fluxo de integração MFIT permanece em 48%, sem incluir o trabalho nativo do KOVIAN; a conexão real depende de autorização independente do provedor.
+- A correção nutricional reduz risco de dados presumidos, mas não substitui homologação clínica, validação por nutricionista habilitado nem ativação de V42 no banco de produção.
+
+
+## Continuidade — paginação e robustez da Agenda operacional — 09/11/2026 21:58 BRT
+
+### Evolução implementada
+- A Agenda deixou de parar silenciosamente nos primeiros 200 atendimentos. O limite continua explícito por requisição, mas agora existe carregamento incremental sob demanda.
+- A paginação está disponível tanto na visualização Calendário quanto na Lista de atendimentos.
+- Cada página usa limit=200 e offset calculado a partir dos registros já carregados.
+- A concatenação remove duplicidades por ID e preserva os registros já exibidos em caso de falha na página seguinte.
+- A requisição é vinculada ao tenant, intervalo UTC derivado do fuso do workspace, subárea e ciclo de atualização; respostas atrasadas de outro contexto são descartadas.
+- O backend já ordena os registros por starts_at e id, garantindo paginação determinística para o mesmo conjunto de dados.
+- Fusos horários inválidos agora geram estado de erro controlado, sem interromper o React; o formatador não recorre ao fuso local do computador como fallback silencioso.
+- A linha do tempo mantém a faixa padrão 07:00–20:00 e se expande automaticamente para incluir atendimentos reais fora desse intervalo, respeitando o fuso do workspace.
+
+### Validação
+- npm run check: aprovado.
+- TypeScript project build e Vite production build: aprovados; 1.628 módulos transformados.
+- Suíte Node: 403 testes, 403 aprovados, 0 falhas.
+- git diff --check: aprovado.
+- Maven não foi reexecutado nesta rodada porque não houve alteração no backend Java; a última validação disponível permanece 308 testes, 0 falhas/erros e 4 ignorados.
+
+### Operação e preservação
+- A API local existente respondeu HTTP 200.
+- A instância KOVIAN Desktop e o backend empacotado em D:\GitHub\KOVIAN foram identificados como processos em execução; não foram encerrados nem substituídos.
+- Build Tauri Windows release concluído em diretório temporário isolado, sem bundle/instalador: EXE 13.407.232 bytes, SHA-256 68F2D6D26D62D152C3568451B49232DA73751607FCAB83E36DF61CD64DA0FECE. Foi usado --no-sign; o executável permanece sem assinatura Authenticode. Avisos LNK4099 de PDBs ausentes não impediram a compilação.
+- O executável isolado não foi instalado nem iniciado; a instância desktop existente permanece intocada.
+- Nenhuma migration, escrita no PostgreSQL, instalação, reinício, commit, push, merge, reset, clean ou stash foi executado.
+- MFIT continua sendo exclusivamente uma plataforma externa independente; nenhuma chamada ou escrita externa foi realizada.
+
+
+## Continuidade SentinelX — correção do Financeiro consultado pela IA — 10/11/2026 07:00 BRT
+
+### Diagnóstico baseado no ambiente real
+- A conexão SentinelX com o host Windows RUAN-NOTE foi utilizada para inspecionar diretamente `D:\GitHub\kovian`.
+- Branch preservada: `feat/kovian-private-windows-desktop`; HEAD: `20296a22a1df`; working tree já possuía 75 arquivos rastreados modificados e 196 itens não rastreados antes desta intervenção.
+- O PostgreSQL persistente do Studio RK permaneceu na versão Flyway V38. A consulta somente leitura ao catálogo confirmou que `finance_documents` possui `total_amount`, mas não possui as colunas físicas `settled_amount` e `outstanding_amount`. Os valores liquidados estão registrados em `finance_document_settlements.amount`.
+- O log anterior da API continha falhas SQL em `finance.get_monthly_summary`, com referência a coluna `settled_amount` inexistente. O processo da API não estava ativo nem havia listener na porta 18741 durante a inspeção.
+
+### Correções implementadas
+- `InternalBusinessToolsService.financeGetMonthlySummary` passou a calcular os recebimentos a partir de `finance_document_settlements` com `LEFT JOIN LATERAL` correlacionado ao tenant e documento, evitando agregação global de liquidações de outros tenants e aproveitando o índice composto existente.
+- A consulta mensal agora considera somente documentos `RECEIVABLE`, exclui documentos `VOID` e limita o valor liquidado ao total do documento, sem permitir saldo negativo.
+- `financeGetOverdueReceivables` agora calcula os valores liquidados e em aberto a partir do mesmo ledger com `LEFT JOIN LATERAL`, filtra somente recebíveis abertos/parcialmente liquidados e ordena por vencimento e ID para resultado determinístico.
+- `Student360Service.buildFinanceSection` deixou de tratar o valor bruto do documento como saldo em aberto; agora desconta as liquidações do ledger por busca correlacionada `LATERAL` e ignora documentos sem saldo residual.
+- Os totais monetários das ferramentas de IA passaram a usar `BigDecimal` até a serialização e `Locale.forLanguageTag("pt-BR")` para evitar perda de precisão binária e formatação dependente do locale da máquina.
+- A descrição da ferramenta foi alinhada ao escopo efetivamente entregue: contas a receber e valores liquidados/em aberto.
+- Foram adicionados dois testes de regressão em `InternalBusinessToolsServiceTest`, cobrindo as duas consultas e os campos reais do ledger, além de um teste em `Student360ServiceTest` para saldo parcial e classificação de atraso.
+- Backups pontuais dos arquivos editados foram preservados em `.sentinel-backups\sentinelx-20261110`.
+
+### Validação
+- `npm run check`: aprovado; TypeScript + Vite, 1.628 módulos transformados; suíte Node com 407/407 testes aprovados, zero falhas, zero ignorados.
+- Maven completo após recompilação limpa: 314 testes executados, 0 falhas, 0 erros e 4 ignorados; BUILD SUCCESS.
+- Testes direcionados após recompilação limpa: `InternalBusinessToolsServiceTest` 5/5 e `Student360ServiceTest` 6/6 aprovados.
+- Contratos da plataforma: 2 produtos canônicos, 5 contratos e 33 módulos validados.
+- PostgreSQL persistente V38: `EXPLAIN (COSTS OFF)` aprovou 3/3 consultas financeiras com `LEFT JOIN LATERAL` no schema real, sem escrita de dados; o plano utilizou `ix_finance_settlements_tenant_document` para localizar liquidações por tenant/documento.
+- Pacote Spring Boot local gerado após `clean package`: `apps/api/target/kovian-api-0.1.0-SNAPSHOT.jar`, 66.141.061 bytes, SHA-256 `2AAC6932A77ACE83FFCD894CD3F29390D12E965985CCABC3E6143C29C2FD3B09`. O JAR permaneceu apenas no diretório `target`, sem cópia para a instalação.
+- `git diff --check`: aprovado; permanecem somente avisos preexistentes de conversão LF/CRLF.
+- Rust/Cargo não estão disponíveis no PATH deste host; build Tauri não foi executado nesta rodada.
+
+### Limites e preservação
+- Nenhuma migration foi executada; o banco persistente continua em V38 e o limite operacional aprovado permanece V41. V42 não foi aplicada.
+- API local não foi iniciada nem reiniciada: não havia processo/listener ativo, e a validação de runtime precisa ocorrer em janela controlada sem alterar o banco persistente.
+- O Desktop instalado em `D:\GitHub\KOVIAN` não foi iniciado, substituído ou reinstalado. Os hashes dos binários instalados foram conferidos e permaneceram idênticos à baseline: EXE `629AC0206C85ED67B6F6C0C7195D62BB716B1F3A8BBE723634CFFA7BB8BFCE27`; JAR `807835F365B67578E53A082E110B19C3C0EE966315E8689FE5551A7BF83E1A2C`.
+- Nenhum commit, push, merge, reset, git clean, stash ou alteração em integração externa foi executado.
+- MFIT continua sendo plataforma de terceiros independente; nenhuma chamada ou escrita externa foi feita.
+
+### Pendências identificadas
+- Homologar o backend com schema compatível em ambiente descartável ou após backup/restore validado e autorização para migração.
+- Validar os fluxos financeiros contra PostgreSQL real com documentos e liquidações de teste, não apenas mocks.
+- Instalar toolchain Rust/MSVC para compilar e homologar o shell Tauri.
+- Realizar QA de ponta a ponta do executável Windows e do ciclo de instalação/atualização, mantendo a instalação atual isolada.

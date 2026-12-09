@@ -15,6 +15,9 @@ import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.time.YearMonth;
+import java.time.ZoneId;
+import java.time.DateTimeException;
 import java.util.Base64;
 import java.util.List;
 import java.util.Locale;
@@ -294,6 +297,116 @@ public class CustomerPortalController {
             UUID.fromString(profile.tenantId()), UUID.fromString(profile.customerId()));
     }
 
+    @GetMapping("/api/portal/{tenantSlug}/attendance")
+    public PortalMonthlyAttendance monthlyAttendance(
+            @PathVariable String tenantSlug,
+            @RequestParam(value = "month", required = false) String requestedMonth,
+            @RequestHeader(value = "X-Kovian-Customer-Token", required = false) String customerToken
+    ) {
+        PortalProfile profile = (customerToken != null && !customerToken.isBlank())
+                ? me(tenantSlug, customerToken)
+                : me(tenantSlug);
+        UUID tenantId = UUID.fromString(profile.tenantId());
+        UUID customerId = UUID.fromString(profile.customerId());
+        rateLimiter.enforce("portal-attendance", tenantId + ":" + customerId, 120, java.time.Duration.ofHours(1));
+
+        String timezoneId = jdbc.queryForObject(
+            "SELECT COALESCE((SELECT timezone FROM tenant_business_profiles WHERE tenant_id = ?), 'America/Sao_Paulo')",
+            String.class, tenantId);
+        ZoneId timezone;
+        try {
+            timezone = ZoneId.of(timezoneId == null || timezoneId.isBlank() ? "America/Sao_Paulo" : timezoneId);
+        } catch (DateTimeException invalidTimezone) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Workspace timezone configuration is invalid.");
+        }
+
+        YearMonth month;
+        try {
+            if (requestedMonth != null && !requestedMonth.matches("^\\d{4}-(0[1-9]|1[0-2])$")) {
+                throw new DateTimeException("Invalid month format");
+            }
+            month = requestedMonth == null ? YearMonth.now(timezone) : YearMonth.parse(requestedMonth);
+        } catch (DateTimeException invalidMonth) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Month must use the YYYY-MM format.");
+        }
+        Instant from = month.atDay(1).atStartOfDay(timezone).toInstant();
+        Instant until = month.plusMonths(1).atDay(1).atStartOfDay(timezone).toInstant();
+        Timestamp fromTimestamp = Timestamp.from(from);
+        Timestamp untilTimestamp = Timestamp.from(until);
+
+        List<PortalPlanTarget> plans = jdbc.query("""
+            SELECT plan_name, monthly_class_target
+              FROM membership_contracts
+             WHERE tenant_id = ? AND customer_id = ? AND status = 'ACTIVE'
+               AND starts_on <= ? AND (ends_on IS NULL OR ends_on >= ?)
+             ORDER BY starts_on DESC, created_at DESC
+             LIMIT 1
+            """, (rs, row) -> new PortalPlanTarget(
+                rs.getString("plan_name"), rs.getObject("monthly_class_target", Integer.class)),
+            tenantId, customerId, month.atEndOfMonth(), month.atDay(1));
+        PortalPlanTarget plan = plans.isEmpty() ? null : plans.get(0);
+
+        AttendanceCounts counts = jdbc.queryForObject("""
+            SELECT COUNT(*) FILTER (WHERE attendance_status = 'ATTENDED')::int AS attended_count,
+                   COUNT(*) FILTER (WHERE attendance_status = 'NO_SHOW')::int AS missed_count
+              FROM (
+                    SELECT CASE WHEN b.status = 'COMPLETED' THEN 'ATTENDED' ELSE 'NO_SHOW' END AS attendance_status
+                      FROM bookings b
+                     WHERE b.tenant_id = ? AND b.customer_id = ?
+                       AND b.starts_at >= ? AND b.starts_at < ?
+                       AND b.status IN ('COMPLETED', 'NO_SHOW')
+                    UNION ALL
+                    SELECT e.status AS attendance_status
+                      FROM session_enrollments e
+                      JOIN scheduled_sessions ss ON ss.tenant_id = e.tenant_id AND ss.id = e.session_id
+                     WHERE e.tenant_id = ? AND e.customer_id = ?
+                       AND ss.starts_at >= ? AND ss.starts_at < ?
+                       AND e.status IN ('ATTENDED', 'NO_SHOW')
+                   ) attendance
+            """, (rs, row) -> new AttendanceCounts(rs.getInt("attended_count"), rs.getInt("missed_count")),
+            tenantId, customerId, fromTimestamp, untilTimestamp,
+            tenantId, customerId, fromTimestamp, untilTimestamp);
+
+        List<PortalAttendanceRecord> records = jdbc.query("""
+            SELECT event_id, class_name, starts_at, ends_at, event_type, attendance_status
+              FROM (
+                    SELECT b.id AS event_id, s.name AS class_name, b.starts_at, b.ends_at,
+                           'INDIVIDUAL' AS event_type,
+                           CASE WHEN b.status = 'COMPLETED' THEN 'ATTENDED' ELSE 'NO_SHOW' END AS attendance_status
+                      FROM bookings b
+                      JOIN services s ON s.tenant_id = b.tenant_id AND s.id = b.service_id
+                     WHERE b.tenant_id = ? AND b.customer_id = ?
+                       AND b.starts_at >= ? AND b.starts_at < ?
+                       AND b.status IN ('COMPLETED', 'NO_SHOW')
+                    UNION ALL
+                    SELECT e.id AS event_id, ss.title AS class_name, ss.starts_at, ss.ends_at,
+                           'GROUP' AS event_type, e.status AS attendance_status
+                      FROM session_enrollments e
+                      JOIN scheduled_sessions ss ON ss.tenant_id = e.tenant_id AND ss.id = e.session_id
+                     WHERE e.tenant_id = ? AND e.customer_id = ?
+                       AND ss.starts_at >= ? AND ss.starts_at < ?
+                       AND e.status IN ('ATTENDED', 'NO_SHOW')
+                   ) attendance
+             ORDER BY starts_at DESC, event_id DESC
+             LIMIT 500
+            """, (rs, row) -> new PortalAttendanceRecord(
+                rs.getObject("event_id", UUID.class).toString(),
+                rs.getString("class_name"),
+                rs.getTimestamp("starts_at").toInstant().toString(),
+                rs.getTimestamp("ends_at").toInstant().toString(),
+                rs.getString("event_type"),
+                rs.getString("attendance_status")),
+            tenantId, customerId, fromTimestamp, untilTimestamp,
+            tenantId, customerId, fromTimestamp, untilTimestamp);
+
+        Integer target = plan == null ? null : plan.monthlyClassTarget();
+        Integer remaining = target == null ? null : Math.max(0, target - counts.attendedCount());
+        return new PortalMonthlyAttendance(
+            month.toString(), timezone.getId(), plan == null ? null : plan.planName(), target,
+            counts.attendedCount(), counts.missedCount(), remaining,
+            target != null && counts.attendedCount() >= target, records);
+    }
+
     @GetMapping("/api/portal/{tenantSlug}/services")
     public List<PortalServiceView> services(
             @PathVariable String tenantSlug,
@@ -329,7 +442,32 @@ public class CustomerPortalController {
         UUID tenantId = UUID.fromString(profile.tenantId());
         UUID customerId = UUID.fromString(profile.customerId());
 
-        if (req.startsAt().isBefore(Instant.now().plusSeconds(60))) {
+        String idempotencyKey = req.idempotencyKey().trim();
+        Instant startsAt = req.startsAt().truncatedTo(java.time.temporal.ChronoUnit.MICROS);
+        List<PortalBooking> previous = jdbc.query("""
+            SELECT b.id, s.name AS service_name, b.starts_at, b.ends_at, b.status,
+                   b.service_id, b.notes
+              FROM bookings b
+              JOIN services s ON s.tenant_id = b.tenant_id AND s.id = b.service_id
+             WHERE b.tenant_id = ? AND b.customer_id = ? AND b.idempotency_key = ?
+            """, (rs, row) -> new PortalBooking(
+                rs.getObject("id", UUID.class).toString(), rs.getString("service_name"),
+                rs.getTimestamp("starts_at").toInstant().toString(),
+                rs.getTimestamp("ends_at").toInstant().toString(), rs.getString("status"),
+                rs.getObject("service_id", UUID.class).toString(), rs.getString("notes")),
+            tenantId, customerId, idempotencyKey);
+        if (!previous.isEmpty()) {
+            PortalBooking replay = previous.get(0);
+            if (!replay.serviceId().equals(req.serviceId().toString())
+                    || !Instant.parse(replay.startsAt()).equals(startsAt)
+                    || !java.util.Objects.equals(replay.notes(), req.notes())) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "A chave de idempotência já foi utilizada para outra solicitação.");
+            }
+            return replay.withoutInternalFields();
+        }
+
+        if (startsAt.isBefore(Instant.now().plusSeconds(60))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "O início do atendimento deve ser no futuro.");
         }
 
@@ -347,27 +485,65 @@ public class CustomerPortalController {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Serviço não encontrado ou inativo.");
         }
         PortalServiceView service = svcs.get(0);
-        Instant endsAt = req.startsAt().plus(service.durationMinutes(), java.time.temporal.ChronoUnit.MINUTES);
+        Instant endsAt = startsAt.plus(service.durationMinutes(), java.time.temporal.ChronoUnit.MINUTES);
+
+        // Serialize requests for the same customer so two different idempotency
+        // keys cannot concurrently pass the overlap check and double-book them.
+        List<UUID> activeCustomer = jdbc.query("""
+            SELECT id FROM customers
+             WHERE tenant_id = ? AND id = ? AND status = 'ACTIVE'
+             FOR UPDATE
+            """, (rs, row) -> rs.getObject(1, UUID.class), tenantId, customerId);
+        if (activeCustomer.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Cliente não encontrado ou inativo.");
+        }
 
         Integer customerConflict = jdbc.queryForObject("""
             SELECT COUNT(*) FROM bookings
              WHERE tenant_id = ? AND customer_id = ? AND status IN ('PENDING', 'CONFIRMED')
                AND starts_at < ? AND ends_at > ?
-            """, Integer.class, tenantId, customerId, Timestamp.from(endsAt), Timestamp.from(req.startsAt()));
+            """, Integer.class, tenantId, customerId, Timestamp.from(endsAt), Timestamp.from(startsAt));
         if (customerConflict != null && customerConflict > 0) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Você já possui um agendamento nesse horário.");
         }
 
         UUID bookingId = UUID.randomUUID();
-        jdbc.update("""
-            INSERT INTO bookings (id, tenant_id, customer_id, service_id, starts_at, ends_at, status, notes)
-            VALUES (?, ?, ?, ?, ?, ?, 'PENDING', ?)
-            """, bookingId, tenantId, customerId, req.serviceId(), Timestamp.from(req.startsAt()), Timestamp.from(endsAt), req.notes());
+        int inserted = jdbc.update("""
+            INSERT INTO bookings (id, tenant_id, customer_id, service_id, starts_at, ends_at, status, notes, idempotency_key)
+            VALUES (?, ?, ?, ?, ?, ?, 'PENDING', ?, ?)
+            ON CONFLICT (tenant_id, idempotency_key) DO NOTHING
+            """, bookingId, tenantId, customerId, req.serviceId(), Timestamp.from(startsAt),
+            Timestamp.from(endsAt), req.notes(), idempotencyKey);
+        if (inserted == 0) {
+            List<PortalBooking> raced = jdbc.query("""
+                SELECT b.id, s.name AS service_name, b.starts_at, b.ends_at, b.status,
+                       b.service_id, b.notes
+                  FROM bookings b
+                  JOIN services s ON s.tenant_id = b.tenant_id AND s.id = b.service_id
+                 WHERE b.tenant_id = ? AND b.customer_id = ? AND b.idempotency_key = ?
+                """, (rs, row) -> new PortalBooking(
+                    rs.getObject("id", UUID.class).toString(), rs.getString("service_name"),
+                    rs.getTimestamp("starts_at").toInstant().toString(),
+                    rs.getTimestamp("ends_at").toInstant().toString(), rs.getString("status"),
+                    rs.getObject("service_id", UUID.class).toString(), rs.getString("notes")),
+                tenantId, customerId, idempotencyKey);
+            if (raced.isEmpty()) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Não foi possível confirmar a solicitação. Tente novamente.");
+            }
+            PortalBooking replay = raced.get(0);
+            if (!replay.serviceId().equals(req.serviceId().toString())
+                    || !Instant.parse(replay.startsAt()).equals(req.startsAt())
+                    || !java.util.Objects.equals(replay.notes(), req.notes())) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "A chave de idempotência já foi utilizada para outra solicitação.");
+            }
+            return replay.withoutInternalFields();
+        }
 
         return new PortalBooking(
             bookingId.toString(),
             service.name(),
-            req.startsAt().toString(),
+            startsAt.toString(),
             endsAt.toString(),
             "PENDING"
         );
@@ -500,12 +676,28 @@ public class CustomerPortalController {
         @NotBlank @Size(min = 8, max = 128) String newPassword) {}
     public record LinkedCustomerView(String tenantId, String customerId, String email) {}
     public record PortalProfile(String tenantId, String tenantSlug, String customerId, String fullName, String email) {}
-    public record PortalBooking(String id, String serviceName, String startsAt, String endsAt, String status) {}
+    public record PortalBooking(String id, String serviceName, String startsAt, String endsAt, String status,
+        String serviceId, String notes) {
+        public PortalBooking(String id, String serviceName, String startsAt, String endsAt, String status) {
+            this(id, serviceName, startsAt, endsAt, status, null, null);
+        }
+        private PortalBooking withoutInternalFields() {
+            return new PortalBooking(id, serviceName, startsAt, endsAt, status);
+        }
+    }
+    public record PortalAttendanceRecord(String id, String className, String startsAt, String endsAt, String type, String status) {}
+    public record PortalMonthlyAttendance(String month, String timezone, String planName, Integer monthlyClassTarget,
+        int attendedCount, int missedCount, Integer remainingCount, boolean goalReached,
+        List<PortalAttendanceRecord> records) {}
+    private record PortalPlanTarget(String planName, Integer monthlyClassTarget) {}
+    private record AttendanceCounts(int attendedCount, int missedCount) {}
     public record PortalCreditEntry(String id, String type, int direction, int quantity, String reason, String createdAt) {}
     public record CustomerBookingRequest(
         @NotNull UUID serviceId,
         @NotNull Instant startsAt,
-        @Size(max = 1000) String notes) {}
+        @Size(max = 1000) String notes,
+        @NotBlank @Size(min = 16, max = 160)
+        @Pattern(regexp = "[A-Za-z0-9._:-]{16,160}") String idempotencyKey) {}
     public record PortalServiceView(String id, String name, String description, int durationMinutes, java.math.BigDecimal price, String currency) {}
     public record PortalCreditLedger(long balance, List<PortalCreditEntry> entries) {}
     public record PortalPaymentCharge(String id, String providerCode, long amountMinor, String currency, String status, String description, String dueAt, String paidAt, String createdAt) {}

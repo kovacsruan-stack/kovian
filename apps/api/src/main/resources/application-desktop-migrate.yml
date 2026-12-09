@@ -1,0 +1,19 @@
+spring:
+  flyway:
+    enabled: true
+    target: 41
+    validate-on-migrate: true
+    clean-disabled: true
+    baseline-on-migrate: false
+  main:
+    web-application-type: servlet
+    banner-mode: off
+
+server:
+  address: 127.0.0.1
+  port: 0
+
+kovian:
+  desktop:
+    migration:
+      mode: explicit-operator-approval

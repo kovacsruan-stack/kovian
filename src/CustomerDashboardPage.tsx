@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import {
   Building2,
   Calendar,
@@ -27,18 +27,19 @@ import {
   ExternalLink,
 } from "lucide-react";
 import { KovianLogo } from "./components/KovianLogo";
-import { CompactLanguageSwitch } from "./components/CompactLanguageSwitch";
 import { useKovianLanguage } from "./lib/i18n";
 import {
   changeCustomerPortalPassword,
   getCustomerPortalMeBySession,
   listCustomerPortalBookingsBySession,
+  listCustomerPortalAttendanceBySession,
   listCustomerPortalCreditsBySession,
   listCustomerPortalPaymentsBySession,
   listCustomerPortalServices,
   requestCustomerPortalBooking,
   logoutCustomerPortal,
   type CustomerPortalBooking,
+  type CustomerPortalMonthlyAttendance,
   type CustomerPortalCreditLedger,
   type CustomerPortalPayment,
   type CustomerPortalProfile,
@@ -67,9 +68,15 @@ export function CustomerDashboardPage({ onNavigate }: CustomerDashboardPageProps
   const [activeTab, setActiveTab] = useState<PortalTab>("overview");
   const [profile, setProfile] = useState<CustomerPortalProfile | null>(null);
   const [bookings, setBookings] = useState<CustomerPortalBooking[]>([]);
+  const [attendanceMonth, setAttendanceMonth] = useState(() => {
+    const now = new Date();
+    return String(now.getFullYear()) + "-" + String(now.getMonth() + 1).padStart(2, "0");
+  });
+  const [monthlyAttendance, setMonthlyAttendance] = useState<CustomerPortalMonthlyAttendance | null>(null);
   const [credits, setCredits] = useState<CustomerPortalCreditLedger | null>(null);
   const [payments, setPayments] = useState<CustomerPortalPayment[]>([]);
   const [loading, setLoading] = useState(true);
+  const refreshSequence = useRef(0);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -89,6 +96,7 @@ export function CustomerDashboardPage({ onNavigate }: CustomerDashboardPageProps
   const [bookingStartsAt, setBookingStartsAt] = useState("");
   const [bookingNotes, setBookingNotes] = useState("");
   const [bookingSubmitting, setBookingSubmitting] = useState(false);
+  const bookingIdempotency = useRef<{ signature: string; key: string } | null>(null);
   const [bookingLoadingServices, setBookingLoadingServices] = useState(false);
   const [bookingError, setBookingError] = useState("");
 
@@ -97,7 +105,7 @@ export function CustomerDashboardPage({ onNavigate }: CustomerDashboardPageProps
 
   // Cancellation modal state
   const [bookingToCancel, setBookingToCancel] = useState<CustomerPortalBooking | null>(null);
-  const [cancellingBooking, setCancellingBooking] = useState(false);
+  const [cancellingBooking] = useState(false);
 
   // Payment settlement modal state
   const [paymentToSettle, setPaymentToSettle] = useState<CustomerPortalPayment | null>(null);
@@ -145,6 +153,18 @@ export function CustomerDashboardPage({ onNavigate }: CustomerDashboardPageProps
       return;
     }
 
+    const requestSignature = JSON.stringify({
+      serviceId: selectedServiceId,
+      startsAt: startsAtDate.toISOString(),
+      notes: bookingNotes.trim(),
+    });
+    if (!bookingIdempotency.current || bookingIdempotency.current.signature !== requestSignature) {
+      const bytes = new Uint8Array(16);
+      crypto.getRandomValues(bytes);
+      const key = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+      bookingIdempotency.current = { signature: requestSignature, key };
+    }
+
     setBookingSubmitting(true);
     try {
       const newBooking = await requestCustomerPortalBooking(
@@ -153,10 +173,12 @@ export function CustomerDashboardPage({ onNavigate }: CustomerDashboardPageProps
           serviceId: selectedServiceId,
           startsAt: startsAtDate.toISOString(),
           notes: bookingNotes.trim() || undefined,
+          idempotencyKey: bookingIdempotency.current.key,
         },
         { customerToken: session.token },
       );
-      setBookings((prev) => [newBooking, ...prev]);
+      setBookings((prev) => [newBooking, ...prev.filter((booking) => booking.id !== newBooking.id)]);
+      bookingIdempotency.current = null;
       setShowBookingModal(false);
       setBookingStartsAt("");
       setBookingNotes("");
@@ -177,53 +199,22 @@ export function CustomerDashboardPage({ onNavigate }: CustomerDashboardPageProps
 
   const handleConfirmCancelBooking = async () => {
     if (!bookingToCancel) return;
-    setCancellingBooking(true);
-    try {
-      // Mark as cancelled locally and grant make-up credit if notice policy is satisfied
-      const updated = bookings.map((b) => (b.id === bookingToCancel.id ? { ...b, status: "CANCELLED" as const } : b));
-      setBookings(updated);
 
-      // Check if cancellation had at least 2 hours notice for make-up credit eligibility
-      const startsAtTime = new Date(bookingToCancel.startsAt).getTime();
-      const hoursUntil = (startsAtTime - Date.now()) / (1000 * 60 * 60);
-      const eligibleForCredit = hoursUntil >= 2;
-
-      if (eligibleForCredit && credits) {
-        const newCreditEntry = {
-          id: `entry-${Date.now()}`,
-          type: "GRANT",
-          direction: 1,
-          quantity: 1,
-          reason: `Reposição por cancelamento prévio: ${bookingToCancel.serviceName}`,
-          createdAt: new Date().toISOString(),
-        };
-        setCredits({
-          balance: credits.balance + 1,
-          entries: [newCreditEntry, ...credits.entries],
-        });
-        setNotice(
-          t(
-            "Agendamento cancelado com sucesso. Como o cancelamento foi feito com antecedência, 1 crédito de reposição foi adicionado à sua conta!",
-            "Appointment cancelled successfully. Because you gave advance notice, 1 make-up credit was credited to your account!",
-          ),
-        );
-      } else {
-        setNotice(
-          t(
-            "Agendamento cancelado com sucesso.",
-            "Appointment cancelled successfully.",
-          ),
-        );
-      }
-      setBookingToCancel(null);
-    } catch {
-      setNotice(t("Erro ao cancelar o agendamento.", "Error cancelling appointment."));
-    } finally {
-      setCancellingBooking(false);
-    }
+    // The customer portal currently has no server-side cancellation endpoint.
+    // Never mutate bookings or manufacture credits in client state: both must
+    // be committed by the tenant-scoped API and reflected by the credit ledger.
+    setNotice(
+      t(
+        "O cancelamento pelo portal ainda não está disponível. Entre em contato com o estabelecimento para cancelar com segurança.",
+        "Cancellation from the portal is not available yet. Please contact the business to cancel safely.",
+      ),
+    );
+    setBookingToCancel(null);
   };
 
+
   const refreshData = useCallback(async () => {
+    const requestId = ++refreshSequence.current;
     if (!session?.token || !selectedTenantSlug) {
       setLoading(false);
       return;
@@ -232,26 +223,30 @@ export function CustomerDashboardPage({ onNavigate }: CustomerDashboardPageProps
     setError("");
     try {
       const opts = { customerToken: session.token };
-      const [prof, bks, crd, pym] = await Promise.all([
+      const [prof, bks, attendance, crd, pym] = await Promise.all([
         getCustomerPortalMeBySession(selectedTenantSlug, opts).catch(() => null),
         listCustomerPortalBookingsBySession(selectedTenantSlug, opts).catch(() => []),
+        listCustomerPortalAttendanceBySession(selectedTenantSlug, attendanceMonth, opts).catch(() => null),
         listCustomerPortalCreditsBySession(selectedTenantSlug, opts).catch(() => null),
         listCustomerPortalPaymentsBySession(selectedTenantSlug, opts).catch(() => []),
       ]);
+      if (requestId !== refreshSequence.current) return;
       setProfile(prof);
       setBookings(bks);
+      setMonthlyAttendance(attendance);
       setCredits(crd);
       setPayments(pym);
     } catch (err) {
+      if (requestId !== refreshSequence.current) return;
       setError(
         err instanceof Error
           ? err.message
           : t("Não foi possível carregar os dados do seu portal.", "Could not load customer portal data."),
       );
     } finally {
-      setLoading(false);
+      if (requestId === refreshSequence.current) setLoading(false);
     }
-  }, [session?.token, selectedTenantSlug, t]);
+  }, [session?.token, selectedTenantSlug, attendanceMonth, t]);
 
   useEffect(() => {
     void refreshData();
@@ -409,6 +404,9 @@ export function CustomerDashboardPage({ onNavigate }: CustomerDashboardPageProps
       : bookingFilter === "PAST"
         ? pastBookings
         : bookings;
+  const attendanceProgress = monthlyAttendance?.monthlyClassTarget
+    ? Math.min(100, Math.round((monthlyAttendance.attendedCount / monthlyAttendance.monthlyClassTarget) * 100))
+    : 0;
 
   // WhatsApp click handler with pre-filled message
   const handleOpenWhatsApp = () => {
@@ -516,7 +514,6 @@ export function CustomerDashboardPage({ onNavigate }: CustomerDashboardPageProps
           </button>
 
           {/* Language Switcher (Compact & Discreet) */}
-          <CompactLanguageSwitch />
 
           {/* User profile identifier */}
           <div
@@ -849,6 +846,91 @@ export function CustomerDashboardPage({ onNavigate }: CustomerDashboardPageProps
                 </button>
               </div>
             </div>
+
+            {/* MONTHLY ATTENDANCE AND PLAN GOAL */}
+            <section style={{ background: "#ffffff", borderRadius: "14px", padding: "20px", border: "1px solid #e2e8f0", boxShadow: "0 2px 6px rgba(0,0,0,0.03)", display: "grid", gap: "16px" }}>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", flexWrap: "wrap" }}>
+                <div>
+                  <h2 style={{ fontSize: "16px", fontWeight: 800, margin: 0 }}>{t("Meu progresso no mês", "My monthly progress")}</h2>
+                  <p style={{ margin: "5px 0 0", color: "#64748b", fontSize: "12px" }}>
+                    {monthlyAttendance?.planName
+                      ? t("Plano ativo: {{plan}}", "Active plan: {{plan}}").replace("{{plan}}", monthlyAttendance.planName)
+                      : t("Acompanhe as aulas com presença confirmada.", "Track classes with confirmed attendance.")}
+                  </p>
+                </div>
+                <label style={{ display: "grid", gap: "4px", color: "#64748b", fontSize: "11px", fontWeight: 700 }}>
+                  {t("Mês", "Month")}
+                  <input aria-label={t("Mês de referência", "Reference month")} type="month" value={attendanceMonth}
+                    onChange={(event) => setAttendanceMonth(event.target.value)}
+                    style={{ border: "1px solid #cbd5e1", borderRadius: "8px", padding: "8px 10px", color: "#0f172a", font: "inherit" }} />
+                </label>
+              </div>
+              {monthlyAttendance ? (
+                <>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: "10px" }}>
+                    <div style={{ background: "#f0fdfa", border: "1px solid #ccfbf1", borderRadius: "10px", padding: "13px" }}>
+                      <strong style={{ display: "block", fontSize: "26px", lineHeight: 1.1, color: "#0f766e" }}>{monthlyAttendance.attendedCount}</strong>
+                      <span style={{ display: "block", marginTop: "5px", color: "#475569", fontSize: "12px" }}>{t("Aulas realizadas", "Classes attended")}</span>
+                    </div>
+                    <div style={{ background: "#fff7ed", border: "1px solid #fed7aa", borderRadius: "10px", padding: "13px" }}>
+                      <strong style={{ display: "block", fontSize: "26px", lineHeight: 1.1, color: "#c2410c" }}>{monthlyAttendance.missedCount}</strong>
+                      <span style={{ display: "block", marginTop: "5px", color: "#475569", fontSize: "12px" }}>{t("Faltas registradas", "Absences recorded")}</span>
+                    </div>
+                    {monthlyAttendance.monthlyClassTarget !== null && (
+                      <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "10px", padding: "13px" }}>
+                        <strong style={{ display: "block", fontSize: "26px", lineHeight: 1.1, color: "#0f172a" }}>{monthlyAttendance.monthlyClassTarget}</strong>
+                        <span style={{ display: "block", marginTop: "5px", color: "#475569", fontSize: "12px" }}>{t("Meta do plano", "Plan target")}</span>
+                      </div>
+                    )}
+                  </div>
+                  {monthlyAttendance.monthlyClassTarget !== null ? (
+                    <div style={{ display: "grid", gap: "8px" }}>
+                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px", flexWrap: "wrap" }}>
+                        <strong style={{ fontSize: "13px" }}>{monthlyAttendance.attendedCount} / {monthlyAttendance.monthlyClassTarget} {t("aulas", "classes")}</strong>
+                        <span style={{ fontSize: "12px", fontWeight: 800, color: monthlyAttendance.goalReached ? "#0f766e" : "#475569" }}>
+                          {monthlyAttendance.goalReached ? t("Meta concluída", "Goal completed") : t("Faltam {{count}} aulas", "{{count}} classes remaining").replace("{{count}}", String(monthlyAttendance.remainingCount ?? 0))}
+                        </span>
+                        <span style={{ fontSize: "12px", fontWeight: 800, color: "#0f766e" }}>
+                          {String(attendanceProgress) + "% " + t("concluído", "complete")}
+                        </span>
+                      </div>
+                      <div role="progressbar" aria-label={t("Progresso da meta mensal", "Monthly goal progress")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={attendanceProgress}
+                        style={{ height: "10px", background: "#e2e8f0", borderRadius: "999px", overflow: "hidden" }}>
+                        <div style={{ width: String(attendanceProgress) + "%", height: "100%", background: "#0f9f87", borderRadius: "999px", transition: "width 180ms ease" }} />
+                      </div>
+                    </div>
+                  ) : (
+                    <p style={{ margin: 0, padding: "11px 13px", background: "#f8fafc", borderRadius: "9px", color: "#64748b", fontSize: "12px" }}>
+                      {t("Este plano ainda não possui uma meta mensal de aulas cadastrada. As presenças continuam sendo contabilizadas.", "This plan does not have a monthly class target yet. Attendance is still being counted.")}
+                    </p>
+                  )}
+                  <div style={{ display: "grid", gap: "9px" }}>
+                    <h3 style={{ margin: 0, fontSize: "13px", fontWeight: 800 }}>{t("Aulas do mês", "Classes this month")}</h3>
+                    {monthlyAttendance.records.length === 0 ? (
+                      <p style={{ margin: 0, color: "#94a3b8", fontSize: "12px" }}>{t("Nenhuma presença ou falta foi registrada neste mês.", "No attendance or absence has been recorded this month.")}</p>
+                    ) : monthlyAttendance.records.map((record) => (
+                      <div key={record.type + "-" + record.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", padding: "10px 0", borderTop: "1px solid #f1f5f9" }}>
+                        <div style={{ minWidth: 0 }}>
+                          <strong style={{ display: "block", fontSize: "12px", color: "#0f172a" }}>{record.className}</strong>
+                          <span style={{ display: "block", marginTop: "3px", color: "#64748b", fontSize: "11px" }}>
+                            {new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: monthlyAttendance.timezone }).format(new Date(record.startsAt))}
+                            {" · "}
+                            {new Intl.DateTimeFormat(locale, { timeStyle: "short", timeZone: monthlyAttendance.timezone }).format(new Date(record.startsAt))}
+                            {" · "}
+                            {record.type === "GROUP" ? t("Turma", "Group class") : t("Individual", "Individual")}
+                          </span>
+                        </div>
+                        <span style={{ flexShrink: 0, padding: "4px 8px", borderRadius: "999px", fontSize: "10px", fontWeight: 800, color: record.status === "ATTENDED" ? "#0f766e" : "#b45309", background: record.status === "ATTENDED" ? "#ccfbf1" : "#ffedd5" }}>
+                          {record.status === "ATTENDED" ? t("Presente", "Attended") : t("Falta", "Absent")}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <p style={{ margin: 0, color: "#64748b", fontSize: "12px" }}>{t("Não foi possível carregar o resumo de aulas deste mês. Atualize o portal para tentar novamente.", "Could not load this month's attendance summary. Refresh the portal to try again.")}</p>
+              )}
+            </section>
 
             {/* UPCOMING APPOINTMENT HIGHLIGHT (MFIT style) */}
             <div

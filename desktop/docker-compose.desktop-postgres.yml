@@ -1,0 +1,21 @@
+services:
+  postgres:
+    container_name: kovian-desktop-postgres
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: kovian
+      POSTGRES_USER: kovian
+      POSTGRES_PASSWORD: ${KOVIAN_DATABASE_PASSWORD:?KOVIAN_DATABASE_PASSWORD is required for local PostgreSQL container}
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - kovian_desktop_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kovian -d kovian"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  kovian_desktop_postgres_data:

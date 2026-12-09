@@ -6,7 +6,7 @@ spring:
   application:
     name: kovian-api
   datasource:
-    url: ${KOVIAN_DATABASE_URL:jdbc:postgresql://localhost:5432/kovian}
+    url: ${KOVIAN_DATABASE_URL:${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/kovian}}
     username: ${KOVIAN_DATABASE_USERNAME:kovian}
     password: ${KOVIAN_DATABASE_PASSWORD}
     driver-class-name: org.postgresql.Driver
@@ -45,6 +45,11 @@ kovian:
   api-docs:
     # OpenAPI and Swagger UI remain off unless explicitly enabled per environment.
     enabled: ${KOVIAN_API_DOCS_ENABLED:false}
+  desktop:
+    updater:
+      directory: ${KOVIAN_DESKTOP_UPDATER_DIR:}
+      public-key: ${KOVIAN_UPDATER_PUBLIC_KEY:}
+      endpoint: ${KOVIAN_UPDATER_ENDPOINT:}
   platform-admin:
     # One-time secret token used only to provision the first PLATFORM_ADMIN when platform_admins is empty.
     bootstrap-token: ${KOVIAN_PLATFORM_ADMIN_BOOTSTRAP_TOKEN:}
@@ -60,6 +65,15 @@ kovian:
     model: ${GEMINI_MODEL:gemini-3.8-flash}
     enabled: ${KOVIAN_GEMINI_ENABLED:false}
     timeout-ms: ${KOVIAN_GEMINI_TIMEOUT_MS:5000}
+  whatsapp:
+    evolution:
+      enabled: ${KOVIAN_WHATSAPP_EVOLUTION_ENABLED:false}
+      base-url: ${KOVIAN_WHATSAPP_EVOLUTION_BASE_URL:}
+      api-key: ${KOVIAN_WHATSAPP_EVOLUTION_API_KEY:}
+      instance: ${KOVIAN_WHATSAPP_EVOLUTION_INSTANCE:studio-rk}
+      webhook-secret: ${KOVIAN_WHATSAPP_WEBHOOK_SECRET:}
+      auto-sync: ${KOVIAN_WHATSAPP_AUTO_SYNC:true}
+      send-enabled: ${KOVIAN_WHATSAPP_SEND_ENABLED:false}
 
 springdoc:
   api-docs:

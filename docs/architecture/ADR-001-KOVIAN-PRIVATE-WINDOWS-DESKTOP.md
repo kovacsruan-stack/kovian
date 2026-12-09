@@ -1,74 +1,34 @@
-# ADR-001: KOVIAN Desktop privado para Windows
+# ADR-001: KOVIAN como Aplicação Desktop Privada para Windows
 
-- **Estado:** Aceita como direção arquitetural; implementação incremental.
-- **Escopo:** uso individual pelo proprietário. Não é SaaS, não é multiusuário e não oferece acesso operacional via navegador.
-- **Plataforma-alvo:** Windows 10/11 x64.
+- **Status**: Aprovado — Implementação base concluída na branch `feat/kovian-private-windows-desktop`
+- **Data**: 2026-11-06
+- **Decisores**: Proprietário do produto / Arquitetura KOVIAN
 
-## Decisões confirmadas
+## Contexto
 
-1. Distribuir KOVIAN como aplicativo desktop Windows usando Tauri 2.
-2. Reaproveitar a interface React + TypeScript + Vite existente dentro do WebView do Tauri. O navegador externo não é uma superfície operacional suportada.
-3. Executar a camada de aplicação/API localmente no computador. O backend Spring Boot existente será auditado e adaptado para modo single-user local; nenhum endpoint deve escutar em interfaces de rede externas.
-4. Persistir dados operacionais localmente. PostgreSQL é o mecanismo existente e permanece durante a fase de compatibilidade. SQLite só poderá substituí-lo após auditoria de SQL/JPA, transações, Flyway, concorrência, backup e testes de migração. Não manter dois bancos como fontes de verdade.
-5. KOVI AI terá roteamento híbrido: provedores remotos configuráveis e runtime local opcional. Segredos de provedores remotos ficam no cofre do sistema operacional, nunca no frontend, repositório ou banco em texto puro. Dados pessoais não serão enviados a provedores remotos sem configuração explícita.
-6. Backups locais e cópia em nuvem criptografada. Criptografia client-side antes do upload; chaves e credenciais não ficam no mesmo local dos arquivos. Backup deve incluir manifesto, versão de schema, checksum e teste periódico de restauração.
-7. Atualizações desktop via releases assinadas. Publicar apenas depois de CI, testes e aprovação. Atualização em segundo plano, instalação segura, migrações compatíveis e rollback do binário; backup pré-migração antes de mudanças destrutivas.
-8. MFIT permanece integração externa autenticada. O aplicativo local não reutiliza sessão MCP do ChatGPT; credenciais e tokens são armazenados com proteção do sistema operacional e nunca são embutidos no instalador.
+O KOVIAN acumulou artefatos de uma direção anterior voltada a SaaS multi-tenant, white-label, cobrança recorrente e operação por navegador. A direção atual do produto mudou: o KOVIAN deve ser um aplicativo privado, de uso individual, focado em Windows, reunindo em uma única aplicação local os domínios de gestão, treinamento, Treinador Ruan IA, financeiro e inteligência artificial.
 
-## Topologia alvo
+## Decisão
 
-```text
-KOVIAN.exe (Tauri 2)
-  ├── React UI (WebView2, sem servidor web público)
-  ├── Desktop bridge (permissões mínimas)
-  ├── KOVIAN API local (loopback / IPC restrito)
-  │    ├── módulos internos: treinamento, financeiro, CRM, agenda
-  │    ├── KOVI AI Router (remoto + runtime local)
-  │    ├── Integration Hub (MFIT e outros conectores)
-  │    └── serviços de backup e atualização
-  └── Dados locais
-       ├── banco operacional canônico
-       ├── arquivos e anexos
-       ├── logs de auditoria
-       └── backups criptografados
-```
-
-## Fora de escopo por enquanto
-
-- SaaS, cobrança, planos e provisionamento de tenants.
-- Multi-workspace, gestão de equipes e login de múltiplos usuários.
-- Portal web, navegador como cliente e acesso remoto à API local.
-- Sincronização multi-dispositivo de dados operacionais.
-- Migração imediata de PostgreSQL para SQLite.
-- Distribuição pública ou auto-update sem chave real de assinatura.
-
-## Segurança obrigatória
-
-- API local vinculada somente a loopback e protegida por segredo/sessão local; não confiar apenas em CORS.
-- WebView com CSP restritiva, allowlist de comandos Tauri e sem shell genérico.
-- Tokens e chaves no Windows Credential Manager/DPAPI ou mecanismo equivalente.
-- Instaladores e atualizações assinados; chave privada de updater fora do GitHub e do código-fonte.
-- Backup criptografado antes de sair da máquina; restaurar deve validar integridade e versão.
-- Atualizações e migrações devem ser transacionais ou recuperáveis, com backup prévio.
-- Telemetria externa desativada por padrão.
-
-## Fases de implementação
-
-1. Inventário de dependências SaaS/OIDC/tenant e auditoria de persistência.
-2. Shell Tauri e execução local segura, preservando a UI existente.
-3. Modo single-user no backend e banco local.
-4. Cofre de credenciais, roteador de IA híbrida e integração MFIT.
-5. Backup local + remoto criptografado, com restauração testada.
-6. Pipeline Windows MSI/NSIS, assinatura, releases e atualização automática.
-7. Homologação em máquina Windows limpa e teste de recuperação.
-
-## Critérios de aceite
-
-- Instalação limpa no Windows sem Node.js, Java ou navegador externo instalados pelo usuário.
-- O aplicativo inicia backend e dependências locais, e encerra-os corretamente.
-- Nenhuma porta da API fica exposta à LAN.
-- Dados persistem entre reinicializações e atualizações.
-- Backup criptografado é restaurável em outra instalação autorizada.
-- Atualizações rejeitam assinatura inválida e preservam dados.
-- Testes existentes do web/API continuam passando.
-- Nenhuma funcionalidade é declarada concluída sem execução e evidência de teste.
+1. **Não comercializar como SaaS neste momento.**
+   - Sem planos comerciais, self-signup, multi-tenant público, white-label ou portal web externo.
+2. **Empacotar como aplicativo desktop Windows com Tauri 2.**
+   - Reaproveitar a UI existente em React + TypeScript + Vite dentro do WebView2 do Windows.
+   - O navegador deixa de ser o cliente operacional principal.
+3. **Executar o backend localmente (`127.0.0.1`).**
+   - O Spring Boot roda localmente como processo filho gerenciado pelo Tauri (`src-tauri/src/main.rs`) e faz bind exclusivamente em `127.0.0.1:18741` (`application-desktop.yml`).
+   - Todas as chamadas entre WebView e API exigem autenticação de sessão local (`DesktopLocalAuthService` + `DesktopLocalAuthenticationFilter`) com token efêmero de 256 bits (`X-Kovian-Desktop-Token`), cabeçalho de cliente (`X-Kovian-Desktop-Client: tauri-v2`), validação de origem e proteção contra replay (`X-Kovian-Desktop-Timestamp` + `X-Kovian-Desktop-Nonce`).
+4. **Consolidar dados em banco canônico local PostgreSQL + Flyway (`V1`–`V29`).**
+   - Mantido PostgreSQL 16 + Flyway para preservar integralmente as 29 migrações, triggers de auditoria imutável, constraints financeiras e políticas RLS (`kovian.tenant_id`).
+   - Migração futura para SQLite permanece apenas como hipótese condicionada a auditoria completa de equivalência SQL.
+5. **Adotar IA híbrida (`HybridAiRouterService`).**
+   - Suporte a provedor online configurável (`ONLINE_GEMINI`), modelo local em loopback (`LOCAL_RUNTIME`, ex.: Ollama em `127.0.0.1:11434`) e fallback determinístico de periodização (`GOVERNED_DETERMINISTIC`).
+   - Redação automática de PII, bloqueio de escopo médico e exigência de confirmação humana antes de ativar qualquer treino (`chk_trainer_workout_active_requires_confirmation`).
+6. **Proteger credenciais localmente (`WindowsDpapiCredentialVault`).**
+   - Chaves de IA, tokens MFIT e chaves de backup ficam armazenados criptografados com **AES-256-GCM** no diretório de dados locais do usuário (`%LOCALAPPDATA%\KOVIAN\vault`), nunca em código-fonte, `.env` versionado ou `localStorage`.
+7. **Backup local + nuvem criptografada (`scripts/backup-kovian-postgres.ps1`).**
+   - Backups locais em formato `pg_dump --format=custom` acompanhados de manifesto com `schemaVersion` e `sha256`, mais cópia opcional criptografada client-side com **AES-256-CBC + PBKDF2-SHA256** (`.dump.aes256`) antes de sincronização com nuvem.
+8. **Atualizações automáticas assinadas.**
+   - O updater do Tauri 2 permanece desativado até o provisionamento externo de chaves assinadas.
+9. **MFIT como provedor externo governado (`MfitIntegrationAdapterService`).**
+   - O MFIT permanece desacoplado do domínio canônico do KOVIAN, exigindo fluxo `PREVIEWED` -> aprovação humana -> `APPROVED_PENDING_TRANSPORT` com chave de idempotência.

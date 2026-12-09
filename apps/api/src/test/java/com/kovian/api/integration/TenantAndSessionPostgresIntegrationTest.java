@@ -625,7 +625,7 @@ class TenantAndSessionPostgresIntegrationTest {
             serviceId, tenant.id(), "Concurrent service " + serviceId);
         var controller = new com.kovian.api.booking.BookingController(jdbc, tenantAccess);
         JwtAuthenticationToken auth = authentication(tenant.subject());
-        OffsetDateTime startsAt = OffsetDateTime.now(ZoneOffset.UTC).plusDays(7).withNano(0);
+        OffsetDateTime startsAt = OffsetDateTime.now(ZoneOffset.UTC).plusDays(7).withHour(14).withMinute(0).withSecond(0).withNano(0);
         CountDownLatch ready = new CountDownLatch(2);
         CountDownLatch start = new CountDownLatch(1);
         ExecutorService pool = Executors.newFixedThreadPool(2);
@@ -680,7 +680,7 @@ class TenantAndSessionPostgresIntegrationTest {
         UUID serviceOther = UUID.randomUUID();
         jdbc.update("INSERT INTO services (id, tenant_id, name, duration_minutes, price, active) VALUES (?, ?, ?, 60, 50, TRUE)", serviceA, tenant.id(), "Resource service " + serviceA);
         jdbc.update("INSERT INTO services (id, tenant_id, name, duration_minutes, price, active) VALUES (?, ?, ?, 60, 50, TRUE)", serviceOther, other.id(), "Other resource service " + serviceOther);
-        OffsetDateTime start = OffsetDateTime.now(ZoneOffset.UTC).plusDays(4).withNano(0);
+        OffsetDateTime start = OffsetDateTime.now(ZoneOffset.UTC).plusDays(4).withHour(14).withMinute(0).withSecond(0).withNano(0);
         var bookings = new com.kovian.api.booking.BookingController(jdbc, tenantAccess);
         var resources = new com.kovian.api.scheduling.SchedulableResourceController(jdbc, tenantAccess);
         JwtAuthenticationToken auth = authentication(tenant.subject());
@@ -721,7 +721,7 @@ class TenantAndSessionPostgresIntegrationTest {
         var professionalB = transactions.execute(status -> resources.create(auth, tenant.slug(),
             new com.kovian.api.scheduling.SchedulableResourceController.CreateResourceRequest("Professional B", "PROFESSIONAL", "Team")));
         var bookings = new com.kovian.api.booking.BookingController(jdbc, tenantAccess);
-        OffsetDateTime start = OffsetDateTime.now(ZoneOffset.UTC).plusDays(5).withNano(0);
+        OffsetDateTime start = OffsetDateTime.now(ZoneOffset.UTC).plusDays(5).withHour(14).withMinute(0).withSecond(0).withNano(0);
         var requestA = new com.kovian.api.booking.BookingController.CreateBookingRequest(
             customerA, serviceId, start, start.plusHours(1), "Atomic A", "atomic-booking-a", List.of(professionalA.id()));
         var createdA = transactions.execute(status -> bookings.create(auth, tenant.slug(), requestA));

@@ -1,0 +1,71 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "KOVIAN",
+  "version": "1.0.3",
+  "identifier": "com.kovian.desktop",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://127.0.0.1:3000",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "KOVIAN",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 1100,
+        "minHeight": 700,
+        "center": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' asset: http://asset.localhost data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src ipc: http://ipc.localhost http://127.0.0.1:*"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "createUpdaterArtifacts": false,
+    "targets": [
+      "msi",
+      "nsis"
+    ],
+    "shortDescription": "KOVIAN privado para Windows",
+    "category": "Business",
+    "resources": [
+      "../scripts/start-desktop-postgres.ps1",
+      "../desktop/docker-compose.desktop-postgres.yml",
+      "../scripts/backup-kovian-postgres.ps1",
+      "../scripts/verify-kovian-postgres-backup.ps1",
+      "../scripts/preflight-kovian-postgres.ps1",
+      "../scripts/migrate-kovian-desktop.ps1",
+      "../apps/api/src/main/resources/db/migration/*.sql",
+      "../docs/operations/CONTROLLED_MIGRATIONS.md",
+      "../docs/DR_RUNBOOK.md",
+      "../artifacts/private-install/kovian-api-0.1.0-SNAPSHOT.jar",
+      "../artifacts/private-install/runtime/java-runtime/**/*"
+    ],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser"
+      },
+      "wix": {
+        "upgradeCode": "69cd32d6-d5dd-51e2-9102-1573164f1978"
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "endpoints": [],
+      "pubkey": ""
+    }
+  }
+}

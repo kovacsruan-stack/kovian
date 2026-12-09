@@ -38,6 +38,7 @@ export function MakeupCreditsPanel({ tenantSlug, role, customers, apiOptions }: 
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
+  const [entryFilter, setEntryFilter] = useState<"ALL" | "GRANT" | "REDEMPTION" | "RESTORE" | "ADJUSTMENT" | "EXPIRY">("ALL");
   const loadVersion = useRef(0);
   const pendingKeys = useRef<Record<string, { signature: string; key: string }>>({});
   const keyFor = (operation: string, signature: string) => {
@@ -60,6 +61,19 @@ export function MakeupCreditsPanel({ tenantSlug, role, customers, apiOptions }: 
       && !ledger.entries.some((entry) => entry.bookingId === booking.id && entry.entryType === "RESTORE")),
     [cancelledBookings, customerId, ledger],
   );
+  const ledgerMetrics = useMemo(() => {
+    const entries = ledger?.entries ?? [];
+    return {
+      granted: entries.filter((entry) => entry.entryType === "GRANT").reduce((total, entry) => total + entry.quantity, 0),
+      redeemed: entries.filter((entry) => entry.entryType === "REDEMPTION").reduce((total, entry) => total + entry.quantity, 0),
+      restored: entries.filter((entry) => entry.entryType === "RESTORE").reduce((total, entry) => total + entry.quantity, 0),
+      expired: entries.filter((entry) => entry.entryType === "EXPIRY").reduce((total, entry) => total + entry.quantity, 0),
+    };
+  }, [ledger]);
+  const visibleEntries = useMemo(
+    () => (ledger?.entries ?? []).filter((entry) => entryFilter === "ALL" || entry.entryType === entryFilter),
+    [ledger, entryFilter],
+  );
 
   const refresh = useCallback(async (id: string) => {
     const version = ++loadVersion.current;
@@ -80,6 +94,7 @@ export function MakeupCreditsPanel({ tenantSlug, role, customers, apiOptions }: 
     } catch (error) {
       if (version !== loadVersion.current) return;
       setLedger(null);
+      setEntryFilter("ALL");
       setConfirmedBookings([]);
       setCancelledBookings([]);
       setMessage(error instanceof Error ? error.message : "Não foi possível carregar os créditos.");
@@ -90,6 +105,7 @@ export function MakeupCreditsPanel({ tenantSlug, role, customers, apiOptions }: 
 
   useEffect(() => {
     setLedger(null);
+    setEntryFilter("ALL");
     setConfirmedBookings([]);
     setCancelledBookings([]);
     setBookingId("");
@@ -168,9 +184,17 @@ export function MakeupCreditsPanel({ tenantSlug, role, customers, apiOptions }: 
         </select>
       </label>
       {loading && <p role="status">{t("Carregando saldo e aulas elegíveis…", "Loading balance and eligible appointments…")}</p>}
-      {message && <p role="status">{message}</p>}
+      {message && <p role="alert" aria-live="assertive" className="makeup-credit-feedback">{message}</p>}
       {selectedCustomer && (
         <>
+          {ledger && <div className="makeup-credit-metrics" aria-label={t("Resumo dos créditos", "Credit summary")}>
+            <article><small>{t("Saldo disponível", "Available balance")}</small><strong>{formatNumber(ledger.balance)}</strong></article>
+            <article><small>{t("Concedidos", "Granted")}</small><strong>{formatNumber(ledgerMetrics.granted)}</strong></article>
+            <article><small>{t("Utilizados", "Redeemed")}</small><strong>{formatNumber(ledgerMetrics.redeemed)}</strong></article>
+            <article><small>{t("Restaurados", "Restored")}</small><strong>{formatNumber(ledgerMetrics.restored)}</strong></article>
+            <article><small>{t("Expirados", "Expired")}</small><strong>{formatNumber(ledgerMetrics.expired)}</strong></article>
+            <article><small>{t("Aulas elegíveis", "Eligible appointments")}</small><strong>{formatNumber(availableBookings.length)}</strong></article>
+          </div>}
           {canMutate && <form className="live-inline-form" onSubmit={(event) => void submitGrant(event)}>
             <label>{t("Quantidade", "Quantity")}<input type="number" min={1} max={1000} step={1} required value={quantity} onChange={(event) => setQuantity(Number(event.target.value))}/></label>
             <label>{t("Motivo da concessão", "Reason for grant")}<input required minLength={2} maxLength={240} value={reason} onChange={(event) => setReason(event.target.value)} placeholder={t("Ex.: reposição autorizada", "E.g. approved make-up session")}/></label>
@@ -195,13 +219,29 @@ export function MakeupCreditsPanel({ tenantSlug, role, customers, apiOptions }: 
             <label>{t("Motivo da devolução", "Reason for restoration")}<input required minLength={2} maxLength={240} value={restoreReason} onChange={(event) => setRestoreReason(event.target.value)} placeholder={t("Ex.: cancelamento dentro do prazo", "E.g. cancellation within policy")}/></label>
             <button type="button" disabled={saving || loading || !restoreBookingId || restoreReason.trim().length < 2} onClick={() => void restore()}>{t("Restaurar crédito", "Restore credit")}</button>
           </div>}
-          {ledger && <ul className="live-list">
-            {ledger.entries.map((entry) => <li key={entry.id}>
+          {ledger && <>
+            <div className="makeup-credit-history-toolbar">
+              <strong>{t("Histórico de movimentações", "Credit history")}</strong>
+              <label>{t("Filtrar", "Filter")}
+                <select value={entryFilter} onChange={(event) => setEntryFilter(event.target.value as typeof entryFilter)}>
+                  <option value="ALL">{t("Todas", "All")}</option>
+                  <option value="GRANT">{t("Concessões", "Grants")}</option>
+                  <option value="REDEMPTION">{t("Utilizações", "Redemptions")}</option>
+                  <option value="RESTORE">{t("Devoluções", "Restorations")}</option>
+                  <option value="ADJUSTMENT">{t("Ajustes", "Adjustments")}</option>
+                  <option value="EXPIRY">{t("Expirações", "Expirations")}</option>
+                </select>
+              </label>
+            </div>
+            <ul className="live-list">
+            {visibleEntries.map((entry) => <li key={entry.id}>
               <div><strong>{entry.entryType === "REDEMPTION" ? t("Reservado", "Redeemed") : entry.entryType === "RESTORE" ? t("Restaurado", "Restored") : entry.direction > 0 ? t("Concedido", "Granted") : t("Ajuste", "Adjustment")}</strong><small>{entry.reason} · {formatDateTime(entry.createdAt)}</small></div>
               <span>{entry.direction > 0 ? "+" : "−"}{formatNumber(entry.quantity)}</span>
             </li>)}
-            {ledger.entries.length === 0 && <li><span>{t("Nenhum movimento registrado.", "No ledger entries yet.")}</span></li>}
-          </ul>}
+            {visibleEntries.length === 0 && <li><span>{ledger.entries.length === 0 ? t("Nenhum movimento registrado.", "No ledger entries yet.") : t("Nenhum movimento corresponde ao filtro.", "No entries match this filter.")}</span></li>}
+          </ul>
+          {ledger.entries.length >= ledger.limit && <p className="live-help-note">{t("Exibindo os movimentos mais recentes desta página. O histórico completo pode ter mais registros.", "Showing the most recent entries on this page. The complete ledger may contain more records.")}</p>}
+          </>}
         </>
       )}
     </section>
