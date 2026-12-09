@@ -54,3 +54,14 @@ Este projeto é desenvolvido com Vibecoding, uma abordagem de desenvolvimento as
 ## Documentação
 
 Consulte o [índice em português](docs/README.md) ou o [índice em inglês](docs/README.en.md) para navegar por arquitetura, contratos, APIs, segurança, desenvolvimento, QA, operação, auditorias e status do projeto.
+
+## Ecossistema KOVIAN centralizado
+
+Os quatro projetos de origem estão organizados neste repositório em [migration/reference-projects/](migration/reference-projects/), sem substituir a aplicação canônica existente:
+
+- [KOVIAN Fitness](migration/reference-projects/kovian-fitness/)
+- [KOVIAN Finance](migration/reference-projects/kovian-finance/)
+- [KOVI AI](migration/reference-projects/kovi-ai/)
+- [KOVIAN Google Studio](migration/reference-projects/kovian-google-studio/)
+
+Consulte o [índice da centralização](migration/README.md), o [plano arquitetural](docs/MONOREPO_MIGRATION_PLAN.md) e a [auditoria de importação](migration/IMPORT_AUDIT_2026-12-09.md). Esses diretórios são snapshots de referência; a integração funcional de cada domínio é validada separadamente.
