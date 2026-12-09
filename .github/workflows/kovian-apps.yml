@@ -3,10 +3,10 @@ name: Kovian Application CI
 on:
   push:
     branches: [main]
-    paths: ['src/**', 'apps/api/**', 'deploy/**', 'Dockerfile', 'tests/**', 'package.json', 'tsconfig.json', 'vite.config.ts', 'scripts/validate-platform-contracts.mjs', 'registry/**', '.github/workflows/kovian-apps.yml']
+    paths: ['src/**', 'apps/api/**', 'deploy/**', 'Dockerfile', 'tests/**', 'packages/**', 'contracts/**', 'products/**', 'registry/**', 'package.json', 'tsconfig.json', 'vite.config.ts', 'scripts/validate-platform-contracts.mjs', '.github/workflows/kovian-apps.yml']
   pull_request:
     branches: [main]
-    paths: ['src/**', 'apps/api/**', 'deploy/**', 'Dockerfile', 'tests/**', 'package.json', 'tsconfig.json', 'vite.config.ts', 'scripts/validate-platform-contracts.mjs', 'registry/**', '.github/workflows/kovian-apps.yml']
+    paths: ['src/**', 'apps/api/**', 'deploy/**', 'Dockerfile', 'tests/**', 'packages/**', 'contracts/**', 'products/**', 'registry/**', 'package.json', 'tsconfig.json', 'vite.config.ts', 'scripts/validate-platform-contracts.mjs', '.github/workflows/kovian-apps.yml']
   workflow_dispatch:
 
 permissions:
@@ -66,6 +66,20 @@ jobs:
         run: docker build --tag kovian-web:ci .
       - name: Build API image without publishing
         run: docker build --tag kovian-api:ci --file apps/api/Dockerfile apps/api
+
+  domain-package:
+    name: Shared domain package tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run dependency-free domain tests
+        run: node --test packages/kovian-domain/test/*.test.js
 
   platform:
     name: Platform contracts and governance tests
