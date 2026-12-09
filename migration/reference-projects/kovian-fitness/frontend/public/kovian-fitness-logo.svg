@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 180" role="img" aria-labelledby="title desc">
+  <title id="title">KOVIAN Fitness</title>
+  <desc id="desc">KOVIAN Fitness logo with geometric K symbol and teal accent.</desc>
+  <defs>
+    <linearGradient id="silver" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.55" stop-color="#D4D8E1"/>
+      <stop offset="1" stop-color="#AEB7C2"/>
+    </linearGradient>
+    <linearGradient id="teal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#00D68F"/>
+      <stop offset="1" stop-color="#00A978"/>
+    </linearGradient>
+  </defs>
+  <rect width="620" height="180" rx="18" fill="#080B0F"/>
+  <g transform="translate(22 25) scale(.17)" fill="url(#silver)">
+    <path d="M3 1L2 530L108 531L109 345L115 339L174 341L181 347L289 529L416 532L291 335L295 327L323 311L349 286L372 251L382 224L385 140L377 110L352 67L312 30L252 7L187 1Z"/>
+    <path fill-rule="evenodd" d="M113 90L204 90L208 92L215 92L222 95L226 95L248 107L261 120L269 134L269 137L271 139L274 149L274 159L276 165L276 183L274 188L274 197L267 217L261 228L251 240L232 253L212 260L113 261L109 257L109 94Z"/>
+    <path d="M332 2L372 36L402 85L417 137L420 204L394 275L367 310L330 343L445 524L449 360L470 328L481 324L616 527L643 532L759 530L712 471L556 235L560 222L736 1L601 2L453 181L448 178L448 1Z"/>
+  </g>
+  <text x="190" y="93" fill="url(#silver)" font-family="Arial, Helvetica, sans-serif" font-size="62" font-weight="800" letter-spacing="8">KOVIAN</text>
+  <text x="195" y="128" fill="#00D68F" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" letter-spacing="12">FITNESS</text>
+  <text x="195" y="154" fill="#AEB7C2" font-family="Arial, Helvetica, sans-serif" font-size="9" letter-spacing="4">TECHNOLOGY FOR HUMAN PERFORMANCE</text>
+</svg>

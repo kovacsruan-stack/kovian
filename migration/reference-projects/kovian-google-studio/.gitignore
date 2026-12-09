@@ -1,0 +1,49 @@
+# JavaScript dependencies and generated frontend bundles
+node_modules/
+**/node_modules/
+dist/
+**/dist/
+
+# Java/Maven build output
+target/
+**/target/
+
+# Python generated artifacts
+__pycache__/
+**/__pycache__/
+.pytest_cache/
+**/.pytest_cache/
+*.py[cod]
+
+# Local TypeScript build metadata
+*.tsbuildinfo
+
+# Local credentials/configuration; retain shareable examples
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Local recovery archives and generated runtime artifacts
+.sentinel-backups/
+.kovi-backups/
+.backups/
+**/*.bak
+**/*.bak.*
+**/target/
+**/node_modules/
+dev/local/logs/
+
+# Timestamped backup files
+*.bak-*
+
+# Vite local cache
+apps/web/.vite/
+
+# Vite local cache
+apps/web/.vite/
+
+# Local upstream checkout; integrate through a reviewed submodule or import, not as a nested gitlink
+integrations/FitHub/

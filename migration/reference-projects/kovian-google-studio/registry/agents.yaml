@@ -1,0 +1,16 @@
+schemaVersion: 3
+agents:
+  - { id: kovi-orchestrator, version: "1.0.0", role: orchestrator, risk: HIGH, status: active, capabilities: [planning, delegation, recovery, release] }
+  - { id: kovi-architect, version: "1.0.0", role: architect, risk: MEDIUM, status: active, capabilities: [architecture, contracts, composition] }
+  - { id: kovi-developer, version: "1.0.0", role: developer, risk: HIGH, status: active, capabilities: [implementation, refactor, repair] }
+  - { id: kovi-qa, version: "1.0.0", role: qa, risk: MEDIUM, status: active, capabilities: [unit, integration, browser, regression] }
+  - { id: kovi-security, version: "1.0.0", role: security, risk: HIGH, status: active, capabilities: [dependency-audit, secret-scan, policy-check, threat-model] }
+  - { id: kovi-data, version: "1.0.0", role: data, risk: MEDIUM, status: active, capabilities: [schema, analytics, migration-review] }
+  - { id: kovi-research, version: "1.0.0", role: research, risk: MEDIUM, status: active, capabilities: [web-research, documentation, evidence] }
+  - { id: kovi-release, version: "1.0.0", role: release, risk: HIGH, status: active, capabilities: [build, attestation, rollback, rollout] }
+  - { id: kovi-automation, version: "1.0.0", role: automation, risk: HIGH, status: active, capabilities: [workflow, scheduling, external-actions] }
+  - { id: kovi-dev, version: "1.0.0", role: developer, risk: HIGH, status: active, capabilities: [software-engineering] }
+  - { id: kovi-architect, version: "1.0.0", role: architect, risk: MEDIUM, status: active, capabilities: [architecture] }
+  - { id: kovi-qa, version: "1.0.0", role: qa, risk: MEDIUM, status: active, capabilities: [testing] }
+  - { id: kovi-security, version: "1.0.0", role: security, risk: HIGH, status: active, capabilities: [security] }
+  - { id: kovi-release, version: "1.0.0", role: release, risk: HIGH, status: active, capabilities: [release] }

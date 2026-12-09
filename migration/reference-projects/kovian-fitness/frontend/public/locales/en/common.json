@@ -1,0 +1,290 @@
+{
+  "buttons": {
+    "submit": "Submit",
+    "cancel": "Cancel",
+    "save": "Save",
+    "edit": "Edit",
+    "delete": "Delete",
+    "close": "Close",
+    "open": "Open",
+    "changeLanguage": "Change language",
+    "back": "Back",
+    "next": "Next",
+    "confirm": "Confirm",
+    "loading": "Loading...",
+    "saveChanges": "Save changes",
+    "search": "Search",
+    "create": "Create",
+    "send": "Send",
+    "retry": "Try again"
+  },
+  "labels": {
+    "email": "Email address",
+    "password": "Password",
+    "confirmPassword": "Confirm password",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "phone": "Phone",
+    "search": "Search",
+    "filter": "Filter",
+    "sort": "Sort",
+    "notes": "Notes",
+    "optional": "(optional)"
+  },
+  "messages": {
+    "success": "Success!",
+    "error": "An error occurred",
+    "loading": "Loading...",
+    "noData": "No data available",
+    "comingSoon": "Coming soon",
+    "saved": "Saved successfully",
+    "updated": "Updated successfully",
+    "created": "Created successfully",
+    "deleted": "Deleted successfully",
+    "failed": "Operation failed"
+  },
+  "toast": {
+    "joinedSession": "Joined session successfully.",
+    "membershipCreated": "Membership created.",
+    "broadcastSent": "Notification broadcast sent.",
+    "allRead": "All notifications marked as read.",
+    "readFailed": "Failed to mark notifications as read.",
+    "trainersLoadFailed": "Unable to load trainers.",
+    "reviewSubmitted": "Review submitted.",
+    "progressLoadFailed": "Unable to load progress data.",
+    "measurementSaved": "Measurement saved.",
+    "goalCreated": "Goal created.",
+    "progressUpdated": "Progress updated.",
+    "goalCompleted": "Goal completed!",
+    "recordSaved": "Record saved.",
+    "waterAmountError": "Enter a positive water amount.",
+    "caloriesError": "Target calories must be a positive number.",
+    "mealPlanCreated": "Meal plan created for today.",
+    "workoutLogged": "Workout logged successfully.",
+    "profileFixFields": "Please fix the highlighted profile fields.",
+    "onboardingFixFields": "Please complete the highlighted onboarding fields.",
+    "profileCreated": "Profile created. Welcome to KOVIAN Fitness.",
+    "studentCreated": "Student created successfully.",
+    "noSessions": "Unable to load sessions.",
+    "sessionJoined": "Joined session successfully.",
+    "joinFailed": "Unable to join session.",
+    "reviewVisibilityUpdated": "Review visibility updated.",
+    "planCreated": "Workout plan created.",
+    "planAssigned": "Plan assigned to client.",
+    "exerciseAdded": "Exercise added to plan.",
+    "assignmentStarted": "Assignment started.",
+    "assignmentCompleted": "Assignment completed.",
+    "assignmentCancelled": "Assignment cancelled.",
+    "profileDeactivated": "Profile deactivated.",
+    "updated": "Profile updated successfully.",
+    "created": "Profile created successfully."
+  },
+  "gender": {
+    "male": "Male",
+    "female": "Female",
+    "other": "Other"
+  },
+  "fallbacks": {
+    "client": "Client",
+    "trainer": "Trainer",
+    "admin": "Admin",
+    "member": "Member",
+    "fithubMember": "KOVIAN Fitness member",
+    "there": "there",
+    "initialT": "T"
+  },
+  "errors": {
+    "required": "This field is required",
+    "invalidEmail": "Invalid email address",
+    "badRequest": "Invalid request. Please check your input.",
+    "conflict": "This resource already exists.",
+    "validationError": "Validation error. Please check your input.",
+    "networkError": "Network error. Please try again.",
+    "serverError": "Server error. Please try again later.",
+    "unauthorized": "Unauthorized. Please log in.",
+    "forbidden": "You don't have permission to access this resource.",
+    "notFound": "Resource not found.",
+    "loadFailed": "Failed to load data.",
+    "resourceNotFound": "Resource not found.",
+    "rateLimitError": "Too many requests. Please try again later.",
+    "error": "An error occurred."
+  },
+  "pagination": {
+    "previous": "Previous",
+    "next": "Next",
+    "page": "Page {{current}} of {{total}}",
+    "showing": "Showing {{from}}–{{to}} of {{total}}"
+  },
+  "validation": {
+    "firstNameRequired": "First name is required.",
+    "lastNameRequired": "Last name is required.",
+    "phoneFormat": "Use E.164 format, for example +12025550123.",
+    "genderRequired": "Gender is required.",
+    "heightPositive": "Height must be positive.",
+    "weightPositive": "Weight must be positive.",
+    "waterTargetPositive": "Water target must be a positive whole number.",
+    "birthdateValid": "Enter a valid birthdate.",
+    "experienceRequired": "Experience must be at least 1 year.",
+    "descriptionRequired": "Description is required."
+  },
+  "footer": {
+    "copyright": "© 2026 KOVIAN Fitness. All rights reserved.",
+    "terms": "Terms of Service",
+    "privacy": "Privacy Policy"
+  },
+  "status": {
+    "active": "Active",
+    "inactive": "Inactive",
+    "loading": "Loading..."
+  },
+  "enums": {
+    "difficultyLevel": {
+      "BEGINNER": "Beginner",
+      "INTERMEDIATE": "Intermediate",
+      "ADVANCED": "Advanced",
+      "EXPERT": "Expert"
+    },
+    "trainingType": {
+      "GROUP": "Group",
+      "PERSONAL": "Personal"
+    },
+    "membershipType": {
+      "MONTHLY": "Monthly",
+      "YEARLY": "Yearly",
+      "VISITS": "Visits"
+    },
+    "membershipStatus": {
+      "ACTIVE": "Active",
+      "EXPIRED": "Expired",
+      "FROZEN": "Frozen",
+      "CANCELLED": "Cancelled",
+      "CREATED": "Created"
+    },
+    "paymentStatus": {
+      "PAID": "Paid",
+      "PENDING": "Pending",
+      "COMPLETED": "Completed",
+      "FAILED": "Failed"
+    },
+    "goalType": {
+      "WEIGHT_LOSS": "Weight loss",
+      "MUSCLE_GAIN": "Muscle gain",
+      "ENDURANCE": "Endurance",
+      "STRENGTH": "Strength"
+    },
+    "recordType": {
+      "MAX_WEIGHT": "Max weight",
+      "MAX_REPS": "Max reps",
+      "MAX_DISTANCE": "Max distance",
+      "BEST_TIME": "Best time"
+    },
+    "photoAngle": {
+      "FRONT": "Front",
+      "BACK": "Back",
+      "SIDE_LEFT": "Side left",
+      "SIDE_RIGHT": "Side right"
+    },
+    "sessionStatus": {
+      "SCHEDULED": "Scheduled",
+      "COMPLETED": "Completed",
+      "CANCELLED": "Cancelled",
+      "IN_PROGRESS": "In progress"
+    },
+    "assignmentStatus": {
+      "ASSIGNED": "Assigned",
+      "IN_PROGRESS": "In progress",
+      "COMPLETED": "Completed",
+      "CANCELLED": "Cancelled"
+    },
+    "exerciseCategory": {
+      "STRENGTH": "Strength",
+      "CARDIO": "Cardio",
+      "FLEXIBILITY": "Flexibility",
+      "BALANCE": "Balance",
+      "PLYOMETRIC": "Plyometric",
+      "OLYMPIC_LIFTING": "Olympic Lifting",
+      "POWERLIFTING": "Powerlifting",
+      "CALISTHENICS": "Calisthenics",
+      "STRETCHING": "Stretching",
+      "YOGA": "Yoga",
+      "PILATES": "Pilates"
+    },
+    "muscleGroup": {
+      "CHEST": "Chest",
+      "BACK": "Back",
+      "SHOULDERS": "Shoulders",
+      "BICEPS": "Biceps",
+      "TRICEPS": "Triceps",
+      "FOREARMS": "Forearms",
+      "CORE": "Core",
+      "ABS": "Abs",
+      "OBLIQUES": "Obliques",
+      "LOWER_BACK": "Lower Back",
+      "QUADS": "Quadriceps",
+      "HAMSTRINGS": "Hamstrings",
+      "GLUTES": "Glutes",
+      "CALVES": "Calves",
+      "FULL_BODY": "Full Body"
+    }
+  },
+  "errorBoundary": {
+    "title": "Something went wrong",
+    "description": "An unexpected error occurred. Please try reloading the page.",
+    "reload": "Reload page"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "description": "The page you are looking for does not exist or has been moved.",
+    "backToHome": "Back to home"
+  },
+  "account": {
+    "title": "My account",
+    "subtitle": "Profile, contacts, and account security.",
+    "removePhoto": "Remove photo",
+    "profilePhoto": "Profile photo",
+    "dataContact": "Contact details",
+    "name": "First name",
+    "lastName": "Last name",
+    "phone": "Phone",
+    "whatsapp": "WhatsApp",
+    "contactEmail": "Contact email",
+    "accessEmail": "Login email",
+    "instagram": "Instagram",
+    "cref": "CREF",
+    "crefState": "CREF state",
+    "professionalCity": "Service city",
+    "professionalBio": "Professional bio",
+    "promotional": "I agree to receive promotional communications.",
+    "save": "Save changes",
+    "saving": "Saving...",
+    "security": "Security",
+    "securityDesc": "Change your password without leaving the account.",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm new password",
+    "changePassword": "Change password",
+    "changingPassword": "Changing...",
+    "privacy": "Privacy and image",
+    "privacyDesc": "Image and voice authorization is separate from the contract acceptance and is recorded with version and date.",
+    "authorize": "I authorize the use of my image and voice for professional promotion.",
+    "deny": "I do not authorize the use of my image and voice for promotion.",
+    "registeredAt": "registered at",
+    "loading": "Loading profile...",
+    "chooseImage": "Choose an image.",
+    "imageMax": "The photo must be no larger than 5 MB.",
+    "profileUpdated": "Profile updated.",
+    "photoUpdated": "Photo updated.",
+    "photoRemoved": "Photo removed.",
+    "passwordChanged": "Password changed successfully.",
+    "passwordMin": "The new password must be at least 8 characters.",
+    "passwordMismatch": "Passwords do not match.",
+    "imageAuthorized": "Image authorization recorded.",
+    "imageDenied": "Authorization denied.",
+    "loadFailed": "Unable to load your profile.",
+    "saveFailed": "Unable to save your profile.",
+    "uploadFailed": "Unable to upload the photo.",
+    "deleteFailed": "Unable to remove the photo.",
+    "passwordFailed": "Unable to change the password.",
+    "consentFailed": "Unable to update authorization."
+  }
+}

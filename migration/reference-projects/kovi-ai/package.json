@@ -1,0 +1,41 @@
+{
+  "name": "@kovian/kovi-ai",
+  "version": "0.2.0",
+  "private": true,
+  "description": "KOVI AI - intelligence layer of the KOVIAN ecosystem",
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "build:runtime": "npx --yes esbuild src/server.ts --bundle --platform=node --format=esm --packages=external --outfile=dist/server.js && node scripts/verify-runtime-build.mjs",
+    "start": "node dist/server.js",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check": "npm run typecheck && npm run lint && npm run test && npm run verify:pwa",
+    "verify:pwa": "node scripts/verify-pwa.mjs",
+    "verify:ecosystem": "node scripts/verify-ecosystem-local.mjs",
+    "local:up": "bash scripts/local/up.sh",
+    "local:down": "bash scripts/local/down.sh",
+    "local:validate": "node scripts/local/validate-ecosystem.mjs",
+    "kovian:up": "node scripts/local/kovian-local.mjs up",
+    "kovian:down": "node scripts/local/kovian-local.mjs down",
+    "kovian:validate": "node scripts/local/validate-ecosystem.mjs",
+    "qa:frontend": "npm --prefix frontend run qa:chromium",
+    "kovian:qa": "node scripts/local/qa-ecosystem.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.0.0",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "eslint": "^9.0.0",
+    "typescript": "^5.0.0",
+    "vitest": "^3.0.0",
+    "typescript-eslint": "^8.48.0"
+  },
+  "engines": {
+    "node": ">=24 <25"
+  }
+}

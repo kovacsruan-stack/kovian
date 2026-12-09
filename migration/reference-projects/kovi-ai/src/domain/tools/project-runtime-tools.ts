@@ -1,0 +1,8 @@
+import { z } from "zod";
+import type { ToolDefinition } from "../../core/types.js";
+import type { ProjectRuntimeService } from "../../application/projects/project-runtime-service.js";
+
+export function createProjectRuntimeTools(service:ProjectRuntimeService):ToolDefinition[]{return[
+{name:"runtime.health",description:"Report the health and capabilities of the configured governed sandbox runtime provider.",domain:"development",requiresConfirmation:false,requiredPermissions:["development.read"],requiredApiScope:"dev:read",inputSchema:{type:"object",properties:{},additionalProperties:false},validate:i=>z.object({}).parse(i),execute:(_i,c)=>service.health(c)},
+{name:"runtime.execute",description:"Execute a bounded command inside an approved non-production sandbox session and persist the observed runtime state.",domain:"development",requiresConfirmation:true,requiredPermissions:["development.write"],requiredApiScope:"dev:write",inputSchema:{type:"object",properties:{projectId:{type:"string",format:"uuid"},sessionId:{type:"string",format:"uuid"},baseCommitSha:{type:"string"},environment:{type:"string"},workspacePath:{type:"string"},command:{type:"string"},args:{type:"array"}},required:["projectId","sessionId","environment","command"],additionalProperties:false},validate:i=>z.object({projectId:z.uuid(),sessionId:z.uuid(),baseCommitSha:z.string().max(100).optional(),environment:z.enum(["DEVELOPMENT","PREVIEW","STAGING","PRODUCTION"]),workspacePath:z.string().max(1000).optional(),command:z.string().max(200).min(1),args:z.array(z.string().max(200)).max(100).optional()}).parse(i),execute:(i,c)=>service.execute(c,i)}
+] as ToolDefinition[];}

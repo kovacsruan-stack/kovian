@@ -1,0 +1,56 @@
+HELP.md
+target/
+.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+env.properties
+src/main/resources/keys/*.pem
+logs/
+actions-runner
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### VS Code ###
+.vscode/
+/docker/prometheus/wal/00000000
+/docker/prometheus/wal/00000001
+/docker/config/grafana/provisioning/dashboards/all.yaml
+/docker/prometheus/lock
+/docker/config/grafana/provisioning/dashboards/jvm-micrometer_rev9.json
+/docker/config/prometheus/queries.active
+
+# Local development keys
+src/main/resources/keys/local-only/
+
+# Playwright local QA artifacts
+frontend/playwright-report/
+frontend/test-results/
+frontend/blob-report/

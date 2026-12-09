@@ -1,0 +1,12 @@
+create table if not exists kovi.api_keys (id uuid primary key default gen_random_uuid(),workspace_id uuid not null references kovi.workspaces(id) on delete cascade,user_id uuid not null references auth.users(id) on delete cascade,name text not null check (char_length(name) between 1 and 120),prefix text not null,key_hash text not null unique,scopes text[] not null default '{}',expires_at timestamptz,revoked_at timestamptz,rotated_from_id uuid references kovi.api_keys(id) on delete set null,last_used_at timestamptz,created_at timestamptz not null default now());
+create index if not exists api_keys_workspace_idx on kovi.api_keys(workspace_id,created_at desc);
+create index if not exists api_keys_active_idx on kovi.api_keys(workspace_id) where revoked_at is null;
+alter table kovi.api_keys enable row level security;
+drop policy if exists "api_keys_no_direct_access" on kovi.api_keys;
+create policy "api_keys_no_direct_access" on kovi.api_keys for all to authenticated using (false) with check (false);
+create or replace function kovi.authenticate_api_key(p_key_hash text) returns table(id uuid,workspace_id uuid,user_id uuid,scopes text[],expires_at timestamptz) language sql stable security invoker set search_path=kovi,pg_catalog as $$ select k.id,k.workspace_id,k.user_id,k.scopes,k.expires_at from kovi.api_keys k where k.key_hash=p_key_hash and k.revoked_at is null and (k.expires_at is null or k.expires_at>now()) limit 1 $$;
+revoke all on function kovi.authenticate_api_key(text) from public;
+grant execute on function kovi.authenticate_api_key(text) to service_role;
+create or replace function kovi.touch_api_key(p_key_id uuid) returns void language sql volatile security invoker set search_path=kovi,pg_catalog as $$ update kovi.api_keys set last_used_at=now() where id=p_key_id $$;
+revoke all on function kovi.touch_api_key(uuid) from public;
+grant execute on function kovi.touch_api_key(uuid) to service_role;

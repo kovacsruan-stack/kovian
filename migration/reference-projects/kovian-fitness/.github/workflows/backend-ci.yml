@@ -1,0 +1,93 @@
+name: FitHub Backend CI
+
+on:
+  push:
+    branches: ["main", "master"]
+  pull_request:
+    branches: ["main", "master"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: TEST
+    services:
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+      - name: Grant execute permission for mvnw
+        run: chmod +x mvnw
+      - name: Validate Flyway migration versions
+        shell: bash
+        run: |
+          duplicates="$(
+            find src/main/resources/db/migration -maxdepth 1 -type f -name '*.sql' -printf '%f\n' |
+              sed -nE 's/^(V[^_]+)__.*/\1/p' |
+              sort |
+              uniq -d
+          )"
+          if [ -n "$duplicates" ]; then
+            echo "Duplicate Flyway migration versions:"
+            echo "$duplicates"
+            exit 1
+          fi
+
+      - name: Validate Maven wrapper
+        run: ./mvnw -v
+      - name: Build and Test with Maven
+        env:
+          DB_URL: ${{secrets.DB_URL}}
+          DB_USERNAME: ${{secrets.DB_USERNAME}}
+          DB_PASSWORD: ${{secrets.DB_PASSWORD}}
+          TEST_WALLET: ${{secrets.TEST_WALLET}}
+          TELEGRAM_TOKEN: ${{secrets.TELEGRAM_TOKEN}}
+          API_TELEGRAM_URL: ${{secrets.API_TELEGRAM_URL}}
+        run: ./mvnw clean verify -Dspring.profiles.active=test
+      - name: Upload jar artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-jar
+          path: target/*.jar
+  deploy:
+    timeout-minutes: 15
+    needs: build
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+    runs-on: self-hosted
+    environment: TEST
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      - name: Download jar
+        uses: actions/download-artifact@v4
+        with:
+          name: backend-jar
+          path: target
+      - name: Deploy via Docker Compose
+        run: |
+            cd docker
+            docker compose down
+            docker compose build --no-cache backend
+            docker compose up -d --force-recreate backend
+            docker image prune -f

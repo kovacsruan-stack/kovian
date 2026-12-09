@@ -1,0 +1,9 @@
+schemaVersion: 2
+products:
+  - { id: kovian, edition: unified-white-label-saas, repository: kovacsruan-stack/kovian, whiteLabel: true, sourceOfTruth: operations, salesModel: service-and-contract-linked, modules: [identity, customers, team, booking, services, contracts-subscriptions, enterprise-finance, notifications, analytics, integrations, workflows, audit, white-label, kovi-ai-integration] }
+  - { id: kovi-ai, edition: platform, repository: kovacsruan-stack/kovi-ai, whiteLabel: false, sourceOfTruth: intelligence, integrationMode: embedded-layer, modules: [identity, ai-orchestration, agent-runtime, project-factory, autonomous-development, evaluation, knowledge, workflows, audit] }
+migrationReferences:
+  - { id: kovian-gestao, lifecycle: migration-reference, replacedBy: kovian, migrationScope: generic-operations-and-business-management }
+  - { id: kovian-fitness, lifecycle: migration-reference, replacedBy: kovian, migrationScope: generic-customers-scheduling-contracts-only }
+  - { id: kovian-finance, lifecycle: migration-reference, replacedBy: kovian, migrationScope: review-and-adapt-enterprise-finance; do-not-import-personal-finance-workflows-directly }
+  - { id: fithub, lifecycle: application-skeleton, repository: QuiK000/FitHub, path: integrations/FitHub }

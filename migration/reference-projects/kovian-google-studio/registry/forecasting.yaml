@@ -1,0 +1,5 @@
+schemaVersion: 1
+platform: forecasting
+owner: kovi-ai
+domains: [finance, business, operations, fitness]
+controls: [confidence, horizon, provenance, backtesting, uncertainty]

@@ -1,0 +1,6 @@
+schemaVersion: 1
+platform: billing
+owner: kovian-finance
+entities: [plan, subscription, entitlement, usage, invoice, credit]
+controls: [idempotency, tenant-isolation, immutable-ledger, audit, reconciliation]
+ownership: finance

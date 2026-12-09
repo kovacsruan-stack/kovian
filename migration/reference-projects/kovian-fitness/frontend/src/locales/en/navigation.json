@@ -1,0 +1,42 @@
+{
+  "sidebar": {
+    "brand": "KOVIAN Fitness",
+    "subtitle": "Dashboard",
+    "items": {
+      "dashboard": "Dashboard",
+      "workouts": "Workouts",
+      "agenda": "Schedule",
+      "memberships": "Plans",
+      "profile": "Profile",
+      "analytics": "Analytics",
+      "nutrition": "Nutrition",
+      "progress": "Progress",
+      "trainers": "Trainers",
+      "students": "Students",
+      "sessions": "Sessions",
+      "notifications": "Notifications",
+      "admin": "Administration",
+      "management": "Operations",
+      "myPlans": "My Plans",
+      "trainerSessions": "My Sessions",
+      "exerciseManagement": "Exercises",
+      "foodManagement": "Foods",
+      "evaluations":"Assessments","attentionCenter":"Attention center","tasks":"Tasks","relationship":"Relationships","messages":"Messages","managementCenter":"Management center","finance":"Finance","content":"Content","automations":"Automations","myProfile":"My profile","settings":"Settings","professionalCenter":"Professional center","plans":"Plans","knowledgeBase":"Knowledge base","administration":"Administration","platformBrand":"Platform brand","unitBrand":"Unit brand","myAccount":"My account"
+    },
+    "trainingLoad": {
+      "label": "Training Load",
+      "value": "Weekly: {{percentage}}%"
+    },
+    "signOut": "Sign out",
+    "groups": {"principal":"Main","acompanhamento":"Follow-up","gestao":"Management","conta":"Account","comunicacao":"Communication","sistema":"System"},
+    "more":"More","ecosystem":"Ecosystem","clientArea":"Member area","professionalArea":"Professional area","activeUnit":"Active unit","unit":"Unit","quickNavigation":"Quick navigation","mainNavigation":"Main navigation","openMenu":"Open menu"
+  },
+  "header": {
+    "todayOverview": "Today's Overview",
+    "performanceHub": "Performance Hub",
+    "liveMembers": "Live members",
+    "online": "{{count}} online",
+    "member": "Member",
+    "fithubMember": "KOVIAN Fitness member"
+  }
+}

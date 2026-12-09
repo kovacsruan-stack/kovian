@@ -1,0 +1,2042 @@
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import {
+  Activity, Archive, ArrowDownLeft, ArrowUpRight, CalendarDays, Check, CheckCircle2,
+  ChevronLeft, ChevronRight, Clock3, Command, CreditCard, Edit3, Eye, Filter,
+  LayoutDashboard, Menu, Phone, Plus, RotateCcw, Search, Settings2, Sparkles,
+  Users, Wallet, X
+} from "lucide-react";
+import { hasBookingConflict, isCsvFormulaLike, isValidFutureBookingTime, normalizePhoneDigits } from "./lib/demo-domain";
+
+type Customer = { id: number; name: string; email: string; phone: string; countryCode: string; status: "Ativo" | "Lead" | "Arquivado" };
+type Booking = { id: number; customer: string; service: string; date: string; time: string; status: "Confirmado" | "Aguardando" | "Concluído" | "Cancelado" | "Ausente" };
+type Entry = { id: number; description: string; type: "Receita" | "Despesa"; amount: number; date: string; status: "Recebido" | "Pendente"; category?: string };
+type Service = { id: number; name: string; duration: number; price: number; category: string; active?: boolean };
+type Membership = { id: number; customer: string; plan: string; interval: "Semanal" | "Mensal" | "Trimestral" | "Anual"; price: number; startDate: string; endDate: string; status: "Ativo" | "Congelado" | "Cancelado" };
+type GroupSession = { id: number; title: string; date: string; time: string; capacity: number; enrolledCustomers: string[]; waitlistCustomers: string[]; attendedCustomers: string[]; status: "Agendada" | "Cancelada" | "Concluída" };
+type TenantBranding = { businessName: string; shortName: string; accentColor: string };
+
+const localDate = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+
+const seedCustomers: Customer[] = [
+  { id: 1, name: "Mariana Costa", email: "mariana@email.com", phone: "(31) 99912-3401", countryCode: "BR", status: "Ativo" },
+  { id: 2, name: "Rafael Alves", email: "rafael@email.com", phone: "(31) 99842-7110", countryCode: "BR", status: "Ativo" },
+  { id: 3, name: "Beatriz Ferreira", email: "beatriz@email.com", phone: "(31) 99123-8420", countryCode: "BR", status: "Lead" },
+  { id: 4, name: "Pedro Lima", email: "pedro@email.com", phone: "(31) 99765-1042", countryCode: "BR", status: "Ativo" },
+];
+
+const seedBookings: Booking[] = [
+  { id: 1, customer: "Mariana Costa", service: "Consultoria inicial", date: localDate(), time: "09:00", status: "Confirmado" },
+  { id: 2, customer: "Rafael Alves", service: "Sessão individual", date: localDate(), time: "10:30", status: "Concluído" },
+  { id: 3, customer: "Beatriz Ferreira", service: "Retorno", date: localDate(), time: "13:00", status: "Confirmado" },
+  { id: 4, customer: "Pedro Lima", service: "Retorno", date: localDate(), time: "14:30", status: "Aguardando" },
+];
+
+const seedEntries: Entry[] = [
+  { id: 1, description: "Pacote de serviços", type: "Receita", amount: 1250, date: localDate(), status: "Recebido", category: "Serviços" },
+  { id: 2, description: "Aluguel do espaço", type: "Despesa", amount: 950, date: localDate(), status: "Recebido", category: "Infraestrutura" },
+  { id: 3, description: "Mensalidade de cliente", type: "Receita", amount: 280, date: localDate(), status: "Pendente", category: "Planos" },
+];
+
+const seedServices: Service[] = [
+  { id: 1, name: "Consultoria inicial", duration: 60, price: 150, category: "Consultoria", active: true },
+  { id: 2, name: "Sessão individual", duration: 45, price: 90, category: "Atendimento", active: true },
+  { id: 3, name: "Consulta inicial", duration: 30, price: 60, category: "Consulta", active: true },
+];
+
+const seedGroupSessions: GroupSession[] = [
+  { id: 1, title: "Atendimento em grupo", date: localDate(), time: "18:00", capacity: 12, enrolledCustomers: ["Mariana Costa", "Rafael Alves", "Pedro Lima"], waitlistCustomers: [], attendedCustomers: [], status: "Agendada" },
+];
+
+const seedMemberships: Membership[] = [
+  { id: 1, customer: "Mariana Costa", plan: "Plano Essencial", interval: "Mensal", price: 180, startDate: localDate(), endDate: "", status: "Ativo" },
+  { id: 2, customer: "Rafael Alves", plan: "Plano Completo", interval: "Trimestral", price: 480, startDate: localDate(), endDate: "", status: "Ativo" },
+];
+
+const money = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const today = localDate;
+
+const readDemo = <T,>(key: string, fallback: T): T => {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) as T : fallback;
+  } catch {
+    return fallback;
+  }
+};
+
+const writeDemo = (key: string, value: unknown) => {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    /* Demo remains usable if storage is unavailable or full. */
+  }
+};
+
+const navigation = [
+  { label: "Visão geral", icon: LayoutDashboard },
+  { label: "Clientes", icon: Users },
+  { label: "Agenda", icon: CalendarDays },
+  { label: "Financeiro", icon: Wallet },
+  { label: "Serviços", icon: Activity },
+  { label: "Planos e contratos", icon: CreditCard },
+];
+
+export function DemoDashboard() {
+  const [active, setActive] = useState("Visão geral");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [notice, setNotice] = useState("Ambiente de demonstração: os dados ficam somente neste navegador.");
+  const [branding, setBranding] = useState<TenantBranding>(() => readDemo("kovian-demo-branding", { businessName: "Minha empresa", shortName: "ME", accentColor: "#6b5ce7" }));
+  const [customers, setCustomers] = useState<Customer[]>(() => readDemo<Customer[]>("kovian-demo-customers", seedCustomers).map(c => ({ ...c, countryCode: c.countryCode || "BR" })));
+  const [bookings, setBookings] = useState<Booking[]>(() => readDemo("kovian-demo-bookings", seedBookings));
+  const [entries, setEntries] = useState<Entry[]>(() => readDemo("kovian-demo-entries", seedEntries));
+  const [services, setServices] = useState<Service[]>(() => readDemo("kovian-demo-services", seedServices));
+  const [memberships, setMemberships] = useState<Membership[]>(() => readDemo("kovian-demo-memberships", seedMemberships));
+  const [groupSessions, setGroupSessions] = useState<GroupSession[]>(() => readDemo("kovian-demo-group-sessions", seedGroupSessions));
+
+  // Modal and drawer states
+  const [modal, setModal] = useState<"customer" | "booking" | "entry" | "membership" | "service" | "groupSession" | null>(null);
+  const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
+  const [editingService, setEditingService] = useState<Service | null>(null);
+  const [editingBooking, setEditingBooking] = useState<Booking | null>(null);
+  const [customerDetail, setCustomerDetail] = useState<Customer | null>(null);
+
+  // Agenda view state
+  const [agendaDate, setAgendaDate] = useState(today());
+  const [agendaView, setAgendaView] = useState<"list" | "day" | "week" | "month">("list");
+  const [agendaStatusFilter, setAgendaStatusFilter] = useState("Todos");
+  const [agendaServiceFilter, setAgendaServiceFilter] = useState("Todos");
+
+  // Filters for other modules
+  const [customerStatusFilter, setCustomerStatusFilter] = useState<"Todos" | "Ativo" | "Lead" | "Arquivado">("Todos");
+  const [financePeriodFilter, setFinancePeriodFilter] = useState<"Todos" | "Hoje" | "Semana" | "Mês">("Todos");
+  const [financeTypeFilter, setFinanceTypeFilter] = useState<"Todos" | "Receita" | "Despesa">("Todos");
+  const [serviceCategoryFilter, setServiceCategoryFilter] = useState("Todas");
+  const [membershipStatusFilter, setMembershipStatusFilter] = useState("Todos");
+
+  const [form, setForm] = useState({
+    name: "", email: "", phone: "", countryCode: "BR",
+    customer: "", service: "", date: today(), time: "15:00",
+    description: "", type: "Receita", amount: "", status: "Recebido",
+    planName: "", billingInterval: "Mensal", endsOn: "",
+    serviceName: "", serviceDuration: "30", servicePrice: "", serviceCategory: "Atendimento",
+    groupTitle: "", groupCapacity: "10", groupDate: today(), groupTime: "18:00"
+  });
+
+  useEffect(() => { writeDemo("kovian-demo-customers", customers); }, [customers]);
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setSearchOpen((open) => !open);
+      }
+      if (event.key === "Escape") {
+        setSearchOpen(false);
+        setModal(null);
+        setCustomerDetail(null);
+        setEditingCustomer(null);
+        setEditingService(null);
+        setEditingBooking(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  useEffect(() => { writeDemo("kovian-demo-bookings", bookings); }, [bookings]);
+  useEffect(() => { writeDemo("kovian-demo-entries", entries); }, [entries]);
+  useEffect(() => { writeDemo("kovian-demo-services", services); }, [services]);
+  useEffect(() => { writeDemo("kovian-demo-memberships", memberships); }, [memberships]);
+  useEffect(() => { writeDemo("kovian-demo-group-sessions", groupSessions); }, [groupSessions]);
+  useEffect(() => { writeDemo("kovian-demo-branding", branding); }, [branding]);
+
+  // Filtered queries
+  const filteredCustomers = useMemo(() => {
+    return customers.filter((c) => {
+      const matchSearch = `${c.name} ${c.email} ${c.phone}`.toLowerCase().includes(query.toLowerCase());
+      const matchStatus = customerStatusFilter === "Todos" ? true : c.status === customerStatusFilter;
+      return matchSearch && matchStatus;
+    });
+  }, [customers, query, customerStatusFilter]);
+
+  const filteredBookings = useMemo(() => {
+    return bookings.filter((b) => {
+      const matchSearch = `${b.customer} ${b.service} ${b.date} ${b.status}`.toLowerCase().includes(query.toLowerCase());
+      const matchStatus = agendaStatusFilter === "Todos" ? true : b.status === agendaStatusFilter;
+      const matchService = agendaServiceFilter === "Todos" ? true : b.service === agendaServiceFilter;
+      return matchSearch && matchStatus && matchService;
+    });
+  }, [bookings, query, agendaStatusFilter, agendaServiceFilter]);
+
+  const filteredEntries = useMemo(() => {
+    return entries.filter((e) => {
+      const matchSearch = `${e.description} ${e.type} ${e.date} ${e.status} ${e.category || ""}`.toLowerCase().includes(query.toLowerCase());
+      const matchType = financeTypeFilter === "Todos" ? true : e.type === financeTypeFilter;
+      let matchPeriod = true;
+      if (financePeriodFilter === "Hoje") matchPeriod = e.date === today();
+      else if (financePeriodFilter === "Semana") {
+        const d = new Date(e.date + "T00:00:00");
+        const diff = (Date.now() - d.getTime()) / (1000 * 60 * 60 * 24);
+        matchPeriod = diff >= 0 && diff <= 7;
+      } else if (financePeriodFilter === "Mês") {
+        matchPeriod = e.date.slice(0, 7) === today().slice(0, 7);
+      }
+      return matchSearch && matchType && matchPeriod;
+    });
+  }, [entries, query, financeTypeFilter, financePeriodFilter]);
+
+  const filteredServices = useMemo(() => {
+    return services.filter((s) => {
+      const matchSearch = `${s.name} ${s.category} ${s.duration} ${s.price} ${s.active === false ? "inativo" : "ativo"}`.toLowerCase().includes(query.toLowerCase());
+      const matchCat = serviceCategoryFilter === "Todas" ? true : s.category === serviceCategoryFilter;
+      return matchSearch && matchCat;
+    });
+  }, [services, query, serviceCategoryFilter]);
+
+  const filteredMemberships = useMemo(() => {
+    return memberships.filter((m) => {
+      const matchSearch = `${m.customer} ${m.plan} ${m.interval} ${m.status}`.toLowerCase().includes(query.toLowerCase());
+      const matchStatus = membershipStatusFilter === "Todos" ? true : m.status === membershipStatusFilter;
+      return matchSearch && matchStatus;
+    });
+  }, [memberships, query, membershipStatusFilter]);
+
+  const revenue = entries.filter((e) => e.type === "Receita" && e.status === "Recebido").reduce((sum, e) => sum + e.amount, 0);
+  const expenses = entries.filter((e) => e.type === "Despesa" && e.status === "Recebido").reduce((sum, e) => sum + e.amount, 0);
+  const receivable = entries.filter((e) => e.type === "Receita" && e.status === "Pendente").reduce((sum, e) => sum + e.amount, 0);
+  const todayBookings = bookings.filter((b) => b.date === today() && b.status !== "Cancelado").sort((a, b) => a.time.localeCompare(b.time));
+
+  // Service categories
+  const serviceCategories = useMemo(() => {
+    const set = new Set(services.map(s => s.category));
+    return ["Todas", ...Array.from(set)];
+  }, [services]);
+
+  const openModal = (kind: "customer" | "booking" | "entry" | "membership" | "service" | "groupSession") => {
+    setForm({
+      name: "", email: "", phone: "", countryCode: "BR",
+      customer: customers.find(c => c.status !== "Arquivado")?.name ?? "",
+      service: services.find(s => s.active !== false)?.name ?? "",
+      date: today(), time: "15:00",
+      description: "", type: "Receita", amount: "", status: "Recebido",
+      planName: "", billingInterval: "Mensal", endsOn: "",
+      serviceName: "", serviceDuration: "30", servicePrice: "", serviceCategory: "Atendimento",
+      groupTitle: "", groupCapacity: "10", groupDate: today(), groupTime: "18:00"
+    });
+    setModal(kind);
+  };
+
+  const saveForm = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (modal === "customer") {
+      const name = form.name.trim();
+      const email = form.email.trim().toLocaleLowerCase();
+      const phoneDigits = normalizePhoneDigits(form.phone);
+      if (!name) { setNotice("Informe o nome do cliente."); return; }
+      if (email && customers.some(customer => customer.email.trim().toLocaleLowerCase() === email && customer.status !== "Arquivado")) {
+        setNotice("Já existe um cliente ativo com esse e-mail."); return;
+      }
+      if (phoneDigits.length >= 8 && customers.some(customer => customer.countryCode === form.countryCode && normalizePhoneDigits(customer.phone) === phoneDigits && customer.status !== "Arquivado")) {
+        setNotice("Já existe um cliente ativo com esse telefone."); return;
+      }
+      setCustomers((old) => [...old, { id: Date.now(), name, email: form.email.trim(), phone: form.phone.trim(), countryCode: form.countryCode, status: "Lead" }]);
+      setActive("Clientes"); setNotice("Cliente adicionado aos dados demonstrativos.");
+    } else if (modal === "booking") {
+      if (!customers.some(customer => customer.name === form.customer && customer.status !== "Arquivado")) {
+        setNotice("Selecione um cliente ativo antes de criar um agendamento."); return;
+      }
+      if (!services.some(service => service.name === form.service && service.active !== false)) {
+        setNotice("Selecione um serviço ativo antes de criar um agendamento."); return;
+      }
+      if (!isValidFutureBookingTime(form.date, form.time, today())) {
+        setNotice("Informe uma data futura ou de hoje e um horário válido que ainda não passou."); return;
+      }
+      const durationFor = (serviceName: string) => services.find((service) => service.name === serviceName)?.duration ?? 30;
+      const conflict = hasBookingConflict(form.date, form.time, durationFor(form.service), bookings, durationFor);
+      if (conflict) {
+        setNotice("Esse horário se sobrepõe a outro compromisso considerando a duração dos serviços. Escolha outro horário."); return;
+      }
+      setBookings((old) => [...old, { id: Date.now(), customer: form.customer, service: form.service, date: form.date, time: form.time, status: "Confirmado" as Booking["status"] }].sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time)));
+      setActive("Agenda"); setNotice("Agendamento demonstrativo criado sem sobreposição de horário.");
+    } else if (modal === "entry") {
+      const amount = Number(form.amount);
+      if (!Number.isFinite(amount) || amount <= 0) { setNotice("Informe um valor maior que zero."); return; }
+      setEntries((old) => [{ id: Date.now(), description: form.description.trim(), type: form.type as Entry["type"], amount, date: form.date, status: form.status as Entry["status"], category: form.type === "Receita" ? "Serviços" : "Geral" }, ...old]);
+      setActive("Financeiro"); setNotice("Lançamento salvo apenas na demonstração local; não houve movimentação bancária.");
+    } else if (modal === "service") {
+      const duration = Number(form.serviceDuration);
+      const price = Number(form.servicePrice);
+      const name = form.serviceName.trim();
+      if (!name || !Number.isInteger(duration) || duration < 5 || duration > 1440 || !Number.isFinite(price) || price < 0) {
+        setNotice("Informe nome, duração entre 5 e 1440 minutos e preço válido."); return;
+      }
+      if (services.some(service => service.name.toLocaleLowerCase() === name.toLocaleLowerCase())) {
+        setNotice("Já existe um serviço com esse nome. Use um nome diferente."); return;
+      }
+      setServices(old => [...old, { id: Date.now(), name, duration, price, category: form.serviceCategory.trim() || "Geral", active: true }]);
+      setActive("Serviços"); setNotice("Serviço adicionado aos dados demonstrativos. Nenhuma alteração foi enviada ao servidor.");
+    } else if (modal === "membership") {
+      if (!customers.some((customer) => customer.name === form.customer && customer.status !== "Arquivado")) {
+        setNotice("Selecione um cliente válido para o contrato."); return;
+      }
+      const price = Number(form.amount);
+      if (!form.planName.trim() || !Number.isFinite(price) || price < 0) {
+        setNotice("Informe o nome do plano e um valor válido."); return;
+      }
+      if (form.endsOn && form.endsOn < form.date) {
+        setNotice("A data final não pode ser anterior ao início do contrato."); return;
+      }
+      setMemberships((old) => [{ id: Date.now(), customer: form.customer, plan: form.planName.trim(), interval: form.billingInterval as Membership["interval"], price, startDate: form.date, endDate: form.endsOn, status: "Ativo" }, ...old]);
+      setActive("Planos e contratos"); setNotice("Contrato demonstrativo criado. Nenhuma cobrança foi lançada no Financeiro.");
+    } else if (modal === "groupSession") {
+      const title = form.groupTitle.trim();
+      const capacity = Number(form.groupCapacity);
+      if (!title || !Number.isInteger(capacity) || capacity < 1 || capacity > 500) {
+        setNotice("Informe título da turma e capacidade entre 1 e 500 vagas."); return;
+      }
+      setGroupSessions(old => [{ id: Date.now(), title, date: form.groupDate, time: form.groupTime, capacity, enrolledCustomers: [], waitlistCustomers: [], attendedCustomers: [], status: "Agendada" }, ...old]);
+      setActive("Agenda"); setNotice("Turma / sessão em grupo criada com sucesso.");
+    }
+    setModal(null);
+  };
+
+  const removeCustomer = (id: number) => {
+    const customer = customers.find((item) => item.id === id);
+    if (!customer || customer.status === "Arquivado") return;
+    setCustomers((old) => old.map((item) => item.id === id ? { ...item, status: "Arquivado" } : item));
+    setNotice("Cliente arquivado. O histórico de agendamentos e contratos foi preservado.");
+  };
+
+  const restoreCustomer = (id: number) => {
+    const customer = customers.find((item) => item.id === id);
+    if (!customer) return;
+    setCustomers((old) => old.map((item) => item.id === id ? { ...item, status: "Ativo" } : item));
+    setNotice(`Cliente ${customer.name} restaurado para o status Ativo.`);
+  };
+
+  const saveEditedCustomer = (e: FormEvent) => {
+    e.preventDefault();
+    if (!editingCustomer) return;
+    const name = editingCustomer.name.trim();
+    if (!name) { setNotice("O nome do cliente não pode ficar em branco."); return; }
+    setCustomers(old => old.map(c => c.id === editingCustomer.id ? { ...editingCustomer, name } : c));
+    setEditingCustomer(null);
+    setNotice("Dados do cliente atualizados com sucesso.");
+  };
+
+  const saveEditedService = (e: FormEvent) => {
+    e.preventDefault();
+    if (!editingService) return;
+    const name = editingService.name.trim();
+    if (!name || editingService.duration < 5 || editingService.price < 0) {
+      setNotice("Informe nome, duração válida (mín. 5 min) e preço válido."); return;
+    }
+    setServices(old => old.map(s => s.id === editingService.id ? { ...editingService, name } : s));
+    setEditingService(null);
+    setNotice("Serviço atualizado com sucesso no catálogo local.");
+  };
+
+  const saveEditedBooking = (e: FormEvent) => {
+    e.preventDefault();
+    if (!editingBooking) return;
+    const durationFor = (serviceName: string) => services.find((service) => service.name === serviceName)?.duration ?? 30;
+    const otherBookings = bookings.filter(b => b.id !== editingBooking.id);
+    const conflict = hasBookingConflict(editingBooking.date, editingBooking.time, durationFor(editingBooking.service), otherBookings, durationFor);
+    if (conflict) {
+      setNotice("Esse horário se sobrepõe a outro compromisso existente. Escolha outro horário.");
+      return;
+    }
+    setBookings(old => old.map(b => b.id === editingBooking.id ? editingBooking : b));
+    setEditingBooking(null);
+    setNotice("Agendamento atualizado com sucesso.");
+  };
+
+  const updateBookingStatus = (id: number, status: Booking["status"]) => {
+    const current = bookings.find(b => b.id === id);
+    if (!current) return;
+    if ((current.status === "Concluído" || current.status === "Cancelado") && status !== current.status) {
+      setNotice("Agendamentos concluídos ou cancelados são estados finais nesta demonstração."); return;
+    }
+    setBookings((old) => old.map((b) => b.id === id ? { ...b, status } : b));
+    setNotice(status === "Cancelado" ? "Agendamento cancelado; o histórico foi preservado e o horário foi liberado." : `Agendamento atualizado para: ${status}.`);
+  };
+
+  const updateMembershipStatus = (id: number, status: Membership["status"]) => {
+    const current = memberships.find(m => m.id === id);
+    if (!current) return;
+    if (current.status === "Cancelado" && status !== "Cancelado") {
+      setNotice("Contrato cancelado é um estado final nesta demonstração; crie um novo contrato para reativar o cliente."); return;
+    }
+    setMemberships((old) => old.map((m) => m.id === id ? { ...m, status } : m));
+    setNotice(`Contrato demonstrativo atualizado para: ${status}. Nenhuma cobrança foi alterada.`);
+  };
+
+  const toggleServiceStatus = (id: number) => {
+    const service = services.find(item => item.id === id);
+    if (!service) return;
+    setServices(old => old.map(item => item.id === id ? { ...item, active: item.active === false } : item));
+    setNotice(`Serviço ${service.active === false ? "reativado" : "inativado"} na demonstração. O histórico não foi removido.`);
+  };
+
+  const exportCsv = (filename: string, rows: Array<Array<string | number>>) => {
+    const csv = rows.map(row => row.map(value => {
+      const raw = String(value);
+      const safe = isCsvFormulaLike(raw) ? `\u0027${raw}` : raw;
+      return `"${safe.replace(/"/g, '""')}"`;
+    }).join(";")).join("\r\n");
+    const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = filename;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+    setNotice(`Arquivo ${filename} exportado com os dados locais de demonstração.`);
+  };
+
+  const exportWorkspaceBackup = () => {
+    const backup = { format: "kovian-demo-backup", version: 1, exportedAt: new Date().toISOString(), branding, customers, bookings, entries, services, memberships, groupSessions };
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `kovian-backup-${today()}.json`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setNotice("Backup JSON exportado. Guarde o arquivo em local seguro; ele contém dados deste workspace de demonstração.");
+  };
+
+  const importWorkspaceBackup = async (file: File) => {
+    try {
+      if (file.size > 5 * 1024 * 1024) throw new Error("O arquivo ultrapassa o limite de 5 MB.");
+      const parsed: unknown = JSON.parse(await file.text());
+      if (!parsed || typeof parsed !== "object") throw new Error("O arquivo não contém um backup válido.");
+      const data = parsed as Record<string, unknown>;
+      const isRecordArray = (value: unknown): value is Array<Record<string, unknown>> => Array.isArray(value) && value.every(item => item !== null && typeof item === "object" && !Array.isArray(item));
+      if (data.format !== "kovian-demo-backup" || data.version !== 1 || !data.branding || typeof data.branding !== "object" || !isRecordArray(data.customers) || !isRecordArray(data.bookings) || !isRecordArray(data.entries) || !isRecordArray(data.services) || !isRecordArray(data.memberships) || !isRecordArray(data.groupSessions)) throw new Error("Estrutura incompatível. Selecione um backup JSON exportado pelo KOVIAN.");
+      const nextBranding = data.branding as TenantBranding;
+      if (typeof nextBranding.businessName !== "string" || typeof nextBranding.shortName !== "string" || typeof nextBranding.accentColor !== "string" || !/^#[0-9a-fA-F]{6}$/.test(nextBranding.accentColor)) throw new Error("A identidade visual do backup é inválida.");
+      const validDate = (value: unknown) => typeof value === "string" && (value === "" || /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`)) && new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value);
+      const validTime = (value: unknown) => typeof value === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+      const validId = (value: unknown) => typeof value === "number" && Number.isSafeInteger(value) && value > 0;
+      const uniqueIds = (rows: Array<Record<string, unknown>>) => rows.every(row => validId(row.id)) && new Set(rows.map(row => row.id)).size === rows.length;
+      const validCustomers = uniqueIds(data.customers) && data.customers.every(c => typeof c.name === "string" && c.name.trim().length > 0 && c.name.length <= 120 && typeof c.email === "string" && c.email.length <= 180 && typeof c.phone === "string" && c.phone.length <= 40 && typeof c.countryCode === "string" && c.countryCode.length <= 8 && ["Ativo", "Lead", "Arquivado"].includes(String(c.status)));
+      const validBookings = uniqueIds(data.bookings) && data.bookings.every(b => typeof b.customer === "string" && b.customer.trim().length > 0 && typeof b.service === "string" && b.service.trim().length > 0 && validDate(b.date) && validTime(b.time) && ["Confirmado", "Aguardando", "Concluído", "Cancelado"].includes(String(b.status)));
+      const validEntries = uniqueIds(data.entries) && data.entries.every(e => typeof e.description === "string" && e.description.trim().length > 0 && e.description.length <= 140 && ["Receita", "Despesa"].includes(String(e.type)) && typeof e.amount === "number" && Number.isFinite(e.amount) && e.amount >= 0 && validDate(e.date) && ["Recebido", "Pendente"].includes(String(e.status)));
+      const validServices = uniqueIds(data.services) && data.services.every(s => typeof s.name === "string" && s.name.trim().length > 0 && s.name.length <= 180 && typeof s.category === "string" && s.category.length <= 80 && typeof s.duration === "number" && Number.isInteger(s.duration) && s.duration >= 5 && s.duration <= 1440 && typeof s.price === "number" && Number.isFinite(s.price) && s.price >= 0 && (s.active === undefined || typeof s.active === "boolean"));
+      const validMemberships = uniqueIds(data.memberships) && data.memberships.every(m => typeof m.customer === "string" && m.customer.trim().length > 0 && typeof m.plan === "string" && m.plan.trim().length > 0 && m.plan.length <= 120 && ["Semanal", "Mensal", "Trimestral", "Anual"].includes(String(m.interval)) && typeof m.price === "number" && Number.isFinite(m.price) && m.price >= 0 && validDate(m.startDate) && validDate(m.endDate) && ["Ativo", "Congelado", "Cancelado"].includes(String(m.status)));
+      const validGroups = uniqueIds(data.groupSessions) && data.groupSessions.every(g => typeof g.title === "string" && g.title.trim().length > 0 && g.title.length <= 140 && validDate(g.date) && validTime(g.time) && typeof g.capacity === "number" && Number.isInteger(g.capacity) && g.capacity > 0 && Array.isArray(g.enrolledCustomers) && g.enrolledCustomers.every(n => typeof n === "string") && Array.isArray(g.waitlistCustomers) && g.waitlistCustomers.every(n => typeof n === "string") && Array.isArray(g.attendedCustomers) && g.attendedCustomers.every(n => typeof n === "string") && ["Agendada", "Cancelada", "Concluída"].includes(String(g.status)));
+      if (!validCustomers || !validBookings || !validEntries || !validServices || !validMemberships || !validGroups) throw new Error("Há registros com campos inválidos, datas incorretas ou IDs duplicados. Nenhum dado foi alterado.");
+      const customerNames = new Set(data.customers.map(c => c.name));
+      const serviceNames = new Set(data.services.map(s => s.name));
+      if (data.bookings.some(b => !customerNames.has(b.customer as string) || !serviceNames.has(b.service as string)) || data.memberships.some(m => !customerNames.has(m.customer as string)) || data.groupSessions.some(g => [...g.enrolledCustomers as string[], ...g.waitlistCustomers as string[], ...g.attendedCustomers as string[]].some(name => !customerNames.has(name)))) throw new Error("O backup contém referências a clientes ou serviços inexistentes. Nenhum dado foi alterado.");
+      const proceed = typeof window !== "undefined" && typeof window.confirm === "function" ? window.confirm(`Importar este backup substituirá os dados locais atuais de ${branding.businessName || "Minha empresa"}. Essa ação não pode ser desfeita. Continuar?`) : true;
+      if (!proceed) return;
+      setBranding(nextBranding); setCustomers(data.customers as Customer[]); setBookings(data.bookings as Booking[]); setEntries(data.entries as Entry[]); setServices(data.services as Service[]); setMemberships(data.memberships as Membership[]); setGroupSessions(data.groupSessions as GroupSession[]); setQuery(""); setActive("Visão geral");
+      setNotice("Backup importado com sucesso para este navegador. Os dados não foram enviados ao servidor.");
+    } catch (error) { setNotice(`Não foi possível importar o backup: ${error instanceof Error ? error.message : "arquivo inválido"}`); }
+  };
+
+  const enrollInGroupSession = (id: number) => {
+    const session = groupSessions.find((item) => item.id === id);
+    if (!session) return;
+    const customer = customers.find((item) => item.status !== "Arquivado" && !session.enrolledCustomers.includes(item.name) && !session.waitlistCustomers.includes(item.name));
+    if (!customer) { setNotice("Todos os clientes demonstrativos já estão inscritos ou na lista de espera."); return; }
+    setGroupSessions((old) => old.map((item) => item.id !== id ? item : item.enrolledCustomers.length < item.capacity ? { ...item, enrolledCustomers: [...item.enrolledCustomers, customer.name] } : { ...item, waitlistCustomers: [...item.waitlistCustomers, customer.name] }));
+    setNotice(session.enrolledCustomers.length < session.capacity ? `${customer.name} inscrito na sessão.` : `${customer.name} adicionado à lista de espera.`);
+  };
+
+  const checkInGroupSession = (id: number) => {
+    const session = groupSessions.find((item) => item.id === id);
+    if (!session) return;
+    const next = session.enrolledCustomers.find((name) => !session.attendedCustomers.includes(name));
+    if (!next) { setNotice("Não há inscrições pendentes de presença nesta sessão."); return; }
+    setGroupSessions((old) => old.map((item) => item.id === id ? { ...item, attendedCustomers: [...item.attendedCustomers, next] } : item));
+    setNotice(`Presença registrada para ${next}.`);
+  };
+
+  const shiftDate = (deltaDays: number) => {
+    const current = new Date(agendaDate + "T12:00:00");
+    current.setDate(current.getDate() + deltaDays);
+    const nextStr = `${current.getFullYear()}-${String(current.getMonth() + 1).padStart(2, "0")}-${String(current.getDate()).padStart(2, "0")}`;
+    setAgendaDate(nextStr);
+  };
+
+  const pageTitle = active === "Visão geral" ? "Painel de controle" : active;
+  const subtitle = ({
+    "Visão geral": "Indicadores essenciais, agenda do dia e atalhos operacionais.",
+    Clientes: "Gestão completa de contatos, histórico de atendimentos e contratos.",
+    Agenda: "Agendamentos individuais e turmas com prevenção contra conflitos de horário.",
+    Financeiro: "Fluxo de caixa local, lançamentos de receitas e despesas demonstrativas.",
+    Serviços: "Catálogo de procedimentos, durações individuais e tabela de preços.",
+    Configurações: "Personalização white-label e backup seguro do workspace.",
+    "Planos e contratos": "Gestão de planos recorrentes, contratos e períodos de vigência."
+  } as Record<string, string>)[active] ?? "Organize a rotina da sua empresa.";
+
+  const newButton = active === "Serviços" ? "Novo serviço" : "";
+
+  return (
+    <div className="app-shell" style={{ "--purple": branding.accentColor } as React.CSSProperties}>
+      <aside className={`sidebar ${menuOpen ? "sidebar-open" : ""}`}>
+        <div className="brand">
+          <div className="brand-mark"><Command size={21} strokeWidth={2.5} /></div>
+          <div><strong>Kovian</strong><span>WHITE-LABEL SaaS</span></div>
+          <button className="icon-button mobile-close" aria-label="Fechar menu" onClick={() => setMenuOpen(false)}><X size={18} /></button>
+        </div>
+
+        <div className="workspace-switch" aria-label="Workspace de demonstração">
+          <div className="workspace-avatar">{branding.shortName || "ME"}</div>
+          <div className="workspace-copy">
+            <strong>{branding.businessName || "Minha empresa"}</strong>
+            <span>Workspace de demonstração</span>
+          </div>
+        </div>
+
+        <div className="nav-caption">ESPAÇO DE TRABALHO</div>
+        <nav className="navigation" aria-label="Navegação principal">
+          {navigation.map(({ label, icon: Icon }) => (
+            <button
+              key={label}
+              className={`nav-item ${active === label ? "active" : ""}`}
+              onClick={() => { setActive(label); setMenuOpen(false); setQuery(""); }}
+            >
+              <Icon size={18} />
+              <span>{label}</span>
+              {label === "Agenda" && <span className="nav-count tabular-nums">{todayBookings.length}</span>}
+            </button>
+          ))}
+        </nav>
+
+        <div className="nav-caption tools-caption">FERRAMENTAS</div>
+        <nav className="navigation" aria-label="Ferramentas">
+          <button className={`nav-item ${active === "Configurações" ? "active" : ""}`} onClick={() => { setActive("Configurações"); setMenuOpen(false); }}>
+            <Settings2 size={18} /><span>Configurações</span>
+          </button>
+          <button className="nav-item" onClick={() => { window.history.pushState({}, "", "/book/minha-empresa"); window.dispatchEvent(new Event("popstate")); }}>
+            <CalendarDays size={18} /><span>Página de agendamento</span><ArrowUpRight size={14} />
+          </button>
+          <button className="nav-item" onClick={() => { window.history.pushState({}, "", "/"); window.dispatchEvent(new Event("popstate")); }}>
+            <Command size={18} /><span>Página institucional</span>
+          </button>
+        </nav>
+
+        <div className="sidebar-spacer" />
+        <div className="profile">
+          <div className="profile-avatar">KD</div>
+          <div className="profile-copy">
+            <strong>Administrador demo</strong>
+            <span>Modo seguro local</span>
+          </div>
+        </div>
+      </aside>
+
+      {menuOpen && <button className="scrim" aria-label="Fechar menu" onClick={() => setMenuOpen(false)} />}
+
+      <main className="main-area">
+        <header className="topbar">
+          <button className="icon-button mobile-menu" aria-label="Abrir menu" onClick={() => setMenuOpen(true)}>
+            <Menu size={20} />
+          </button>
+          <div className="breadcrumbs">
+            <span>Workspace</span><span className="crumb-separator">/</span><strong>{active}</strong>
+          </div>
+          <div className="top-actions">
+            <button
+              className="secondary-button"
+              style={{ fontSize: "11px", padding: "6px 10px", display: "inline-flex", alignItems: "center", gap: "6px" }}
+              onClick={() => { window.history.pushState({}, "", "/book/minha-empresa"); window.dispatchEvent(new Event("popstate")); }}
+            >
+              <CalendarDays size={14} /> Ver agendamento público
+            </button>
+            <button className="search-trigger" onClick={() => setSearchOpen(!searchOpen)} aria-label="Pesquisar">
+              <Search size={16} /><span>Buscar</span><kbd>⌘ K</kbd>
+            </button>
+            <div className="top-avatar" title="Administrador local">KD</div>
+          </div>
+        </header>
+
+        {searchOpen && (
+          <div className="search-panel" role="search">
+            <Search size={18} />
+            <input
+              autoFocus
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Buscar clientes, agenda, serviços, contratos ou lançamentos..."
+              onKeyDown={(e) => { if (e.key === "Escape") setSearchOpen(false); }}
+            />
+            <button onClick={() => { setSearchOpen(false); setQuery(""); }} aria-label="Limpar busca">
+              <X size={16} />
+            </button>
+            <span>Busca local</span>
+          </div>
+        )}
+
+        <div className="content">
+          <div className="welcome-row">
+            <div>
+              <div className="eyebrow"><span className="status-dot" /> AMBIENTE DE DEMONSTRAÇÃO</div>
+              <h1>{pageTitle}</h1>
+              <p className="subtitle">{subtitle}</p>
+            </div>
+            <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
+              {active === "Clientes" && (
+                <button className="primary-button" onClick={() => openModal("customer")}>
+                  <Plus size={16} /> Novo cliente
+                </button>
+              )}
+              {active === "Agenda" && (
+                <>
+                  <button className="secondary-button" onClick={() => openModal("groupSession")}>
+                    <Plus size={16} /> Nova turma
+                  </button>
+                  <button className="primary-button" onClick={() => openModal("booking")}>
+                    <Plus size={16} /> Novo agendamento
+                  </button>
+                </>
+              )}
+              {active === "Financeiro" && (
+                <button className="primary-button" onClick={() => openModal("entry")}>
+                  <Plus size={16} /> Novo lançamento
+                </button>
+              )}
+              {active === "Planos e contratos" && (
+                <button className="primary-button" onClick={() => openModal("membership")}>
+                  <Plus size={16} /> Novo contrato
+                </button>
+              )}
+              {newButton && (
+                <button className="primary-button" onClick={() => openModal("service")}>
+                  <Plus size={16} /> {newButton}
+                </button>
+              )}
+            </div>
+          </div>
+
+          {notice && (
+            <div className="notice" role="status">
+              <CheckCircle2 size={17} />
+              <span>{notice}</span>
+              <button aria-label="Dispensar aviso" onClick={() => setNotice("")}><X size={15} /></button>
+            </div>
+          )}
+
+          {/* DASHBOARD OVERVIEW */}
+          {active === "Visão geral" && (
+            <>
+              <section className="stats-grid" aria-label="Indicadores principais">
+                {[
+                  { label: "Receita recebida", value: money(revenue), delta: "Lançamentos locais", icon: Wallet, tone: "violet" },
+                  { label: "Clientes cadastrados", value: String(customers.length), delta: `${customers.filter(c => c.status === "Ativo").length} ativos`, icon: Users, tone: "blue" },
+                  { label: "Compromissos hoje", value: String(todayBookings.length), delta: `${todayBookings.filter(b => b.status === "Confirmado").length} confirmados`, icon: CalendarDays, tone: "amber" },
+                  { label: "A receber", value: money(receivable), delta: "Valores pendentes", icon: CreditCard, tone: "green" },
+                ].map(({ label, value, delta, icon: Icon, tone }) => (
+                  <article className="stat-card" key={label}>
+                    <div className="stat-top">
+                      <span>{label}</span>
+                      <span className={`stat-icon ${tone}`}><Icon size={18} /></span>
+                    </div>
+                    <div className="stat-value tabular-nums">{value}</div>
+                    <div className="stat-delta neutral"><Clock3 size={14} /><span>{delta}</span></div>
+                  </article>
+                ))}
+              </section>
+
+              <section className="main-grid">
+                <article className="panel revenue-panel">
+                  <div className="panel-heading">
+                    <div>
+                      <h2>Resumo financeiro</h2>
+                      <p>Valores derivados dos lançamentos locais</p>
+                    </div>
+                    <span className="demo-tag">DEMO</span>
+                  </div>
+                  <div className="finance-summary">
+                    <div>
+                      <span>Entradas recebidas</span>
+                      <strong className="positive tabular-nums">{money(revenue)}</strong>
+                    </div>
+                    <div>
+                      <span>Despesas pagas</span>
+                      <strong className="negative tabular-nums">{money(expenses)}</strong>
+                    </div>
+                    <div>
+                      <span>Saldo demonstrativo</span>
+                      <strong className="tabular-nums">{money(revenue - expenses)}</strong>
+                    </div>
+                  </div>
+                  <div className="chart-caption">Este saldo não representa saldo bancário ou contabilidade oficial.</div>
+                  <div className="quick-actions">
+                    <button onClick={() => openModal("entry")}><ArrowDownLeft size={16} /> Registrar receita/despesa</button>
+                    <button onClick={() => setActive("Financeiro")}>Ver lançamentos <ArrowUpRight size={15} /></button>
+                  </div>
+                </article>
+
+                <article className="panel agenda-panel">
+                  <div className="panel-heading">
+                    <div>
+                      <h2>Agenda de hoje</h2>
+                      <p>Próximos compromissos locais</p>
+                    </div>
+                    <button className="text-button" onClick={() => setActive("Agenda")}>Ver agenda completa <ArrowUpRight size={15} /></button>
+                  </div>
+                  <div className="agenda-date">
+                    <CalendarDays size={16} />
+                    <span>{new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" })}</span>
+                    <span className="agenda-total tabular-nums">{todayBookings.length} compromissos</span>
+                  </div>
+                  <div className="booking-list">
+                    {todayBookings.slice(0, 4).map((b) => (
+                      <div className="booking" key={b.id}>
+                        <span className="booking-avatar lilac">{b.customer.split(" ").map(n => n[0]).slice(0, 2).join("")}</span>
+                        <div className="booking-details">
+                          <strong>{b.customer}</strong>
+                          <span>{b.service}</span>
+                          <small><Clock3 size={12} /> <span className="tabular-nums">{b.time}</span></small>
+                        </div>
+                        <span className={`booking-status ${b.status === "Cancelado" ? "cancelled" : b.status === "Confirmado" ? "confirmed" : b.status === "Concluído" ? "in-progress" : "waiting"}`}>
+                          {b.status}
+                        </span>
+                      </div>
+                    ))}
+                    {todayBookings.length === 0 && (
+                      <p className="empty-state">Nenhum compromisso para hoje. Crie um agendamento para começar.</p>
+                    )}
+                  </div>
+                </article>
+              </section>
+
+              <section className="bottom-grid">
+                <article className="panel activity-panel">
+                  <div className="panel-heading">
+                    <div>
+                      <h2>Atividade recente</h2>
+                      <p>Resumo do ambiente local</p>
+                    </div>
+                  </div>
+                  <div className="activity-row">
+                    <span className="activity-icon activity-green"><CheckCircle2 size={17} /></span>
+                    <div>
+                      <strong className="tabular-nums">{customers.length} clientes cadastrados</strong>
+                      <p>Registros armazenados com validação de duplicidade</p>
+                    </div>
+                  </div>
+                  <div className="activity-row">
+                    <span className="activity-icon activity-blue"><CalendarDays size={17} /></span>
+                    <div>
+                      <strong className="tabular-nums">{bookings.length} agendamentos registrados</strong>
+                      <p>Conflitos e sobreposições verificados com precisão</p>
+                    </div>
+                  </div>
+                  <div className="activity-row">
+                    <span className="activity-icon activity-violet"><Wallet size={17} /></span>
+                    <div>
+                      <strong className="tabular-nums">{entries.length} lançamentos financeiros</strong>
+                      <p>Classificação por receitas e despesas com exportação CSV</p>
+                    </div>
+                  </div>
+                </article>
+
+                <article className="panel getting-started">
+                  <div className="getting-icon"><Sparkles size={20} /></div>
+                  <div className="getting-copy">
+                    <span className="eyebrow">ARQUITETURA & VISÃO</span>
+                    <h2>Um só lugar para o seu negócio.</h2>
+                    <p>Esta base interativa valida fluxos genéricos. A API tenant-scoped já começou; ainda falta ligar a interface à autenticação OIDC real, persistência no servidor e ferramentas autorizadas do Kovi AI.</p>
+                  </div>
+                </article>
+              </section>
+            </>
+          )}
+
+          {/* CUSTOMERS / CRM */}
+          {active === "Clientes" && (
+            <section className="panel data-panel">
+              <div className="panel-heading">
+                <div>
+                  <h2>Clientes e contatos</h2>
+                  <p>{filteredCustomers.length} registros encontrados</p>
+                </div>
+                <div className="quick-actions">
+                  <div className="segmented-control" role="tablist">
+                    {(["Todos", "Ativo", "Lead", "Arquivado"] as const).map(tab => (
+                      <button
+                        key={tab}
+                        className={`segmented-tab ${customerStatusFilter === tab ? "active" : ""}`}
+                        onClick={() => setCustomerStatusFilter(tab)}
+                      >
+                        {tab}
+                      </button>
+                    ))}
+                  </div>
+                  <button onClick={() => exportCsv("kovian-clientes-demo.csv", [
+                    ["Nome", "E-mail", "País", "Telefone", "Status"],
+                    ...filteredCustomers.map(c => [c.name, c.email, c.countryCode, c.phone, c.status])
+                  ])}>
+                    Exportar CSV
+                  </button>
+                  <button className="secondary-button" onClick={() => openModal("customer")}>
+                    <Plus size={15} /> Novo cliente
+                  </button>
+                </div>
+              </div>
+
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Cliente</th>
+                      <th>Contato</th>
+                      <th>Status</th>
+                      <th>Histórico</th>
+                      <th>Ações</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredCustomers.map(c => (
+                      <tr key={c.id}>
+                        <td>
+                          <strong>{c.name}</strong>
+                          <small>ID local #{c.id}</small>
+                        </td>
+                        <td>
+                          {c.email || "—"}
+                          <small>{c.countryCode || "BR"} · {c.phone || "Sem telefone"}</small>
+                        </td>
+                        <td>
+                          <span className={`booking-status ${c.status === "Ativo" ? "confirmed" : c.status === "Arquivado" ? "cancelled" : "waiting"}`}>
+                            {c.status}
+                          </span>
+                        </td>
+                        <td>
+                          <button
+                            className="secondary-button"
+                            style={{ padding: "4px 8px", fontSize: "10px" }}
+                            onClick={() => setCustomerDetail(c)}
+                            title="Ver histórico do cliente"
+                          >
+                            <Eye size={12} /> Detalhes
+                          </button>
+                        </td>
+                        <td>
+                          <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
+                            <button
+                              className="row-action"
+                              onClick={() => setEditingCustomer(c)}
+                              title="Editar dados do cliente"
+                              aria-label={`Editar ${c.name}`}
+                            >
+                              <Edit3 size={15} />
+                            </button>
+                            {c.status === "Arquivado" ? (
+                              <button
+                                className="row-action"
+                                onClick={() => restoreCustomer(c.id)}
+                                title="Restaurar cliente arquivado"
+                                aria-label={`Restaurar ${c.name}`}
+                                style={{ color: "#2eaa81" }}
+                              >
+                                <RotateCcw size={15} />
+                              </button>
+                            ) : (
+                              <button
+                                className="row-action"
+                                onClick={() => removeCustomer(c.id)}
+                                aria-label={`Arquivar ${c.name}`}
+                                title="Arquivar cliente"
+                              >
+                                <Archive size={15} />
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {filteredCustomers.length === 0 && (
+                  <p className="empty-state">Nenhum cliente corresponde aos filtros atuais.</p>
+                )}
+              </div>
+            </section>
+          )}
+
+          {/* AGENDA & APPOINTMENTS */}
+          {active === "Agenda" && (
+            <>
+              <section className="panel data-panel">
+                <div className="panel-heading">
+                  <div>
+                    <h2>Compromissos e horários</h2>
+                    <p>Agendamentos com detecção de conflitos e durações personalizadas</p>
+                  </div>
+                  <div className="quick-actions">
+                    <button onClick={() => exportCsv("kovian-agenda-demo.csv", [
+                      ["Data", "Horário", "Cliente", "Serviço", "Status"],
+                      ...filteredBookings.map(b => [b.date, b.time, b.customer, b.service, b.status])
+                    ])}>
+                      Exportar CSV
+                    </button>
+                    <button className="secondary-button" onClick={() => openModal("booking")}>
+                      <Plus size={15} /> Novo agendamento
+                    </button>
+                  </div>
+                </div>
+
+                {/* Sub-toolbar with date navigation and filters */}
+                <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "12px", padding: "12px 14px", background: "#fbfbfc", border: "1px solid #f0f1f6", borderRadius: "10px", margin: "0 0 16px" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                    <button className="secondary-button" style={{ padding: "6px 8px" }} onClick={() => setAgendaDate(today())}>
+                      Hoje
+                    </button>
+                    <button className="row-action" style={{ width: "28px", height: "28px" }} onClick={() => shiftDate(-1)} aria-label="Dia anterior">
+                      <ChevronLeft size={16} />
+                    </button>
+                    <input
+                      type="date"
+                      value={agendaDate}
+                      onChange={(e) => setAgendaDate(e.target.value)}
+                      style={{ padding: "5px 8px", border: "1px solid #dfe2eb", borderRadius: "7px", fontSize: "11px", fontWeight: "600", color: "#374151" }}
+                    />
+                    <button className="row-action" style={{ width: "28px", height: "28px" }} onClick={() => shiftDate(1)} aria-label="Próximo dia">
+                      <ChevronRight size={16} />
+                    </button>
+                    <span style={{ fontSize: "11px", color: "#6b7280", marginLeft: "4px" }}>
+                      {new Date(agendaDate + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "long" })}
+                    </span>
+                  </div>
+
+                  <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
+                    <div className="segmented-control" role="tablist">
+                      {(["list", "day", "week"] as const).map(viewMode => (
+                        <button
+                          key={viewMode}
+                          className={`segmented-tab ${agendaView === viewMode ? "active" : ""}`}
+                          onClick={() => setAgendaView(viewMode)}
+                        >
+                          {viewMode === "list" ? "Lista" : viewMode === "day" ? "Dia" : "Semana"}
+                        </button>
+                      ))}
+                    </div>
+
+                    <select
+                      value={agendaStatusFilter}
+                      onChange={(e) => setAgendaStatusFilter(e.target.value)}
+                      className="status-select"
+                      aria-label="Filtrar por status"
+                    >
+                      <option value="Todos">Todos os status</option>
+                      <option value="Confirmado">Confirmado</option>
+                      <option value="Aguardando">Aguardando</option>
+                      <option value="Concluído">Concluído</option>
+                      <option value="Cancelado">Cancelado</option>
+                      <option value="Ausente">Ausente / Falta</option>
+                    </select>
+
+                    <select
+                      value={agendaServiceFilter}
+                      onChange={(e) => setAgendaServiceFilter(e.target.value)}
+                      className="status-select"
+                      aria-label="Filtrar por serviço"
+                    >
+                      <option value="Todos">Todos os serviços</option>
+                      {services.map(s => <option key={s.id} value={s.name}>{s.name}</option>)}
+                    </select>
+                  </div>
+                </div>
+
+                {/* VIEW: LIST */}
+                {agendaView === "list" && (
+                  <div className="table-wrap">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Data e hora</th>
+                          <th>Cliente</th>
+                          <th>Serviço</th>
+                          <th>Status</th>
+                          <th>Ações</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filteredBookings.slice().sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time)).map(b => (
+                          <tr key={b.id}>
+                            <td>
+                              <strong>{new Date(`${b.date}T12:00:00`).toLocaleDateString("pt-BR")}</strong>
+                              <small className="tabular-nums">{b.time}</small>
+                            </td>
+                            <td>{b.customer}</td>
+                            <td>{b.service}</td>
+                            <td>
+                              <span className={`booking-status ${b.status === "Cancelado" ? "cancelled" : b.status === "Confirmado" ? "confirmed" : b.status === "Concluído" ? "in-progress" : "waiting"}`}>
+                                {b.status}
+                              </span>
+                            </td>
+                            <td>
+                              <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
+                                <select
+                                  className="status-select"
+                                  aria-label={`Status de ${b.customer}`}
+                                  value={b.status}
+                                  onChange={e => updateBookingStatus(b.id, e.target.value as Booking["status"])}
+                                >
+                                  <option>Confirmado</option>
+                                  <option>Aguardando</option>
+                                  <option>Concluído</option>
+                                  <option>Cancelado</option>
+                                  <option>Ausente</option>
+                                </select>
+                                <button
+                                  className="row-action"
+                                  onClick={() => setEditingBooking(b)}
+                                  title="Remarcar ou editar compromisso"
+                                  aria-label={`Editar agendamento de ${b.customer}`}
+                                >
+                                  <Edit3 size={14} />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                    {filteredBookings.length === 0 && (
+                      <p className="empty-state">Nenhum compromisso encontrado para os filtros selecionados.</p>
+                    )}
+                  </div>
+                )}
+
+                {/* VIEW: DAY TIMELINE */}
+                {agendaView === "day" && (
+                  <div className="day-schedule-view">
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "14px", paddingBottom: "10px", borderBottom: "1px solid #eceef3" }}>
+                      <strong>Atendimentos em {new Date(agendaDate + "T12:00:00").toLocaleDateString("pt-BR", { dateStyle: "full" })}</strong>
+                      <span className="tabular-nums" style={{ fontSize: "11px", color: "#6b7280" }}>
+                        {bookings.filter(b => b.date === agendaDate).length} agendamentos no dia
+                      </span>
+                    </div>
+
+                    <div className="timeline-grid">
+                      {["08:00", "09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00", "18:00", "19:00"].map(slotTime => {
+                        const slotBookings = bookings.filter(b => b.date === agendaDate && b.time.startsWith(slotTime.slice(0, 2)));
+                        return (
+                          <div key={slotTime} className="timeline-hour-row">
+                            <span className="timeline-hour-label tabular-nums">{slotTime}</span>
+                            <div className="timeline-hour-slot">
+                              {slotBookings.map(b => (
+                                <div key={b.id} className={`timeline-card ${b.status === "Cancelado" ? "cancelled" : b.status === "Confirmado" ? "confirmed" : "pending"}`}>
+                                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "8px" }}>
+                                    <div>
+                                      <strong style={{ fontSize: "12px", display: "block" }}>{b.customer}</strong>
+                                      <span style={{ fontSize: "11px", color: "#6b7280" }}>{b.service}</span>
+                                    </div>
+                                    <span className="tabular-nums" style={{ fontSize: "11px", fontWeight: "700" }}>{b.time}</span>
+                                  </div>
+                                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "8px" }}>
+                                    <span className={`booking-status ${b.status === "Cancelado" ? "cancelled" : b.status === "Confirmado" ? "confirmed" : "waiting"}`} style={{ fontSize: "9px" }}>
+                                      {b.status}
+                                    </span>
+                                    <button
+                                      className="secondary-button"
+                                      style={{ padding: "2px 6px", fontSize: "10px" }}
+                                      onClick={() => setEditingBooking(b)}
+                                    >
+                                      Remarcar
+                                    </button>
+                                  </div>
+                                </div>
+                              ))}
+                              {slotBookings.length === 0 && (
+                                <span className="timeline-free-slot">Livre</span>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* VIEW: WEEK OVERVIEW */}
+                {agendaView === "week" && (
+                  <div className="week-schedule-view">
+                    <div className="week-grid">
+                      {Array.from({ length: 7 }, (_, i) => {
+                        const baseDate = new Date(agendaDate + "T12:00:00");
+                        const dayOfWeek = baseDate.getDay();
+                        baseDate.setDate(baseDate.getDate() - dayOfWeek + i);
+                        const dayStr = `${baseDate.getFullYear()}-${String(baseDate.getMonth() + 1).padStart(2, "0")}-${String(baseDate.getDate()).padStart(2, "0")}`;
+                        const dayBookings = bookings.filter(b => b.date === dayStr);
+                        const isCurrent = dayStr === today();
+
+                        return (
+                          <div key={dayStr} className={`week-day-column ${isCurrent ? "current-day" : ""}`}>
+                            <div className="week-day-header">
+                              <span style={{ textTransform: "uppercase", fontSize: "10px", fontWeight: "700", color: isCurrent ? "var(--purple)" : "#6b7280" }}>
+                                {baseDate.toLocaleDateString("pt-BR", { weekday: "short" })}
+                              </span>
+                              <strong className="tabular-nums" style={{ fontSize: "14px" }}>
+                                {baseDate.getDate()}
+                              </strong>
+                            </div>
+                            <div className="week-day-events">
+                              {dayBookings.map(b => (
+                                <div
+                                  key={b.id}
+                                  className={`week-event-chip ${b.status === "Cancelado" ? "cancelled" : "active"}`}
+                                  onClick={() => setEditingBooking(b)}
+                                  title={`${b.time} - ${b.customer} (${b.service})`}
+                                >
+                                  <span className="tabular-nums" style={{ fontWeight: "700" }}>{b.time}</span>
+                                  <span>{b.customer}</span>
+                                </div>
+                              ))}
+                              {dayBookings.length === 0 && (
+                                <span style={{ fontSize: "10px", color: "#a0a5b1", textAlign: "center", display: "block", padding: "12px 0" }}>
+                                  Sem agendamentos
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </section>
+
+              {/* GROUP SESSIONS / TURMAS */}
+              <section className="panel data-panel">
+                <div className="panel-heading">
+                  <div>
+                    <h2>Atendimentos e sessões em grupo</h2>
+                    <p>Mesmo calendário da Agenda, com capacidade, lista de espera e presença</p>
+                  </div>
+                  <div className="quick-actions">
+                    <button className="secondary-button" onClick={() => openModal("groupSession")}>
+                      <Plus size={15} /> Nova turma
+                    </button>
+                    <span className="demo-tag">DEMO</span>
+                  </div>
+                </div>
+
+                <div className="service-grid">
+                  {groupSessions.filter(s => s.date === today() || query.length > 0 || agendaDate === s.date).map(session => (
+                    <article className="service-card" key={session.id}>
+                      <span className="service-category">{session.status}</span>
+                      <h3>{session.title}</h3>
+                      <p>
+                        {new Date(`${session.date}T12:00:00`).toLocaleDateString("pt-BR")} · <span className="tabular-nums">{session.time}</span>
+                      </p>
+                      <strong className="tabular-nums">{session.enrolledCustomers.length}/{session.capacity} vagas</strong>
+                      <p>
+                        <span className="tabular-nums">{session.waitlistCustomers.length}</span> na lista de espera · <span className="tabular-nums">{session.attendedCustomers.length}</span> presenças
+                      </p>
+
+                      {session.enrolledCustomers.length > 0 && (
+                        <div style={{ margin: "10px 0", fontSize: "11px", background: "#f8f9fa", padding: "8px", borderRadius: "6px" }}>
+                          <span style={{ fontWeight: "600", color: "#4b5563" }}>Inscritos:</span>
+                          <div style={{ display: "flex", flexWrap: "wrap", gap: "4px", marginTop: "4px" }}>
+                            {session.enrolledCustomers.map(name => (
+                              <span key={name} style={{ background: "#fff", border: "1px solid #e5e7eb", padding: "2px 6px", borderRadius: "4px", fontSize: "10px" }}>
+                                {name} {session.attendedCustomers.includes(name) ? "✓" : ""}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      <div className="quick-actions">
+                        <button onClick={() => enrollInGroupSession(session.id)} disabled={session.status !== "Agendada"}>
+                          <Plus size={15}/> Inscrever cliente
+                        </button>
+                        <button onClick={() => checkInGroupSession(session.id)} disabled={session.status !== "Agendada"}>
+                          <Check size={15}/> Registrar presença
+                        </button>
+                      </div>
+                    </article>
+                  ))}
+                  {groupSessions.length === 0 && (
+                    <p className="empty-state">Nenhuma sessão em grupo cadastrada.</p>
+                  )}
+                </div>
+                <p className="muted-note">Dados demonstrativos locais. No servidor, capacidade e lista de espera são protegidas por transação e isolamento por empresa.</p>
+              </section>
+            </>
+          )}
+
+          {/* FINANCIAL LEDGER */}
+          {active === "Financeiro" && (
+            <section className="panel data-panel">
+              <div className="panel-heading">
+                <div>
+                  <h2>Lançamentos financeiros</h2>
+                  <p>Controle demonstrativo, sem integração bancária</p>
+                </div>
+                <div className="quick-actions">
+                  <div className="segmented-control" role="tablist">
+                    {(["Todos", "Hoje", "Semana", "Mês"] as const).map(p => (
+                      <button
+                        key={p}
+                        className={`segmented-tab ${financePeriodFilter === p ? "active" : ""}`}
+                        onClick={() => setFinancePeriodFilter(p)}
+                      >
+                        {p}
+                      </button>
+                    ))}
+                  </div>
+
+                  <select
+                    value={financeTypeFilter}
+                    onChange={(e) => setFinanceTypeFilter(e.target.value as "Todos" | "Receita" | "Despesa")}
+                    className="status-select"
+                    aria-label="Filtrar por tipo"
+                  >
+                    <option value="Todos">Todos os tipos</option>
+                    <option value="Receita">Receitas</option>
+                    <option value="Despesa">Despesas</option>
+                  </select>
+
+                  <button onClick={() => exportCsv("kovian-financeiro-demo.csv", [
+                    ["Descrição", "Tipo", "Data", "Status", "Valor (R$)"],
+                    ...filteredEntries.map(e => [e.description, e.type, e.date, e.status, e.amount])
+                  ])}>
+                    Exportar CSV
+                  </button>
+                  <button className="secondary-button" onClick={() => openModal("entry")}>
+                    <Plus size={15} /> Novo lançamento
+                  </button>
+                </div>
+              </div>
+
+              <div className="finance-totals">
+                <div>
+                  <span>Receitas recebidas</span>
+                  <strong className="positive tabular-nums">{money(revenue)}</strong>
+                </div>
+                <div>
+                  <span>Despesas pagas</span>
+                  <strong className="negative tabular-nums">{money(expenses)}</strong>
+                </div>
+                <div>
+                  <span>Saldo local</span>
+                  <strong className="tabular-nums">{money(revenue - expenses)}</strong>
+                </div>
+                <div>
+                  <span>Receitas pendentes</span>
+                  <strong className="tabular-nums">{money(receivable)}</strong>
+                </div>
+              </div>
+
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Descrição</th>
+                      <th>Tipo</th>
+                      <th>Data</th>
+                      <th>Status</th>
+                      <th>Valor</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredEntries.map(e => (
+                      <tr key={e.id}>
+                        <td><strong>{e.description}</strong></td>
+                        <td>
+                          <span className={e.type === "Receita" ? "positive" : "negative"}>
+                            {e.type}
+                          </span>
+                        </td>
+                        <td>{new Date(`${e.date}T12:00:00`).toLocaleDateString("pt-BR")}</td>
+                        <td>
+                          <span className={`booking-status ${e.status === "Recebido" ? "confirmed" : "waiting"}`}>
+                            {e.status}
+                          </span>
+                        </td>
+                        <td className={`${e.type === "Receita" ? "positive" : "negative"} tabular-nums`}>
+                          {e.type === "Despesa" ? "− " : "+ "}{money(e.amount)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {filteredEntries.length === 0 && (
+                  <p className="empty-state">Nenhum lançamento encontrado para os filtros selecionados.</p>
+                )}
+              </div>
+            </section>
+          )}
+
+          {/* SERVICES CATALOG */}
+          {active === "Serviços" && (
+            <section className="panel data-panel">
+              <div className="panel-heading">
+                <div>
+                  <h2>Catálogo de serviços</h2>
+                  <p>{services.filter(s => s.active !== false).length} ativos · {services.length} no catálogo local</p>
+                </div>
+                <div className="quick-actions">
+                  <div className="segmented-control">
+                    {serviceCategories.map(cat => (
+                      <button
+                        key={cat}
+                        className={`segmented-tab ${serviceCategoryFilter === cat ? "active" : ""}`}
+                        onClick={() => setServiceCategoryFilter(cat)}
+                      >
+                        {cat}
+                      </button>
+                    ))}
+                  </div>
+
+                  <button className="secondary-button" onClick={() => exportCsv("kovian-servicos-demo.csv", [
+                    ["Nome", "Categoria", "Duração (min)", "Preço (R$)", "Status"],
+                    ...filteredServices.map(s => [s.name, s.category, s.duration, s.price, s.active === false ? "Inativo" : "Ativo"])
+                  ])}>
+                    Exportar CSV
+                  </button>
+                  <button className="primary-button" onClick={() => openModal("service")}>
+                    <Plus size={15} /> Novo serviço
+                  </button>
+                </div>
+              </div>
+
+              <div className="service-grid">
+                {filteredServices.map(s => (
+                  <article className={`service-card ${s.active === false ? "service-inactive" : ""}`} key={s.id}>
+                    <span className="service-symbol"><Activity size={18} /></span>
+                    <span className="service-category">{s.category}</span>
+                    <h3>{s.name}</h3>
+                    <p className="tabular-nums">{s.duration} minutos de duração</p>
+                    <strong className="tabular-nums">{money(s.price)}</strong>
+                    <div className="quick-actions">
+                      <span className={`booking-status ${s.active === false ? "waiting" : "confirmed"}`}>
+                        {s.active === false ? "Inativo" : "Ativo"}
+                      </span>
+                      <div style={{ display: "flex", gap: "6px" }}>
+                        <button onClick={() => setEditingService(s)} title="Editar serviço">
+                          <Edit3 size={13} /> Editar
+                        </button>
+                        <button onClick={() => toggleServiceStatus(s.id)}>
+                          {s.active === false ? "Reativar" : "Inativar"}
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+                ))}
+              </div>
+              {filteredServices.length === 0 && (
+                <p className="empty-state">Nenhum serviço corresponde à busca.</p>
+              )}
+              <p className="muted-note">O catálogo pode ser testado localmente nesta demonstração. Os dados ainda não são enviados ao servidor; a API real exige token OIDC e workspace autorizado.</p>
+            </section>
+          )}
+
+          {/* PLANS & CONTRACTS */}
+          {active === "Planos e contratos" && (
+            <section className="panel data-panel">
+              <div className="panel-heading">
+                <div>
+                  <h2>Planos e contratos</h2>
+                  <p>{filteredMemberships.length} contratos demonstrativos · cobranças pertencem ao Financeiro</p>
+                </div>
+                <div className="quick-actions">
+                  <div className="segmented-control">
+                    {(["Todos", "Ativo", "Congelado", "Cancelado"] as const).map(statusTab => (
+                      <button
+                        key={statusTab}
+                        className={`segmented-tab ${membershipStatusFilter === statusTab ? "active" : ""}`}
+                        onClick={() => setMembershipStatusFilter(statusTab)}
+                      >
+                        {statusTab}
+                      </button>
+                    ))}
+                  </div>
+
+                  <button onClick={() => exportCsv("kovian-contratos-demo.csv", [
+                    ["Cliente", "Plano", "Periodicidade", "Valor (R$)", "Início", "Fim", "Status"],
+                    ...filteredMemberships.map(m => [m.customer, m.plan, m.interval, m.price, m.startDate, m.endDate, m.status])
+                  ])}>
+                    Exportar CSV
+                  </button>
+                  <button className="secondary-button" onClick={() => openModal("membership")}>
+                    <Plus size={15} /> Novo contrato
+                  </button>
+                </div>
+              </div>
+
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Cliente e plano</th>
+                      <th>Periodicidade</th>
+                      <th>Valor contratado</th>
+                      <th>Vigência</th>
+                      <th>Status</th>
+                      <th>Ação</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredMemberships.map(m => (
+                      <tr key={m.id}>
+                        <td>
+                          <strong>{m.customer}</strong>
+                          <small>{m.plan}</small>
+                        </td>
+                        <td>{m.interval}</td>
+                        <td className="tabular-nums">{money(m.price)}</td>
+                        <td>
+                          <strong>{new Date(`${m.startDate}T12:00:00`).toLocaleDateString("pt-BR")}</strong>
+                          <small>{m.endDate ? `Até ${new Date(`${m.endDate}T12:00:00`).toLocaleDateString("pt-BR")}` : "Sem data final"}</small>
+                        </td>
+                        <td>
+                          <span className={`booking-status ${m.status === "Ativo" ? "confirmed" : m.status === "Cancelado" ? "cancelled" : "waiting"}`}>
+                            {m.status}
+                          </span>
+                        </td>
+                        <td>
+                          <select
+                            className="status-select"
+                            aria-label={`Status do contrato de ${m.customer}`}
+                            value={m.status}
+                            onChange={e => updateMembershipStatus(m.id, e.target.value as Membership["status"])}
+                          >
+                            <option>Ativo</option>
+                            <option>Congelado</option>
+                            <option>Cancelado</option>
+                          </select>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {filteredMemberships.length === 0 && (
+                  <p className="empty-state">Nenhum contrato encontrado.</p>
+                )}
+              </div>
+              <p className="muted-note">Demonstração local. Criar ou alterar um contrato não gera pagamentos; a integração real chamará o módulo Financeiro.</p>
+            </section>
+          )}
+
+          {/* SETTINGS */}
+          {active === "Configurações" && (
+            <section className="panel data-panel">
+              <div className="panel-heading">
+                <div>
+                  <h2>Configurações do workspace</h2>
+                  <p>Personalização white-label demonstrativa, salva apenas neste navegador</p>
+                </div>
+                <span className="demo-tag">DEMO LOCAL</span>
+              </div>
+
+              <div className="branding-editor">
+                <label>
+                  Nome da empresa
+                  <input
+                    maxLength={80}
+                    value={branding.businessName}
+                    onChange={e => setBranding(old => ({ ...old, businessName: e.target.value }))}
+                    placeholder="Nome exibido no sistema"
+                  />
+                </label>
+                <label>
+                  Sigla da empresa
+                  <input
+                    maxLength={3}
+                    value={branding.shortName}
+                    onChange={e => setBranding(old => ({ ...old, shortName: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "") }))}
+                    placeholder="ME"
+                  />
+                </label>
+                <label>
+                  Cor principal
+                  <div className="color-field">
+                    <input
+                      aria-label="Cor principal da marca"
+                      type="color"
+                      value={branding.accentColor}
+                      onChange={e => setBranding(old => ({ ...old, accentColor: e.target.value }))}
+                    />
+                    <code>{branding.accentColor}</code>
+                  </div>
+                </label>
+                <div className="branding-preview">
+                  <span className="workspace-avatar" style={{ background: branding.accentColor }}>{branding.shortName || "ME"}</span>
+                  <div>
+                    <strong>{branding.businessName || "Minha empresa"}</strong>
+                    <p>Prévia da identidade visual</p>
+                  </div>
+                </div>
+                <p className="muted-note">Esta prévia valida a experiência de personalização. Em produção, a identidade deve vir da configuração do tenant autenticado no servidor, nunca de dados locais controlados pelo navegador.</p>
+              </div>
+
+              <section className="backup-tools" aria-labelledby="backup-title">
+                <div>
+                  <h3 id="backup-title">Backup e restauração</h3>
+                  <p>Exporte os registros demonstrativos para um arquivo JSON ou restaure um backup anterior neste navegador.</p>
+                  <p className="muted-note">Importar substitui os dados locais atuais após confirmação. Isto não é backup do servidor e não envia dados para a nuvem.</p>
+                </div>
+                <div className="quick-actions">
+                  <button className="secondary-button" onClick={exportWorkspaceBackup}>
+                    <Archive size={15} /> Exportar backup completo
+                  </button>
+                  <label className="secondary-button backup-import-button">
+                    Restaurar backup JSON
+                    <input
+                      type="file"
+                      accept="application/json,.json"
+                      aria-label="Selecionar backup JSON para restaurar"
+                      onChange={event => {
+                        const file = event.currentTarget.files?.[0];
+                        event.currentTarget.value = "";
+                        if (file) void importWorkspaceBackup(file);
+                      }}
+                    />
+                  </label>
+                </div>
+              </section>
+
+              <div className="settings-list">
+                <div>
+                  <div>
+                    <strong>Módulos habilitados</strong>
+                    <p>Configuração por plano e permissões do tenant</p>
+                  </div>
+                  <span className="booking-status waiting">Planejado</span>
+                </div>
+                <div>
+                  <div>
+                    <strong>Usuários e permissões</strong>
+                    <p>Perfis e acesso por função, validados no servidor</p>
+                  </div>
+                  <span className="booking-status waiting">Necessário</span>
+                </div>
+                <div>
+                  <div>
+                    <strong>Domínio personalizado</strong>
+                    <p>Resolução segura de domínio por tenant e validação de propriedade</p>
+                  </div>
+                  <span className="booking-status waiting">Planejado</span>
+                </div>
+              </div>
+            </section>
+          )}
+
+          <footer className="footer">
+            <span>© 2026 Kovian</span>
+            <span><span className="footer-dot" /> Demo local · dados fictícios</span>
+            <span>Feito para simplificar negócios <span className="footer-heart">♥</span></span>
+          </footer>
+        </div>
+      </main>
+
+      {/* CREATE MODAL */}
+      {modal && (
+        <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setModal(null); }}>
+          <section className="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+            <div className="modal-heading">
+              <div>
+                <h2 id="modal-title">
+                  {modal === "customer" ? "Novo cliente" :
+                   modal === "booking" ? "Novo agendamento" :
+                   modal === "membership" ? "Novo contrato" :
+                   modal === "service" ? "Novo serviço" :
+                   modal === "groupSession" ? "Nova turma ou sessão em grupo" : "Novo lançamento"}
+                </h2>
+                <p>Salvo apenas no armazenamento local deste navegador.</p>
+              </div>
+              <button className="icon-button" aria-label="Fechar" onClick={() => setModal(null)}><X size={18} /></button>
+            </div>
+
+            <form onSubmit={saveForm}>
+              {modal === "customer" && (
+                <>
+                  <label>
+                    Nome completo
+                    <input required autoFocus maxLength={120} value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="Nome do cliente" />
+                  </label>
+                  <label>
+                    E-mail
+                    <input type="email" maxLength={180} value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} placeholder="cliente@email.com" />
+                  </label>
+                  <label>
+                    País do cliente
+                    <select value={form.countryCode} onChange={e => setForm({ ...form, countryCode: e.target.value })}>
+                      <option value="BR">Brasil (+55)</option>
+                      <option value="PT">Portugal (+351)</option>
+                      <option value="US">Estados Unidos (+1)</option>
+                      <option value="CA">Canadá (+1)</option>
+                      <option value="GB">Reino Unido (+44)</option>
+                      <option value="IE">Irlanda (+353)</option>
+                      <option value="ES">Espanha (+34)</option>
+                      <option value="FR">França (+33)</option>
+                      <option value="DE">Alemanha (+49)</option>
+                      <option value="IT">Itália (+39)</option>
+                      <option value="AR">Argentina (+54)</option>
+                      <option value="CL">Chile (+56)</option>
+                      <option value="MX">México (+52)</option>
+                      <option value="AU">Austrália (+61)</option>
+                      <option value="OTHER">Outro país</option>
+                    </select>
+                  </label>
+                  <label>
+                    Telefone
+                    <input type="tel" autoComplete="tel" maxLength={40} value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} placeholder={form.countryCode === "BR" ? "(00) 00000-0000" : "Código do país + número"} />
+                  </label>
+                </>
+              )}
+
+              {modal === "booking" && (
+                <>
+                  {customers.every(c => c.status === "Arquivado") ? (
+                    <p className="empty-state">Cadastre um cliente ativo antes de criar um agendamento.</p>
+                  ) : (
+                    <label>
+                      Cliente
+                      <select required value={form.customer} onChange={e => setForm({ ...form, customer: e.target.value })}>
+                        {customers.filter(c => c.status !== "Arquivado").map(c => <option key={c.id}>{c.name}</option>)}
+                      </select>
+                    </label>
+                  )}
+                  <label>
+                    Serviço
+                    <select required value={form.service} onChange={e => setForm({ ...form, service: e.target.value })}>
+                      {services.filter(s => s.active !== false).map(s => <option key={s.id}>{s.name}</option>)}
+                    </select>
+                  </label>
+                  <div className="form-row">
+                    <label>
+                      Data
+                      <input required type="date" min={today()} value={form.date} onChange={e => setForm({ ...form, date: e.target.value })} />
+                    </label>
+                    <label>
+                      Horário
+                      <input required type="time" value={form.time} onChange={e => setForm({ ...form, time: e.target.value })} />
+                    </label>
+                  </div>
+                </>
+              )}
+
+              {modal === "membership" && (
+                <>
+                  <label>
+                    Cliente
+                    <select required value={form.customer} onChange={e => setForm({ ...form, customer: e.target.value })}>
+                      {customers.filter(c => c.status !== "Arquivado").map(c => <option key={c.id}>{c.name}</option>)}
+                    </select>
+                  </label>
+                  <label>
+                    Nome do plano
+                    <input required autoFocus maxLength={120} value={form.planName} onChange={e => setForm({ ...form, planName: e.target.value })} placeholder="Ex.: Plano mensal" />
+                  </label>
+                  <div className="form-row">
+                    <label>
+                      Periodicidade
+                      <select value={form.billingInterval} onChange={e => setForm({ ...form, billingInterval: e.target.value })}>
+                        <option>Semanal</option>
+                        <option>Mensal</option>
+                        <option>Trimestral</option>
+                        <option>Anual</option>
+                      </select>
+                    </label>
+                    <label>
+                      Valor contratado (R$)
+                      <input required type="number" min="0" step="0.01" value={form.amount} onChange={e => setForm({ ...form, amount: e.target.value })} placeholder="0,00" />
+                    </label>
+                  </div>
+                  <div className="form-row">
+                    <label>
+                      Início
+                      <input required type="date" value={form.date} onChange={e => setForm({ ...form, date: e.target.value })} />
+                    </label>
+                    <label>
+                      Fim (opcional)
+                      <input type="date" min={form.date} value={form.endsOn} onChange={e => setForm({ ...form, endsOn: e.target.value })} />
+                    </label>
+                  </div>
+                </>
+              )}
+
+              {modal === "service" && (
+                <>
+                  <label>
+                    Nome do serviço
+                    <input required autoFocus maxLength={180} value={form.serviceName} onChange={e => setForm({ ...form, serviceName: e.target.value })} placeholder="Ex.: Atendimento individual" />
+                  </label>
+                  <label>
+                    Categoria
+                    <input maxLength={80} value={form.serviceCategory} onChange={e => setForm({ ...form, serviceCategory: e.target.value })} placeholder="Ex.: Consultoria" />
+                  </label>
+                  <div className="form-row">
+                    <label>
+                      Duração (minutos)
+                      <input required type="number" min="5" max="1440" step="5" value={form.serviceDuration} onChange={e => setForm({ ...form, serviceDuration: e.target.value })} />
+                    </label>
+                    <label>
+                      Preço (R$)
+                      <input required type="number" min="0" step="0.01" value={form.servicePrice} onChange={e => setForm({ ...form, servicePrice: e.target.value })} placeholder="0,00" />
+                    </label>
+                  </div>
+                </>
+              )}
+
+              {modal === "entry" && (
+                <>
+                  <label>
+                    Descrição
+                    <input required autoFocus maxLength={140} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} placeholder="Ex.: pagamento de serviço" />
+                  </label>
+                  <div className="form-row">
+                    <label>
+                      Tipo
+                      <select value={form.type} onChange={e => setForm({ ...form, type: e.target.value })}>
+                        <option>Receita</option>
+                        <option>Despesa</option>
+                      </select>
+                    </label>
+                    <label>
+                      Valor (R$)
+                      <input required type="number" min="0.01" step="0.01" value={form.amount} onChange={e => setForm({ ...form, amount: e.target.value })} placeholder="0,00" />
+                    </label>
+                  </div>
+                  <div className="form-row">
+                    <label>
+                      Data
+                      <input required type="date" value={form.date} onChange={e => setForm({ ...form, date: e.target.value })} />
+                    </label>
+                    <label>
+                      Status
+                      <select value={form.status} onChange={e => setForm({ ...form, status: e.target.value })}>
+                        <option>Recebido</option>
+                        <option>Pendente</option>
+                      </select>
+                    </label>
+                  </div>
+                </>
+              )}
+
+              {modal === "groupSession" && (
+                <>
+                  <label>
+                    Título da turma ou sessão
+                    <input required autoFocus maxLength={140} value={form.groupTitle} onChange={e => setForm({ ...form, groupTitle: e.target.value })} placeholder="Ex.: Turma Matinal de Treinamento" />
+                  </label>
+                  <label>
+                    Capacidade máxima de vagas
+                    <input required type="number" min="1" max="500" value={form.groupCapacity} onChange={e => setForm({ ...form, groupCapacity: e.target.value })} />
+                  </label>
+                  <div className="form-row">
+                    <label>
+                      Data da turma
+                      <input required type="date" min={today()} value={form.groupDate} onChange={e => setForm({ ...form, groupDate: e.target.value })} />
+                    </label>
+                    <label>
+                      Horário
+                      <input required type="time" value={form.groupTime} onChange={e => setForm({ ...form, groupTime: e.target.value })} />
+                    </label>
+                  </div>
+                </>
+              )}
+
+              <div className="modal-actions">
+                <button type="button" className="secondary-button" onClick={() => setModal(null)}>Cancelar</button>
+                <button type="submit" className="primary-button">
+                  <Check size={16} /> {modal === "service" ? "Salvar serviço local" : "Salvar demonstração"}
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
+
+      {/* EDIT CUSTOMER MODAL */}
+      {editingCustomer && (
+        <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setEditingCustomer(null); }}>
+          <section className="modal-card" role="dialog" aria-modal="true" aria-labelledby="edit-customer-title">
+            <div className="modal-heading">
+              <div>
+                <h2 id="edit-customer-title">Editar dados do cliente</h2>
+                <p>Modificação local para teste de formulário</p>
+              </div>
+              <button className="icon-button" aria-label="Fechar" onClick={() => setEditingCustomer(null)}><X size={18} /></button>
+            </div>
+            <form onSubmit={saveEditedCustomer}>
+              <label>
+                Nome do cliente
+                <input
+                  required
+                  value={editingCustomer.name}
+                  onChange={e => setEditingCustomer({ ...editingCustomer, name: e.target.value })}
+                />
+              </label>
+              <label>
+                E-mail
+                <input
+                  type="email"
+                  value={editingCustomer.email}
+                  onChange={e => setEditingCustomer({ ...editingCustomer, email: e.target.value })}
+                />
+              </label>
+              <div className="form-row">
+                <label>
+                  País
+                  <select
+                    value={editingCustomer.countryCode}
+                    onChange={e => setEditingCustomer({ ...editingCustomer, countryCode: e.target.value })}
+                  >
+                    <option value="BR">Brasil (+55)</option>
+                    <option value="PT">Portugal (+351)</option>
+                    <option value="US">Estados Unidos (+1)</option>
+                    <option value="OTHER">Outro país</option>
+                  </select>
+                </label>
+                <label>
+                  Telefone
+                  <input
+                    value={editingCustomer.phone}
+                    onChange={e => setEditingCustomer({ ...editingCustomer, phone: e.target.value })}
+                  />
+                </label>
+              </div>
+              <label>
+                Status do cliente
+                <select
+                  value={editingCustomer.status}
+                  onChange={e => setEditingCustomer({ ...editingCustomer, status: e.target.value as Customer["status"] })}
+                >
+                  <option value="Ativo">Ativo</option>
+                  <option value="Lead">Lead</option>
+                  <option value="Arquivado">Arquivado</option>
+                </select>
+              </label>
+              <div className="modal-actions">
+                <button type="button" className="secondary-button" onClick={() => setEditingCustomer(null)}>Cancelar</button>
+                <button type="submit" className="primary-button"><Check size={16} /> Salvar alterações</button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
+
+      {/* EDIT SERVICE MODAL */}
+      {editingService && (
+        <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setEditingService(null); }}>
+          <section className="modal-card" role="dialog" aria-modal="true" aria-labelledby="edit-service-title">
+            <div className="modal-heading">
+              <div>
+                <h2 id="edit-service-title">Editar serviço</h2>
+                <p>Atualize preço, duração ou categoria</p>
+              </div>
+              <button className="icon-button" aria-label="Fechar" onClick={() => setEditingService(null)}><X size={18} /></button>
+            </div>
+            <form onSubmit={saveEditedService}>
+              <label>
+                Nome do serviço
+                <input
+                  required
+                  value={editingService.name}
+                  onChange={e => setEditingService({ ...editingService, name: e.target.value })}
+                />
+              </label>
+              <label>
+                Categoria
+                <input
+                  value={editingService.category}
+                  onChange={e => setEditingService({ ...editingService, category: e.target.value })}
+                />
+              </label>
+              <div className="form-row">
+                <label>
+                  Duração (minutos)
+                  <input
+                    required
+                    type="number"
+                    min="5"
+                    max="1440"
+                    step="5"
+                    value={editingService.duration}
+                    onChange={e => setEditingService({ ...editingService, duration: Number(e.target.value) })}
+                  />
+                </label>
+                <label>
+                  Preço (R$)
+                  <input
+                    required
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={editingService.price}
+                    onChange={e => setEditingService({ ...editingService, price: Number(e.target.value) })}
+                  />
+                </label>
+              </div>
+              <div className="modal-actions">
+                <button type="button" className="secondary-button" onClick={() => setEditingService(null)}>Cancelar</button>
+                <button type="submit" className="primary-button"><Check size={16} /> Salvar serviço</button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
+
+      {/* EDIT / RESCHEDULE BOOKING MODAL */}
+      {editingBooking && (
+        <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setEditingBooking(null); }}>
+          <section className="modal-card" role="dialog" aria-modal="true" aria-labelledby="edit-booking-title">
+            <div className="modal-heading">
+              <div>
+                <h2 id="edit-booking-title">Remarcar / Editar agendamento</h2>
+                <p>Alteração com validação imediata de conflitos</p>
+              </div>
+              <button className="icon-button" aria-label="Fechar" onClick={() => setEditingBooking(null)}><X size={18} /></button>
+            </div>
+            <form onSubmit={saveEditedBooking}>
+              <label>
+                Cliente
+                <input disabled value={editingBooking.customer} style={{ background: "#f3f4f6" }} />
+              </label>
+              <label>
+                Serviço
+                <select
+                  value={editingBooking.service}
+                  onChange={e => setEditingBooking({ ...editingBooking, service: e.target.value })}
+                >
+                  {services.filter(s => s.active !== false).map(s => <option key={s.id}>{s.name}</option>)}
+                </select>
+              </label>
+              <div className="form-row">
+                <label>
+                  Data
+                  <input
+                    required
+                    type="date"
+                    value={editingBooking.date}
+                    onChange={e => setEditingBooking({ ...editingBooking, date: e.target.value })}
+                  />
+                </label>
+                <label>
+                  Horário
+                  <input
+                    required
+                    type="time"
+                    value={editingBooking.time}
+                    onChange={e => setEditingBooking({ ...editingBooking, time: e.target.value })}
+                  />
+                </label>
+              </div>
+              <label>
+                Status
+                <select
+                  value={editingBooking.status}
+                  onChange={e => setEditingBooking({ ...editingBooking, status: e.target.value as Booking["status"] })}
+                >
+                  <option value="Confirmado">Confirmado</option>
+                  <option value="Aguardando">Aguardando</option>
+                  <option value="Concluído">Concluído</option>
+                  <option value="Cancelado">Cancelado</option>
+                  <option value="Ausente">Ausente / Falta</option>
+                </select>
+              </label>
+              <div className="modal-actions">
+                <button type="button" className="secondary-button" onClick={() => setEditingBooking(null)}>Cancelar</button>
+                <button type="submit" className="primary-button"><Check size={16} /> Salvar agendamento</button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
+
+      {/* CUSTOMER DETAIL DRAWER */}
+      {customerDetail && (
+        <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setCustomerDetail(null); }}>
+          <section className="modal-card customer-detail-card" role="dialog" aria-modal="true" aria-labelledby="customer-detail-title">
+            <div className="modal-heading">
+              <div>
+                <h2 id="customer-detail-title">{customerDetail.name}</h2>
+                <p>Perfil e histórico integrado</p>
+              </div>
+              <button className="icon-button" aria-label="Fechar" onClick={() => setCustomerDetail(null)}><X size={18} /></button>
+            </div>
+
+            <div style={{ display: "grid", gap: "14px" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "10px", background: "#f8f9fc", padding: "12px", borderRadius: "10px" }}>
+                <div>
+                  <small style={{ color: "#6b7280", fontSize: "10px", display: "block" }}>E-mail</small>
+                  <strong style={{ fontSize: "12px" }}>{customerDetail.email || "Não informado"}</strong>
+                </div>
+                <div>
+                  <small style={{ color: "#6b7280", fontSize: "10px", display: "block" }}>Telefone</small>
+                  <strong style={{ fontSize: "12px" }}>{customerDetail.countryCode} {customerDetail.phone || "Não informado"}</strong>
+                </div>
+                <div>
+                  <small style={{ color: "#6b7280", fontSize: "10px", display: "block" }}>Status do relacionamento</small>
+                  <span className={`booking-status ${customerDetail.status === "Ativo" ? "confirmed" : "waiting"}`} style={{ display: "inline-block", marginTop: "4px" }}>
+                    {customerDetail.status}
+                  </span>
+                </div>
+                <div>
+                  <small style={{ color: "#6b7280", fontSize: "10px", display: "block" }}>Identificador local</small>
+                  <strong style={{ fontSize: "12px" }}>#{customerDetail.id}</strong>
+                </div>
+              </div>
+
+              <div>
+                <strong style={{ fontSize: "12px", display: "block", marginBottom: "8px" }}>Histórico de agendamentos</strong>
+                <div style={{ maxHeight: "140px", overflowY: "auto", border: "1px solid #eceef3", borderRadius: "8px" }}>
+                  {bookings.filter(b => b.customer === customerDetail.name).map(b => (
+                    <div key={b.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 10px", borderBottom: "1px solid #f0f1f5", fontSize: "11px" }}>
+                      <div>
+                        <strong>{b.service}</strong>
+                        <small style={{ display: "block", color: "#858b9b" }}>{new Date(b.date + "T12:00:00").toLocaleDateString("pt-BR")} às {b.time}</small>
+                      </div>
+                      <span className={`booking-status ${b.status === "Confirmado" ? "confirmed" : "waiting"}`}>{b.status}</span>
+                    </div>
+                  ))}
+                  {bookings.filter(b => b.customer === customerDetail.name).length === 0 && (
+                    <p style={{ padding: "12px", textAlign: "center", fontSize: "11px", color: "#9ca3af", margin: 0 }}>Nenhum agendamento registrado para este cliente.</p>
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <strong style={{ fontSize: "12px", display: "block", marginBottom: "8px" }}>Contratos e planos ativos</strong>
+                <div style={{ maxHeight: "120px", overflowY: "auto", border: "1px solid #eceef3", borderRadius: "8px" }}>
+                  {memberships.filter(m => m.customer === customerDetail.name).map(m => (
+                    <div key={m.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 10px", borderBottom: "1px solid #f0f1f5", fontSize: "11px" }}>
+                      <div>
+                        <strong>{m.plan}</strong>
+                        <small style={{ display: "block", color: "#858b9b" }}>{m.interval} · {money(m.price)}</small>
+                      </div>
+                      <span className={`booking-status ${m.status === "Ativo" ? "confirmed" : "waiting"}`}>{m.status}</span>
+                    </div>
+                  ))}
+                  {memberships.filter(m => m.customer === customerDetail.name).length === 0 && (
+                    <p style={{ padding: "12px", textAlign: "center", fontSize: "11px", color: "#9ca3af", margin: 0 }}>Nenhum contrato associado a este cliente.</p>
+                  )}
+                </div>
+              </div>
+
+              <div className="modal-actions">
+                <button type="button" className="secondary-button" onClick={() => { setEditingCustomer(customerDetail); setCustomerDetail(null); }}>
+                  <Edit3 size={14} /> Editar dados
+                </button>
+                <button type="button" className="primary-button" onClick={() => setCustomerDetail(null)}>
+                  Fechar
+                </button>
+              </div>
+            </div>
+          </section>
+        </div>
+      )}
+    </div>
+  );
+}

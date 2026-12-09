@@ -1,0 +1,9 @@
+import type {SupabaseClient} from "@supabase/supabase-js";
+import type {KoviContext} from "../../core/types.js";
+import {AuthorizationError,ValidationError} from "../../core/errors.js";
+type State="ASSIGNED"|"RUNNING"|"SUCCEEDED"|"FAILED"|"CANCELLED";
+export class WorkloadLifecycleService{
+ constructor(private readonly db:SupabaseClient){}
+ private async member(c:KoviContext){const{data,error}=await this.db.schema("kovi").from("workspace_members").select("role").eq("workspace_id",c.workspaceId).eq("user_id",c.userId);if(error)throw new Error(error.message);if(!(data??[]).length)throw new AuthorizationError("Workspace membership required.");}
+ async transition(c:KoviContext,id:string,state:State,result?:Record<string,unknown>,errorMessage?:string){await this.member(c);const patch:any={status:state,updated_at:new Date().toISOString()};if(state==="RUNNING")patch.started_at=new Date().toISOString();if(["SUCCEEDED","FAILED","CANCELLED"].includes(state))patch.finished_at=new Date().toISOString();if(result)patch.result=result;if(errorMessage)patch.error=errorMessage;const allowed:Record<string,string[]>= {ASSIGNED:["RUNNING","CANCELLED"],RUNNING:["SUCCEEDED","FAILED","CANCELLED"]};const{data:current,error:ce}=await this.db.schema("kovi").from("os_workload_requests").select("status").eq("id",id).eq("workspace_id",c.workspaceId).maybeSingle();if(ce)throw new Error(ce.message);if(!current)throw new ValidationError("Workload not found.");if(!(allowed[String(current.status)]??[]).includes(state))throw new ValidationError("Invalid workload lifecycle transition.");const{data,error}=await this.db.schema("kovi").from("os_workload_requests").update(patch).eq("id",id).eq("workspace_id",c.workspaceId).eq("status",current.status).select("*").maybeSingle();if(error)throw new Error("Unable to transition workload: "+error.message);if(!data)throw new ValidationError("Workload changed before transition.");return data;}
+}

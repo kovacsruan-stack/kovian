@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "agent-runtime-v1",
+  "roles": ["orchestrator","architect","developer","qa","security","data","research","release","automation"],
+  "rules": {
+    "leastPrivilege": true,
+    "defaultDeny": true,
+    "tenantIsolation": true,
+    "evidenceRequired": true,
+    "selfGrantForbidden": true,
+    "destructiveApprovalRequired": true
+  },
+  "handoff": {"structured": true, "requiresTaskId": true, "requiresEvidenceRefs": true}
+}

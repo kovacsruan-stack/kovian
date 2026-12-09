@@ -1,0 +1,26 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { AuthorizationError, ValidationError } from "../../core/errors.js";
+import type { KoviContext } from "../../core/types.js";
+import type { KoviJobService } from "../jobs/kovi-job-service.js";
+export type ProjectRunType="INSPECT"|"BUILD"|"VERIFY"|"SECURITY"|"PREVIEW"|"DEPLOY"|"ROLLBACK";
+export class ProjectExecutionService{
+ constructor(private readonly db:SupabaseClient,private readonly jobs:KoviJobService){}
+ private async member(c:KoviContext,write=false){const{data,error}=await this.db.schema("kovi").from("workspace_members").select("role").eq("workspace_id",c.workspaceId).eq("user_id",c.userId);if(error)throw new Error("Unable to load execution permissions: "+error.message);const roles=(data??[]).map(x=>String(x.role));if(!roles.length)throw new AuthorizationError("Workspace membership required.");if(write&&!roles.some(r=>["owner","admin","manager"].includes(r)))throw new AuthorizationError("Execution management requires owner, admin or manager access.");}
+ async enqueue(c:KoviContext,input:{projectId:string;environmentName:"DEVELOPMENT"|"PREVIEW"|"STAGING"|"PRODUCTION";runType:ProjectRunType;commandSummary?:string;command?:string;args?:readonly string[];commitSha?:string}){
+  await this.member(c,true);const{data:project,error}=await this.db.schema("kovi").from("projects").select("id,status").eq("id",input.projectId).eq("workspace_id",c.workspaceId).maybeSingle();if(error)throw new Error("Unable to load project: "+error.message);if(!project)throw new ValidationError("Project not found.");if(input.environmentName==="PRODUCTION")throw new ValidationError("Production execution must use the release/deployment control plane.");
+  const args=input.args??[];
+  if(args.length>32||args.some(a=>typeof a!=="string"||a.length>4000||a.includes("\u0000")))throw new ValidationError("Invalid governed execution arguments.");
+  if(input.command&&(!/^[a-zA-Z0-9._/+:-]{1,100}$/.test(input.command)))throw new ValidationError("Invalid governed execution command.");
+  if(input.commandSummary&&input.commandSummary.length>1000)throw new ValidationError("Execution command summary is too long.");const{data:run,error:re}=await this.db.schema("kovi").from("project_execution_runs").insert({project_id:input.projectId,workspace_id:c.workspaceId,environment_name:input.environmentName,run_type:input.runType,status:"QUEUED",command_summary:input.commandSummary??"",command:input.command??null,command_args:args,commit_sha:input.commitSha??null}).select("*").single();if(re)throw new Error("Unable to create project execution run: "+re.message);
+  let job: Awaited<ReturnType<KoviJobService['enqueue']>>;
+  try {
+   job=await this.jobs.enqueue(c,"project.execution",{runId:run.id,projectId:input.projectId,environmentName:input.environmentName,runType:input.runType,commitSha:input.commitSha??null,command:input.command??null,args});
+  } catch(error) {
+   await this.db.schema("kovi").from("project_execution_runs").update({status:"FAILED",error:error instanceof Error?error.message:"Unable to enqueue project execution job.",finished_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",run.id).eq("status","QUEUED");
+   throw error;
+  }
+  await this.db.schema("kovi").from("project_execution_runs").update({metadata:{jobId:job.id},updated_at:new Date().toISOString()}).eq("id",run.id);
+  return{...run,job};
+ }
+ async mark(c:KoviContext,runId:string,status:"RUNNING"|"SUCCEEDED"|"FAILED"|"CANCELLED"|"REQUIRES_APPROVAL",summary?:string,result?:Record<string,unknown>,errorMessage?:string){await this.member(c,true);const{data:current,error:loadError}=await this.db.schema("kovi").from("project_execution_runs").select("*").eq("id",runId).eq("workspace_id",c.workspaceId).maybeSingle();if(loadError)throw new Error("Unable to load project execution run: "+loadError.message);if(!current)throw new ValidationError("Execution run not found.");if(current.status===status)return current;const terminal=["SUCCEEDED","FAILED","CANCELLED"].includes(String(current.status));if(terminal)throw new ValidationError(`Execution run is already terminal: ${current.status}.`);const allowed:Record<string,string[]>={QUEUED:["RUNNING","CANCELLED","REQUIRES_APPROVAL"],RUNNING:["SUCCEEDED","FAILED","CANCELLED","REQUIRES_APPROVAL"],REQUIRES_APPROVAL:["RUNNING","CANCELLED"]};if(!allowed[String(current.status)]?.includes(status))throw new ValidationError(`Invalid execution transition: ${current.status} -> ${status}`);const now=new Date().toISOString();const{data,error}=await this.db.schema("kovi").from("project_execution_runs").update({status,output_summary:summary??current.output_summary??null,result:result??current.result??{},error:errorMessage??null,started_at:status==="RUNNING"?(current.started_at??now):current.started_at,finished_at:["SUCCEEDED","FAILED","CANCELLED"].includes(status)?now:null,updated_at:now}).eq("id",runId).eq("workspace_id",c.workspaceId).eq("status",current.status).select("*").maybeSingle();if(error)throw new Error("Unable to update project execution run: "+error.message);if(!data)throw new ValidationError("Execution run changed concurrently; reload before retrying.");return data;}
+}

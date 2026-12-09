@@ -1,0 +1,45 @@
+node_modules/
+.next/
+dist/
+coverage/
+.env
+.env.local
+.env.*.local
+.DS_Store
+*.log
+
+# Playwright local QA artifacts
+playwright-report/
+test-results/
+blob-report/
+
+# Ecosystem local validation artifacts
+artifacts/local-validation/
+artifacts/local-qa/
+
+# Ignore all local environment variants; explicitly allow sanitized examples.
+.env
+.env.*
+!.env.example
+!.env.*.example
+**/.env
+**/.env.*
+!**/.env.example
+!**/.env.*.example
+
+# Local runtime state, secrets, and generated data
+.data/
+**/.data/
+secrets/
+**/secrets/
+*.pem
+*.key
+*.p12
+*.pfx
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+*.dump
+*.bak
+*.bak.*

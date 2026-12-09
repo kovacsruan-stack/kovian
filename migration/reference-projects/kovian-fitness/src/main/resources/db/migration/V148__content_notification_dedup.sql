@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX IF NOT EXISTS uq_rk_content_notification_reference ON rk_content_notifications(client_id,type,reference_id);

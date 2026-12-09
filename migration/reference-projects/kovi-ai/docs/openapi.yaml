@@ -1,0 +1,238 @@
+openapi: 3.1.0
+info:
+  title: KOVI AI API
+  version: 0.3.0
+  description: Central intelligence API for the KOVIAN ecosystem.
+servers:
+  - url: /
+security:
+  - bearerAuth: []
+paths:
+  /health:
+    get:
+      security: []
+      responses:
+        '200': {description: Healthy}
+  /v1/chat:
+    post:
+      summary: Run a KOVI conversation
+      parameters:
+        - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ChatRequest'}
+      responses:
+        '200': {description: Chat response}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+  /v1/api-keys:
+    get:
+      summary: List workspace API keys
+      parameters:
+        - {$ref: '#/components/parameters/WorkspaceIdQuery'}
+      responses:
+        '200': {description: API key metadata}
+    post:
+      summary: Create a workspace API key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ApiKeyCreate'}
+      responses:
+        '201': {description: Created; the secret is returned once}
+  /v1/api-keys/{keyId}:
+    delete:
+      summary: Revoke an API key
+      parameters:
+        - {$ref: '#/components/parameters/KeyId'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WorkspaceBody'}
+      responses:
+        '200': {description: Revoked}
+  /v1/api-keys/{keyId}/rotate:
+    post:
+      summary: Rotate an API key
+      parameters:
+        - {$ref: '#/components/parameters/KeyId'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WorkspaceBody'}
+      responses:
+        '200': {description: New secret returned once}
+  /v1/knowledge/documents:
+    get:
+      summary: List knowledge documents
+      parameters:
+        - {$ref: '#/components/parameters/WorkspaceIdQuery'}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 50}}
+      responses:
+        '200': {description: Knowledge documents}
+    post:
+      summary: Ingest a knowledge document
+      parameters:
+        - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/KnowledgeDocument'}
+      responses:
+        '201': {description: Ingested}
+  /v1/knowledge/documents/{documentId}:
+    delete:
+      summary: Delete a knowledge document
+      parameters:
+        - {$ref: '#/components/parameters/DocumentId'}
+        - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DocumentAction'}
+      responses:
+        '200': {description: Deleted}
+  /v1/knowledge/documents/{documentId}/reindex:
+    post:
+      summary: Reindex a knowledge document
+      parameters:
+        - {$ref: '#/components/parameters/DocumentId'}
+        - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DocumentAction'}
+      responses:
+        '200': {description: Reindexed}
+  /v1/observability/costs:
+    get:
+      summary: Workspace AI cost summary
+      parameters:
+        - {$ref: '#/components/parameters/WorkspaceIdQuery'}
+        - {name: days, in: query, schema: {type: integer, minimum: 1, maximum: 365, default: 30}}
+      responses:
+        '200': {description: Cost summary}
+  /v1/observability/audit:
+    get:
+      summary: Workspace audit events
+      parameters:
+        - {$ref: '#/components/parameters/WorkspaceIdQuery'}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 500, default: 100}}
+      responses:
+        '200': {description: Audit events}
+  /v1/actions/{actionId}/confirm:
+    post:
+      summary: Confirm a pending action
+      parameters:
+        - {name: actionId, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ActionBody'}
+      responses:
+        '200': {description: Executed}
+        '409': {$ref: '#/components/responses/Conflict'}
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Supabase access token or KOVI API key beginning with kovi_live_.
+  parameters:
+    WorkspaceIdQuery:
+      name: workspaceId
+      in: query
+      required: true
+      schema: {type: string, format: uuid}
+    KeyId:
+      name: keyId
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+    DocumentId:
+      name: documentId
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      schema: {type: string, minLength: 1, maxLength: 200}
+  schemas:
+    WorkspaceBody:
+      type: object
+      required: [workspaceId]
+      properties:
+        workspaceId: {type: string, format: uuid}
+    ActionBody:
+      type: object
+      required: [workspaceId, conversationId]
+      properties:
+        workspaceId: {type: string, format: uuid}
+        conversationId: {type: string, format: uuid}
+    ChatRequest:
+      type: object
+      required: [workspaceId, conversationId, messages]
+      properties:
+        workspaceId: {type: string, format: uuid}
+        conversationId: {type: string, format: uuid}
+        messages:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            type: object
+            required: [role, content]
+            properties:
+              role: {type: string, enum: [system, user, assistant]}
+              content: {type: string, minLength: 1, maxLength: 100000}
+    ApiKeyCreate:
+      type: object
+      required: [workspaceId, name, scopes]
+      properties:
+        workspaceId: {type: string, format: uuid}
+        name: {type: string, minLength: 1, maxLength: 120}
+        scopes:
+          type: array
+          minItems: 1
+          items:
+            type: string
+            enum: [chat:write, knowledge:read, knowledge:write, observability:read, actions:execute, tools:execute]
+        expiresAt: {type: string, format: date-time}
+    KnowledgeDocument:
+      type: object
+      required: [workspaceId, name, content]
+      properties:
+        workspaceId: {type: string, format: uuid}
+        conversationId: {type: string, format: uuid}
+        name: {type: string, minLength: 1, maxLength: 255}
+        mimeType: {type: string, maxLength: 120}
+        content: {type: string, minLength: 1, maxLength: 1000000}
+        metadata: {type: object, additionalProperties: true}
+    DocumentAction:
+      type: object
+      required: [workspaceId, conversationId]
+      properties:
+        workspaceId: {type: string, format: uuid}
+        conversationId: {type: string, format: uuid}
+  responses:
+    Unauthorized:
+      description: Authentication required
+    Forbidden:
+      description: Authorization or API scope denied
+    Conflict:
+      description: Conflicting or non-idempotent request
+    RateLimited:
+      description: Rate limit exceeded

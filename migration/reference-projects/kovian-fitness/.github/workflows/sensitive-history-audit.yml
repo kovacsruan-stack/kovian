@@ -1,0 +1,105 @@
+name: Sensitive history audit
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/sensitive-history-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sensitive-history-audit-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout all reachable branches and tags
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Fetch all remote refs
+        run: |
+          git fetch --force --tags origin '+refs/heads/*:refs/remotes/origin/*'
+
+      - name: Scan reachable Git objects without printing sensitive values
+        env:
+          TARGET_REPOSITORY: "kovacsruan-stack/kovian-fitness"
+        run: |
+          python3 <<'PY'
+          import json
+          import re
+          import subprocess
+          from collections import defaultdict
+
+          repo = __import__("os").environ["TARGET_REPOSITORY"]
+          objects = subprocess.run(
+              ["git", "rev-list", "--objects", "--all"],
+              check=True, capture_output=True, text=True
+          ).stdout.splitlines()
+
+          candidates = defaultdict(set)
+          sensitive_key = re.compile(
+              rb'"[^"]*(?:session.?token|access.?token|refresh.?token|password.?hash|'
+              rb'email|child|parent|family|birth.?date|date.?of.?birth)[^"]*"\s*:',
+              re.IGNORECASE
+          )
+
+          for line in objects:
+              parts = line.split(" ", 1)
+              if len(parts) != 2:
+                  continue
+              sha, path = parts
+              lower = path.lower()
+              inspect = False
+
+              if repo.endswith("/kovian-fitness"):
+                  inspect = lower.endswith("data-prod.sql")
+              elif repo.endswith("/projetos-google-studio"):
+                  inspect = lower.endswith(".json")
+              elif repo.endswith("/portifolio"):
+                  inspect = lower.endswith("docs/publication_readiness.md")
+
+              if not inspect:
+                  continue
+
+              blob = subprocess.run(
+                  ["git", "cat-file", "blob", sha],
+                  capture_output=True
+              )
+              if blob.returncode != 0:
+                  continue
+
+              if repo.endswith("/projetos-google-studio"):
+                  if sensitive_key.search(blob.stdout):
+                      candidates[path].add(sha)
+              else:
+                  candidates[path].add(sha)
+
+          lines = [
+              f"Repository: {repo}",
+              "Audit scope: all objects reachable from fetched branches and tags",
+              f"Reachable Git objects inspected: {len(objects)}",
+              f"Candidate paths: {len(candidates)}",
+              "",
+          ]
+          for path in sorted(candidates):
+              lines.append(f"{path} (matching blob versions: {len(candidates[path])})")
+
+          with open("sensitive-history-audit.txt", "w", encoding="utf-8") as f:
+              f.write("\n".join(lines) + "\n")
+
+          print("\n".join(lines))
+          PY
+
+      - name: Publish report in workflow summary
+        run: |
+          cat sensitive-history-audit.txt >> "$GITHUB_STEP_SUMMARY"
+          echo "Audit report is available in this workflow run summary."

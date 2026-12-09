@@ -1,0 +1,10 @@
+{
+  "product":"KOVIAN",
+  "breakpoints":{"mobile":"360px","mobileLarge":"430px","tablet":"768px","desktop":"1024px","wide":"1280px"},
+  "touchTarget":{"minimum":"44px","recommended":"48px"},
+  "radius":{"sm":"10px","md":"12px","lg":"16px","xl":"20px"},
+  "spacing":{"pageMobile":"14px","pageDesktop":"32px","section":"16px"},
+  "navigation":{"mobile":"bottom-navigation","secondary":"drawer","desktop":"sidebar"},
+  "states":["loading","empty","error","success","disabled"],
+  "accessibility":{"focusVisible":true,"reducedMotion":true,"safeArea":true}
+}

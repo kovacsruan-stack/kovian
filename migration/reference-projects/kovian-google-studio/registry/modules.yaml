@@ -1,0 +1,30 @@
+schemaVersion: 1
+modules:
+  - { id: identity, version: "1.0.0", owner: core, scope: shared, whiteLabelSafe: true }
+  - { id: customers, version: "1.0.0", owner: core, scope: shared, whiteLabelSafe: true }
+  - { id: booking, version: "1.0.0", owner: core, scope: shared, whiteLabelSafe: true, contract: booking-v1 }
+  - { id: services, version: "1.0.0", owner: core, scope: shared, whiteLabelSafe: true }
+  - { id: team, version: "1.0.0", owner: core, scope: shared, whiteLabelSafe: true }
+  - { id: contracts-subscriptions, version: "1.0.0", owner: core, scope: shared, whiteLabelSafe: true }
+  - { id: integrations, version: "1.0.0", owner: core, scope: shared, whiteLabelSafe: true }
+  - { id: kovi-ai-integration, version: "1.0.0", owner: core, scope: shared, whiteLabelSafe: true }
+  - { id: sales, version: "1.0.0", owner: core, scope: shared, whiteLabelSafe: true }
+  - { id: enterprise-finance, version: "1.0.0", owner: core, scope: shared, whiteLabelSafe: true, contract: enterprise-finance-v1 }
+  - { id: personal-finance, version: "1.0.0", owner: kovian-finance, scope: personal, whiteLabelSafe: false }
+  - { id: fitness-training, version: "1.0.0", owner: kovian-fitness, scope: migration-reference, lifecycle: legacy-only, whiteLabelSafe: false }
+  - { id: fitness-memberships, version: "1.0.0", owner: kovian-fitness, scope: migration-reference, lifecycle: legacy-only, whiteLabelSafe: false }
+  - { id: fitness-assessments, version: "1.0.0", owner: kovian-fitness, scope: migration-reference, lifecycle: legacy-only, whiteLabelSafe: false }
+  - { id: white-label, version: "1.0.0", owner: core, scope: shared, whiteLabelSafe: true }
+  - { id: analytics, version: "1.0.0", owner: core, scope: shared, whiteLabelSafe: true }
+  - { id: workflows, version: "1.0.0", owner: core, scope: shared, whiteLabelSafe: true }
+  - { id: audit, version: "1.0.0", owner: core, scope: shared, whiteLabelSafe: true }
+  - { id: ai-orchestration, version: "1.0.0", owner: kovi-ai, scope: platform, whiteLabelSafe: true }
+  - { id: agent-runtime, version: "1.0.0", owner: kovi-ai, scope: platform, whiteLabelSafe: true }
+  - { id: project-factory, version: "1.0.0", owner: kovi-ai, scope: platform, whiteLabelSafe: true }
+  - { id: autonomous-development, version: "1.0.0", owner: kovi-ai, scope: platform, whiteLabelSafe: true }
+  - { id: evaluation, version: "1.0.0", owner: kovi-ai, scope: platform, whiteLabelSafe: true }
+  - { id: knowledge, version: "1.0.0", owner: kovi-ai, scope: platform, whiteLabelSafe: true }
+  - { id: notifications, version: "1.0.0", owner: core, scope: shared, whiteLabelSafe: true }
+  - { id: transactions, version: "1.0.0", owner: kovian-finance, scope: personal, whiteLabelSafe: false }
+  - { id: budgets, version: "1.0.0", owner: kovian-finance, scope: personal, whiteLabelSafe: false }
+  - { id: goals, version: "1.0.0", owner: kovian-finance, scope: personal, whiteLabelSafe: false }

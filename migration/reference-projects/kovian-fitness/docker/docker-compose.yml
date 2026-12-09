@@ -1,0 +1,61 @@
+services:
+  backend:
+    container_name: fithub-backend
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    ports:
+      - "10000:10000"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD","wget","-qO-","http://localhost:10000/actuator/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+    env_file:
+      - /home/quikkkk/fithub-env/.env
+    depends_on:
+      - redis
+    networks:
+      - network
+  redis:
+    image: redis:7-alpine
+    container_name: redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    env_file:
+      - /home/quikkkk/fithub-env/.env
+    command: ["sh","-c","test -n \"$REDIS_PASSWORD\" || exit 1; exec redis-server --requirepass \"$REDIS_PASSWORD\" --appendonly yes"]
+    restart: unless-stopped
+    networks:
+      - network
+  mail-dev:
+    container_name: mail-dev
+    image: maildev/maildev
+    ports:
+      - "1080:1080"
+      - "1025:1025"
+  minio:
+    image: minio/minio:latest
+    container_name: fithub-minio
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    env_file:
+      - /home/quikkkk/fithub-env/.env
+    command: server /data --console-address ":9001"
+    volumes:
+      - minio_data:/data
+    networks:
+      - network
+
+volumes:
+  pgdata:
+  redis_data:
+  minio_data:
+
+networks:
+  network:
+    driver: bridge

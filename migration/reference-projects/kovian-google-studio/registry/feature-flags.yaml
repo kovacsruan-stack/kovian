@@ -1,0 +1,8 @@
+schemaVersion: 1
+platform: feature-flags
+owner: kovian
+states: [disabled, internal, canary, active, deprecated]
+controls: [tenant-scoped, environment-scoped, audit-required, kill-switch]
+rules:
+  default: disabled
+  production_mutation: approval-required

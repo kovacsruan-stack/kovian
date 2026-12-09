@@ -1,0 +1,61 @@
+name: KOVIAN Control Plane CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kovian-control-plane-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  integrity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate canonical files
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f README.md
+          test -f PROJECT_EVOLUTION.md
+          test -f TEAM_RK_REFERENCE_MATRIX.md
+          test -f docs/LOCAL_QA_STANDARD.md
+          test -f registry/repositories.yaml
+      - name: Validate repository registry
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -q 'id: kovian' registry/repositories.yaml
+          grep -q 'id: kovi-ai' registry/repositories.yaml
+          grep -q 'id: kovian-fitness' registry/repositories.yaml
+          grep -q 'id: kovian-finance' registry/repositories.yaml
+          grep -q 'github: kovacsruan-stack/kovian' registry/repositories.yaml
+          grep -q 'github: kovacsruan-stack/kovi-ai' registry/repositories.yaml
+          grep -q 'github: kovacsruan-stack/kovian-fitness' registry/repositories.yaml
+          grep -q 'github: kovacsruan-stack/kovian-finance' registry/repositories.yaml
+      - name: Validate README references
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -q 'kovacsruan-stack/kovi-ai' README.md
+          grep -q 'kovacsruan-stack/kovian-fitness' README.md
+          grep -q 'kovacsruan-stack/kovian-finance' README.md
+          grep -q 'docs/LOCAL_QA_STANDARD.md' README.md
+      - name: Validate local QA contract
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -q 'Chromium' docs/LOCAL_QA_STANDARD.md
+          grep -q 'actual running application' docs/LOCAL_QA_STANDARD.md
+          grep -q 'critical console errors' docs/LOCAL_QA_STANDARD.md

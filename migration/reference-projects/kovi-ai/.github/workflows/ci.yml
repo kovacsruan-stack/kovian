@@ -1,0 +1,198 @@
+name: KOVI AI CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: kovi-ai-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Reject tracked environment files
+        shell: bash
+        run: |
+          set -euo pipefail
+          bad="$(git ls-files | grep -E '(^|/)\.env(\.[^/]+)?$' | grep -vE '(^|/)\.env\.example$|(^|/)\.env\.[^/]+\.example || true)"
+          test -z "$bad" || { echo "Tracked environment files detected:"; echo "$bad"; exit 1; }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      - name: Check
+        shell: bash
+        run: |
+          set -o pipefail
+          npm run check 2>&1 | tee kovi-ai-check.log
+      - name: Upload check diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kovi-ai-check-diagnostics
+          path: kovi-ai-check.log
+          if-no-files-found: ignore
+      - name: Install frontend dependencies
+        run: npm ci --prefix frontend
+      - name: Verify frontend
+        run: |
+          npm --prefix frontend run lint
+          npm --prefix frontend run test -- --run
+          npm --prefix frontend run build
+      - run: npm run build
+      - run: docker build -t kovi-ai:ci .
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Production dependency audit
+        shell: bash
+        run: |
+          set +e
+          npm audit --omit=dev --audit-level=high --json > kovi-ai-npm-audit.json
+          status=$?
+          echo "NPM_AUDIT_EXIT=$status"
+          exit $status
+      - name: Upload security report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kovi-ai-npm-audit
+          path: kovi-ai-npm-audit.json
+          if-no-files-found: warn
+  diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Capture diagnostics
+        shell: bash
+        run: |
+          set +e
+          npm ci --no-audit --no-fund > kovi-ai-install.log 2>&1
+          echo "INSTALL_EXIT=$?" >> kovi-ai-install.log
+          npm run typecheck > kovi-ai-typecheck.log 2>&1
+          echo "TYPECHECK_EXIT=$?" >> kovi-ai-typecheck.log
+          exit 0
+      - name: Upload diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kovi-ai-diagnostics
+          path: |
+            kovi-ai-install.log
+            kovi-ai-typecheck.log
+          if-no-files-found: warn
+ || true)"
+          test -z "$bad" || { echo "Tracked environment files detected:"; echo "$bad"; exit 1; }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      - name: Check
+        shell: bash
+        run: |
+          set -o pipefail
+          npm run check 2>&1 | tee kovi-ai-check.log
+      - name: Upload check diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kovi-ai-check-diagnostics
+          path: kovi-ai-check.log
+          if-no-files-found: ignore
+      - name: Install frontend dependencies
+        run: npm ci --prefix frontend
+      - name: Verify frontend
+        run: |
+          npm --prefix frontend run lint
+          npm --prefix frontend run test -- --run
+          npm --prefix frontend run build
+      - run: npm run build
+      - run: docker build -t kovi-ai:ci .
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Production dependency audit
+        shell: bash
+        run: |
+          set +e
+          npm audit --omit=dev --audit-level=high --json > kovi-ai-npm-audit.json
+          status=$?
+          echo "NPM_AUDIT_EXIT=$status"
+          exit $status
+      - name: Upload security report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kovi-ai-npm-audit
+          path: kovi-ai-npm-audit.json
+          if-no-files-found: warn
+  diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Capture diagnostics
+        shell: bash
+        run: |
+          set +e
+          npm ci --no-audit --no-fund > kovi-ai-install.log 2>&1
+          echo "INSTALL_EXIT=$?" >> kovi-ai-install.log
+          npm run typecheck > kovi-ai-typecheck.log 2>&1
+          echo "TYPECHECK_EXIT=$?" >> kovi-ai-typecheck.log
+          exit 0
+      - name: Upload diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kovi-ai-diagnostics
+          path: |
+            kovi-ai-install.log
+            kovi-ai-typecheck.log
+          if-no-files-found: warn

@@ -1,0 +1,40 @@
+schemaVersion: 2
+factory:
+  input: product-definition-v1
+  templates:
+    - { id: kovian-unified-starter, version: "1.0.0", domain: services, status: active, components: [identity, customers, team, booking, services, sales, contracts-subscriptions, enterprise-finance, notifications, analytics, integrations, workflows, audit, white-label, kovi-ai-integration] }
+    - { id: management-starter, version: "1.0.0", domain: management, status: migration-reference, components: [identity, customers, booking, services, sales, enterprise-finance, analytics, workflows, audit, white-label] }
+    - { id: fitness-starter, version: "1.0.0", domain: fitness, status: migration-reference, components: [identity, customers, booking, services, contracts-subscriptions, enterprise-finance, analytics, audit] }
+    - { id: finance-starter, version: "1.0.0", domain: finance, status: migration-reference, components: [identity, enterprise-finance, analytics, audit] }
+  components:
+    - { id: identity, version: "1.0.0", status: active, ownership: core }
+    - { id: customers, version: "1.0.0", status: active, ownership: crm }
+    - { id: team, version: "1.0.0", status: active, ownership: shared }
+    - { id: booking, version: "1.0.0", status: active, ownership: scheduling }
+    - { id: services, version: "1.0.0", status: active, ownership: service-catalog }
+    - { id: sales, version: "1.0.0", status: active, ownership: operations }
+    - { id: contracts-subscriptions, version: "1.0.0", status: active, ownership: contracts }
+    - { id: enterprise-finance, version: "1.0.0", status: active, ownership: finance-domain-api }
+    - { id: notifications, version: "1.0.0", status: active, ownership: shared }
+    - { id: analytics, version: "1.0.0", status: active, ownership: reporting }
+    - { id: integrations, version: "1.0.0", status: active, ownership: shared }
+    - { id: workflows, version: "1.0.0", status: active, ownership: shared }
+    - { id: audit, version: "1.0.0", status: active, ownership: core }
+    - { id: white-label, version: "1.0.0", status: active, ownership: tenant-configuration }
+    - { id: kovi-ai-integration, version: "1.0.0", status: active, ownership: kovi-ai-domain-adapter }
+  lifecycle:
+    - { stage: specify, evidence: [requirements] }
+    - { stage: plan, evidence: [architecture, dependency-map] }
+    - { stage: compose, evidence: [manifest, module-resolution] }
+    - { stage: implement, evidence: [diff, build] }
+    - { stage: test, evidence: [unit, integration] }
+    - { stage: security, evidence: [dependency-audit, secret-scan, policy-check] }
+    - { stage: browser-qa, evidence: [smoke, critical-flows] }
+    - { stage: repair, evidence: [failure, patch, re-verification] }
+    - { stage: verify, evidence: [acceptance-matrix] }
+    - { stage: release, evidence: [attestation, rollback-plan] }
+    - { stage: observe, evidence: [health, telemetry] }
+    - { stage: learn, evidence: [outcome, benchmark] }
+  isolation: git-worktree
+  retry_policy: bounded
+  recovery: checkpoint-resume

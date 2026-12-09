@@ -1,0 +1,13 @@
+{
+  "schemaVersion":1,
+  "projectType":"fullstack",
+  "requiredChecks":["install","typecheck","lint","unit","integration","security","build","smoke","contract","health"],
+  "commands":{
+    "install":["npm","ci"],
+    "typecheck":["npm","run","typecheck"],
+    "lint":["npm","run","lint"],
+    "unit":["npm","test","--","--run"],
+    "build":["npm","run","build"]
+  },
+  "releaseCriteria":{"minimumPassRate":1,"blockOnSecurityFailure":true,"blockOnMissingEvidence":true}
+}

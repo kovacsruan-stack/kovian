@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "id": "kovian",
+  "name": "Kovian",
+  "edition": "unified-white-label-saas",
+  "lifecycle": "canonical",
+  "whiteLabel": true,
+  "repository": "kovacsruan-stack/kovian",
+  "sourceOfTruth": "operations",
+  "modules": [
+    "identity",
+    "customers",
+    "team",
+    "services",
+    "booking",
+    "contracts-subscriptions",
+    "enterprise-finance",
+    "notifications",
+    "analytics",
+    "integrations",
+    "workflows",
+    "audit",
+    "white-label",
+    "kovi-ai-integration"
+  ],
+  "capabilities": [
+    "appointments",
+    "group-scheduling",
+    "capacity-and-waitlist",
+    "attendance-check-in",
+    "service-catalog",
+    "contracts-and-subscriptions",
+    "receivables-and-payables",
+    "tenant-branding",
+    "custom-domains-after-verification",
+    "permissioned-kovi-ai"
+  ],
+  "excludedFromCore": [
+    "workout-prescriptions",
+    "exercise-library",
+    "workout-logs",
+    "fitness-assessments",
+    "body-measurements",
+    "nutrition-plans",
+    "progress-photos",
+    "personal-records",
+    "crypto-payment-helpers"
+  ],
+  "salesModel": "service-and-contract-linked",
+  "branding": {
+    "mode": "tenant-configured",
+    "source": "authenticated-tenant",
+    "clientStorageIsPreviewOnly": true
+  },
+  "finance": {
+    "mode": "central-domain-api",
+    "module": "enterprise-finance",
+    "sourceOfTruth": "finance-domain",
+    "allowDirectLedgerWrites": false,
+    "requiresIdempotency": true
+  },
+  "koviAI": {
+    "embedded": true,
+    "mode": "permissioned-domain-tools",
+    "separateProductShell": false,
+    "requiresTenantContext": true,
+    "requiresAudit": true,
+    "confirmConsequentialActions": true
+  },
+  "navigationOwner": "canonical-kovian-navigation",
+  "sourceReferences": [
+    "kovian-gestao",
+    "kovian-fitness",
+    "kovian-finance",
+    "integrations/FitHub"
+  ],
+  "notes": [
+    "FitHub is the starting application skeleton and donor reference; port selected behavior incrementally, never wholesale-overlay it.",
+    "Kovian Fitness, Gestão and Finance capabilities converge into this one application; their source repositories are migration references, not separate product shells.",
+    "Generic scheduling and contract capabilities are shared across service industries.",
+    "Fitness-only workout prescriptions, physical assessments, nutrition and progress tracking are excluded from the shared product.",
+    "Finance owns transactions, balances, payments, refunds, reversals and reconciliation; other modules use its domain API.",
+    "Kovi AI is embedded across the application and inherits the requesting user's tenant and permissions."
+  ]
+}

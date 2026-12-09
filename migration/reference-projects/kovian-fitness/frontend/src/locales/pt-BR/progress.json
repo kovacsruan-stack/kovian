@@ -1,0 +1,138 @@
+{
+  "title": "Acompanhe sua evolução",
+  "subtitle": "Medidas corporais, metas, recordes pessoais e fotos de progresso.",
+  "tabs": {
+    "overview": "Visão geral",
+    "measurements": "Medidas",
+    "goals": "Metas",
+    "records": "Recordes",
+    "photos": "Fotos"
+  },
+  "overview": {
+    "currentWeight": "Peso atual",
+    "bodyFat": "Gordura corporal",
+    "activeGoals": "Metas ativas",
+    "personalRecords": "Recordes pessoais",
+    "completed": "{{count}} concluídas",
+    "totalRecords": "Total de recordes",
+    "trends": "Tendências",
+    "trendDays": "{{count}} medições em {{days}} dias",
+    "activeGoalsTitle": "Metas ativas",
+    "recentRecords": "Recordes recentes",
+    "noData": "Ainda não há dados de progresso",
+    "noDataDesc": "Comece registrando uma medida, criando uma meta ou registrando um recorde pessoal."
+  },
+  "measurements": {
+    "addButton": "Adicionar medida",
+    "noData": "Ainda não há medidas",
+    "noDataDesc": "Registre sua primeira medida para começar a acompanhar sua evolução.",
+    "modal": {
+      "title": "Registrar medida corporal",
+      "weight": "Peso (kg)",
+      "bodyFat": "Gordura corporal (%)",
+      "muscleMass": "Massa muscular (kg)",
+      "bmi": "IMC",
+      "notes": "Observações",
+      "notesPlaceholder": "Observações opcionais"
+    }
+  },
+  "goals": {
+    "newButton": "Nova meta",
+    "completedSection": "Concluídas",
+    "noData": "Ainda não há metas",
+    "noDataDesc": "Defina sua primeira meta para acompanhar sua evolução.",
+    "daysLeft": "{{count}} dias restantes",
+    "update": "Atualizar",
+    "complete": "Concluir",
+    "modal": {
+      "title": "Definir meta de atividade física",
+      "goalTitle": "Título",
+      "goalTitlePlaceholder": "ex.: Perder 5 kg",
+      "goalType": "Tipo de meta",
+      "types": {
+        "weightLoss": "Perda de peso",
+        "muscleGain": "Ganho de massa muscular",
+        "endurance": "Resistência",
+        "strength": "Força"
+      },
+      "targetValue": "Valor-alvo",
+      "unit": "Unidade",
+      "units": {
+        "kg": "kg",
+        "cm": "cm",
+        "minutes": "minutos",
+        "reps": "repetições"
+      },
+      "description": "Descrição (opcional)",
+      "descriptionPlaceholder": "Por que essa meta é importante",
+      "createButton": "Criar meta"
+    }
+  },
+  "records": {
+    "addButton": "Adicionar recorde",
+    "noData": "Ainda não há recordes pessoais",
+    "noDataDesc": "Registre seu primeiro recorde para acompanhar suas conquistas de força.",
+    "previous": "Anterior",
+    "improvedBy": "Melhora de {{value}} {{unit}}",
+    "modal": {
+      "title": "Registrar recorde pessoal",
+      "exerciseId": "ID do exercício",
+      "exerciseIdPlaceholder": "ID do exercício",
+      "recordType": "Tipo de recorde",
+      "types": {
+        "maxWeight": "Maior carga",
+        "maxReps": "Mais repetições",
+        "maxDistance": "Maior distância",
+        "bestTime": "Melhor tempo"
+      },
+      "value": "Valor",
+      "unit": "Unidade",
+      "units": {
+        "kg": "kg",
+        "reps": "repetições",
+        "seconds": "segundos",
+        "meters": "metros"
+      },
+      "notes": "Observações (opcional)",
+      "notesPlaceholder": "Contexto",
+      "saveButton": "Salvar recorde"
+    }
+  },
+  "photos": {
+    "addButton": "Adicionar foto",
+    "noData": "Ainda não há fotos de progresso",
+    "noDataDesc": "Registre sua evolução visual ao longo do tempo.",
+    "modal": {
+      "title": "Adicionar foto de progresso",
+      "photoUrl": "URL da foto",
+      "photoUrlPlaceholder": "https://exemplo.com/foto.jpg",
+      "angle": "Ângulo",
+      "angles": {
+        "front": "Frente",
+        "back": "Costas",
+        "sideLeft": "Lado esquerdo",
+        "sideRight": "Lado direito"
+      },
+      "notes": "Observações (opcional)",
+      "notesPlaceholder": "Como você se sente com sua evolução...",
+      "uploadButton": "Adicionar foto"
+    }
+  },
+  "trend": {
+    "weight": "Peso",
+    "bodyFat": "Gordura corporal",
+    "muscleMass": "Massa muscular"
+  },
+  "measurement": {
+    "weight": "Peso",
+    "bodyFat": "Gordura corporal",
+    "muscle": "Músculo",
+    "bmi": "IMC"
+  },
+  "units": {
+    "kg": "kg",
+    "percent": "%",
+    "kgValue": "{{value}} kg",
+    "percentValue": "{{value}}%"
+  }
+}

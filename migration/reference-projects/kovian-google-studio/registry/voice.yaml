@@ -1,0 +1,5 @@
+schemaVersion: 1
+platform: voice
+owner: kovi-ai
+surfaces: [speech-to-text, text-to-speech, realtime-dialogue]
+controls: [consent, session-scope, retention, interruption, tool-confirmation, audit]

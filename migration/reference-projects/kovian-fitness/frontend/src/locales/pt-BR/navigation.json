@@ -1,0 +1,42 @@
+{
+  "sidebar": {
+    "brand": "KOVIAN Fitness",
+    "subtitle": "Painel",
+    "items": {
+      "dashboard": "Painel",
+      "workouts": "Treinos",
+      "agenda": "Agenda",
+      "memberships": "Planos",
+      "profile": "Perfil",
+      "analytics": "Análises",
+      "nutrition": "Nutrição",
+      "progress": "Progresso",
+      "trainers": "Treinadores",
+      "students": "Alunos",
+      "sessions": "Sessões",
+      "notifications": "Notificações",
+      "admin": "Administração",
+      "management": "Gestão operacional",
+      "myPlans": "Meus planos",
+      "trainerSessions": "Minhas sessões",
+      "exerciseManagement": "Exercícios",
+      "foodManagement": "Alimentos",
+      "evaluations":"Avaliações","attentionCenter":"Central de atenção","tasks":"Tarefas","relationship":"Relacionamento","messages":"Mensagens","managementCenter":"Central de gestão","finance":"Financeiro","content":"Conteúdo","automations":"Automações","myProfile":"Meu perfil","settings":"Configurações","professionalCenter":"Central profissional","plans":"Planos","knowledgeBase":"Base de conhecimento","administration":"Administração","platformBrand":"Marca da plataforma","unitBrand":"Marca da unidade","myAccount":"Minha conta"
+    },
+    "trainingLoad": {
+      "label": "Carga de treino",
+      "value": "Semanal: {{percentage}}%"
+    },
+    "signOut": "Sair",
+    "groups": {"principal":"Principal","acompanhamento":"Acompanhamento","gestao":"Gestão","conta":"Conta","comunicacao":"Comunicação","sistema":"Sistema"},
+    "more":"Mais","ecosystem":"Ecossistema","clientArea":"Área do aluno","professionalArea":"Área profissional","activeUnit":"Unidade ativa","unit":"Unidade","quickNavigation":"Navegação rápida","mainNavigation":"Navegação principal","openMenu":"Abrir menu"
+  },
+  "header": {
+    "todayOverview": "Resumo de hoje",
+    "performanceHub": "Central de desempenho",
+    "liveMembers": "Membros online",
+    "online": "{{count}} online",
+    "member": "Membro",
+    "fithubMember": "Membro KOVIAN Fitness"
+  }
+}

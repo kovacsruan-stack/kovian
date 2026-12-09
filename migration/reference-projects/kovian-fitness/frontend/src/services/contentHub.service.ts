@@ -1,0 +1,10 @@
+import api from './api'
+export const getContentFeed=()=>api.get('/content-hub/feed').then(r=>r.data)
+export const createContentPost=(payload:Record<string,unknown>)=>api.post('/content-hub/posts',payload).then(r=>r.data)
+export const publishContentPost=(id:string,value:boolean)=>api.patch('/content-hub/posts/'+id+'/publish',null,{params:{value}}).then(r=>r.data)
+export const getPostComments=(id:string)=>api.get('/content-hub/posts/'+id+'/comments').then(r=>r.data)
+export const addPostComment=(id:string,body:string)=>api.post('/content-hub/posts/'+id+'/comments',{body}).then(r=>r.data)
+export const moderateComment=(id:string,action:string,reason='')=>api.patch('/content-hub/comments/'+id+'/moderate',{action,reason})
+export const getContentNotifications=()=>api.get('/content-hub/notifications').then(r=>r.data)
+export const markContentNotificationRead=(id:string)=>api.patch('/content-hub/notifications/'+id+'/read')
+export const getContentMetrics=()=>api.get('/content-hub/metrics').then(r=>r.data)

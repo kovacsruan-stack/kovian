@@ -1,0 +1,8 @@
+{
+  "name": "Kovian",
+  "description": "Gestão integrada e white-label para negócios de serviços com CRM, agenda inteligente, catálogo de serviços, financeiro e agendamento público.",
+  "permissions": [],
+  "capabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

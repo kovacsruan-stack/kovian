@@ -1,0 +1,12 @@
+import api from './api'
+export const getLearningHubCatalog=()=>api.get('/learning-hub/catalog').then(r=>r.data)
+export const getLearningHubMine=()=>api.get('/learning-hub/mine').then(r=>r.data)
+export const getLearningHubCourse=(id:string)=>api.get('/learning-hub/courses/'+id).then(r=>r.data)
+export const completeLearningHubLesson=(id:string)=>api.post('/learning-hub/lessons/'+id+'/complete').then(r=>r.data)
+export const createLearningCourse=(payload:Record<string,unknown>)=>api.post('/learning-hub/courses',payload).then(r=>r.data)
+export const publishLearningCourse=(id:string,value:boolean)=>api.patch('/learning-hub/courses/'+id+'/publish',null,{params:{value}}).then(r=>r.data)
+export const createLearningModule=(courseId:string,payload:Record<string,unknown>)=>api.post('/learning-hub/courses/'+courseId+'/modules',payload).then(r=>r.data)
+export const createLearningLesson=(moduleId:string,payload:Record<string,unknown>)=>api.post('/learning-hub/modules/'+moduleId+'/lessons',payload).then(r=>r.data)
+export const publishLearningLesson=(id:string,value:boolean)=>api.patch('/learning-hub/lessons/'+id+'/publish',null,{params:{value}}).then(r=>r.data)
+export const createLearningTrack=(payload:Record<string,unknown>)=>api.post('/learning-hub/tracks',payload).then(r=>r.data)
+export const addCourseToLearningTrack=(trackId:string,courseId:string,position=1)=>api.post('/learning-hub/tracks/'+trackId+'/courses/'+courseId,{},{params:{position}}).then(r=>r.data)

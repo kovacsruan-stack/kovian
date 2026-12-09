@@ -1,0 +1,48 @@
+{
+  "header": {"brand": "KOVIAN Fitness", "signIn": "Sign in", "getStarted": "Student area"},
+  "hero": {
+    "badge": "Exclusive area for students in coaching",
+    "title": "Your training, progress, and coaching in one place",
+    "titleHighlight": "with intelligent support",
+    "subtitle": "Access your personalized workouts, track your progress, check your schedule, and keep your coaching information organized in KOVIAN Fitness.",
+    "ctaPrimary": "Access student area",
+    "ctaSecondary": "Sign in",
+    "benefits": "Exclusive access for students in coaching",
+    "mockWorkoutTitle": "Today's Workout",
+    "mockWorkoutSubtitle": "Upper Body Strength",
+    "mockWorkoutProgress": "75% complete",
+    "mockCalories": "calories burned",
+    "mockWeeklyGoal": "Weekly Goal",
+    "mockWeeklyChange": "+12% this week"
+  },
+  "stats": {
+    "users": {"value": "Your plan", "label": "Personalized training"},
+    "workouts": {"value": "Your progress", "label": "Progress tracking"},
+    "achievement": {"value": "Your coaching", "label": "Exclusive follow-up"}
+  },
+  "howItWorks": {
+    "title": "How it works",
+    "subtitle": "Follow your coaching in three steps",
+    "step1": {"title": "Activate your access", "description": "Use the access provided to you and complete your coaching information."},
+    "step2": {"title": "Follow your workouts", "description": "Check exercises, sets, and reps and follow your personalized training plan."},
+    "step3": {"title": "Track your progress", "description": "Follow your performance, history, and progress throughout your coaching."}
+  },
+  "features": {
+    "title": "Everything from your coaching in one place",
+    "subtitle": "Resources to access your workouts, progress, nutrition, schedule, and coaching information.",
+    "learnMore": "Learn more",
+    "workoutLogging": {"title": "Workout logging", "description": "Log each rep, set, and exercise and track your progress over time."},
+    "progressAnalytics": {"title": "Progress analysis", "description": "Visualize your progress with detailed information about strength, volume, and performance."},
+    "nutritionTracking": {"title": "Nutrition follow-up", "description": "Check your nutrition goals and information to support your training."},
+    "performanceMetrics": {"title": "Performance metrics", "description": "Track performance indicators to understand your progress during coaching."},
+    "goalSetting": {"title": "Goal setting", "description": "Check your physical activity goals and follow each stage of your progress."},
+    "communitySupport": {"title": "Communication", "description": "Access information and communications related to your coaching with KOVIAN Fitness."}
+  },
+  "socialProof": {"workoutsLogged": "Personalized workouts", "activeMembers": "Students in coaching", "averageRating": "Exclusive coaching experience"},
+  "cta": {
+    "title": "Your coaching starts here",
+    "subtitle": "Access your workouts, progress, schedule, and coaching information through KOVIAN Fitness.",
+    "button": "Enter student area"
+  },
+  "footer": {"brand": "KOVIAN Fitness", "copyright": "© 2026 KOVIAN Fitness. All rights reserved."}
+}

@@ -1,0 +1,5 @@
+schemaVersion: 1
+platform: intelligence
+owner: kovi-ai
+layers: [context, intent, planning, reasoning, goals, constraints, uncertainty, confidence, replanning]
+controls: [bounded-execution, evidence-required, human-override]

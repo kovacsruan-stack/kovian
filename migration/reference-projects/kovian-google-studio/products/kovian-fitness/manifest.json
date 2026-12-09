@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "id": "kovian-fitness",
+  "name": "KOVIAN Fitness",
+  "edition": "legacy-compatibility-profile",
+  "lifecycle": "migration-reference",
+  "replacedBy": "kovian",
+  "whiteLabel": true,
+  "repository": "kovacsruan-stack/kovian-fitness",
+  "sourceOfTruth": "fitness",
+  "modules": [
+    "identity",
+    "customers",
+    "services",
+    "booking",
+    "fitness-memberships",
+    "enterprise-finance",
+    "notifications",
+    "analytics",
+    "white-label"
+  ],
+  "excludedFromCore": [
+    "workout-prescriptions",
+    "exercise-library",
+    "nutrition-plans",
+    "body-measurements",
+    "progress-photos",
+    "personal-records"
+  ],
+  "salesModel": "booking-and-membership-linked",
+  "branding": {
+    "mode": "tenant-configured",
+    "source": "tenant"
+  },
+  "finance": {
+    "mode": "central-domain-api",
+    "module": "kovian-finance",
+    "allowDirectLedgerWrites": false
+  },
+  "workflows": [
+    "lead-to-booking",
+    "booking-to-contract",
+    "contract-to-finance-request",
+    "session-enrollment-to-attendance"
+  ],
+  "capabilities": [
+    "team-roles",
+    "group-sessions",
+    "session-capacity",
+    "waitlist",
+    "attendance"
+  ],
+  "navigationOwner": "canonical-kovian-navigation",
+  "notes": [
+    "No separate customer database or identity system.",
+    "Group sessions, capacity, waitlist and attendance are capabilities of the canonical Agenda and booking module, not separate calendars.",
+    "Membership contract records do not create payment records; finance owns payment and ledger truth."
+  ]
+}

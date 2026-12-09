@@ -1,0 +1,18 @@
+import api from './api'
+
+export type FitnessAssessment={id:string;clientId:string;assessmentDate:string;assessmentType:string;protocolName?:string|null;heightCm?:number|null;weightKg?:number|null;bodyFatPercentage?:number|null;muscleMassKg?:number|null;flexibilityScore?:number|null;resistanceScore?:number|null;strengthScore?:number|null;postureNotes?:string|null;postureFrontNotes?:string|null;postureSideNotes?:string|null;postureBackNotes?:string|null;neuromotorTestName?:string|null;neuromotorResult?:number|null;neuromotorNotes?:string|null;anamnesisNotes?:string|null;parqCleared:boolean;notes?:string|null}
+export type ExtraWorkout={id:string;clientId:string;trainerId:string;title:string;description?:string|null;workoutPlanId?:string|null;availableFrom?:string|null;availableUntil?:string|null;status:string}
+export type WorkoutFeedback={id:string;clientId:string;workoutPlanId?:string|null;trainingSessionId?:string|null;executionSessionId?:string|null;rating:number;difficulty?:number|null;energy?:number|null;comment?:string|null;createdDate?:string|null}
+export type SalesPage={id:string;trainerId:string;slug:string;title:string;subtitle?:string|null;description?:string|null;published:boolean;contactUrl?:string|null}
+
+export const listAssessments=(clientId:string,page=0,size=10)=>api.get<{content:FitnessAssessment[];totalElements:number;totalPages:number;number:number;size:number}>(`/assessments/client/${clientId}`,{params:{page,size}}).then(r=>r.data)
+export const createAssessment=(payload:Omit<FitnessAssessment,'id'>)=>api.post<FitnessAssessment>('/assessments',payload).then(r=>r.data)
+export const listExtraWorkouts=(clientId:string,page=0,size=10)=>api.get<{content:ExtraWorkout[];totalElements:number;totalPages:number;number:number;size:number}>(`/workouts/extra/client/${clientId}`,{params:{page,size}}).then(r=>r.data)
+export const createExtraWorkout=(payload:{clientId:string;title:string;description?:string;availableFrom?:string;availableUntil?:string})=>api.post<ExtraWorkout>('/workouts/extra',payload).then(r=>r.data)
+export const listWorkoutFeedback=(clientId:string,page=0,size=10)=>api.get<{content:WorkoutFeedback[];totalElements:number;totalPages:number;number:number;size:number}>(`/workouts/feedback/client/${clientId}`,{params:{page,size}}).then(r=>r.data)
+export const createWorkoutFeedback=(payload:{clientId?:string;workoutPlanId?:string;trainingSessionId?:string;executionSessionId?:string;rating:number;difficulty?:number;energy?:number;comment?:string})=>api.post<WorkoutFeedback>('/workouts/feedback',payload).then(r=>r.data)
+export const getMySalesPage=()=>api.get<SalesPage>('/sales-pages/me').then(r=>r.data)
+export const saveMySalesPage=(payload:Omit<SalesPage,'id'|'trainerId'>)=>api.put<SalesPage>('/sales-pages/me',payload).then(r=>r.data)
+
+export interface FitnessAssessmentComparisonResponse { clientId:string; previousDate?:string|null; currentDate:string; previousBmi?:number|null; currentBmi?:number|null; weightKg:{previous?:number|null;current?:number|null;delta?:number|null}; bodyFatPercentage:{previous?:number|null;current?:number|null;delta?:number|null}; muscleMassKg:{previous?:number|null;current?:number|null;delta?:number|null}; flexibilityScore:{previous?:number|null;current?:number|null;delta?:number|null}; resistanceScore:{previous?:number|null;current?:number|null;delta?:number|null}; strengthScore:{previous?:number|null;current?:number|null;delta?:number|null} }
+export const compareAssessments=(clientId:string)=>api.get<FitnessAssessmentComparisonResponse>(`/assessments/client/${clientId}/comparison`).then(r=>r.data)

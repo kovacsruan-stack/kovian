@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "id": "kovian-universal-platform-v1",
+  "status": "product-architecture-contract",
+  "product": "KOVIAN",
+  "principles": {
+    "oneMultiTenantProduct": true,
+    "verticalsAreCapabilities": true,
+    "koviAiIsEmbedded": true,
+    "serverAuthorizesEveryRequest": true,
+    "tenantIsolationIsMandatory": true,
+    "demoDataMustNeverMasqueradeAsLive": true
+  },
+  "segments": [
+    "clinics-health", "salons-barbers", "aesthetics-wellness", "fitness-training", "pets-veterinary", "education-lessons", "sports-space-rental", "automotive", "professional-services", "creative-studios", "home-services", "events", "gastronomy", "tourism-experiences", "coworking-shared-spaces", "corporate-wellness", "franchises-networks"
+  ],
+  "capabilities": {
+    "universalScheduling": {
+      "resourceTypes": ["professional", "room", "chair", "equipment", "vehicle", "court", "custom"],
+      "requires": ["tenantScopedAvailability", "transactionalConflictPrevention", "timezoneAwareIntervals", "buffersAndExceptions", "waitlist", "publicBooking", "idempotentNotifications", "auditTrail"]
+    },
+    "customerRetention": {
+      "requires": ["serviceHistory", "frequencyAndNoShowMetrics", "explainableReturnEstimate", "consentAwareCampaigns", "optOut", "dataMinimization"]
+    },
+    "businessFinance": {
+      "requires": ["accountsPayable", "accountsReceivable", "cashFlow", "feesAndCommissions", "refunds", "reconciliation", "idempotency", "auditableLedger"],
+      "states": ["forecast", "pending", "settled", "overdue", "cancelled", "reversed"],
+      "moneyRepresentation": "decimal-or-minor-units-not-binary-float"
+    },
+    "kovianSubscriptionBilling": {
+      "separateFromTenantBusinessFinance": true,
+      "requires": ["plans", "entitlements", "trials", "invoices", "subscriptionPayments"]
+    },
+    "whiteLabel": {
+      "requires": ["branding", "customDomainOwnershipVerification", "tls", "publicBookingPage", "multipleUnits", "timezone", "currency", "locale", "planEntitlements"]
+    },
+    "koviAi": {
+      "standaloneMenu": false,
+      "directDatabaseAccess": false,
+      "requires": ["allowlistedTypedTools", "serverAuthorization", "metricProvenance", "previewBeforeWrite", "explicitConfirmation", "idempotency", "audit", "promptInjectionDefense"]
+    }
+  },
+  "releaseGates": [
+    "tenant-isolation-tests",
+    "concurrent-booking-conflict-tests",
+    "finance-idempotency-and-reconciliation-tests",
+    "custom-domain-verification-tests",
+    "consent-and-opt-out-tests",
+    "ai-permission-and-prompt-injection-tests",
+    "browser-qa",
+    "backup-restore-validation"
+  ]
+}

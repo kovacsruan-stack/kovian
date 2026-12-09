@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "autonomous-factory-v1",
+  "lifecycle": ["SPECIFY","PLAN","COMPOSE","IMPLEMENT","TEST","SECURITY","BROWSER_QA","REPAIR","VERIFY","EVALUATE","RELEASE","OBSERVE","LEARN"],
+  "invariants": {
+    "isolatedWorktree": true,
+    "boundedRetries": true,
+    "persistentJournal": true,
+    "evidenceRequired": true,
+    "humanApprovalForDestructiveActions": true,
+    "defaultDenyTools": true
+  },
+  "recovery": {
+    "resumeFrom": ["PLAN","COMPOSE","IMPLEMENT","TEST","SECURITY","BROWSER_QA","REPAIR","VERIFY","EVALUATE","RELEASE","OBSERVE","LEARN"],
+    "idempotentTransitions": true,
+    "checkpointRequired": true
+  }
+}

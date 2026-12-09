@@ -1,0 +1,3 @@
+package com.dev.quikkkk.modules.knowledge.repository;
+import com.dev.quikkkk.modules.knowledge.entity.KnowledgeDocument; import org.springframework.data.domain.*; import org.springframework.data.jpa.repository.JpaRepository;
+public interface IKnowledgeDocumentRepository extends JpaRepository<KnowledgeDocument,String>{ Page<KnowledgeDocument> findBySourceIdAndActiveTrue(String sourceId,Pageable pageable); Page<KnowledgeDocument> findByStatusAndActiveTrue(String status,Pageable pageable); }

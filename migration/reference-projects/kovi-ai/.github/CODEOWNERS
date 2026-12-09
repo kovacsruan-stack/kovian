@@ -1,0 +1,6 @@
+# Default owner for repository changes
+* @kovacsruan-stack
+
+# Security-sensitive configuration
+/.github/ @kovacsruan-stack
+/SECURITY.md @kovacsruan-stack

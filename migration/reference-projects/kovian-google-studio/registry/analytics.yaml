@@ -1,0 +1,15 @@
+schemaVersion: 1
+analytics:
+  event_schema: kovian.event.v1
+  domains:
+    - { id: fitness, source: kovian-fitness, ownership: fitness, pii: controlled }
+    - { id: finance, source: kovian-finance, ownership: finance, pii: controlled }
+    - { id: ai, source: kovi-ai, ownership: control-plane, pii: minimized }
+  cross_domain:
+    - { id: customer-lifecycle, sources: [fitness, finance], access: governed-read }
+    - { id: product-usage, sources: [fitness, finance, ai], access: governed-read }
+  governance:
+    retention_days: 730
+    purpose_binding: required
+    consent_sensitive_processing: required
+    deletion_propagation: required

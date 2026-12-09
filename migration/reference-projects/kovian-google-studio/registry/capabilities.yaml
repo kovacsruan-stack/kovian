@@ -1,0 +1,50 @@
+schemaVersion: 2
+capabilities:
+  identity: { owner: kovi-ai, consumers: [all] }
+  ai-orchestration: { owner: kovi-ai, consumers: [fitness, finance, business, analytics, marketplace] }
+  intelligence-core: { owner: kovi-ai, consumers: [all], controls: [planning, reasoning, uncertainty, replanning] }
+  multi-agent: { owner: kovi-ai, consumers: [all], controls: [least-privilege, isolated-context, evidence] }
+  knowledge-graph: { owner: kovi-ai, consumers: [all], controls: [provenance, retention, deletion] }
+  research-engine: { owner: kovi-ai, consumers: [all], controls: [citation-required, freshness-aware] }
+  ai-evaluation: { owner: kovi-ai, consumers: [all], controls: [regression, security, cost] }
+  simulation-engine: { owner: kovi-ai, consumers: [all], controls: [isolated, no-production-side-effects] }
+  proactive-intelligence: { owner: kovi-ai, consumers: [all], controls: [notification-budget, user-override] }
+  computer-use: { owner: kovi-ai, consumers: [all], controls: [sandbox-first, destructive-confirmation] }
+  digital-twin: { owner: kovian, consumers: [kovi-ai], controls: [freshness, provenance] }
+  execution-control: { owner: kovi-ai, consumers: [kovian, fitness, finance, business] }
+  tool-governance: { owner: kovi-ai, consumers: [all] }
+  recommendations-actions: { owner: kovi-ai, consumers: [fitness, finance, business] }
+  memory-rag: { owner: kovi-ai, consumers: [all] }
+  fitness-domain: { owner: kovian-fitness, consumers: [kovi-ai], contract: fitness-domain-tool-v1.1, surfaces: [student_context, action_catalog, progress] }
+  finance-domain: { owner: kovian-finance, consumers: [kovi-ai], contract: finance-domain-tool-v1.4, surfaces: [accounts, transactions, revenue, cash_flow, forecast, risk, context] }
+  pricing-factory: { owner: kovi-ai, consumers: [kovian] }
+  factory-composition: { owner: kovian, consumers: [kovi-ai, fitness, finance, business, marketplace], contract: factory-tool-surface, surfaces: [templates, components, proposals, delivery, maintenance, learning] }
+  unified-identity: { owner: kovian, consumers: [kovi-ai, fitness, finance, business, analytics, marketplace], contract: unified-identity-v1, surfaces: [subject, tenant, mappings, audit] }
+  cross-domain-analytics: { owner: kovian, consumers: [kovi-ai, fitness, finance, analytics], contract: cross-domain-analytics-v1, surfaces: [events, retention, deletion, projections] }
+  release-governance: { owner: kovian, consumers: [all], contract: release-attestation-v1, surfaces: [matrix, attestation, rollback, evidence] }
+  operations-governance: { owner: kovian, consumers: [all], surfaces: [environments, backup, disaster-recovery, security, observability] }
+  analytics: { owner: kovian, consumers: [kovian, kovi-ai, fitness, finance] }
+  communication: { owner: kovi-ai, consumers: [all] }
+  productivity: { owner: kovi-ai, consumers: [all] }
+  external-development: { owner: kovi-ai, consumers: [kovian] }
+  security-center: { owner: kovian, consumers: [all], controls: [least-privilege, audit, vulnerability-response] }
+  ai-cost-governance: { owner: kovi-ai, consumers: [all], controls: [budgets, rate-limits, model-routing] }
+  feature-flags: { owner: kovian, consumers: [all], controls: [tenant-scoped, canary, kill-switch] }
+  billing-governance: { owner: kovian-finance, consumers: [all], controls: [idempotency, reconciliation, audit] }
+  chaos-resilience: { owner: kovian, consumers: [all], controls: [non-production, bounded, evidence] }
+  autonomous-development: { owner: kovi-ai, consumers: [kovian], controls: [execution-policy, signed-evidence, bounded-repair, draft-pr-only] }
+  self-improvement: { owner: kovi-ai, consumers: [all], controls: [benchmark, approval, rollback] }
+  voice: { owner: kovi-ai, consumers: [all], controls: [consent, session-scope, audit] }
+  mobile: { owner: kovian, consumers: [all], controls: [device-binding, secure-storage, kill-switch] }
+  forecasting: { owner: kovi-ai, consumers: [finance, business, operations, fitness], controls: [confidence, provenance, backtesting] }
+  skills-marketplace: { owner: kovi-ai, consumers: [all], controls: [sandbox-validation, least-privilege, signature] }
+  research-intelligence: { owner: kovi-ai, consumers: [all], controls: [provenance, freshness, citation] }
+  simulation: { owner: kovi-ai, consumers: [all], controls: [isolated, bounded, evidence] }
+  agent-runtime: { owner: kovi-ai, consumers: [all], controls: [capability-isolation, context-isolation, step-budget] }
+  knowledge-platform: { owner: kovi-ai, consumers: [all], controls: [provenance, retention, deletion] }
+
+  workflow-engine: { owner: kovian, consumers: [all], controls: [bounded, approval, audit ] }
+  incident-management: { owner: kovian, consumers: [all], controls: [severity, escalation, audit] }
+  recovery-engine: { owner: kovian, consumers: [all], controls: [approved-plan, bounded, evidence] }
+  consent-governance: { owner: kovian, consumers: [all], controls: [purpose, scope, expiration, revocation] }
+  notification-governance: { owner: kovian, consumers: [all], controls: [quiet-hours, critical-bypass, tenant-scope] }

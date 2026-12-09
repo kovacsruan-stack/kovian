@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "integrations": [
+    {"id":"github","provider":"GitHub","category":"source_control","capabilities":["repository.read","repository.write","branch.manage","commit.create","pull_request.manage","ci.read"],"risk":"high","supportedScopes":["workspace","project","environment"]},
+    {"id":"vercel","provider":"Vercel","category":"hosting","capabilities":["project.read","preview.create","deployment.create","deployment.read","domain.manage"],"risk":"high","supportedScopes":["workspace","project","environment"]},
+    {"id":"supabase","provider":"Supabase","category":"database","capabilities":["project.read","database.manage","auth.manage","storage.manage","edge_function.manage"],"risk":"critical","supportedScopes":["workspace","project","environment"]},
+    {"id":"postgresql","provider":"PostgreSQL","category":"database","capabilities":["schema.read","migration.execute","query.execute"],"risk":"critical","supportedScopes":["project","environment"]},
+    {"id":"redis","provider":"Redis","category":"database","capabilities":["cache.read","cache.write","queue.manage"],"risk":"high","supportedScopes":["project","environment"]},
+    {"id":"docker","provider":"Docker","category":"cloud","capabilities":["image.build","container.run","container.inspect"],"risk":"critical","supportedScopes":["project","environment"]},
+    {"id":"openrouter","provider":"OpenRouter","category":"ai","capabilities":["model.generate","model.list"],"risk":"medium","supportedScopes":["platform","workspace","project"]},
+    {"id":"speech","provider":"Speech Provider","category":"voice","capabilities":["speech.transcribe","speech.synthesize"],"risk":"medium","supportedScopes":["platform","workspace","project"]},
+    {"id":"image-generation","provider":"Image Provider","category":"creative","capabilities":["image.generate","image.edit"],"risk":"medium","supportedScopes":["workspace","project"]},
+    {"id":"email","provider":"Email Provider","category":"email","capabilities":["email.send","email.read"],"risk":"high","supportedScopes":["workspace","project"]},
+    {"id":"stripe","provider":"Stripe","category":"payments","capabilities":["customer.read","subscription.manage","payment.read"],"risk":"critical","supportedScopes":["workspace","project","environment"]},
+    {"id":"n8n","provider":"n8n","category":"automation","capabilities":["workflow.execute","workflow.read"],"risk":"high","supportedScopes":["workspace","project"]},
+    {"id":"browser","provider":"Remote Browser","category":"browser","capabilities":["page.read","page.interact","screenshot.capture"],"risk":"high","supportedScopes":["project","environment"]}
+  ]
+}

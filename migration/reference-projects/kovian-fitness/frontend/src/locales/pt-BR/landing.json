@@ -1,0 +1,55 @@
+{
+  "header": {
+    "brand": "KOVIAN Fitness",
+    "signIn": "Entrar",
+    "getStarted": "Área do aluno"
+  },
+  "hero": {
+    "badge": "Área exclusiva para alunos em acompanhamento",
+    "title": "Seu treino, sua evolução e seu acompanhamento em um só lugar",
+    "titleHighlight": "com inteligência",
+    "subtitle": "Acesse seus treinos personalizados, acompanhe sua evolução, consulte sua agenda e mantenha tudo do seu acompanhamento organizado no KOVIAN Fitness.",
+    "ctaPrimary": "Acessar área do aluno",
+    "ctaSecondary": "Entrar",
+    "benefits": "Acesso exclusivo para alunos em acompanhamento",
+    "mockWorkoutTitle": "Treino de hoje",
+    "mockWorkoutSubtitle": "Força de membros superiores",
+    "mockWorkoutProgress": "75% concluído",
+    "mockCalories": "calorias gastas",
+    "mockWeeklyGoal": "Meta semanal",
+    "mockWeeklyChange": "+12% nesta semana"
+  },
+  "stats": {
+    "users": {"value": "10K+", "label": "Usuários ativos"},
+    "workouts": {"value": "500K+", "label": "Treinos registrados"},
+    "achievement": {"value": "95%", "label": "Metas alcançadas"}
+  },
+  "howItWorks": {
+    "title": "Como funciona",
+    "subtitle": "Acompanhe seu plano em três etapas",
+    "step1": {"title": "Ative seu acesso", "description": "Use o acesso disponibilizado para você e complete seus dados de acompanhamento."},
+    "step2": {"title": "Acompanhe seus treinos", "description": "Consulte exercícios, séries e repetições e siga seu plano de treino personalizado."},
+    "step3": {"title": "Veja sua evolução", "description": "Acompanhe seu desempenho, histórico e progresso ao longo do acompanhamento."}
+  },
+  "features": {
+    "title": "Tudo do seu acompanhamento em um só lugar",
+    "subtitle": "Recursos para consultar seus treinos, evolução, nutrição, agenda e informações do seu acompanhamento.",
+    "learnMore": "Saiba mais",
+    "workoutLogging": {"title": "Registro de treinos", "description": "Registre cada repetição, série e exercício e acompanhe sua evolução ao longo do tempo."},
+    "progressAnalytics": {"title": "Análise de progresso", "description": "Visualize sua evolução com gráficos e informações detalhadas sobre força, volume e desempenho."},
+    "nutritionTracking": {"title": "Acompanhamento nutricional", "description": "Consulte suas metas e informações nutricionais para dar suporte aos seus treinos."},
+    "performanceMetrics": {"title": "Métricas de desempenho", "description": "Acompanhe indicadores de desempenho para entender sua evolução durante o acompanhamento."},
+    "goalSetting": {"title": "Definição de metas", "description": "Consulte suas metas de atividade física e acompanhe cada etapa da sua evolução."},
+    "communitySupport": {"title": "Comunicação", "description": "Tenha acesso às informações e comunicações relacionadas ao seu acompanhamento com o KOVIAN Fitness."}
+  },
+  "socialProof": {"workoutsLogged": "Treinos registrados", "activeMembers": "Alunos em acompanhamento", "averageRating": "Experiência de acompanhamento"},
+  "cta": {
+    "title": "Seu acompanhamento começa aqui",
+    "subtitle": "Acesse seus treinos, sua evolução, sua agenda e as informações do seu acompanhamento pelo KOVIAN Fitness.",
+    "button": "Entrar na área do aluno"
+  },
+  "footer": {
+    "brand": "KOVIAN Fitness",
+    "copyright": "© 2026 KOVIAN Fitness. Todos os direitos reservados."
+  }
+}

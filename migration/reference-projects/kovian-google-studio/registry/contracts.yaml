@@ -1,0 +1,44 @@
+schemaVersion: 1
+contracts:
+  - { id: fitness-domain-tool-v1.1, producer: kovian-fitness, consumer: kovi-ai, access: governed-read, mutation_boundary: fitness-owned, authentication: signed-hmac, version: "1.1" }
+  - { id: finance-domain-tool-v1.4, producer: kovian-finance, consumer: kovi-ai, access: read-only, mutation_boundary: finance-owned, authentication: internal-api-key, version: "1.4" }
+  - { id: github-tool-surface-v2, producer: external, consumer: kovi-ai, access: governed-read-write, mutation_boundary: kovi-approval, authentication: token-allowlist, version: "2" }
+  - { id: deployment-sandbox, producer: external, consumer: kovi-ai, access: governed-write, mutation_boundary: execution-policy, authentication: scoped-credential, version: "1" }
+  - { id: database-control, producer: external, consumer: kovi-ai, access: governed-write, mutation_boundary: execution-policy, authentication: service-credential, version: "1" }
+  - { id: mail-calendar-drive, producer: external, consumer: kovi-ai, access: governed-read-write, mutation_boundary: oauth-scope, authentication: oauth-scopes, version: "1" }
+  - { id: outlook-calendar, producer: external, consumer: kovi-ai, access: governed-read-write, mutation_boundary: oauth-scope, authentication: oauth-scopes, version: "1" }
+  - { id: messaging, producer: external, consumer: kovi-ai, access: governed-write, mutation_boundary: scoped-token, authentication: scoped-token, version: "1" }
+  - { id: event-ingress-egress, producer: external, consumer: kovi-ai, access: governed-read-write, mutation_boundary: signed-event, authentication: signed-events, version: "1" }
+  - { id: factory-tool-surface, producer: kovi-ai, consumer: kovian, access: governed-write, mutation_boundary: workspace-authorization, authentication: internal, version: "1" }
+  - { id: unified-identity-v1, producer: kovian, consumer: [kovian-fitness, kovian-finance, kovi-ai], access: governed-read-write, mutation_boundary: source-owned, authentication: signed-subject, version: "1" }
+  - { id: cross-domain-analytics-v1, producer: [kovian-fitness, kovian-finance, kovi-ai], consumer: kovian, access: governed-read, mutation_boundary: source-owned, authentication: signed-events, version: "1" }
+  - { id: kovi-autonomous-development-v1, producer: kovi-ai, consumer: kovian, access: governed-write, mutation_boundary: execution-policy, authentication: signed-execution, version: "1" }
+  - { id: release-attestation-v1, producer: kovian, consumer: ecosystem, access: governed-read, mutation_boundary: control-plane-owned, authentication: hmac-sha256, version: "1" }
+
+  - { id: kovi-intelligence-v1, producer: kovi-ai, consumer: kovian, access: governed, version: "1" }
+  - { id: kovi-agent-runtime-v1, producer: kovi-ai, consumer: kovian, access: governed, version: "1" }
+  - { id: kovi-knowledge-v1, producer: kovi-ai, consumer: all, access: governed-read, version: "1" }
+  - { id: kovi-evaluation-v1, producer: kovi-ai, consumer: kovian, access: release-gate, version: "1" }
+
+  - { id: kovi-self-improvement-v1, producer: kovi-ai, consumer: kovian, access: governed-write, mutation_boundary: human-approval, version: "1" }
+  - { id: kovi-voice-v1, producer: kovi-ai, consumer: all, access: governed, mutation_boundary: session-scope, version: "1" }
+  - { id: kovi-mobile-v1, producer: kovian, consumer: all, access: governed, mutation_boundary: device-scope, version: "1" }
+  - { id: kovi-forecasting-v1, producer: kovi-ai, consumer: all, access: governed-read, mutation_boundary: source-owned, version: "1" }
+  - { id: kovi-skills-v1, producer: kovi-ai, consumer: all, access: governed, mutation_boundary: skill-policy, version: "1" }
+
+  - { id: kovi-research-v1, producer: kovi-ai, consumer: all, access: governed-read, mutation_boundary: evidence-owned, version: "1" }
+  - { id: kovi-simulation-v1, producer: kovi-ai, consumer: all, access: governed, mutation_boundary: no-production-side-effects, version: "1" }
+  - { id: kovi-computer-use-v1, producer: kovi-ai, consumer: all, access: governed-write, mutation_boundary: confirmation, version: "1" }
+  - { id: kovi-knowledge-platform-v1, producer: kovi-ai, consumer: all, access: governed-read, mutation_boundary: source-owned, version: "1" }
+
+  - { id: workflow-engine-v1, owner: kovian, controls: [bounded-actions, confirmation, audit] }
+  - { id: incident-management-v1, owner: kovian, controls: [severity, escalation, tenant-isolation] }
+  - { id: recovery-engine-v1, owner: kovian, controls: [approval, bounded-steps, evidence] }
+  - { id: consent-governance-v1, owner: kovian, controls: [scope, purpose, expiration, revocation] }
+  - { id: notification-governance-v1, owner: kovian, controls: [tenant-scope, quiet-hours, audit] }
+
+  - { id: kovi-n8n-integration-v1, producer: kovi-ai, consumer: external, access: governed-write, mutation_boundary: approval-idempotency-audit, authentication: scoped-credential, version: "1" }
+  - { id: kovi-agent-registry-v1, producer: kovi-ai, consumer: kovian, access: governed, mutation_boundary: agent-policy, authentication: workspace-authorization, version: "1" }
+  - { id: kovi-job-runtime-v1, producer: kovi-ai, consumer: kovian, access: governed, mutation_boundary: workspace-scope, authentication: workspace-authorization, version: "1" }
+  - { id: kovi-event-runtime-v1, producer: kovi-ai, consumer: kovian, access: governed, mutation_boundary: source-owned, authentication: versioned-events, version: "1" }
+  - { id: kovi-approval-v1, producer: kovi-ai, consumer: kovian, access: governed-write, mutation_boundary: human-approval, authentication: workspace-authorization, version: "1" }

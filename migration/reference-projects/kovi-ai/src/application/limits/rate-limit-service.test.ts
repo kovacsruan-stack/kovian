@@ -1,0 +1,2 @@
+import{describe,it,expect,vi}from"vitest";import{RateLimitService}from"./rate-limit-service.js";
+describe("RateLimitService",()=>{it("blocks when database reports denied",async()=>{const db={schema:()=>({rpc:vi.fn().mockResolvedValue({data:[{allowed:false,reset_at:"2099-01-01T00:00:00Z"}],error:null})})} as never;const s=new RateLimitService(db,60,10,20,10000);await expect(s.assertAllowed({userId:"u",workspaceId:"w",conversationId:"c",roles:[],requestId:"r"})).rejects.toThrow("rate limit exceeded")})});

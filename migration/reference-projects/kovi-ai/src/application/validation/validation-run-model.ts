@@ -1,0 +1,3 @@
+export type ValidationRunStatus="QUEUED"|"RUNNING"|"PASSED"|"FAILED"|"BLOCKED"|"CANCELLED";
+export interface ValidationRunRecord{runId:string;workspaceId:string;projectId:string;commitSha?:string;profileVersion:number;status:ValidationRunStatus;repairCycle:number;startedAt?:string;finishedAt?:string;createdAt:string;metadata:Record<string,unknown>}
+export interface ValidationCheckRecord{runId:string;checkId:string;kind:string;status:"PENDING"|"RUNNING"|"PASSED"|"FAILED"|"SKIPPED";command?:string[];startedAt?:string;finishedAt?:string;durationMs?:number;output?:string;error?:string;artifactIds:string[]}

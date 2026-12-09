@@ -1,0 +1,7 @@
+import { z } from "zod";
+import type { ToolDefinition } from "../../core/types.js";
+import type { NodeSchedulerService } from "../../application/os/node-scheduler-service.js";
+export function createOsSchedulerTools(service:NodeSchedulerService):ToolDefinition[]{return[
+{name:"os.node_select",description:"Select the best eligible trusted node for a queued workload.",domain:"development",requiresConfirmation:false,requiredPermissions:["development.read"],requiredApiScope:"dev:read",inputSchema:{type:"object",properties:{requestId:{type:"string",format:"uuid"}},required:["requestId"],additionalProperties:false},validate:i=>z.object({requestId:z.uuid()}).parse(i),execute:(i,c)=>service.select(c,i.requestId)},
+{name:"os.workload_auto_assign",description:"Automatically assign a queued workload to an eligible trusted KOVIAN OS node.",domain:"development",requiresConfirmation:true,requiredPermissions:["development.write"],requiredApiScope:"dev:write",inputSchema:{type:"object",properties:{requestId:{type:"string",format:"uuid"}},required:["requestId"],additionalProperties:false},validate:i=>z.object({requestId:z.uuid()}).parse(i),execute:(i,c)=>service.autoAssign(c,i.requestId)}
+] as ToolDefinition[];}

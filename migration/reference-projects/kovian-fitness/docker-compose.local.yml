@@ -1,0 +1,65 @@
+name: kovian-fitness-local
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: kovian_fitness
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "127.0.0.1:${KOVIAN_FITNESS_POSTGRES_PORT:-55434}:5432"
+    volumes:
+      - kovian-fitness-local-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d kovian_fitness"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "127.0.0.1:${KOVIAN_FITNESS_REDIS_PORT:-56381}:6379"
+    volumes:
+      - kovian-fitness-local-redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "127.0.0.1:8081:10000"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SERVER_PORT: 10000
+      DATABASE_URL: jdbc:postgresql://postgres:5432/kovian_fitness?prepareThreshold=0
+      DATABASE_USERNAME: postgres
+      DATABASE_PASSWORD: postgres
+      DB_SCHEMA: fitness
+      REDIS_URL: redis://redis:6379
+      FRONTEND_URL: http://localhost:5173
+      APP_CORS_ALLOWED_ORIGINS: http://localhost:5173,http://localhost:5174,http://localhost:3003
+      APP_SECURITY_JWT_AUTO_GENERATE: "true"
+      KOVIAN_JWT_SECRET: local-kovian-fitness-development-secret-0123456789
+      KOVI_DOMAIN_FEDERATION_SECRET: local-kovi-domain-federation-secret-0123456789
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:10000/actuator/health | grep -q 'UP'"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 45s
+
+volumes:
+  kovian-fitness-local-postgres:
+  kovian-fitness-local-redis:

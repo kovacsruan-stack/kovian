@@ -1,0 +1,131 @@
+name: Secure Git History Rewrite
+
+on:
+  workflow_dispatch:
+    inputs:
+      execute:
+        description: "Executar a reescrita e publicar os refs (true/false)"
+        required: true
+        type: boolean
+        default: false
+      confirmation:
+        description: "Digite exatamente REESCREVER-HISTORICO"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: secure-history-rewrite-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  rewrite:
+    if: ${{ inputs.execute == true && inputs.confirmation == 'REESCREVER-HISTORICO' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TARGET_PATH: "src/main/resources/data-prod.sql"
+      BACKUP_PASSPHRASE: ${{ secrets.HISTORY_BACKUP_PASSPHRASE }}
+      CONFIRMATION: ${{ inputs.confirmation }}
+
+    steps:
+      - name: Validate inputs and backup encryption secret
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          test "${CONFIRMATION}" = "REESCREVER-HISTORICO"
+          if [[ -z "${BACKUP_PASSPHRASE}" ]]; then
+            echo "::error::Configure o secret HISTORY_BACKUP_PASSPHRASE antes de executar."
+            exit 1
+          fi
+          if [[ -z "${TARGET_PATH}" || "${TARGET_PATH}" == /* || "${TARGET_PATH}" == *..* ]]; then
+            echo "::error::Caminho-alvo inválido."
+            exit 1
+          fi
+
+      - name: Install required tools
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python -m pip install --disable-pip-version-check git-filter-repo
+          gh auth setup-git
+          git --version
+          git filter-repo --version
+
+      - name: Snapshot refs, clone mirror and create encrypted backup
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p history-cleanup
+          git ls-remote --heads --tags "https://github.com/${GITHUB_REPOSITORY}.git" > history-cleanup/refs-before.tsv
+          test -s history-cleanup/refs-before.tsv
+          git clone --mirror "https://github.com/${GITHUB_REPOSITORY}.git" history-cleanup/repository.git
+          if ! git -C history-cleanup/repository.git rev-list --objects --all | grep -F " ${TARGET_PATH}"; then
+            echo "::error::O caminho auditado não foi encontrado no histórico; nenhuma reescrita será feita."
+            exit 1
+          fi
+          git -C history-cleanup/repository.git bundle create ../backup.bundle --all
+          openssl enc -aes-256-cbc -pbkdf2 -salt \
+            -in history-cleanup/backup.bundle \
+            -out history-cleanup/backup.bundle.enc \
+            -pass env:BACKUP_PASSPHRASE
+          rm -f history-cleanup/backup.bundle
+          sha256sum history-cleanup/backup.bundle.enc > history-cleanup/backup.sha256
+
+      - name: Rewrite all reachable branch and tag histories
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          git -C history-cleanup/repository.git filter-repo \
+            --path "${TARGET_PATH}" \
+            --invert-paths \
+            --force
+
+      - name: Verify target path is absent from rewritten refs
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          if git -C history-cleanup/repository.git rev-list --objects --all | grep -F " ${TARGET_PATH}"; then
+            echo "::error::O arquivo ainda aparece em objetos alcançáveis."
+            exit 1
+          fi
+          git -C history-cleanup/repository.git fsck --full
+          git -C history-cleanup/repository.git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+
+      - name: Publish branches and tags with force-with-lease
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          push_options=(--atomic)
+          refspecs=()
+          while IFS=$'\t' read -r old_sha ref; do
+            [[ -z "${old_sha}" || -z "${ref}" ]] && continue
+            [[ "${ref}" == *'^{}' ]] && continue
+            git -C history-cleanup/repository.git rev-parse "${ref}" >/dev/null 2>&1 || {
+              echo "::error::Ref ${ref} não existe após a reescrita; publicação abortada."
+              exit 1
+            }
+            push_options+=("--force-with-lease=${ref}:${old_sha}")
+            refspecs+=("${ref}:${ref}")
+          done < history-cleanup/refs-before.tsv
+
+          if [[ "${#refspecs[@]}" -eq 0 ]]; then
+            echo "::error::Nenhuma branch ou tag foi encontrada para publicação."
+            exit 1
+          fi
+          git -C history-cleanup/repository.git push "${push_options[@]}" origin "${refspecs[@]}"
+
+      - name: Upload encrypted recovery bundle and ref manifest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: encrypted-history-backup-${{ github.run_id }}
+          path: |
+            history-cleanup/backup.bundle.enc
+            history-cleanup/backup.sha256
+            history-cleanup/refs-before.tsv
+          retention-days: 7
+          if-no-files-found: warn

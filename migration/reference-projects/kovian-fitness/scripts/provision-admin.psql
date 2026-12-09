@@ -1,0 +1,30 @@
+-- Interactive PostgreSQL provisioning script. Run manually with psql only.
+-- Do not configure this file as Spring SQL initialization or application startup SQL.
+-- Register an account through the application and verify its email before running.
+
+\set ON_ERROR_STOP on
+\prompt 'Email of the existing verified account to grant ADMIN: ' admin_email
+
+INSERT INTO roles (id, role_name, created_date, created_by)
+VALUES ('00000000-0000-0000-0000-000000000001', 'ADMIN', NOW(), 'SYSTEM')
+ON CONFLICT (role_name) DO NOTHING;
+
+INSERT INTO user_roles (user_id, role_id)
+SELECT u.id, r.id
+FROM users u
+JOIN roles r ON r.role_name = 'ADMIN'
+WHERE LOWER(u.user_email) = LOWER(:'admin_email')
+  AND u.user_enabled = TRUE
+ON CONFLICT (user_id, role_id) DO NOTHING;
+
+SELECT CASE
+    WHEN EXISTS (
+        SELECT 1
+        FROM users u
+        JOIN user_roles ur ON ur.user_id = u.id
+        JOIN roles r ON r.id = ur.role_id
+        WHERE LOWER(u.user_email) = LOWER(:'admin_email')
+          AND r.role_name = 'ADMIN'
+    ) THEN 'ADMIN role confirmed for the selected account.'
+    ELSE 'No enabled account matched. Verify the account and email before retrying.'
+END AS provisioning_result;

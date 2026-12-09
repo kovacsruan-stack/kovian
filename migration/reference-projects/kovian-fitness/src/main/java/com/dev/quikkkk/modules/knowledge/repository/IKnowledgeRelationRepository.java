@@ -1,0 +1,3 @@
+package com.dev.quikkkk.modules.knowledge.repository;
+import com.dev.quikkkk.modules.knowledge.entity.KnowledgeRelation; import org.springframework.data.jpa.repository.JpaRepository; import java.util.*;
+public interface IKnowledgeRelationRepository extends JpaRepository<KnowledgeRelation,String>{ List<KnowledgeRelation> findByFromChunkIdOrToChunkId(String from,String to); boolean existsByFromChunkIdAndToChunkIdAndRelationType(String from,String to,String type); }

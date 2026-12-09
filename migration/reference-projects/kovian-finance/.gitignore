@@ -1,0 +1,25 @@
+target/
+!.mvn/wrapper/maven-wrapper.jar
+*.class
+*.log
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+.env
+.env.*
+!.env.example
+application-local.yml
+application-local.yaml
+
+# Frontend build/dependency artifacts
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+frontend/tsconfig.tsbuildinfo
+
+# Playwright local QA artifacts
+frontend/playwright-report/
+frontend/test-results/
+frontend/blob-report/

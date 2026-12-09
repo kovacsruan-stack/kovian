@@ -1,0 +1,6 @@
+schemaVersion: 1
+platform: skills
+owner: kovi-ai
+lifecycle: [draft, verified, active, deprecated, revoked]
+metadata: [version, permissions, dependencies, tools, cost, risk, tests, documentation]
+controls: [sandbox-validation, least-privilege, signature, compatibility, audit]

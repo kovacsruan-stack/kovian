@@ -1,0 +1,24 @@
+name: KOVI Online Error Intake
+
+on:
+  push:
+    paths:
+      - "artifacts/online-validation/ERROR_REPORT.md"
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  intake:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create repair issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue create \
+            --title "KOVI AUTO REPAIR: online validation failure" \
+            --label "bug" \
+            --body-file artifacts/online-validation/ERROR_REPORT.md

@@ -1,0 +1,9 @@
+schemaVersion: 1
+platform: mobile
+owner: kovian
+surfaces: [ios, android, push, offline-cache]
+targets: [android-arm64, android-x86_64]
+primaryDevice: Lenovo Xiaoxin Pad 2022 TB128FU
+missionProtocol: KMP/1
+clientRepository: kovian-mobile
+controls: [device-binding, secure-storage, notification-consent, least-privilege, remote-kill-switch]

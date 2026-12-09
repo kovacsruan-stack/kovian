@@ -1,0 +1,21 @@
+schemaVersion: 2
+release:
+  artifact_schema: kovian.release-attestation.v1
+  pipeline: [build, test, security, browser-qa, regression, attestation, approval, rollout, observe]
+  evidence:
+    required: [release-matrix, repository-health, ci-health, security-report, rollback-plan]
+    hash_algorithm: SHA-256
+    immutable_storage_required: true
+    retention_days: 365
+  attestation:
+    algorithm: HMAC-SHA256
+    secret_env: KOVIAN_RELEASE_ATTESTATION_KEY
+    minimum_secret_length: 32
+    subject: kovian.release
+  rollback:
+    required: true
+    evidence_required: [previous_version, target_version, reason, operator, verification]
+  gates:
+    destructive_action: human_approval
+    security_regression: block
+    verification_failure: block

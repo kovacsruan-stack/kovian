@@ -1,0 +1,10 @@
+alter table kovi.os_nodes add column if not exists trust_updated_at timestamptz;
+alter table kovi.os_nodes add column if not exists trust_updated_by uuid;
+alter table kovi.os_app_manifests add column if not exists lifecycle_updated_at timestamptz;
+alter table kovi.os_app_manifests add column if not exists lifecycle_updated_by uuid;
+alter table kovi.os_workload_requests add column if not exists started_at timestamptz;
+alter table kovi.os_workload_requests add column if not exists finished_at timestamptz;
+alter table kovi.os_workload_requests add column if not exists result jsonb not null default '{}'::jsonb;
+alter table kovi.os_workload_requests add column if not exists error text;
+alter table kovi.os_workload_requests add column if not exists updated_at timestamptz not null default now();
+create index if not exists os_workload_requests_workspace_status_idx on kovi.os_workload_requests(workspace_id,status,created_at);

@@ -1,0 +1,42 @@
+name: kovi-ai-local
+
+services:
+  kovi-ai:
+    restart: unless-stopped
+    build:
+      context: .
+      dockerfile: Dockerfile
+    user: "0:0"
+    ports:
+      - "127.0.0.1:3003:3003"
+    environment:
+      NODE_ENV: development
+      PORT: 3003
+      KOVI_PROVIDER: mock
+      KOVI_DOMAIN_FEDERATION_SECRET: local-kovi-domain-federation-secret-0123456789
+      KOVI_INTERNAL_API_KEY: local-kovi-internal-key-0123456789
+      KOVIAN_FINANCE_INTERNAL_API_KEY: local-finance-kovi-internal-key-0123456789
+      KOVIAN_FITNESS_BASE_URL: http://host.docker.internal:8081
+      KOVIAN_FINANCE_BASE_URL: http://host.docker.internal:8082
+      KOVI_CORS_ALLOWED_ORIGINS: http://localhost:3003,http://127.0.0.1:3003,http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174
+      KOVI_DEV_LOCAL_ROOT: /autonomy-workspaces
+      KOVI_AUTONOMOUS_DEVELOPMENT_ENABLED: "true"
+      KOVI_AUTONOMOUS_POLL_ENABLED: "false"
+      KOVI_AUTONOMOUS_POLL_INTERVAL_MS: "300000"
+      KOVI_AUTONOMOUS_MAX_PROJECTS_PER_TICK: "1"
+      KOVI_AUTONOMOUS_MAX_CONSECUTIVE_FAILURES: "3"
+      KOVI_AUTONOMOUS_DAILY_CYCLE_BUDGET: "8"
+      KOVI_DEV_ALLOW_LOCAL_EXECUTION: "true"
+      KOVI_SANDBOX_DOCKER_ENABLED: "true"
+    volumes:
+      - .:/workspace
+      - ${KOVI_AUTONOMY_ROOT:-./.autonomy-workspaces}:/autonomy-workspaces
+      - /var/run/docker.sock:/var/run/docker.sock
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3003/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s

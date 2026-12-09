@@ -1,0 +1,9 @@
+{
+  "appId": "kovian-fitness",
+  "version": "1.0.0",
+  "status": "ACTIVE",
+  "capabilities": ["student-context.read","training.read","assessment.read","attendance.read","progression.read","notifications.schedule","ai-provenance.read"],
+  "agentCapabilities": ["student360.context","training.recommendation.prepare"],
+  "permissions": ["fitness.context.read"],
+  "mutationPolicy": "FITNESS_SERVICE_ONLY"
+}

@@ -1,0 +1,6 @@
+schemaVersion: 1
+platform: proactive-intelligence
+owner: kovi-ai
+event_sources: [github, finance, fitness, operations, calendar, documents]
+priorities: [urgent, important, opportunity, risk, optimization, information]
+controls: [notification-budget, tenant-scoped, explainable-trigger, user-override]

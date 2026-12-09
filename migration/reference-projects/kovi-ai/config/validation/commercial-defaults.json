@@ -1,0 +1,21 @@
+{
+  "schemaVersion":1,
+  "policy":{
+    "maxRepairCycles":3,
+    "maxValidationMinutes":60,
+    "blockOnSecurityFailure":true,
+    "blockOnIsolationFailure":true,
+    "blockOnMissingEvidence":true,
+    "requireHumanApprovalForProduction":true,
+    "requireRollbackPlan":true
+  },
+  "requiredArtifacts":[
+    "validation-report",
+    "commit-reference",
+    "test-evidence",
+    "security-evidence",
+    "ci-evidence",
+    "release-gate",
+    "deployment-record"
+  ]
+}

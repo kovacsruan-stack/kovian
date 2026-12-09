@@ -1,0 +1,5 @@
+import type{SupabaseClient}from"@supabase/supabase-js";import type{KoviContext,ModelResponse}from"../../core/types.js";import type{CostService}from"./cost-service.js";
+export class UsageService{
+ constructor(private readonly db:SupabaseClient,private readonly costs:CostService|null=null){}
+ async record(c:KoviContext,r:ModelResponse,latencyMs:number,metadata:Record<string,unknown>={}){const provider=r.provider??"unknown";const model=r.model??"unknown";const inputTokens=Math.max(0,r.inputTokens??0);const outputTokens=Math.max(0,r.outputTokens??0);const estimate=this.costs?await this.costs.estimate(provider,model,inputTokens,outputTokens):{estimatedCost:null,currency:null};const{error}=await this.db.schema("kovi").from("usage_events").insert({workspace_id:c.workspaceId,user_id:c.userId,conversation_id:c.conversationId,provider,model,input_tokens:inputTokens,output_tokens:outputTokens,latency_ms:Math.max(0,Math.round(latencyMs)),estimated_cost:estimate.estimatedCost,metadata:{request_id:c.requestId,response_id:r.responseId??null,currency:estimate.currency,...metadata}});if(error)throw new Error("Unable to record usage: "+error.message)}
+}

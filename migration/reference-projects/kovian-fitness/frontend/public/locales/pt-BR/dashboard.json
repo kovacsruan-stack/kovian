@@ -1,0 +1,148 @@
+{
+  "badge": "Painel do cliente",
+  "title": "Bem-vindo de volta, {{name}}",
+  "subtitle": "Seu plano, hidratação, treinos e progresso em uma visão objetiva para {{date}}.",
+  "openWorkouts": "Abrir treinos",
+  "trackProgress": "Acompanhar progresso",
+  "trainer": {
+    "badge": "Painel",
+    "welcome": "Bem-vindo de volta, {{name}}",
+    "overview": "Resumo da operação da academia e dos principais indicadores.",
+    "title": "Painel do treinador",
+    "desc": "Use o menu lateral para acessar planos de treino, sessões, análises e gestão de clientes.",
+    "quickAccess": "Acesso rápido",
+    "workouts": "Treinos",
+    "sessions": "Sessões",
+    "analytics": "Análises",
+    "managePlans": "Gerenciar planos",
+    "viewSessions": "Ver sessões"
+  },
+  "membership": {
+    "title": "Plano",
+    "notActive": "Não ativo",
+    "days": "{{count}} dias",
+    "explorePlan": "Escolha um plano para liberar as sessões",
+    "validUntil": "Válido até {{date}}",
+    "statusTitle": "Status do plano",
+    "statusDesc": "Seu período de acesso e o contexto das visitas restantes.",
+    "activePlan": "Plano ativo",
+    "daysRemaining": "{{count}} dia(s) restante(s)",
+    "validFrom": "Válido a partir de",
+    "validUntilDate": "Válido até",
+    "visitsLeft": "Visitas restantes",
+    "unlimited": "Ilimitado",
+    "noActive": "Nenhum plano ativo",
+    "noActiveDesc": "Você ainda não possui um plano ativo. Explore os planos para liberar o acesso aos treinos.",
+    "explorePlans": "Explorar planos"
+  },
+  "water": {
+    "title": "Água hoje",
+    "ofTarget": "da meta de {{target}} ml",
+    "mlLogged": "{{total}} / {{target}} ml",
+    "intakesLogged": "{{count}} registro(s) de água hoje.",
+    "noIntakes": "Nenhuma água registrada hoje. Comece com um copo e mantenha o ritmo.",
+    "hydrationTitle": "Hidratação",
+    "hydrationDesc": "Mantenha sua meta de água visível e fácil de acompanhar.",
+    "noTarget": "Nenhuma meta de hidratação",
+    "noTargetDesc": "Defina sua meta diária de água no perfil para começar a acompanhar o consumo.",
+    "updateProfile": "Atualizar perfil"
+  },
+  "workoutPlan": {
+    "title": "Plano de treino",
+    "none": "Nenhum",
+    "noActive": "Nenhum plano de treino ativo",
+    "noActiveDesc": "Quando um treinador atribuir seu plano, o foco do treino de hoje aparecerá aqui.",
+    "browseWorkouts": "Ver treinos",
+    "activeWorkoutPlan": "Plano de treino ativo",
+    "sessionsPerWeek": "{{count}} sessões/semana",
+    "complete": "% concluído",
+    "logged": "{{completed}} / {{total}} treinos"
+  },
+  "nextSession": {
+    "title": "Próxima sessão",
+    "noUpcoming": "Nenhuma sessão próxima",
+    "noUpcomingDesc": "Entre em uma aula ou agende uma sessão individual quando houver disponibilidade.",
+    "viewSessions": "Ver sessões",
+    "training": "treino",
+    "withTrainer": "Com {{name}}",
+    "starts": "Início",
+    "capacity": "Capacidade"
+  },
+  "goals": {
+    "title": "Metas ativas",
+    "noGoals": "Crie uma meta para acompanhar seu próximo marco",
+    "activeGoalsTitle": "Metas e avaliações",
+    "activeGoalsDesc": "Os indicadores mais recentes do seu histórico de acompanhamento.",
+    "noActiveGoals": "Nenhuma meta ativa",
+    "noActiveGoalsDesc": "Crie sua primeira meta para transformar seu progresso em algo visível.",
+    "openProgress": "Abrir progresso",
+    "noMeasurements": "Nenhuma avaliação ainda",
+    "noMeasurementsDesc": "Registre sua primeira avaliação corporal para acompanhar tendências.",
+    "addMeasurement": "Adicionar avaliação"
+  },
+  "measurements": {
+    "latest": "Última avaliação",
+    "weight": "Peso",
+    "bodyFat": "Gordura corporal",
+    "muscle": "Massa muscular",
+    "bmi": "IMC"
+  },
+  "todayPlan": {
+    "title": "Plano de hoje",
+    "desc": "As ações mais importantes para seu próximo dia de treino."
+  },
+  "admin": {
+    "activeClients": "Clientes ativos",
+    "activeMemberships": "Planos ativos",
+    "revenue": "Faturamento",
+    "todayCheckIns": "Check-ins de hoje"
+  },
+  "fallbacks": {
+    "there": "você",
+    "admin": "Administrador"
+  },
+  "errors": {
+    "loadFailed": "Algumas partes do painel não puderam ser atualizadas. O restante do resumo continua disponível.",
+    "unableToLoad": "Não foi possível carregar os dados do painel."
+  },
+  "trainerPortfolio": {
+    "clientsTracked": "Alunos acompanhados",
+    "activePlans": "Com plano ativo",
+    "attention": "Em atenção",
+    "averageAdherence": "Aderência média",
+    "operationalView": "Visão operacional dos alunos",
+    "operationalDescription": "Aderência, frequência e sinais que pedem acompanhamento.",
+    "student": "Aluno",
+    "plan": "Plano",
+    "adherence": "Aderência",
+    "streak": "Sequência",
+    "lastVisit": "Última visita",
+    "status": "Status",
+    "noActivePlan": "Sem plano ativo",
+    "never": "Nunca",
+    "atRisk": "Atenção",
+    "monitor": "Monitorar",
+    "onTrack": "Em dia",
+    "noClients": "Nenhum aluno ativo encontrado."
+  },
+  "experience": {
+    "checkin": "Check-in de hoje",
+    "done": "Feito",
+    "pending": "Pendente",
+    "checkinHint": "Registre como você está hoje",
+    "completedWorkouts": "Treinos concluídos",
+    "today": "Hoje",
+    "streak": "Sequência",
+    "consecutiveDays": "dias consecutivos",
+    "points": "Pontos",
+    "level": "Nível {{level}}",
+    "attention": "Atenção",
+    "alertFallback": "Existe um alerta de acompanhamento.",
+    "todayWorkout": "Treino do dia",
+    "workoutMeta": "Semana {{week}} · Sessão {{session}} · {{count}} exercícios",
+    "startWorkout": "Iniciar treino",
+    "exercise": "Exercício {{index}}",
+    "sets": "séries",
+    "reps": "reps"
+  }
+}

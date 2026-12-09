@@ -1,0 +1,50 @@
+{
+  "badge": "Treinadores",
+  "title": "Encontre seu treinador",
+  "subtitle": "Conheça os treinadores, veja especializações e avaliações.",
+  "searchPlaceholder": "Pesquisar treinadores...",
+  "searchButton": "Pesquisar",
+  "yearsExperience": "{{count}} anos de experiência",
+  "viewDetails": "Ver detalhes e avaliações",
+  "noData": "Nenhum treinador encontrado",
+  "noDataDesc": "Tente ajustar sua pesquisa ou volte mais tarde.",
+  "experienceYears": "Anos de experiência",
+  "specializations": "Especializações",
+  "noSpecializations": "Nenhuma especialização disponível",
+  "bioDescription": "Descrição profissional",
+  "bioPlaceholder": "Descreva sua abordagem de treino...",
+  "newTrainer": "Novo treinador",
+  "setup": "Configuração do treinador",
+  "setupDesc": "Complete seu perfil de treinador para começar.",
+  "editProfile": "Editar perfil",
+  "createProfile": "Criar perfil",
+  "editProfileDesc": "Atualize suas informações de treinador.",
+  "createProfileDesc": "Preencha seus dados para criar seu perfil de treinador.",
+  "detail": {
+    "profileLabel": "Perfil do treinador",
+    "experience": "{{count}} anos de experiência"
+  },
+  "reviews": {
+    "title": "Avaliações",
+    "rating": "Nota",
+    "starCount": "{{count}} estrela(s)",
+    "writeReview": "Avaliar",
+    "noReviews": "Ainda não há avaliações. Seja o primeiro a avaliar.",
+    "commentOptional": "Comentário (opcional)",
+    "commentPlaceholder": "Compartilhe sua experiência...",
+    "submitButton": "Enviar"
+  },
+  "reviewSummary": {
+    "title": "Suas avaliações",
+    "averageRating": "Nota média",
+    "totalReviews": "Total de avaliações",
+    "professionalism": "Profissionalismo",
+    "knowledge": "Conhecimento"
+  },
+  "errors": {
+    "reviewFailed": "Não foi possível enviar a avaliação."
+  },
+  "professionalCity": "Cidade de atuação",
+  "professionalBio": "Apresentação profissional",
+  "professionalBioPlaceholder": "Conte sua experiência, formação e como você trabalha."
+}

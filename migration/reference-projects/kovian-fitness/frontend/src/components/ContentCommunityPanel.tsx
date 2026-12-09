@@ -1,0 +1,30 @@
+import { useEffect, useState } from 'react'
+import { Bell, BookOpen, MessageCircle, PlayCircle } from 'lucide-react'
+import {getContentFeed,getContentNotifications,addPostComment,getPostComments,markContentNotificationRead} from '../services/contentHub.service'
+import {getLearningHubMine,getLearningHubCatalog,getLearningHubCourse,completeLearningHubLesson} from '../services/learningHub.service'
+type FeedPost={id:string;contentType:string;title:string;body:string;mediaUrl?:string|null;comments?:number}
+type LearningItem={id:string;title:string;progressPercent?:number;completed?:number;lessons?:number}
+type CourseSummary={id:string;title:string;lessons?:number}
+type PostComment={id:string;body:string}
+type ContentNotification={id:string;title:string;body:string}
+type LearningLesson={id:string;title:string;lessonType:string;durationSeconds?:number;completed?:boolean}
+type LearningModule={id:string;title:string;lessons?:LearningLesson[]}
+type LearningCourse={id:string;title:string;modules?:LearningModule[]}
+
+export default function ContentCommunityPanel(){
+ const[feed,setFeed]=useState<FeedPost[]>([]),[mine,setMine]=useState<LearningItem[]>([]),[catalog,setCatalog]=useState<CourseSummary[]>([]),[course,setCourse]=useState<LearningCourse|null>(null),[comments,setComments]=useState<Record<string,PostComment[]>>({}),[note,setNote]=useState<ContentNotification[]>([]),[tab,setTab]=useState('feed')
+ const load=async()=>{const[a,b,c,d]=await Promise.all([getContentFeed(),getLearningHubMine(),getLearningHubCatalog(),getContentNotifications()]);setFeed(a);setMine(b);setCatalog(c);setNote(d.items??[])}
+ useEffect(()=>{void load()},[])
+ const openComments = async (id: string) => {
+  const result = await getPostComments(id)
+  setComments((current) => ({ ...current, [id]: result }))
+}
+ const openCourse=async(id:string)=>setCourse(await getLearningHubCourse(id))
+ return <div className="space-y-4"><div className="flex flex-wrap gap-2 rounded-2xl border bg-card p-2">{[['feed','Feed'],['learning','Minha aprendizagem'],['catalog','Catálogo'],['notifications','Notificações']].map(([k,v])=><button key={k} onClick={()=>setTab(k)} className={'rounded-xl px-4 py-2 text-sm font-semibold '+(tab===k?'bg-muted':'')}>{v}</button>)}</div>
+ {tab==='feed'&&<div className="space-y-3">{feed.map(p=><article key={p.id} className="rounded-2xl border bg-card p-5"><div className="flex gap-2 text-xs font-semibold text-emerald-600"><PlayCircle className="h-4 w-4"/>{p.contentType}</div><h2 className="mt-2 text-lg font-bold">{p.title}</h2><p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">{p.body}</p>{p.mediaUrl&&<a className="mt-3 inline-flex text-sm font-semibold text-emerald-600" href={p.mediaUrl} target="_blank" rel="noreferrer">Abrir mídia</a>}<button onClick={()=>void openComments(p.id)} className="mt-4 flex items-center gap-2 text-xs font-semibold"><MessageCircle className="h-4 w-4"/>{p.comments??0} comentários</button>{comments[p.id]&&<div className="mt-3 space-y-2">{comments[p.id].map((x:PostComment)=><div key={x.id} className="rounded-xl bg-muted/50 p-3 text-sm">{x.body}</div>)}<form onSubmit={async e=>{e.preventDefault();const f=new FormData(e.currentTarget);await addPostComment(p.id,String(f.get('body')||''));e.currentTarget.reset();await openComments(p.id);}} className="flex gap-2"><input name="body" required maxLength={3000} className="min-w-0 flex-1 rounded-xl border bg-background p-2.5 text-sm" placeholder="Escreva um comentário"/><button className="rounded-xl bg-emerald-600 px-3 text-xs font-semibold text-white">Enviar</button></form></div>}</article>)}</div>}
+ {tab==='learning'&&<div className="grid gap-3 md:grid-cols-2">{mine.map(x=><button key={x.id} onClick={()=>void openCourse(x.id)} className="rounded-2xl border bg-card p-4 text-left"><BookOpen className="h-5 w-5 text-emerald-600"/><h2 className="mt-2 font-bold">{x.title}</h2><p className="text-xs text-muted-foreground">{x.progressPercent??0}% concluído • {x.completed??0}/{x.lessons??0} aulas</p></button>)}</div>}
+ {tab==='catalog'&&<div className="grid gap-3 md:grid-cols-2">{catalog.map(x=><button key={x.id} onClick={()=>void openCourse(x.id)} className="rounded-2xl border bg-card p-4 text-left"><BookOpen className="h-5 w-5 text-emerald-600"/><h2 className="mt-2 font-bold">{x.title}</h2><p className="text-xs text-muted-foreground">{x.lessons??0} aulas</p></button>)}</div>}
+ {tab==='notifications'&&<div className="space-y-2">{note.map(x=><button key={x.id} onClick={async()=>{await markContentNotificationRead(x.id);await load()}} className="flex w-full items-start gap-3 rounded-xl border bg-card p-4 text-left"><Bell className="h-5 w-5 text-emerald-600"/><div><div className="font-semibold">{x.title}</div><div className="text-xs text-muted-foreground">{x.body}</div></div></button>)}</div>}
+ {course&&<div className="fixed inset-0 z-50 overflow-auto bg-black/40 p-4"><div className="mx-auto max-w-3xl rounded-2xl bg-card p-6"><button onClick={()=>setCourse(null)} className="text-sm font-semibold text-emerald-600">← Fechar</button><h2 className="mt-3 text-2xl font-bold">{course.title}</h2>{(course.modules??[]).map((m:NonNullable<LearningCourse['modules']>[number])=><section key={m.id} className="mt-5"><h3 className="font-bold">{m.title}</h3>{(m.lessons??[]).map((l:NonNullable<NonNullable<LearningCourse['modules']>[number]['lessons']>[number])=><div key={l.id} className="mt-2 flex items-center justify-between rounded-xl border p-3"><div><div className="text-sm font-semibold">{l.title}</div><div className="text-xs text-muted-foreground">{l.lessonType} • {Math.ceil((l.durationSeconds??0)/60)} min</div></div>{l.completed?<span className="text-xs font-semibold text-emerald-600">Concluída</span>:<button onClick={async()=>{await completeLearningHubLesson(l.id);await openCourse(course.id);await load()}} className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white">Concluir</button>}</div>)}</section>)}</div></div>}
+ </div>
+}

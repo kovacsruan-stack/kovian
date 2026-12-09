@@ -1,0 +1,289 @@
+{
+  "buttons": {
+    "submit": "Enviar",
+    "cancel": "Cancelar",
+    "save": "Salvar",
+    "edit": "Editar",
+    "delete": "Excluir",
+    "close": "Fechar",
+    "back": "Voltar",
+    "next": "Próximo",
+    "confirm": "Confirmar",
+    "loading": "Carregando...",
+    "saveChanges": "Salvar alterações",
+    "search": "Pesquisar",
+    "create": "Criar",
+    "send": "Enviar",
+    "retry": "Tentar novamente",
+    "changeLanguage": "Mudar idioma",
+    "open": "Abrir"
+  },
+  "labels": {
+    "email": "Endereço de e-mail",
+    "password": "Senha",
+    "confirmPassword": "Confirmar senha",
+    "firstName": "Nome",
+    "lastName": "Sobrenome",
+    "phone": "Telefone",
+    "search": "Pesquisar",
+    "filter": "Filtrar",
+    "sort": "Ordenar",
+    "notes": "Observações",
+    "optional": "(opcional)"
+  },
+  "messages": {
+    "success": "Sucesso!",
+    "error": "Ocorreu um erro",
+    "loading": "Carregando...",
+    "noData": "Nenhum dado disponível",
+    "comingSoon": "Em breve",
+    "saved": "Salvo com sucesso",
+    "updated": "Atualizado com sucesso",
+    "created": "Criado com sucesso",
+    "deleted": "Excluído com sucesso",
+    "failed": "A operação falhou"
+  },
+  "toast": {
+    "joinedSession": "Você entrou na sessão com sucesso.",
+    "membershipCreated": "Plano criado.",
+    "broadcastSent": "Notificação enviada para todos.",
+    "allRead": "Todas as notificações foram marcadas como lidas.",
+    "readFailed": "Não foi possível marcar as notificações como lidas.",
+    "trainersLoadFailed": "Não foi possível carregar os treinadores.",
+    "reviewSubmitted": "Avaliação enviada.",
+    "progressLoadFailed": "Não foi possível carregar os dados de progresso.",
+    "measurementSaved": "Avaliação salva.",
+    "goalCreated": "Meta criada.",
+    "progressUpdated": "Progresso atualizado.",
+    "goalCompleted": "Meta concluída!",
+    "recordSaved": "Registro salvo.",
+    "waterAmountError": "Informe uma quantidade de água positiva.",
+    "caloriesError": "As calorias-alvo devem ser um número positivo.",
+    "mealPlanCreated": "Plano alimentar criado para hoje.",
+    "workoutLogged": "Treino registrado com sucesso.",
+    "profileFixFields": "Corrija os campos destacados do perfil.",
+    "onboardingFixFields": "Complete os campos destacados do cadastro inicial.",
+    "profileCreated": "Perfil criado. Bem-vindo ao KOVIAN Fitness.",
+    "studentCreated": "Aluno cadastrado com sucesso.",
+    "noSessions": "Não foi possível carregar as sessões.",
+    "sessionJoined": "Você entrou na sessão com sucesso.",
+    "joinFailed": "Não foi possível entrar na sessão.",
+    "reviewVisibilityUpdated": "Visibilidade da avaliação atualizada.",
+    "planCreated": "Plano de treino criado.",
+    "planAssigned": "Plano atribuído ao cliente.",
+    "exerciseAdded": "Exercício adicionado ao plano.",
+    "assignmentStarted": "Plano iniciado.",
+    "assignmentCompleted": "Plano concluído.",
+    "assignmentCancelled": "Plano cancelado.",
+    "profileDeactivated": "Perfil desativado.",
+    "updated": "Perfil atualizado com sucesso.",
+    "created": "Perfil criado com sucesso."
+  },
+  "gender": {
+    "male": "Masculino",
+    "female": "Feminino",
+    "other": "Outro"
+  },
+  "fallbacks": {
+    "client": "Cliente",
+    "trainer": "Treinador",
+    "admin": "Administrador",
+    "member": "Membro",
+    "fithubMember": "Membro KOVIAN Fitness",
+    "there": "você",
+    "initialT": "T"
+  },
+  "errors": {
+    "required": "Este campo é obrigatório",
+    "invalidEmail": "Endereço de e-mail inválido",
+    "badRequest": "Solicitação inválida. Confira os dados informados.",
+    "conflict": "Este recurso já existe.",
+    "validationError": "Erro de validação. Confira os dados informados.",
+    "networkError": "Erro de conexão. Tente novamente.",
+    "serverError": "Erro no servidor. Tente novamente mais tarde.",
+    "unauthorized": "Não autorizado. Faça login.",
+    "forbidden": "Você não tem permissão para acessar este recurso.",
+    "notFound": "Recurso não encontrado.",
+    "loadFailed": "Não foi possível carregar os dados.",
+    "resourceNotFound": "Recurso não encontrado.",
+    "rateLimitError": "Muitas solicitações. Tente novamente mais tarde.",
+    "error": "Ocorreu um erro."
+  },
+  "pagination": {
+    "previous": "Anterior",
+    "next": "Próximo",
+    "page": "Página {{current}} de {{total}}",
+    "showing": "Exibindo {{from}}–{{to}} de {{total}}"
+  },
+  "validation": {
+    "firstNameRequired": "O nome é obrigatório.",
+    "lastNameRequired": "O sobrenome é obrigatório.",
+    "phoneFormat": "Use o formato E.164, por exemplo +5511999999999.",
+    "genderRequired": "O gênero é obrigatório.",
+    "heightPositive": "A altura deve ser positiva.",
+    "weightPositive": "O peso deve ser positivo.",
+    "waterTargetPositive": "A meta de água deve ser um número inteiro positivo.",
+    "birthdateValid": "Informe uma data de nascimento válida.",
+    "experienceRequired": "A experiência deve ser de pelo menos 1 ano.",
+    "descriptionRequired": "A descrição é obrigatória."
+  },
+  "footer": {
+    "copyright": "© 2026 KOVIAN Fitness. Todos os direitos reservados.",
+    "terms": "Termos de Serviço",
+    "privacy": "Política de Privacidade"
+  },
+  "status": {
+    "active": "Ativo",
+    "inactive": "Inativo",
+    "loading": "Carregando..."
+  },
+  "enums": {
+    "difficultyLevel": {
+      "BEGINNER": "Iniciante",
+      "INTERMEDIATE": "Intermediário",
+      "ADVANCED": "Avançado",
+      "EXPERT": "Especialista"
+    },
+    "trainingType": {
+      "GROUP": "Grupo",
+      "PERSONAL": "Individual"
+    },
+    "membershipType": {
+      "MONTHLY": "Mensal",
+      "YEARLY": "Anual",
+      "VISITS": "Visitas"
+    },
+    "membershipStatus": {
+      "ACTIVE": "Ativo",
+      "EXPIRED": "Expirado",
+      "FROZEN": "Congelado",
+      "CANCELLED": "Cancelado",
+      "CREATED": "Criado"
+    },
+    "paymentStatus": {
+      "PAID": "Pago",
+      "PENDING": "Pendente",
+      "COMPLETED": "Concluído",
+      "FAILED": "Falhou"
+    },
+    "goalType": {
+      "WEIGHT_LOSS": "Perda de peso",
+      "MUSCLE_GAIN": "Ganho de massa muscular",
+      "ENDURANCE": "Resistência",
+      "STRENGTH": "Força"
+    },
+    "recordType": {
+      "MAX_WEIGHT": "Maior carga",
+      "MAX_REPS": "Mais repetições",
+      "MAX_DISTANCE": "Maior distância",
+      "BEST_TIME": "Melhor tempo"
+    },
+    "photoAngle": {
+      "FRONT": "Frente",
+      "BACK": "Costas",
+      "SIDE_LEFT": "Lado esquerdo",
+      "SIDE_RIGHT": "Lado direito"
+    },
+    "sessionStatus": {
+      "SCHEDULED": "Agendada",
+      "COMPLETED": "Concluída",
+      "CANCELLED": "Cancelada",
+      "IN_PROGRESS": "Em andamento"
+    },
+    "assignmentStatus": {
+      "ASSIGNED": "Atribuído",
+      "IN_PROGRESS": "Em andamento",
+      "COMPLETED": "Concluído",
+      "CANCELLED": "Cancelado"
+    },
+    "exerciseCategory": {
+      "STRENGTH": "Força",
+      "CARDIO": "Cardio",
+      "FLEXIBILITY": "Flexibilidade",
+      "BALANCE": "Equilíbrio",
+      "PLYOMETRIC": "Pliometria",
+      "OLYMPIC_LIFTING": "Levantamento olímpico",
+      "POWERLIFTING": "Powerlifting",
+      "CALISTHENICS": "Calistenia",
+      "STRETCHING": "Alongamento",
+      "YOGA": "Yoga",
+      "PILATES": "Pilates"
+    },
+    "muscleGroup": {
+      "CHEST": "Peito",
+      "BACK": "Costas",
+      "SHOULDERS": "Ombros",
+      "BICEPS": "Bíceps",
+      "TRICEPS": "Tríceps",
+      "FOREARMS": "Antebraços",
+      "CORE": "Core",
+      "ABS": "Abdômen",
+      "OBLIQUES": "Oblíquos",
+      "LOWER_BACK": "Lombar",
+      "QUADS": "Quadríceps",
+      "HAMSTRINGS": "Posteriores de coxa",
+      "GLUTES": "Glúteos",
+      "CALVES": "Panturrilhas",
+      "FULL_BODY": "Corpo inteiro"
+    }
+  },
+  "errorBoundary": {
+    "title": "Algo deu errado",
+    "description": "Ocorreu um erro inesperado. Tente recarregar a página.",
+    "reload": "Recarregar página"
+  },
+  "notFound": {
+    "title": "Página não encontrada",
+    "description": "A página que você procura não existe ou foi movida.",
+    "backToHome": "Voltar para o início"
+  },
+  "account": {
+    "loadFailed": "Não foi possível carregar seu perfil.",
+    "profileUpdated": "Perfil atualizado.",
+    "saveFailed": "Não foi possível salvar o perfil.",
+    "invalidImage": "Escolha uma imagem.",
+    "imageTooLarge": "A foto deve ter no máximo 5 MB.",
+    "photoUpdated": "Foto atualizada.",
+    "photoUploadFailed": "Não foi possível enviar a foto.",
+    "photoRemoved": "Foto removida.",
+    "photoRemoveFailed": "Não foi possível remover a foto.",
+    "passwordMin": "A nova senha deve ter pelo menos 8 caracteres.",
+    "passwordMismatch": "As senhas não conferem.",
+    "passwordChanged": "Senha alterada com sucesso.",
+    "passwordChangeFailed": "Não foi possível alterar a senha.",
+    "consentGranted": "Autorização de imagem registrada.",
+    "consentDenied": "Não autorização registrada.",
+    "consentFailed": "Não foi possível atualizar a autorização.",
+    "loading": "Carregando perfil...",
+    "profilePhoto": "Foto de perfil",
+    "title": "Minha conta",
+    "subtitle": "Perfil, contatos e segurança da conta.",
+    "removePhoto": "Remover foto",
+    "contact": "Dados e contato",
+    "firstName": "Nome",
+    "lastName": "Sobrenome",
+    "phone": "Telefone",
+    "whatsapp": "WhatsApp",
+    "contactEmail": "E-mail para contato",
+    "accessEmail": "E-mail de acesso",
+    "instagram": "Instagram",
+    "cref": "CREF",
+    "crefState": "UF do CREF",
+    "city": "Cidade de atendimento",
+    "bio": "Bio profissional",
+    "promotional": "Aceito receber comunicações promocionais.",
+    "save": "Salvar alterações",
+    "saving": "Salvando...",
+    "security": "Segurança",
+    "securityDesc": "Altere sua senha sem sair da conta.",
+    "currentPassword": "Senha atual",
+    "newPassword": "Nova senha",
+    "confirmPassword": "Confirmar nova senha",
+    "changePassword": "Alterar senha",
+    "changing": "Alterando...",
+    "privacy": "Privacidade e imagem",
+    "privacyDesc": "A autorização de imagem e voz é separada do aceite do contrato e fica registrada com versão e data.",
+    "consentYes": "Autorizo o uso da minha imagem e voz para divulgação profissional.",
+    "consentNo": "Não autorizo o uso da minha imagem e voz para divulgação."
+  }
+}

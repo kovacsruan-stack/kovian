@@ -1,0 +1,15 @@
+ALTER TABLE users ADD COLUMN IF NOT EXISTS phone VARCHAR(30);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS whatsapp VARCHAR(30);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS contact_email VARCHAR(180);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS instagram VARCHAR(120);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS preferred_language VARCHAR(10);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS promotional_communication BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS profile_photo_data BYTEA;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS profile_photo_content_type VARCHAR(80);
+ALTER TABLE trainer_profiles ADD COLUMN IF NOT EXISTS cref VARCHAR(40);
+ALTER TABLE trainer_profiles ADD COLUMN IF NOT EXISTS cref_state VARCHAR(2);
+ALTER TABLE trainer_profiles ADD COLUMN IF NOT EXISTS professional_bio VARCHAR(255);
+ALTER TABLE trainer_profiles ADD COLUMN IF NOT EXISTS professional_city VARCHAR(120);
+CREATE TABLE IF NOT EXISTS image_consents (id VARCHAR(36) PRIMARY KEY,created_date TIMESTAMP,last_modified_date TIMESTAMP,created_by VARCHAR(255),last_modified_by VARCHAR(255),user_id VARCHAR(36) NOT NULL,authorized BOOLEAN NOT NULL,scope VARCHAR(40) NOT NULL,version VARCHAR(40) NOT NULL,accepted_at TIMESTAMP NOT NULL,CONSTRAINT fk_image_consent_user FOREIGN KEY (user_id) REFERENCES users(id));
+CREATE INDEX IF NOT EXISTS idx_image_consent_user ON image_consents(user_id);
+CREATE INDEX IF NOT EXISTS idx_image_consent_user_date ON image_consents(user_id,accepted_at);

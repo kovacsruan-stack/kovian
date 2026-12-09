@@ -1,0 +1,16 @@
+schemaVersion: 1
+automation:
+  executor: n8n
+  owner: kovi-ai
+  policy: governed
+  approvalRequiredFor:
+    - external_write
+    - messaging
+    - calendar_write
+    - financial_action
+  idempotency: required
+  audit: required
+  timeoutSeconds: 30
+  retry: bounded-exponential
+  deadLetter: required
+  workspaceIsolation: required

@@ -1,0 +1,15 @@
+schemaVersion: 1
+identity:
+  canonical_subject: kovian.subject.v1
+  account:
+    required_fields: [subject_id, tenant_id, status, created_at]
+  mapping:
+    - { source: kovian-fitness, namespace: fitness, ownership: fitness, mutation: source-owned }
+    - { source: kovian-finance, namespace: finance, ownership: finance, mutation: source-owned }
+    - { source: kovi-ai, namespace: ai, ownership: control-plane, mutation: governed }
+  security:
+    immutable_subject_id: true
+    tenant_isolation: required
+    least_privilege: required
+    audit_events: required
+    pii_minimization: required

@@ -1,0 +1,8 @@
+export interface ProjectBlueprint{readonly id:string;readonly name:string;readonly version:string;readonly category:string;readonly description:string;readonly capabilities:readonly string[];readonly defaultEnvironments:readonly ("DEVELOPMENT"|"PREVIEW"|"STAGING"|"PRODUCTION")[]}
+export const PROJECT_BLUEPRINTS:readonly ProjectBlueprint[]=[
+{id:"saas.standard",name:"SaaS Standard",version:"1.0.0",category:"saas",description:"Multi-tenant SaaS foundation.",capabilities:["authentication","organizations","rbac","api","audit","dashboard"],defaultEnvironments:["DEVELOPMENT","PREVIEW","STAGING","PRODUCTION"]},
+{id:"fitness.platform",name:"Fitness Platform",version:"1.0.0",category:"fitness",description:"Fitness product foundation for trainers, students, training, progress and communication.",capabilities:["students","trainers","training","progress","communication","payments"],defaultEnvironments:["DEVELOPMENT","PREVIEW","STAGING","PRODUCTION"]},
+{id:"finance.platform",name:"Finance Platform",version:"1.0.0",category:"finance",description:"Financial product foundation with accounts, transactions, reconciliation and reporting.",capabilities:["accounts","transactions","reconciliation","forecast","reports","audit"],defaultEnvironments:["DEVELOPMENT","PREVIEW","STAGING","PRODUCTION"]},
+{id:"business.crm",name:"Business CRM",version:"1.0.0",category:"business",description:"CRM foundation with leads, customers, pipeline, tasks and analytics.",capabilities:["leads","customers","pipeline","tasks","analytics","automation"],defaultEnvironments:["DEVELOPMENT","PREVIEW","STAGING","PRODUCTION"]}
+];
+export function getProjectBlueprint(id:string){return PROJECT_BLUEPRINTS.find(x=>x.id===id)}

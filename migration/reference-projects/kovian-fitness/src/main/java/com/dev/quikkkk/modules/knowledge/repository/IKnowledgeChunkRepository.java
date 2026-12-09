@@ -1,0 +1,3 @@
+package com.dev.quikkkk.modules.knowledge.repository;
+import com.dev.quikkkk.modules.knowledge.entity.KnowledgeChunk; import org.springframework.data.domain.*; import org.springframework.data.jpa.repository.JpaRepository; import java.util.*;
+public interface IKnowledgeChunkRepository extends JpaRepository<KnowledgeChunk,String>{ Page<KnowledgeChunk> findByDocumentIdAndActiveTrue(String documentId,Pageable pageable); Page<KnowledgeChunk> findByDocumentIdAndActiveTrueAndConceptContainingIgnoreCase(String documentId,String concept,Pageable pageable); List<KnowledgeChunk> findTop20ByActiveTrueAndContentContainingIgnoreCase(String query); boolean existsByDocumentIdAndChunkIndex(String documentId,Integer chunkIndex); }

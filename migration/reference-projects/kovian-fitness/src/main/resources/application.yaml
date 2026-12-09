@@ -1,0 +1,168 @@
+spring:
+  application:
+    name: FitHub
+  profiles:
+    default: dev
+  config:
+    import: optional:file:env.properties
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          batch_size: 20
+        order_updates: true
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: false
+    validate-on-migrate: true
+    encoding: UTF-8
+    sql-migration-prefix: V
+    sql-migration-separator: __
+    sql-migration-suffixes: .sql
+    table: flyway_schema_history
+  task:
+    execution:
+      pool:
+        core-size: 2
+        max-size: 5
+        queue-capacity: 100
+      thread-name-prefix: async-
+
+app:
+  cors:
+    allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:5173}
+  workout:
+    execution-recovery-ms: ${WORKOUT_EXECUTION_RECOVERY_MS:900000}
+    execution-active-stale-minutes: ${WORKOUT_EXECUTION_ACTIVE_STALE_MINUTES:180}
+    execution-paused-stale-minutes: ${WORKOUT_EXECUTION_PAUSED_STALE_MINUTES:1440}
+  storage:
+    provider: ${STORAGE_PROVIDER:R2}
+    endpoint: ${STORAGE_ENDPOINT:}
+    region: ${STORAGE_REGION:auto}
+    access-key: ${STORAGE_ACCESS_KEY:}
+    secret-key: ${STORAGE_SECRET_KEY:}
+    bucket: ${STORAGE_BUCKET:team-rk}
+    presigned-minutes: ${STORAGE_PRESIGNED_MINUTES:15}
+    max-upload-bytes: ${STORAGE_MAX_UPLOAD_BYTES:524288000}
+    auto-create-bucket: ${STORAGE_AUTO_CREATE_BUCKET:false}
+    cleanup-ms: ${STORAGE_CLEANUP_MS:3600000}
+  professional-operational:
+    refresh-ms: ${PROFESSIONAL_OPERATIONAL_REFRESH_MS:1800000}
+    batch-size: ${PROFESSIONAL_OPERATIONAL_BATCH_SIZE:50}
+  professional-outbox:
+    poll-ms: ${PROFESSIONAL_OUTBOX_POLL_MS:5000}
+    recovery-ms: ${PROFESSIONAL_OUTBOX_RECOVERY_MS:60000}
+    retention-ms: ${PROFESSIONAL_OUTBOX_RETENTION_MS:86400000}
+    max-attempts: ${PROFESSIONAL_OUTBOX_MAX_ATTEMPTS:5}
+  authorization:
+    provider: ${APP_AUTHORIZATION_PROVIDER:database}
+    openfga:
+      base-url: ${OPENFGA_BASE_URL:}
+      store-id: ${OPENFGA_STORE_ID:}
+      model-id: ${OPENFGA_MODEL_ID:}
+      api-token: ${OPENFGA_API_TOKEN:}
+  kovi:
+    ai-base-url: ${KOVI_AI_BASE_URL:http://localhost:3003}
+    ai-internal-api-key: ${KOVI_AI_INTERNAL_API_KEY:}
+    ai-workspace-id: ${KOVI_AI_WORKSPACE_ID:}
+    ai-enabled: ${KOVI_AI_ENABLED:${AI_ENABLED:false}}
+    ai-model: ${KOVI_AI_MODEL:kovi}
+    domain-federation-secret: ${KOVI_DOMAIN_FEDERATION_SECRET:}
+  copilot:
+    provider: ${COPILOT_PROVIDER:rules}
+    base-url: ${COPILOT_BASE_URL:}
+    api-key: ${COPILOT_API_KEY:}
+    model: ${COPILOT_MODEL:}
+    max-tokens: ${COPILOT_MAX_TOKENS:800}
+    timeout-ms: ${COPILOT_TIMEOUT_MS:10000}
+    max-retries: ${COPILOT_MAX_RETRIES:1}
+    rate-limit:
+      requests-per-minute: ${COPILOT_RATE_LIMIT_PER_MINUTE:20}
+  email:
+    provider: ${EMAIL_PROVIDER:SMTP}
+    max-retry-attempts: ${EMAIL_MAX_RETRY_ATTEMPTS:3}
+    retry-delay-minutes: ${EMAIL_RETRY_DELAY_MINUTES:5}
+    resend:
+      api-key: ${RESEND_API_KEY:}
+      from: ${RESEND_FROM:}
+  security:
+    disposable-email: 10minutemail,20minutemail,33mail,5ymail,anonbox,guerrillamail,mailinator,maildrop,mailnesia,moakt,my10minutemail,throwawaymail,trashmail,temp-mail,tempmail,truemail,yopmail
+  calendar:
+    token-encryption-key: ${CALENDAR_TOKEN_ENCRYPTION_KEY:}
+    oauth-state-secret: ${CALENDAR_OAUTH_STATE_SECRET:}
+    google:
+      client-id: ${GOOGLE_CALENDAR_CLIENT_ID:}
+      client-secret: ${GOOGLE_CALENDAR_CLIENT_SECRET:}
+      redirect-uri: ${GOOGLE_CALENDAR_REDIRECT_URI:}
+    outlook:
+      client-id: ${OUTLOOK_CALENDAR_CLIENT_ID:}
+      client-secret: ${OUTLOOK_CALENDAR_CLIENT_SECRET:}
+      redirect-uri: ${OUTLOOK_CALENDAR_REDIRECT_URI:}
+
+file:
+  upload:
+    video-dir: uploads/videos
+    image-dir: uploads/images
+
+logging:
+  pattern:
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] [corr:%X{correlationId:-}] %-5level %logger{36} - %msg%n"
+  file:
+    name: logs/fithub.log
+
+tron:
+  api:
+    url: https://nile.trongrid.io
+  wallet:
+    address: ${TEST_WALLET:}
+
+telegram:
+  bot:
+    token: ${TELEGRAM_TOKEN:}
+    api-url: ${API_TELEGRAM_URL:https://api.telegram.org/bot}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  endpoint:
+    health:
+      show-details: when_authorized
+      probes:
+        enabled: true
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http:
+          server:
+            requests: true
+
+otel:
+  service:
+    name: ${OTEL_SERVICE_NAME:${spring.application.name}}
+  traces:
+    exporter: ${OTEL_TRACES_EXPORTER:none}
+  metrics:
+    exporter: ${OTEL_METRICS_EXPORTER:none}
+  logs:
+    exporter: ${OTEL_LOGS_EXPORTER:none}
+  exporter:
+    otlp:
+      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318}
+
+server:
+  compression:
+    enabled: true
+    min-response-size: 2KB
+    mime-types: application/json,application/javascript,text/html,text/plain,text/css,image/svg+xml
+  shutdown: graceful
+  forward-headers-strategy: framework
+  error:
+    include-message: never
+    include-binding-errors: never
+    include-stacktrace: never
+    include-exception: false
