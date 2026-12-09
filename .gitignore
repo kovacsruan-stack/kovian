@@ -42,8 +42,5 @@ dev/local/logs/
 # Vite local cache
 apps/web/.vite/
 
-# Vite local cache
-apps/web/.vite/
-
 # Local upstream checkout; integrate through a reviewed submodule or import, not as a nested gitlink
 integrations/FitHub/
