@@ -73,3 +73,7 @@ npm run lint
 ## Preços regionais e idioma
 
 A landing page possui tabelas de preços propostas para Brasil (BRL), Europa (EUR), Estados Unidos (USD) e Canadá (CAD), com cobrança mensal/anual e seleção de idioma/região. Os valores em EUR, USD e CAD são apenas propostas: o checkout de assinatura continua habilitado apenas para BRL. Consulte [a documentação de preços regionais e detecção confiável de país](docs/REGIONAL_PRICING.md) antes de configurar o ambiente de produção.
+
+## Documentação
+
+Consulte o [índice da documentação técnica em português](docs/README.md) ou o [índice em inglês](docs/README.en.md) para navegar por arquitetura, contratos, API, segurança, desenvolvimento, QA, operação, auditorias e status do projeto.
