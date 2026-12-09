@@ -4,10 +4,9 @@
 
 ## Comece por aqui
 
-| Centralização do ecossistema | [Plano de migração para monorepo](MONOREPO_MIGRATION_PLAN.md) |
-
 | Objetivo | Documento |
 |---|---|
+| Centralização do ecossistema | [Índice](../migration/README.md) · [Plano do monorepo](MONOREPO_MIGRATION_PLAN.md) · [Auditoria](../migration/IMPORT_AUDIT_2026-12-09.md) |
 | Entender o produto e a plataforma | [Visão e arquitetura do produto](KOVIAN_PRODUCT_PLATFORM_ARCHITECTURE.md) |
 | Entender a arquitetura do ecossistema | [Arquitetura do ecossistema](ECOSYSTEM_ARCHITECTURE.md) |
 | Consultar o estado real do projeto | [Status do projeto](PROJECT_STATUS.md) · [Status de implementação](IMPLEMENTATION_STATUS.md) |
