@@ -26,6 +26,20 @@ import org.springframework.web.server.ResponseStatusException;
 @RequestMapping("/api/tenants/{tenantSlug}/customers")
 @TenantScoped
 public class CustomerController {
+    private static final RowMapper<CustomerGuardianView> GUARDIAN_ROW = (rs, row) -> new CustomerGuardianView(
+        rs.getObject("id", UUID.class).toString(),
+        rs.getObject("student_id", UUID.class).toString(),
+        rs.getString("student_name"),
+        rs.getObject("guardian_id", UUID.class).toString(),
+        rs.getString("guardian_name"),
+        rs.getString("guardian_email"),
+        rs.getString("guardian_phone"),
+        rs.getString("relationship_type"),
+        rs.getBoolean("is_primary_contact"),
+        rs.getBoolean("is_emergency_contact"),
+        rs.getString("emergency_phone"),
+        rs.getString("notes")
+    );
     private static final RowMapper<CustomerView> CUSTOMER_ROW = (rs, row) -> new CustomerView(
         rs.getObject("id", UUID.class).toString(),
         rs.getString("full_name"),
@@ -282,6 +296,165 @@ public class CustomerController {
         boolean ignoreDuplicates
     ) {}
     public record CustomerImportError(int lineNumber, String reason) {}
+    @GetMapping("/{customerId}/guardians")
+    public List<CustomerGuardianView> listGuardians(
+        @PathVariable String tenantSlug,
+        @PathVariable UUID customerId
+    ) {
+        TenantMembership membership = membership(tenantSlug);
+        getOne(membership.tenantId(), customerId);
+        return jdbc.query("""
+            SELECT g.id, g.student_id, s.full_name AS student_name,
+                   g.guardian_id, p.full_name AS guardian_name, p.email AS guardian_email, p.phone AS guardian_phone,
+                   g.relationship_type, g.is_primary_contact, g.is_emergency_contact, g.emergency_phone, g.notes
+              FROM customer_guardians g
+              JOIN customers s ON s.tenant_id = g.tenant_id AND s.id = g.student_id
+              JOIN customers p ON p.tenant_id = g.tenant_id AND p.id = g.guardian_id
+             WHERE g.tenant_id = ? AND g.student_id = ?
+             ORDER BY g.is_primary_contact DESC, p.full_name
+            """, GUARDIAN_ROW, membership.tenantId(), customerId);
+    }
+
+    @PostMapping("/{customerId}/guardians")
+    @ResponseStatus(HttpStatus.CREATED)
+    public CustomerGuardianView associateGuardian(
+        @PathVariable String tenantSlug,
+        @PathVariable UUID customerId,
+        @Valid @RequestBody AssociateGuardianRequest request
+    ) {
+        TenantMembership membership = membership(tenantSlug);
+        requireWrite(membership);
+
+        UUID guardianUuid;
+        try {
+            guardianUuid = UUID.fromString(request.guardianId().trim());
+        } catch (IllegalArgumentException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Formato inválido de ID do responsável.");
+        }
+
+        if (customerId.equals(guardianUuid)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "O aluno não pode ser responsável de si mesmo.");
+        }
+
+        getOne(membership.tenantId(), customerId);
+        getOne(membership.tenantId(), guardianUuid);
+
+        String relType = clean(request.relationshipType());
+        if (relType == null || !List.of("RESPONSIBLE", "FATHER", "MOTHER", "LEGAL_GUARDIAN", "EMERGENCY_CONTACT").contains(relType.toUpperCase())) {
+            relType = "RESPONSIBLE";
+        } else {
+            relType = relType.toUpperCase();
+        }
+
+        boolean isPrimary = request.isPrimaryContact() != null && request.isPrimaryContact();
+        boolean isEmergency = request.isEmergencyContact() == null || request.isEmergencyContact();
+        String emergencyPhone = clean(request.emergencyPhone());
+        String notes = clean(request.notes());
+
+        UUID associationId = UUID.randomUUID();
+        jdbc.update("""
+            INSERT INTO customer_guardians (id, tenant_id, student_id, guardian_id, relationship_type, is_primary_contact, is_emergency_contact, emergency_phone, notes)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT (tenant_id, student_id, guardian_id) DO UPDATE
+               SET relationship_type = EXCLUDED.relationship_type,
+                   is_primary_contact = EXCLUDED.is_primary_contact,
+                   is_emergency_contact = EXCLUDED.is_emergency_contact,
+                   emergency_phone = EXCLUDED.emergency_phone,
+                   notes = EXCLUDED.notes,
+                   updated_at = now()
+            """, associationId, membership.tenantId(), customerId, guardianUuid, relType, isPrimary, isEmergency, emergencyPhone, notes);
+
+        if (membership.membershipId() != null) {
+            jdbc.update("""
+                INSERT INTO tenant_audit_events (tenant_id, actor_membership_id, action, resource_type, resource_id, metadata)
+                VALUES (?, ?, 'GUARDIAN_ASSOCIATED', 'CUSTOMER_GUARDIAN', ?, CAST(? AS jsonb))
+                """, membership.tenantId(), membership.membershipId(), customerId,
+                String.format("{\"studentId\":\"%s\",\"guardianId\":\"%s\",\"type\":\"%s\"}", customerId, guardianUuid, relType));
+        }
+
+        return jdbc.query("""
+            SELECT g.id, g.student_id, s.full_name AS student_name,
+                   g.guardian_id, p.full_name AS guardian_name, p.email AS guardian_email, p.phone AS guardian_phone,
+                   g.relationship_type, g.is_primary_contact, g.is_emergency_contact, g.emergency_phone, g.notes
+              FROM customer_guardians g
+              JOIN customers s ON s.tenant_id = g.tenant_id AND s.id = g.student_id
+              JOIN customers p ON p.tenant_id = g.tenant_id AND p.id = g.guardian_id
+             WHERE g.tenant_id = ? AND g.student_id = ? AND g.guardian_id = ?
+            """, GUARDIAN_ROW, membership.tenantId(), customerId, guardianUuid).stream().findFirst()
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Falha ao registrar responsável."));
+    }
+
+    @DeleteMapping("/{customerId}/guardians/{guardianId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void removeGuardian(
+        @PathVariable String tenantSlug,
+        @PathVariable UUID customerId,
+        @PathVariable UUID guardianId
+    ) {
+        TenantMembership membership = membership(tenantSlug);
+        requireWrite(membership);
+
+        int rows = jdbc.update("""
+            DELETE FROM customer_guardians
+             WHERE tenant_id = ? AND student_id = ? AND guardian_id = ?
+            """, membership.tenantId(), customerId, guardianId);
+
+        if (rows == 0) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Vínculo de responsável não encontrado.");
+        }
+
+        if (membership.membershipId() != null) {
+            jdbc.update("""
+                INSERT INTO tenant_audit_events (tenant_id, actor_membership_id, action, resource_type, resource_id, metadata)
+                VALUES (?, ?, 'GUARDIAN_REMOVED', 'CUSTOMER_GUARDIAN', ?, CAST(? AS jsonb))
+                """, membership.tenantId(), membership.membershipId(), customerId,
+                String.format("{\"studentId\":\"%s\",\"guardianId\":\"%s\"}", customerId, guardianId));
+        }
+    }
+
+    @GetMapping("/{customerId}/dependents")
+    public List<CustomerGuardianView> listDependents(
+        @PathVariable String tenantSlug,
+        @PathVariable UUID customerId
+    ) {
+        TenantMembership membership = membership(tenantSlug);
+        getOne(membership.tenantId(), customerId);
+        return jdbc.query("""
+            SELECT g.id, g.student_id, s.full_name AS student_name,
+                   g.guardian_id, p.full_name AS guardian_name, p.email AS guardian_email, p.phone AS guardian_phone,
+                   g.relationship_type, g.is_primary_contact, g.is_emergency_contact, g.emergency_phone, g.notes
+              FROM customer_guardians g
+              JOIN customers s ON s.tenant_id = g.tenant_id AND s.id = g.student_id
+              JOIN customers p ON p.tenant_id = g.tenant_id AND p.id = g.guardian_id
+             WHERE g.tenant_id = ? AND g.guardian_id = ?
+             ORDER BY s.full_name
+            """, GUARDIAN_ROW, membership.tenantId(), customerId);
+    }
+
+    public record CustomerGuardianView(
+        String id,
+        String studentId,
+        String studentName,
+        String guardianId,
+        String guardianName,
+        String guardianEmail,
+        String guardianPhone,
+        String relationshipType,
+        boolean isPrimaryContact,
+        boolean isEmergencyContact,
+        String emergencyPhone,
+        String notes
+    ) {}
+
+    public record AssociateGuardianRequest(
+        @NotBlank String guardianId,
+        String relationshipType,
+        Boolean isPrimaryContact,
+        Boolean isEmergencyContact,
+        String emergencyPhone,
+        String notes
+    ) {}
+
     public record CustomerBatchImportResult(
         int importedCount,
         int duplicateCount,

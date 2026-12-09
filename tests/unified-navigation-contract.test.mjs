@@ -3,18 +3,20 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const gate = readFileSync(new URL("../src/AuthGate.tsx", import.meta.url), "utf8");
+const myDay = readFileSync(new URL("../src/components/MyDayPanel.tsx", import.meta.url), "utf8");
 const demoApp = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
 const styles = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
 
 test("authenticated KOVIAN exposes only four daily areas", () => {
   assert.match(gate, /live-module-nav/);
   assert.match(gate, /data-active-area=\{activeArea\}/);
+  const primaryNav = gate.match(/<nav className="live-module-nav"[\s\S]*?<\/nav>/)?.[0] ?? "";
   for (const area of ["overview", "customers", "agenda", "finance"]) {
-    assert.ok(gate.includes('setActiveArea("' + area + '")'), "missing daily area: " + area);
+    assert.ok(primaryNav.includes('setActiveArea("' + area + '")'), "missing daily area: " + area);
   }
-  assert.ok(!gate.includes('setActiveArea("services")'));
-  assert.ok(!gate.includes('setActiveArea("plans")'));
-  assert.ok(!gate.includes('setActiveArea("management")'));
+  assert.doesNotMatch(primaryNav, /setActiveArea\("(?:trainer|mcp|services|plans|management)"\)/);
+  assert.match(gate, /aria-pressed=\{activeArea === "management"\}/);
+  assert.ok(!primaryNav.includes('setActiveArea("management")'));
   assert.match(gate, /data-module="services"/);
   assert.match(gate, /data-module="plans"/);
   assert.match(gate, /data-module="management"/);
@@ -65,7 +67,8 @@ test("primary navigation uses everyday language without a More menu", () => {
   assert.match(gate, /t\("Dinheiro", "Money"\)/);
   assert.doesNotMatch(gate, /showMoreModules|more-modules-toggle|t\("Mais", "More"\)/);
   assert.match(gate, /!selected && <details className="live-workspace-switcher">/);
-  assert.match(gate, /O que vamos organizar hoje\?/);
+  assert.match(myDay, /Meu dia de trabalho/);
+  assert.match(gate, /activeArea !== "overview"/);
 });
 
 test("mobile navigation respects safe areas and remains reachable above page content", () => {

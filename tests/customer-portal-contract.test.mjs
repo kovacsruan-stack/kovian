@@ -43,15 +43,11 @@ test('portal reads are scoped to the verified identity and linked customer', () 
   assert.doesNotMatch(controller, /@RequestParam[^\n]*customerId/i);
 });
 
-
-test('customer portal is reachable through validated OIDC routing without requiring a staff workspace', () => {
-  assert.ok(authGate.includes('customerPortalSlugFromPath'));
-  assert.ok(authGate.includes('if (!user || !user.access_token || portalSlug) return'));
-  assert.ok(authGate.includes('kovian:portal-return-path'));
-  assert.ok(authGate.includes('function consumePortalReturnPath(): string'));
-  assert.ok(authGate.includes('consumedPortalReturnPath = undefined'));
-  assert.ok(authGate.includes('kovian:portal-invitation-token'));
-  assert.ok(authGate.includes('if (portalSlug) return <CustomerPortalPage'));
+test('customer portal is paused in the private desktop operator flow while CustomerPortalPage preserves session-scoped token handling', () => {
+  assert.doesNotMatch(authGate, /CustomerPortalPage|CustomerLoginPage|ClientPortalEntry|customerPortalSlug/);
+  assert.ok(page.includes('kovian:portal-invitation-token'));
+  assert.ok(page.includes('linkCustomerPortalIdentity'));
+  assert.ok(page.includes('getCustomerPortalMe'));
 });
 
 test('customer portal exposes only server-backed profile, appointment and credit data', () => {
@@ -72,7 +68,7 @@ test('portal invitation tokens are bounded, sent only to the API, and removed af
   assert.ok(page.includes('sessionStorage.getItem("kovian:portal-invitation-token")'));
   assert.ok(page.includes('sessionStorage.removeItem("kovian:portal-invitation-token")'));
   assert.ok(page.includes('window.history.replaceState'));
-  assert.doesNotMatch(page, /console\\.(log|info|debug).*invitationToken/);
+  assert.doesNotMatch(page, /console\.(log|info|debug).*invitationToken/);
 });
 
 test('database prevents concurrent outstanding invitations for one customer', () => {
@@ -85,7 +81,6 @@ test('database prevents concurrent outstanding invitations for one customer', ()
   assert.match(controller, /WHERE tenant_id = \? AND customer_id = \? AND consumed_at IS NULL AND revoked_at IS NULL/);
   assert.match(controller, /FOR UPDATE/);
 });
-
 
 test('invitation issuance serializes per customer and rotates prior links before persisting a digest', () => {
   const inviteMethod = controller.slice(
@@ -119,7 +114,6 @@ test('portal linking rejects unverified email and consumes invitations once with
   assert.match(redeemMethod, /recordEvent\(invitation\.tenantId\(\), invitation\.customerId\(\), "LINKED"/);
 });
 
-
 test('revoking a portal identity also revokes outstanding invitation links atomically', () => {
   const revokeMethod = controller.slice(
     controller.indexOf('@DeleteMapping("/api/tenants/{tenantSlug}/customers/{customerId}/portal-identity")'),
@@ -135,13 +129,11 @@ test('revoking a portal identity also revokes outstanding invitation links atomi
   assert.match(revokeMethod, /@Transactional/);
 });
 
-
 test('customer portal booking history has a matching tenant-scoped ordered index', () => {
   assert.match(bookingHistoryIndex, /DROP INDEX IF EXISTS idx_bookings_tenant_customer/);
   assert.match(bookingHistoryIndex, /CREATE INDEX idx_bookings_tenant_customer_recent\s+ON bookings\(tenant_id, customer_id, starts_at DESC, id DESC\)/);
   assert.match(controller, /WHERE b\.tenant_id = \? AND b\.customer_id = \?[\s\S]*?ORDER BY b\.starts_at DESC, b\.id DESC LIMIT 100/);
 });
-
 
 test('customer portal localizes credit events and shows complete appointment times', () => {
   assert.match(page, /const creditTypeLabel = \(type: string\) =>/);
@@ -152,7 +144,6 @@ test('customer portal localizes credit events and shows complete appointment tim
   assert.match(page, /formatDate\(booking\.endsAt\)/);
   assert.match(page, /PENDING: t\("Pendente", "Pending"\)/);
 });
-
 
 test('customer portal endpoints use atomic hashed fixed-window rate limits', () => {
   assert.match(portalRateLimits, /CREATE TABLE customer_portal_rate_limits/);
@@ -184,19 +175,14 @@ test('customer portal endpoints use atomic hashed fixed-window rate limits', () 
   assert.ok(redeemMethod.indexOf('rateLimiter.enforce("portal-link-attempt"') < redeemMethod.indexOf("verifiedEmail(authentication)"));
 });
 
-test('staff can issue a one-time invitation from an active customer record without logging the secret', () => {
+test('staff portal invitation API and revocation helpers remain typed and never log secrets', () => {
   assert.ok(api.includes('export function createCustomerPortalInvitation'));
   assert.ok(api.includes('export function revokeCustomerPortalIdentity'));
-  assert.ok(authGate.includes('createCustomerPortalInvitation(selected.tenantSlug, customer.id, apiOptions)'));
-  assert.ok(authGate.includes('item.status==="ACTIVE"&&selected&&["OWNER","ADMIN","MANAGER","STAFF"].includes(selected.role)'));
-  assert.ok(authGate.includes('!item.email'));
-  assert.ok(authGate.includes('#invite='));
-  assert.ok(authGate.includes('role="dialog"'));
-  assert.ok(authGate.includes('shown only once'));
-  assert.ok(authGate.includes('navigator.clipboard.writeText(portalInvitation.portalUrl)'));
-  assert.doesNotMatch(authGate, /console\\.(log|info|debug).*portalInvitation/);
+  assert.match(api, /\/customers\/\$\{encodeURIComponent\(customerId\)\}\/portal-invitation/);
+  assert.match(api, /\/customers\/\$\{encodeURIComponent\(customerId\)\}\/portal-identity/);
+  assert.doesNotMatch(authGate, /console\.(log|info|debug).*portalInvitation/);
+  assert.doesNotMatch(page, /console\.(log|info|debug).*portalInvitation/);
 });
-
 
 test('customer payment history is derived from verified portal identity and tenant scope', () => {
   assert.ok(controller.includes('@GetMapping("/api/portal/{tenantSlug}/payments")'));

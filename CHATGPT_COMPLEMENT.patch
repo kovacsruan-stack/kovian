@@ -1,0 +1,247 @@
+diff --git a/src/lib/api.ts b/src/lib/api.ts
+--- a/src/lib/api.ts
++++ b/src/lib/api.ts
+@@ -11,6 +11,11 @@
+   runWithCriticalLease,
+   type CriticalModuleKind,
+ } from "./criticalOperationsGuard";
++import {
++  buildDesktopSecurityHeaders,
++  isTauriDesktopRuntime,
++  type DesktopBootstrapSession,
++} from "./desktopBridge";
+ 
+ export type WorkspaceMembership = {
+   tenantId: string;
+@@ -365,20 +370,42 @@
+     )));
+ }
+ 
+-export type ApiClientOptions = {
++type ApiClientCommonOptions = {
+   baseUrl?: string;
+-  accessToken: string;
+   signal?: AbortSignal;
+   /** Request timeout in milliseconds. Defaults to 20 seconds. */
+   timeoutMs?: number;
+ };
++
++/**
++ * API authentication is a discriminated choice:
++ * - OIDC requests carry a bearer token.
++ * - Private Tauri requests carry the ephemeral loopback session and anti-replay headers.
++ * A local desktop token must never be sent to a remote API.
++ */
++export type DesktopApiClientOptions = ApiClientCommonOptions & {
++  desktopSession: DesktopBootstrapSession;
++  accessToken?: never;
++};
++
++export type ApiClientOptions = ApiClientCommonOptions & (
++  | { accessToken: string; desktopSession?: never }
++  | DesktopApiClientOptions
++);
++
++export function createDesktopApiOptions(session: DesktopBootstrapSession): DesktopApiClientOptions {
++  return {
++    baseUrl: session.apiBaseUrl,
++    desktopSession: session,
++  };
++}
+ 
+ // In local development, use the same-origin Vite server, which proxies /api to the backend.
+ // Production builds must provide an explicit HTTPS API base URL.
+ const configuredBaseUrl = (import.meta.env.VITE_KOVIAN_API_BASE_URL ?? "").trim()
+   || (import.meta.env.DEV && typeof window !== "undefined" ? window.location.origin : "");
+ 
+-function normalizedBaseUrl(baseUrl?: string): string {
++function normalizedBaseUrl(baseUrl?: string, allowDesktopLoopback = false): string {
+   const value = (baseUrl ?? configuredBaseUrl).trim();
+   if (!value) {
+     throw new Error(
+@@ -403,13 +430,20 @@
+       "Kovian API URL must use HTTP(S) and cannot contain credentials, query parameters or a fragment.",
+     );
+   }
+-  if (!import.meta.env.DEV && parsed.protocol !== "https:") {
++  const isDesktopLoopback =
++    allowDesktopLoopback &&
++    isTauriDesktopRuntime() &&
++    parsed.protocol === "http:" &&
++    parsed.hostname === "127.0.0.1" &&
++    /^\d+$/.test(parsed.port);
++  if (!import.meta.env.DEV && parsed.protocol !== "https:" && !isDesktopLoopback) {
+     throw new Error("Production Kovian builds require an HTTPS API endpoint.");
+   }
+   if (
+     typeof window !== "undefined" &&
+     window.location.protocol === "https:" &&
+-    parsed.protocol !== "https:"
++    parsed.protocol !== "https:" &&
++    !isDesktopLoopback
+   ) {
+     throw new Error("An HTTPS Kovian workspace cannot call an HTTP API endpoint.");
+   }
+@@ -423,6 +457,73 @@
+   const headers = new Headers({ Accept: "application/json" });
+   headers.set("Authorization", `Bearer ${accessToken}`);
+   if (hasBody) headers.set("Content-Type", "application/json");
++  return headers;
++}
++
++function desktopAuthenticationHeaders(
++  session: DesktopBootstrapSession,
++  requestedBaseUrl: string,
++  hasBody: boolean,
++): Headers {
++  if (!isTauriDesktopRuntime()) {
++    throw new Error("A sessão local do KOVIAN só pode ser usada dentro do aplicativo desktop.");
++  }
++  if (
++    session.mode !== "desktop-local" ||
++    session.clientHeader !== "tauri-v2" ||
++    session.loopbackHost !== "127.0.0.1" ||
++    !Number.isInteger(session.port) ||
++    session.port < 1 ||
++    session.port > 65535 ||
++    typeof session.sessionToken !== "string" ||
++    session.sessionToken.length < 32 ||
++    session.sessionToken.length > 256
++  ) {
++    throw new Error("A sessão desktop local está ausente, inválida ou não é compatível com o modo privado.");
++  }
++
++  let sessionUrl: URL;
++  let requestUrl: URL;
++  try {
++    sessionUrl = new URL(session.apiBaseUrl);
++    requestUrl = new URL(requestedBaseUrl);
++  } catch {
++    throw new Error("O endereço da API desktop é inválido.");
++  }
++
++  const isExactLoopbackOrigin = (url: URL): boolean =>
++    url.protocol === "http:" &&
++    url.hostname === "127.0.0.1" &&
++    url.port === String(session.port) &&
++    !url.username &&
++    !url.password &&
++    (url.pathname === "" || url.pathname === "/") &&
++    !url.search &&
++    !url.hash;
++
++  if (!isExactLoopbackOrigin(sessionUrl) || !isExactLoopbackOrigin(requestUrl)) {
++    throw new Error("Por segurança, o token desktop só pode ser enviado ao endpoint loopback configurado pelo Tauri.");
++  }
++  if (sessionUrl.origin !== requestUrl.origin) {
++    throw new Error("O destino da requisição não corresponde à sessão local autenticada.");
++  }
++
++  const headers = new Headers({ Accept: "application/json" });
++  if (hasBody) headers.set("Content-Type", "application/json");
++
++  const desktopHeaders = buildDesktopSecurityHeaders(session.sessionToken);
++  if (
++    desktopHeaders["X-Kovian-Desktop-Token"] !== session.sessionToken ||
++    desktopHeaders["X-Kovian-Desktop-Client"] !== "tauri-v2" ||
++    !desktopHeaders["X-Kovian-Desktop-Timestamp"] ||
++    !desktopHeaders["X-Kovian-Desktop-Nonce"]
++  ) {
++    throw new Error("Não foi possível gerar os cabeçalhos seguros da sessão desktop.");
++  }
++
++  for (const [name, value] of Object.entries(desktopHeaders)) {
++    headers.set(name, value);
++  }
+   return headers;
+ }
+ 
+@@ -442,11 +543,13 @@
+   }
+ 
+   const executeRequest = async (): Promise<T> => {
+-    const baseUrl = normalizedBaseUrl(options.baseUrl);
++    const baseUrl = normalizedBaseUrl(options.desktopSession?.apiBaseUrl ?? options.baseUrl, Boolean(options.desktopSession));
+   const hasBody = options.body !== undefined;
+   // Validate configuration and credentials before the network error boundary so
+   // programmer/configuration errors are not mislabeled as connectivity failures.
+-  const headers = authorizationHeaders(options.accessToken, hasBody);
++  const headers = options.desktopSession
++    ? desktopAuthenticationHeaders(options.desktopSession, baseUrl, hasBody)
++    : authorizationHeaders(options.accessToken, hasBody);
+   let response: Response;
+   const timeoutMs = options.timeoutMs ?? 20_000;
+   if (!Number.isFinite(timeoutMs) || timeoutMs < 1 || timeoutMs > 120_000) {
+@@ -1639,9 +1742,11 @@
+   method: "GET" | "PUT" | "DELETE",
+   file?: File,
+ ): Promise<TenantLogoUpload | Blob | void> {
+-  const baseUrl = normalizedBaseUrl(options.baseUrl);
+-  if (!options.accessToken.trim()) throw new Error("A valid OIDC access token must be provided by the authentication layer.");
+-  const headers = new Headers({ Accept: method === "GET" ? "image/png, image/jpeg" : "application/json", Authorization: `Bearer ${options.accessToken}` });
++  const baseUrl = normalizedBaseUrl(options.desktopSession?.apiBaseUrl ?? options.baseUrl, Boolean(options.desktopSession));
++  const headers = options.desktopSession
++    ? desktopAuthenticationHeaders(options.desktopSession, baseUrl, false)
++    : authorizationHeaders(options.accessToken, false);
++  headers.set("Accept", method === "GET" ? "image/png, image/jpeg" : "application/json");
+   let body: FormData | undefined;
+   if (method === "PUT") {
+     if (!file) throw new Error("Choose a PNG or JPEG logo.");
+diff --git a/apps/api/src/main/java/com/kovian/api/security/SecurityConfig.java b/apps/api/src/main/java/com/kovian/api/security/SecurityConfig.java
+--- a/apps/api/src/main/java/com/kovian/api/security/SecurityConfig.java
++++ b/apps/api/src/main/java/com/kovian/api/security/SecurityConfig.java
+@@ -77,7 +77,12 @@
+                     authorize.requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll();
+                 }
+                 if (desktopLocalAuthEnabled) {
+-                    authorize.requestMatchers("/api/desktop/**", "/api/me/**", "/api/tenants/**", "/api/platform/releases/**").hasAuthority("DESKTOP_LOCAL_OWNER");
++                    // Initial workspace provisioning is authenticated by the same ephemeral
++                    // loopback desktop session; it is never a public/OIDC-bypass endpoint.
++                    authorize.requestMatchers(HttpMethod.POST, "/api/onboarding/workspaces")
++                        .hasAuthority("DESKTOP_LOCAL_OWNER");
++                    authorize.requestMatchers("/api/desktop/**", "/api/me/**", "/api/tenants/**", "/api/platform/releases/**")
++                        .hasAuthority("DESKTOP_LOCAL_OWNER");
+                 }
+                 if (!oidcConfigured) {
+                     // Fail closed until a real OIDC issuer is configured.
+diff --git a/tests/private-desktop-contract.test.mjs b/tests/private-desktop-contract.test.mjs
+--- a/tests/private-desktop-contract.test.mjs
++++ b/tests/private-desktop-contract.test.mjs
+@@ -264,3 +264,37 @@
+   assert.match(bridge, /function getHybridOutboxMetrics/);
+   assert.match(bridge, /function clearInMemoryHybridOutbox/);
+ });
++
++
++test("private desktop API client sends ephemeral credentials only to the exact Tauri loopback endpoint and protects initial workspace provisioning", async () => {
++  const api = await readFile(new URL("../src/lib/api.ts", import.meta.url), "utf8");
++  const bridge = await readFile(new URL("../src/lib/desktopBridge.ts", import.meta.url), "utf8");
++  const security = await readFile(new URL("../apps/api/src/main/java/com/kovian/api/security/SecurityConfig.java", import.meta.url), "utf8");
++  const localProfile = await readFile(new URL("../apps/api/src/main/resources/application-desktop.yml", import.meta.url), "utf8");
++  const authFilter = await readFile(new URL("../apps/api/src/main/java/com/kovian/api/desktop/DesktopLocalAuthenticationFilter.java", import.meta.url), "utf8");
++
++  assert.match(api, /export type DesktopApiClientOptions[\s\S]*desktopSession: DesktopBootstrapSession/);
++  assert.match(api, /accessToken\?: never/);
++  assert.match(api, /export function createDesktopApiOptions/);
++  assert.match(api, /function desktopAuthenticationHeaders\(/);
++  assert.match(api, /session\.mode !== "desktop-local"/);
++  assert.match(api, /session\.clientHeader !== "tauri-v2"/);
++  assert.match(api, /session\.loopbackHost !== "127\.0\.0\.1"/);
++  assert.match(api, /url\.protocol === "http:"/);
++  assert.match(api, /url\.hostname === "127\.0\.0\.1"/);
++  assert.match(api, /sessionUrl\.origin !== requestUrl\.origin/);
++  assert.match(api, /buildDesktopSecurityHeaders\(session\.sessionToken\)/);
++  assert.match(api, /options\.desktopSession[\s\S]*desktopAuthenticationHeaders/);
++  const desktopHeaderBuilder = api.match(/function desktopAuthenticationHeaders\([\s\S]*?\r?\n}\r?\n\r?\nasync function requestJson/);
++  assert.ok(desktopHeaderBuilder, "desktop header builder must remain isolated from the OIDC bearer path");
++  assert.doesNotMatch(desktopHeaderBuilder[0], /Authorization/);
++
++  assert.match(bridge, /"X-Kovian-Desktop-Token": token/);
++  assert.match(bridge, /"X-Kovian-Desktop-Timestamp": epochSeconds/);
++  assert.match(bridge, /"X-Kovian-Desktop-Nonce": nonce/);
++  assert.match(localProfile, /auth:[\s\S]*enabled: \$\{KOVIAN_DESKTOP_AUTH_ENABLED:true\}/);
++  assert.match(authFilter, /path\.startsWith\("\/api\/"\)/);
++
++  assert.match(security, /requestMatchers\(HttpMethod\.POST, "\/api\/onboarding\/workspaces"\)[\s\S]*?hasAuthority\("DESKTOP_LOCAL_OWNER"\)/);
++  assert.doesNotMatch(security, /requestMatchers\([^\n]*\/api\/onboarding\/workspaces[^\n]*\)\.permitAll\(\)/);
++});

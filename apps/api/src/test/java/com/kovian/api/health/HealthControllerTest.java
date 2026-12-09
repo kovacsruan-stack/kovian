@@ -1,8 +1,10 @@
 package com.kovian.api.health;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.http.MediaType.APPLICATION_JSON;
 
 import com.kovian.api.security.SecurityConfig;
 import org.junit.jupiter.api.Test;
@@ -29,6 +31,16 @@ class HealthControllerTest {
     @Test
     void deniesProtectedRoutesUntilOidcIsConfigured() throws Exception {
         mockMvc.perform(get("/api/private"))
+            .andExpect(status().isForbidden());
+    }
+    @Test
+    void deniesUnauthenticatedUpdateTelemetryAndHistory() throws Exception {
+        mockMvc.perform(post("/api/updates/installations")
+                .contentType(APPLICATION_JSON)
+                .content("{}"))
+            .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/api/updates/history").param("tenantId", "00000000-0000-0000-0000-000000000001"))
             .andExpect(status().isForbidden());
     }
 }

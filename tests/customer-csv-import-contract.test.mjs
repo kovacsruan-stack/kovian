@@ -2,10 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-// Import modules from src/lib/csvImport.ts
-// Note: Node can test the logic or parse the file directly, or we can import the compiled or TS file.
-// Let's verify both code content guarantees and contract assertions.
-
 const csvImportCode = readFileSync(new URL("../src/lib/csvImport.ts", import.meta.url), "utf8");
 const csvModalCode = readFileSync(new URL("../src/components/CsvImportModal.tsx", import.meta.url), "utf8");
 const authGateCode = readFileSync(new URL("../src/AuthGate.tsx", import.meta.url), "utf8");
@@ -50,20 +46,15 @@ test("Backend CustomerController exposes /import-csv with tenant isolation, batc
   assert.match(customerControllerCode, /CustomerBatchImportResult/);
 });
 
-test("Workspace and Demo render Importar CSV and Modelo CSV in the customer module outside hidden tabs", () => {
-  // In AuthGate.tsx
-  assert.match(authGateCode, /<FileSpreadsheet\s+size=\{13\}\s*\/>\s*\{t\("Importar CSV",\s*"Import CSV"\)\}/);
-  assert.match(authGateCode, /kovian-modelo-alunos-clientes\.csv/);
-  assert.match(authGateCode, /<CsvImportModal/);
-  // Ensure CsvImportModal is not nested inside data-module="finance"
-  const modalIndex = authGateCode.lastIndexOf('<CsvImportModal');
-  const footnoteIndex = authGateCode.indexOf('live-footnote');
-  assert.ok(modalIndex > footnoteIndex, "CsvImportModal must be rendered at root of LiveWorkspace after footnote, not inside finance");
-
-  // In App.tsx
+test("Demo renders Importar CSV and Modelo CSV in the customer module while LiveWorkspace keeps financial CSV reports", () => {
+  // In App.tsx (DemoDashboard)
   assert.match(appCode, /<FileSpreadsheet\s+size=\{16\}\s*\/>\s*\{t\("Importar CSV",\s*"Import CSV"\)\}/);
   assert.match(appCode, /kovian-modelo-alunos-clientes\.csv/);
   assert.match(appCode, /<CsvImportModal/);
+
+  // In AuthGate.tsx (simplified daily operator view keeps finance CSV exports with formula protection)
+  assert.match(authGateCode, /downloadCsv\(exportName\("kovian-balancete-moedas"/);
+  assert.match(authGateCode, /downloadCsv\(exportName\("kovian-lancamentos"/);
 });
 
 test("CSV duplicate detection independently checks email and phone within file and existing customers", () => {

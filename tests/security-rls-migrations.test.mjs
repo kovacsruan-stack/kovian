@@ -75,6 +75,10 @@ const tenantControllerPaths = [
   '../apps/api/src/main/java/com/kovian/api/tenant/TenantBusinessProfileController.java',
   '../apps/api/src/main/java/com/kovian/api/tenant/TenantOnboardingPreferencesController.java',
   '../apps/api/src/main/java/com/kovian/api/tenant/TenantTeamController.java',
+  '../apps/api/src/main/java/com/kovian/api/tenant/TenantBrandingController.java',
+  '../apps/api/src/main/java/com/kovian/api/kovi/KoviAiAssistantController.java',
+  '../apps/api/src/main/java/com/kovian/api/kovi/KoviToolController.java',
+  '../apps/api/src/main/java/com/kovian/api/trainer/TrainerModuleController.java',
 ].map(path => readFileSync(new URL(path, import.meta.url), 'utf8'));
 
 test('tables without tenant_id derive onboarding preference access through the active tenant membership', () => {
@@ -91,7 +95,14 @@ test('tenant database controllers establish a validated transaction-local RLS co
   assert.match(tenantAspect, /JwtAuthenticationToken/);
   assert.match(tenantAspect, /URI_TEMPLATE_VARIABLES_ATTRIBUTE/);
   assert.match(tenantAspect, /executeForTenant\(jwt, tenantSlug/);
+  for (const path of [
+    '../apps/api/src/main/java/com/kovian/api/tenant/TenantTeamInvitationController.java',
+    '../apps/api/src/main/java/com/kovian/api/billing/SaasBillingController.java',
+    '../apps/api/src/main/java/com/kovian/api/billing/StripeBillingController.java',
+  ]) {
+    assert.match(readFileSync(new URL(path, import.meta.url), 'utf8'), /@(?:com\.kovian\.api\.tenant\.)?TenantScoped/);
+  }
   for (const controller of tenantControllerPaths) {
-    assert.match(controller, /@TenantScoped\s+public class/);
+    assert.match(controller, /@(?:com\.kovian\.api\.tenant\.)?TenantScoped\s+public class/);
   }
 });

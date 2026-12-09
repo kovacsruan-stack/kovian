@@ -61,13 +61,11 @@ test("PlatformAdminController exposes overview, tenants, plans, subscriptions, a
   assert.match(adminController, /At least one active PLATFORM_ADMIN must remain on the platform/);
 });
 
-test("frontend routes /admin/login and /admin, provides password visibility toggle, discreet login link, and preserves customer/company login", () => {
+test("frontend routes /admin/login and /admin, provides password visibility toggle, discreet login link, and preserves company login", () => {
   assert.match(authGate, /currentPath === "\/admin\/login"[\s\S]*?<PlatformAdminLoginPage/);
   assert.match(authGate, /currentPath === "\/admin"[\s\S]*?<PlatformAdminDashboard/);
   assert.match(authGate, /currentPath === "\/login"[\s\S]*?<CompanyLoginPage/);
-  assert.match(authGate, /currentPath === "\/cliente"[\s\S]*?<ClientPortalEntry/);
   assert.match(companyLoginUi, /\/admin\/login/);
-  assert.match(companyLoginUi, /\/cliente/);
   assert.match(adminLoginUi, /showPassword \? "text" : "password"/);
   assert.match(adminLoginUi, /Mostrar senha/);
   assert.match(adminLoginUi, /Ocultar senha/);
@@ -99,7 +97,6 @@ test("platform admin first access supports /api/admin/auth/status, pre-authorize
   assert.match(errorHandler, /DATABASE_UNAVAILABLE/);
   assert.match(viteConfig, /API_UNAVAILABLE/);
 });
-
 
 test("company login never fabricates a real user in browser storage or redirects business accounts into demo", () => {
   assert.doesNotMatch(companyLoginUi, /kovian_active_role|kovian_user_profile|kovian-demo-branding/);

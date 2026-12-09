@@ -63,6 +63,7 @@ public class TenantTeamInvitationController {
     }
 
     @PostMapping("/api/tenants/{tenantSlug}/team/invitations")
+    @TenantScoped
     @org.springframework.web.bind.annotation.ResponseStatus(HttpStatus.CREATED)
     @Transactional
     public InvitationCreatedView create(
@@ -127,6 +128,7 @@ public class TenantTeamInvitationController {
     }
 
     @GetMapping("/api/tenants/{tenantSlug}/team/invitations")
+    @TenantScoped
     @Transactional
     public List<InvitationView> list(
             @CurrentSecurityContext(expression = "authentication") JwtAuthenticationToken authentication,
@@ -149,6 +151,7 @@ public class TenantTeamInvitationController {
     }
 
     @org.springframework.web.bind.annotation.DeleteMapping("/api/tenants/{tenantSlug}/team/invitations/{invitationId}")
+    @TenantScoped
     @org.springframework.web.bind.annotation.ResponseStatus(HttpStatus.NO_CONTENT)
     @Transactional
     public void revoke(

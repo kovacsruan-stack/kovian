@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.kovian.api.tenant.TenantAccessService;
 import com.kovian.api.tenant.TenantAccessService.TenantMembership;
+import com.kovian.api.tenant.TenantScoped;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
@@ -82,6 +83,7 @@ public class StripeBillingController {
     }
 
     @PostMapping({"/checkout", "/checkout-session"})
+    @com.kovian.api.tenant.TenantScoped
     public CheckoutResponse checkout(@PathVariable String tenantSlug, @Valid @RequestBody CheckoutRequest input) {
         requireStripe();
         TenantMembership membership = membership(tenantSlug);
@@ -127,6 +129,7 @@ public class StripeBillingController {
     }
 
     @GetMapping
+    @com.kovian.api.tenant.TenantScoped
     public BillingStatus status(@PathVariable String tenantSlug) {
         TenantMembership membership = membership(tenantSlug);
         return jdbc.query("SELECT plan_code,currency,billing_interval,subscription_status,last_invoice_status,current_period_end,cancel_at_period_end FROM tenant_billing_accounts WHERE tenant_id = ?", rs -> rs.next()
@@ -135,6 +138,7 @@ public class StripeBillingController {
     }
 
     @PostMapping("/portal")
+    @com.kovian.api.tenant.TenantScoped
     public PortalResponse portal(@PathVariable String tenantSlug) {
         requireStripe();
         TenantMembership membership = membership(tenantSlug);

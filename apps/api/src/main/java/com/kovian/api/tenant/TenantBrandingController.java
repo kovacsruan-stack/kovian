@@ -38,6 +38,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @RestController
 @RequestMapping("/api/tenants/{tenantSlug}/branding")
+@TenantScoped
 public class TenantBrandingController {
     private static final String DEFAULT_SHORT_NAME = "KO";
     private static final String DEFAULT_ACCENT_COLOR = "#6B5CE7";

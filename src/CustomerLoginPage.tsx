@@ -12,7 +12,6 @@ import {
   UserCheck,
 } from "lucide-react";
 import { KovianLogo } from "./components/KovianLogo";
-import { CompactLanguageSwitch } from "./components/CompactLanguageSwitch";
 import { useKovianLanguage } from "./lib/i18n";
 import {
   activateCustomerPortalInvitation,
@@ -328,7 +327,6 @@ export function CustomerLoginPage({ onNavigate, initialToken }: CustomerLoginPag
             <ArrowLeft size={14} />
             <span>{t("Voltar", "Back")}</span>
           </button>
-          <CompactLanguageSwitch />
         </div>
 
         {/* Brand Logo and Title */}

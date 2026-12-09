@@ -41,4 +41,16 @@ class SecurityConfigCorsTest {
         assertThrows(IllegalArgumentException.class, () -> securityConfig.apiCorsConfigurationSource("https://app.example.com?next=other"));
         assertThrows(IllegalArgumentException.class, () -> securityConfig.apiCorsConfigurationSource("https://app.example.com#fragment"));
     }
+
+    @Test
+    void acceptsTheTauriWindowsWebviewOriginAsAnExactLocalOrigin() {
+        CorsConfigurationSource source =
+            securityConfig.apiCorsConfigurationSource("http://tauri.localhost");
+        CorsConfiguration configuration = source.getCorsConfiguration(
+            new MockHttpServletRequest("OPTIONS", "/api/desktop/runtime/status")
+        );
+
+        assertEquals(java.util.List.of("http://tauri.localhost"), configuration.getAllowedOrigins());
+        assertFalse(configuration.getAllowCredentials());
+    }
 }

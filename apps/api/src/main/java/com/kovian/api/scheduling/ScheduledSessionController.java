@@ -9,6 +9,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -74,7 +75,7 @@ public class ScheduledSessionController {
         String pattern = query == null ? null : "%" + query + "%";
         return jdbc.query("""
             SELECT s.id, s.service_id, s.title, s.starts_at, s.ends_at, s.capacity, s.status,
-                   COUNT(e.id) FILTER (WHERE e.status IN ('BOOKED', 'ATTENDED')) AS enrolled_count,
+                   COUNT(e.id) FILTER (WHERE e.status IN ('BOOKED', 'ATTENDED', 'NO_SHOW')) AS enrolled_count,
                    COUNT(e.id) FILTER (WHERE e.status = 'WAITLISTED') AS waitlist_count
               FROM scheduled_sessions s
               JOIN services svc ON svc.tenant_id = s.tenant_id AND svc.id = s.service_id
@@ -122,7 +123,7 @@ public class ScheduledSessionController {
               JOIN customers c ON c.tenant_id = e.tenant_id AND c.id = e.customer_id
              WHERE e.tenant_id = ? AND e.session_id = ? AND e.status <> 'CANCELLED'
              ORDER BY CASE e.status WHEN 'BOOKED' THEN 0 WHEN 'ATTENDED' THEN 1
-                                    WHEN 'WAITLISTED' THEN 2 ELSE 3 END,
+                                    WHEN 'NO_SHOW' THEN 2 WHEN 'WAITLISTED' THEN 3 ELSE 4 END,
                       e.created_at, e.id
             """, (rs, row) -> new EnrollmentRosterView(
                 rs.getObject("id", UUID.class),
@@ -225,7 +226,7 @@ public class ScheduledSessionController {
         }
         Integer enrolled = jdbc.queryForObject("""
             SELECT COUNT(*) FROM session_enrollments
-             WHERE tenant_id = ? AND session_id = ? AND status IN ('BOOKED', 'ATTENDED')
+             WHERE tenant_id = ? AND session_id = ? AND status IN ('BOOKED', 'ATTENDED', 'NO_SHOW')
             """, Integer.class, tenant.tenantId(), sessionId);
         String status = enrolled != null && enrolled >= session.capacity() ? "WAITLISTED" : "BOOKED";
         UUID id = UUID.randomUUID();
@@ -299,6 +300,7 @@ public class ScheduledSessionController {
             @PathVariable UUID enrollmentId) {
         TenantMembership tenant = tenantAccess.resolveActiveMembership(authentication, tenantSlug);
         requireSchedulingRole(tenant);
+        lockOpenSession(tenant.tenantId(), sessionId);
         int changed = jdbc.update("""
             UPDATE session_enrollments
                SET status = 'ATTENDED', checked_in_at = now(), updated_at = now()
@@ -325,6 +327,186 @@ public class ScheduledSessionController {
             ), tenant.tenantId(), sessionId, enrollmentId);
     }
 
+    @PostMapping("/{sessionId}/enrollments/{enrollmentId}/attendance")
+    @Transactional
+    public EnrollmentView updateAttendance(
+            @CurrentSecurityContext(expression = "authentication") JwtAuthenticationToken authentication,
+            @PathVariable String tenantSlug,
+            @PathVariable UUID sessionId,
+            @PathVariable UUID enrollmentId,
+            @Valid @RequestBody AttendanceStatusRequest request) {
+        TenantMembership tenant = tenantAccess.resolveActiveMembership(authentication, tenantSlug);
+        requireSchedulingRole(tenant);
+        lockOpenSession(tenant.tenantId(), sessionId);
+        List<String> previousStatuses = jdbc.query(
+            "SELECT status FROM session_enrollments WHERE tenant_id = ? AND session_id = ? AND id = ? FOR UPDATE",
+            (rs, row) -> rs.getString("status"), tenant.tenantId(), sessionId, enrollmentId);
+        if (previousStatuses.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Enrollment not found");
+        }
+        String previous = previousStatuses.get(0);
+        if (!Set.of("BOOKED", "ATTENDED", "NO_SHOW").contains(previous)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "Only enrolled students can have attendance recorded");
+        }
+        applyAttendanceStatus(tenant, enrollmentId, previous, request.status());
+        return findEnrollment(tenant.tenantId(), sessionId, enrollmentId);
+    }
+
+    @PostMapping("/{sessionId}/attendance")
+    @Transactional
+    public AttendanceBatchResult updateAttendanceInBulk(
+            @CurrentSecurityContext(expression = "authentication") JwtAuthenticationToken authentication,
+            @PathVariable String tenantSlug,
+            @PathVariable UUID sessionId,
+            @Valid @RequestBody AttendanceBatchRequest request) {
+        TenantMembership tenant = tenantAccess.resolveActiveMembership(authentication, tenantSlug);
+        requireSchedulingRole(tenant);
+        lockOpenSession(tenant.tenantId(), sessionId);
+
+        Set<UUID> uniqueIds = new java.util.HashSet<>(request.enrollmentIds());
+        if (uniqueIds.size() != request.enrollmentIds().size()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Duplicate enrollment IDs are not allowed");
+        }
+        String placeholders = String.join(",", java.util.Collections.nCopies(uniqueIds.size(), "?"));
+        List<Object> parameters = new java.util.ArrayList<>();
+        parameters.add(request.status());
+        parameters.add(request.status());
+        parameters.add(tenant.tenantId());
+        parameters.add(sessionId);
+        parameters.addAll(uniqueIds);
+        parameters.add(tenant.membershipId());
+        parameters.add(request.status());
+        int updated = jdbc.update(
+            "WITH changed AS (" +
+                " UPDATE session_enrollments SET status = ?, " +
+                "checked_in_at = CASE WHEN ? = 'ATTENDED' THEN now() ELSE NULL END, updated_at = now() " +
+                "WHERE tenant_id = ? AND session_id = ? AND status = 'BOOKED' AND id IN (" + placeholders + ") " +
+                "RETURNING tenant_id, id" +
+                ") INSERT INTO tenant_audit_events " +
+                "(tenant_id, actor_membership_id, action, resource_type, resource_id, metadata) " +
+                "SELECT tenant_id, ?, 'SESSION_ATTENDANCE_UPDATED', 'SESSION_ENROLLMENT', id, " +
+                "jsonb_build_object('from', 'BOOKED', 'to', ?) FROM changed",
+            parameters.toArray());
+        if (updated != uniqueIds.size()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "Bulk attendance can only update pending enrollments belonging to this session");
+        }
+        return new AttendanceBatchResult(updated, request.status());
+    }
+
+    @PostMapping("/{sessionId}/attendance/close")
+    @Transactional
+    public AttendanceCloseResult closeAttendance(
+            @CurrentSecurityContext(expression = "authentication") JwtAuthenticationToken authentication,
+            @PathVariable String tenantSlug,
+            @PathVariable UUID sessionId) {
+        TenantMembership tenant = tenantAccess.resolveActiveMembership(authentication, tenantSlug);
+        requireSchedulingRole(tenant);
+        lockOpenSession(tenant.tenantId(), sessionId);
+
+        int markedAbsent = jdbc.update("""
+            WITH changed AS (
+                UPDATE session_enrollments
+                   SET status = 'NO_SHOW', checked_in_at = NULL, updated_at = now()
+                 WHERE tenant_id = ? AND session_id = ? AND status = 'BOOKED'
+                 RETURNING tenant_id, id
+            )
+            INSERT INTO tenant_audit_events
+                (tenant_id, actor_membership_id, action, resource_type, resource_id, metadata)
+            SELECT tenant_id, ?, 'SESSION_ATTENDANCE_UPDATED', 'SESSION_ENROLLMENT', id,
+                   jsonb_build_object('from', 'BOOKED', 'to', 'NO_SHOW')
+              FROM changed
+            """, tenant.tenantId(), sessionId, tenant.membershipId());
+        int closed = jdbc.update(
+            "UPDATE scheduled_sessions SET status = 'COMPLETED', updated_at = now() " +
+                "WHERE tenant_id = ? AND id = ? AND status = 'SCHEDULED'",
+            tenant.tenantId(), sessionId);
+        if (closed != 1) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Session could not be closed");
+        }
+        jdbc.update("""
+            INSERT INTO tenant_audit_events (tenant_id, actor_membership_id, action, resource_type, resource_id, metadata)
+            VALUES (?, ?, 'SESSION_ATTENDANCE_CLOSED', 'SCHEDULED_SESSION', ?, CAST(? AS jsonb))
+            """, tenant.tenantId(), tenant.membershipId(), sessionId,
+            "{\"markedAbsent\":" + markedAbsent + "}");
+        return new AttendanceCloseResult(findSession(tenant.tenantId(), sessionId), markedAbsent);
+    }
+
+    private void lockOpenSession(UUID tenantId, UUID sessionId) {
+        List<String> statuses = jdbc.query(
+            "SELECT status FROM scheduled_sessions WHERE tenant_id = ? AND id = ? FOR UPDATE",
+            (rs, row) -> rs.getString("status"), tenantId, sessionId);
+        if (statuses.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Session not found");
+        }
+        if (!"SCHEDULED".equals(statuses.get(0))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "Attendance can only be changed while the session is scheduled");
+        }
+    }
+
+    private void applyAttendanceStatus(
+            TenantMembership tenant, UUID enrollmentId, String previous, String target) {
+        if (!Set.of("ATTENDED", "NO_SHOW").contains(target)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported attendance status");
+        }
+        if (previous.equals(target)) return;
+        int updated = jdbc.update("""
+            UPDATE session_enrollments
+               SET status = ?, checked_in_at = CASE WHEN ? = 'ATTENDED'
+                    THEN COALESCE(checked_in_at, now()) ELSE NULL END,
+                   updated_at = now()
+             WHERE tenant_id = ? AND id = ?
+            """, target, target, tenant.tenantId(), enrollmentId);
+        if (updated != 1) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Enrollment attendance changed concurrently");
+        }
+        String metadata = "{\"from\":\"" + previous + "\",\"to\":\"" + target + "\"}";
+        jdbc.update("""
+            INSERT INTO tenant_audit_events (tenant_id, actor_membership_id, action, resource_type, resource_id, metadata)
+            VALUES (?, ?, 'SESSION_ATTENDANCE_UPDATED', 'SESSION_ENROLLMENT', ?, CAST(? AS jsonb))
+            """, tenant.tenantId(), tenant.membershipId(), enrollmentId, metadata);
+    }
+
+    private EnrollmentView findEnrollment(UUID tenantId, UUID sessionId, UUID enrollmentId) {
+        return jdbc.queryForObject("""
+            SELECT id, session_id, customer_id, status, checked_in_at
+              FROM session_enrollments
+             WHERE tenant_id = ? AND session_id = ? AND id = ?
+            """, (rs, row) -> new EnrollmentView(
+                rs.getObject("id", UUID.class),
+                rs.getObject("session_id", UUID.class),
+                rs.getObject("customer_id", UUID.class),
+                rs.getString("status"),
+                rs.getObject("checked_in_at", OffsetDateTime.class)
+            ), tenantId, sessionId, enrollmentId);
+    }
+
+    private SessionView findSession(UUID tenantId, UUID sessionId) {
+        return jdbc.queryForObject("""
+            SELECT s.id, s.service_id, s.title, s.starts_at, s.ends_at, s.capacity, s.status,
+                   COUNT(e.id) FILTER (WHERE e.status IN ('BOOKED', 'ATTENDED', 'NO_SHOW')) AS enrolled_count,
+                   COUNT(e.id) FILTER (WHERE e.status = 'WAITLISTED') AS waitlist_count
+              FROM scheduled_sessions s
+              JOIN services svc ON svc.tenant_id = s.tenant_id AND svc.id = s.service_id
+              LEFT JOIN session_enrollments e
+                ON e.tenant_id = s.tenant_id AND e.session_id = s.id
+             WHERE s.tenant_id = ? AND s.id = ?
+             GROUP BY s.id, svc.name
+            """, (rs, row) -> new SessionView(
+                rs.getObject("id", UUID.class),
+                rs.getObject("service_id", UUID.class),
+                rs.getString("title"),
+                rs.getObject("starts_at", OffsetDateTime.class),
+                rs.getObject("ends_at", OffsetDateTime.class),
+                rs.getInt("capacity"),
+                rs.getString("status"),
+                rs.getInt("enrolled_count"),
+                rs.getInt("waitlist_count")
+            ), tenantId, sessionId);
+    }
+
     private static void requireSchedulingRole(TenantMembership tenant) {
         if (!Set.of("OWNER", "ADMIN", "MANAGER", "STAFF").contains(tenant.role())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Staff role is required for scheduling operations");
@@ -343,6 +525,19 @@ public class ScheduledSessionController {
     ) {}
 
     public record EnrollmentRequest(@NotNull UUID customerId) {}
+
+    public record AttendanceStatusRequest(
+        @NotBlank @Pattern(regexp = "ATTENDED|NO_SHOW") String status
+    ) {}
+
+    public record AttendanceBatchRequest(
+        @NotNull @Size(min = 1, max = 500) List<@NotNull UUID> enrollmentIds,
+        @NotBlank @Pattern(regexp = "ATTENDED|NO_SHOW") String status
+    ) {}
+
+    public record AttendanceBatchResult(int updatedCount, String status) {}
+
+    public record AttendanceCloseResult(SessionView session, int markedAbsent) {}
 
     public record SessionView(
         UUID id, UUID serviceId, String title, OffsetDateTime startsAt, OffsetDateTime endsAt,

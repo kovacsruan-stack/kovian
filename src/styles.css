@@ -115,7 +115,7 @@ td small{display:block;color:#667085;font-size:9px;margin-top:5px}
 .live-content[data-active-area="services"] [data-module]:not([data-module="services"]),
 .live-content[data-active-area="plans"] [data-module]:not([data-module="plans"]),
 .live-content[data-active-area="finance"] [data-module]:not([data-module="finance"]),
-.live-content[data-active-area="management"] [data-module]:not([data-module="management"]){display:none!important}
+.live-content[data-active-area="management"] [data-module]:not([data-module="management"]):not([data-module="services"]):not([data-module="plans"]){display:none!important}
 .live-content[data-active-area="finance"] [data-module="finance"]{grid-column:1/-1}
 @media(max-width:700px){.live-module-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.live-module-nav button{justify-content:flex-start;padding:10px 8px;font-size:11px}}
 .live-content[data-active-area]:not([data-active-area="overview"]) .live-metrics{display:none}
@@ -2826,3 +2826,1297 @@ td small{display:block;color:#667085;font-size:9px;margin-top:5px}
 }
 
 .live-content[data-active-area="trainer"] [data-module]:not([data-module="trainer"]){display:none!important}
+
+
+/* Simplified daily workspace: no utility framework required. */
+.my-day-panel{display:grid;gap:16px;min-width:0}
+.my-day-heading{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.my-day-heading h2{margin:0;font-size:19px;letter-spacing:-.03em;color:#242a38}
+.my-day-heading .auth-eyebrow{margin:0 0 5px}
+.my-day-heading .live-help-note{margin-top:5px!important}
+.my-day-heading>.secondary-button{display:flex;align-items:center;gap:7px;min-height:40px}
+.my-day-metrics{margin:0}
+.my-day-content{margin-top:0}
+.my-day-content .live-panel-title h2{display:flex;align-items:center;gap:8px}
+.my-day-content .live-panel-title p{margin:5px 0 0}
+.my-day-bookings{margin-top:4px}
+.my-day-booking{display:grid!important;grid-template-columns:72px minmax(0,1fr) auto;align-items:center!important;gap:12px!important;padding:14px 0!important}
+.my-day-booking-time{display:grid;gap:3px;justify-items:center;padding:9px 6px;border:1px solid #e8ebf1;border-radius:10px;background:#f8fafc}
+.my-day-booking-time strong{font-size:15px;color:#202938;font-variant-numeric:tabular-nums}
+.my-day-booking-time small{font-size:10px;color:#667085}
+.my-day-booking-details{display:grid;gap:4px;min-width:0}
+.my-day-booking-details strong{font-size:13px;color:#252b39}
+.my-day-booking-details small{font-size:11px;color:#667085;overflow-wrap:anywhere}
+.my-day-status{padding:5px 8px;border-radius:7px;background:#f1f2f8;color:#555d73;font-size:10px;font-weight:700;white-space:nowrap}
+.my-day-status.status-confirmed{background:#eaf8f1;color:#23845a}
+.my-day-status.status-pending{background:#fff7e8;color:#9b6c1d}
+.my-day-status.status-completed{background:#eaf8f1;color:#23845a}
+.my-day-status.status-no_show{background:#fff0f0;color:#a63838}
+.my-day-status.status-cancelled{background:#f1f2f5;color:#667085}
+.my-day-attendance-actions{grid-column:2/-1;justify-content:flex-start;margin-top:0}
+.my-day-attendance-actions button{display:flex;align-items:center;gap:6px;min-height:34px;padding:7px 10px;font-size:11px}
+.my-day-ai{display:grid;align-content:start;gap:12px}
+.my-day-ai .live-panel-title{margin-bottom:0}
+.my-day-ai .live-panel-title h2{display:flex;align-items:center;gap:7px}
+.my-day-ai-prompts{display:grid;gap:7px}
+.my-day-ai-prompts .secondary-button{justify-content:flex-start;text-align:left;min-height:36px;font-size:11px}
+.my-day-ai-response{padding:12px;border:1px solid #dcebe5;border-radius:10px;background:#f7fbf9;color:#34483e}
+.my-day-ai-response small{font-size:10px;color:#667085}
+.my-day-ai-response p{margin:6px 0 0;font-size:12px;line-height:1.65;white-space:pre-wrap}
+.my-day-ai-form{display:flex;gap:8px;align-items:center;padding-top:10px;border-top:1px solid #eff0f5}
+.my-day-ai-form input{flex:1;min-width:0;padding:10px 11px;border:1px solid #dfe2eb;border-radius:9px;font:inherit;font-size:12px}
+.my-day-ai-form button{display:flex;align-items:center;gap:6px;min-height:38px}
+.my-day-messages>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;list-style:none;font-size:13px;font-weight:700}
+.my-day-messages>summary::-webkit-details-marker{display:none}
+.my-day-messages>summary>span{display:flex;align-items:center;gap:8px}
+.my-day-messages>summary>small{font-size:10px;color:#667085;font-weight:400}
+.my-day-messages[open]>summary{margin-bottom:12px}
+.my-day-message{display:grid;gap:10px}
+.my-day-message>div:first-child{display:grid;gap:4px}
+.my-day-message>div:first-child strong{font-size:12px}
+.my-day-message>div:first-child small{font-size:10px;color:#667085}
+.my-day-message p{margin:0;font-size:11px;line-height:1.6;color:#5d6576}
+.my-day-message button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:34px}
+.my-day-shortcuts{display:flex;gap:8px;flex-wrap:wrap}
+.my-day-shortcuts button{display:flex;align-items:center;gap:7px;min-height:38px}
+.live-empty-state{display:grid;justify-items:center;gap:8px;padding:30px 12px;text-align:center;color:#667085}
+.live-empty-state strong{color:#2e3442;font-size:13px}
+.live-empty-state p{margin:0;font-size:11px}
+.live-empty-state button{margin-top:5px}
+.live-settings-integrations{margin:16px 0}
+.live-settings-integrations>summary{cursor:pointer;font-weight:700}
+.live-actions [aria-pressed="true"]{background:#e6fbf4;border-color:#c8ebdf;color:#006b5b}
+.my-day-panel .is-spinning{animation:kovian-refresh-spin .8s linear infinite}
+@keyframes kovian-refresh-spin{to{transform:rotate(360deg)}}
+@media(max-width:700px){
+  .my-day-heading{align-items:flex-start}
+  .my-day-heading>.secondary-button{flex-shrink:0}
+  .my-day-booking{grid-template-columns:62px minmax(0,1fr);gap:9px!important}
+  .my-day-booking>.my-day-status{grid-column:2;justify-self:start}
+  .my-day-attendance-actions{grid-column:2}
+  .my-day-messages>summary{align-items:flex-start;flex-direction:column}
+  .my-day-ai-form{align-items:stretch;flex-direction:column}
+  .my-day-ai-form button{justify-content:center;width:100%}
+  .my-day-shortcuts{display:grid;grid-template-columns:1fr}
+  .my-day-shortcuts button{justify-content:space-between}
+}
+
+
+/* Hide engineering diagnostics from routine training workflows. */
+.live-content[data-active-area="trainer"] [data-module-section="integration-status"],
+.live-content[data-active-area="trainer"] [data-module-section="mfit-operations"],
+.live-content[data-active-area="trainer"] [data-module-section="mcp-central-legacy"],
+.live-content[data-active-area="trainer"] [data-module-section="smart-nutrition"],
+.live-content[data-active-area="trainer"] [data-module-section="exercise-catalog"],
+.live-content[data-active-area="trainer"] [data-module-section="mfit-capability-map"],
+.live-content[data-active-area="trainer"] [data-module-section="kovian-auto-update"],
+.live-content[data-active-area="trainer"] [data-module-action="mfit-preview"]{display:none!important}
+
+
+.live-content[data-active-area="trainer"] [data-module-section="ai-technical-dashboard"]{display:none!important}
+
+/* ==========================================================================
+   STUDIO RK - MODERN FITNESS THEME & DASHBOARD SYSTEM
+   ========================================================================== */
+
+.studio-app-shell {
+  display: flex;
+  min-height: 100vh;
+  background-color: #0B0F19;
+  color: #F3F4F6;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  overflow-x: hidden;
+}
+
+.studio-app-shell .live-module-nav {
+  display: none !important;
+}
+
+.studio-app-shell .live-header {
+  display: none !important;
+}
+
+.studio-main-viewport {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: #0B0F19;
+}
+
+.studio-main-viewport .live-shell {
+  flex: 1;
+  padding: 24px 32px;
+  max-width: 1440px;
+  width: 100%;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+/* Studio Sidebar */
+.studio-sidebar {
+  width: 250px;
+  min-width: 250px;
+  background-color: #111827;
+  border-right: 1px solid #1F2937;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.studio-sidebar-brand {
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid #1F2937;
+}
+
+.rk-avatar-badge {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #7C3AED 0%, #4F46E5 100%);
+  color: #FFFFFF;
+  font-weight: 800;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 12px rgba(124, 58, 237, 0.4);
+}
+
+.studio-brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.studio-brand-text strong {
+  font-size: 16px;
+  font-weight: 700;
+  color: #F9FAFB;
+}
+
+.studio-brand-text small {
+  font-size: 11px;
+  color: #9CA3AF;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.studio-sidebar-close {
+  display: none;
+  background: transparent;
+  border: none;
+  color: #9CA3AF;
+  cursor: pointer;
+  margin-left: auto;
+}
+
+.studio-nav-list {
+  flex: 1;
+  list-style: none;
+  padding: 16px 12px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-y: auto;
+}
+
+.studio-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  color: #9CA3AF;
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease-in-out;
+  text-align: left;
+}
+
+.studio-nav-item:hover {
+  background: #1F2937;
+  color: #F3F4F6;
+}
+
+.studio-nav-item.is-active {
+  background: #7C3AED;
+  color: #FFFFFF;
+  font-weight: 600;
+  box-shadow: 0 4px 14px rgba(124, 58, 237, 0.35);
+}
+
+.studio-nav-badge {
+  margin-left: auto;
+  background: #EF4444;
+  color: #FFFFFF;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 10px;
+}
+
+.studio-sidebar-footer {
+  padding: 16px;
+  border-top: 1px solid #1F2937;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.studio-user-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  background: #1F2937;
+  border-radius: 10px;
+}
+
+.studio-user-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #374151;
+  color: #D1D5DB;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.studio-user-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.studio-user-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #F9FAFB;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.studio-user-role {
+  font-size: 10.5px;
+  color: #9CA3AF;
+}
+
+.studio-signout-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid #374151;
+  background: transparent;
+  color: #9CA3AF;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease-in-out;
+}
+
+.studio-signout-btn:hover {
+  background: #EF4444;
+  border-color: #EF4444;
+  color: #FFFFFF;
+}
+
+/* Studio TopBar */
+.studio-topbar {
+  height: 64px;
+  background-color: #111827;
+  border-bottom: 1px solid #1F2937;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 32px;
+  gap: 16px;
+}
+
+.studio-mobile-toggle {
+  display: none;
+  background: transparent;
+  border: none;
+  color: #9CA3AF;
+  cursor: pointer;
+}
+
+.studio-search-wrap {
+  position: relative;
+  max-width: 420px;
+  width: 100%;
+}
+
+.studio-search-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #6B7280;
+  pointer-events: none;
+}
+
+.studio-search-input {
+  width: 100%;
+  background: #1F2937;
+  border: 1px solid #374151;
+  border-radius: 10px;
+  padding: 8px 14px 8px 38px;
+  color: #F3F4F6;
+  font-size: 13px;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.studio-search-input:focus {
+  border-color: #7C3AED;
+}
+
+.studio-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.studio-notifications-wrap {
+  position: relative;
+}
+
+.studio-icon-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: #1F2937;
+  border: 1px solid #374151;
+  color: #9CA3AF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  position: relative;
+}
+
+.studio-icon-btn:hover {
+  background: #374151;
+  color: #F3F4F6;
+}
+
+.studio-notif-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  background: #7C3AED;
+  color: #FFFFFF;
+  font-size: 9px;
+  font-weight: 700;
+  padding: 2px 5px;
+  border-radius: 10px;
+}
+
+.studio-notif-dropdown {
+  position: absolute;
+  top: 48px;
+  right: 0;
+  width: 300px;
+  background: #1F2937;
+  border: 1px solid #374151;
+  border-radius: 12px;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+  z-index: 200;
+  overflow: hidden;
+}
+
+.studio-notif-header {
+  padding: 12px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  border-bottom: 1px solid #374151;
+  color: #F9FAFB;
+}
+
+.studio-notif-item {
+  padding: 12px 16px;
+  border-bottom: 1px solid #283548;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.studio-notif-title {
+  font-size: 12px;
+  color: #E5E7EB;
+}
+
+.studio-notif-time {
+  font-size: 10px;
+  color: #9CA3AF;
+}
+
+.studio-status-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  color: #10B981;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #10B981;
+  box-shadow: 0 0 8px #10B981;
+}
+
+.studio-action-dropdown-wrap {
+  position: relative;
+}
+
+.studio-quick-action-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #7C3AED;
+  color: #FFFFFF;
+  border: none;
+  padding: 9px 16px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(124, 58, 237, 0.35);
+  transition: all 0.15s ease-in-out;
+}
+
+.studio-quick-action-btn:hover {
+  background: #6D28D9;
+}
+
+.studio-action-menu {
+  position: absolute;
+  top: 48px;
+  right: 0;
+  width: 250px;
+  background: #1F2937;
+  border: 1px solid #374151;
+  border-radius: 12px;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+  z-index: 200;
+  padding: 6px;
+}
+
+.studio-action-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: none;
+  background: transparent;
+  color: #F3F4F6;
+  border-radius: 8px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.studio-action-item:hover {
+  background: #374151;
+}
+
+.action-icon {
+  font-size: 16px;
+}
+
+.action-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.action-desc {
+  display: block;
+  font-size: 11px;
+  color: #9CA3AF;
+}
+
+/* Dashboard Root */
+.fitness-dashboard-root {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.fitness-greeting-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #131B2E;
+  border: 1px solid #1E293B;
+  border-radius: 16px;
+  padding: 20px 24px;
+}
+
+.greeting-avatar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.greeting-text h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: #F9FAFB;
+}
+
+.greeting-text p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #9CA3AF;
+}
+
+.fitness-refresh-btn {
+  background: #1F2937;
+  border: 1px solid #374151;
+  color: #9CA3AF;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.fitness-refresh-btn:hover {
+  color: #F3F4F6;
+  background: #374151;
+}
+
+/* 4 KPI Top Cards */
+.fitness-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+}
+
+.fitness-kpi-card {
+  background: #131B2E;
+  border: 1px solid #1E293B;
+  border-radius: 16px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  position: relative;
+  overflow: hidden;
+}
+
+.kpi-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.kpi-icon-wrap {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.kpi-card-purple .kpi-icon-wrap { background: rgba(124, 58, 237, 0.15); color: #A78BFA; }
+.kpi-card-green .kpi-icon-wrap { background: rgba(16, 185, 129, 0.15); color: #34D399; }
+.kpi-card-amber .kpi-icon-wrap { background: rgba(245, 158, 11, 0.15); color: #FBBF24; }
+.kpi-card-blue .kpi-icon-wrap { background: rgba(59, 130, 246, 0.15); color: #60A5FA; }
+
+.kpi-badge-trend {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 12px;
+}
+
+.kpi-badge-trend.positive {
+  background: rgba(16, 185, 129, 0.15);
+  color: #10B981;
+}
+
+.kpi-badge-trend.neutral {
+  background: rgba(59, 130, 246, 0.15);
+  color: #3B82F6;
+}
+
+.kpi-body {
+  display: flex;
+  flex-direction: column;
+}
+
+.kpi-value {
+  font-size: 26px;
+  font-weight: 800;
+  color: #F9FAFB;
+  line-height: 1.1;
+}
+
+.kpi-label {
+  font-size: 13px;
+  color: #9CA3AF;
+  margin-top: 4px;
+}
+
+.kpi-breakdown {
+  font-size: 11px;
+  color: #9CA3AF;
+  margin-top: 6px;
+}
+
+.kpi-sparkline {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 24px;
+  margin-top: 8px;
+}
+
+.kpi-sparkline span {
+  flex: 1;
+  background: #7C3AED;
+  opacity: 0.7;
+  border-radius: 2px;
+}
+
+.kpi-mini-bar-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 28px;
+  margin-top: 8px;
+}
+
+.mini-bar {
+  flex: 1;
+  background: rgba(245, 158, 11, 0.5);
+  border-radius: 2px;
+}
+
+.mini-bar.highlight {
+  background: #F59E0B;
+}
+
+.kpi-progress-track {
+  height: 6px;
+  background: #1F2937;
+  border-radius: 4px;
+  margin-top: 10px;
+  overflow: hidden;
+}
+
+.kpi-progress-fill {
+  height: 100%;
+  border-radius: 4px;
+}
+
+.kpi-card-blue .kpi-progress-fill { background: #3B82F6; }
+
+/* Middle Section */
+.fitness-middle-section {
+  display: grid;
+  grid-template-columns: 65% calc(35% - 20px);
+  gap: 20px;
+}
+
+.fitness-agenda-card {
+  background: #131B2E;
+  border: 1px solid #1E293B;
+  border-radius: 16px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.fitness-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.fitness-card-header h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #F9FAFB;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.badge-live-count {
+  font-size: 11px;
+  font-weight: 700;
+  background: #7C3AED;
+  color: #FFFFFF;
+  padding: 2px 8px;
+  border-radius: 10px;
+}
+
+.fitness-card-action {
+  background: transparent;
+  border: none;
+  color: #A78BFA;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.fitness-card-action:hover {
+  text-decoration: underline;
+}
+
+.agenda-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.agenda-item {
+  display: flex;
+  align-items: center;
+  background: #172036;
+  border: 1px solid #1F2937;
+  border-radius: 12px;
+  padding: 14px 18px;
+  gap: 16px;
+}
+
+.agenda-time-column {
+  display: flex;
+  flex-direction: column;
+  min-width: 68px;
+}
+
+.agenda-time {
+  font-size: 14px;
+  font-weight: 700;
+  color: #F9FAFB;
+}
+
+.agenda-duration {
+  font-size: 11px;
+  color: #9CA3AF;
+}
+
+.agenda-info-column {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.agenda-student-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.student-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #F9FAFB;
+}
+
+.student-modality-badge {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 6px;
+}
+
+.modality-kids { background: rgba(236, 72, 153, 0.15); color: #F472B6; }
+.modality-funcional { background: rgba(124, 58, 237, 0.15); color: #A78BFA; }
+.modality-online { background: rgba(59, 130, 246, 0.15); color: #60A5FA; }
+.modality-presencial { background: rgba(16, 185, 129, 0.15); color: #34D399; }
+
+.agenda-service {
+  font-size: 12px;
+  color: #9CA3AF;
+}
+
+.agenda-notes {
+  font-size: 11px;
+  color: #6B7280;
+  font-style: italic;
+}
+
+.agenda-actions-column {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-attendance-present {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(16, 185, 129, 0.15);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  color: #10B981;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-attendance-present:hover {
+  background: #10B981;
+  color: #FFFFFF;
+}
+
+.btn-attendance-absent {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(239, 68, 68, 0.15);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  color: #EF4444;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-attendance-absent:hover {
+  background: #EF4444;
+  color: #FFFFFF;
+}
+
+.badge-status-completed {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #10B981;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.badge-status-missed {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #EF4444;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.agenda-empty-state {
+  text-align: center;
+  padding: 32px 16px;
+  color: #9CA3AF;
+  font-size: 13px;
+}
+
+/* Motivational Card */
+.fitness-motivational-card {
+  background: linear-gradient(145deg, #161F38 0%, #1A1838 100%);
+  border: 1px solid #2A2A50;
+  border-radius: 16px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.motivation-trophy-icon {
+  font-size: 32px;
+  margin-bottom: 12px;
+}
+
+.motivation-meta-tag {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #F59E0B;
+}
+
+.motivation-title {
+  margin: 6px 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: #F9FAFB;
+}
+
+.motivation-body {
+  font-size: 13px;
+  color: #9CA3AF;
+  line-height: 1.5;
+  margin: 0 0 16px;
+}
+
+.motivation-progress-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.motivation-numbers {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #D1D5DB;
+  font-weight: 600;
+}
+
+.motivation-link-btn {
+  background: transparent;
+  border: none;
+  color: #F59E0B;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+}
+
+.motivation-link-btn:hover {
+  text-decoration: underline;
+}
+
+/* Lower 3 Cards Grid */
+.fitness-lower-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+
+.fitness-sub-card {
+  background: #131B2E;
+  border: 1px solid #1E293B;
+  border-radius: 16px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.stat-highlight-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.stat-big-number {
+  font-size: 32px;
+  font-weight: 800;
+  color: #F9FAFB;
+}
+
+.stat-badge-trend {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 10px;
+}
+
+.stat-badge-trend.positive {
+  background: rgba(16, 185, 129, 0.15);
+  color: #10B981;
+}
+
+.mini-histogram {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  height: 50px;
+  padding: 6px 0;
+}
+
+.histogram-bar {
+  flex: 1;
+  background: #374151;
+  border-radius: 3px;
+  transition: all 0.2s ease;
+}
+
+.histogram-bar.active {
+  background: #7C3AED;
+}
+
+.card-footnote {
+  font-size: 11.5px;
+  color: #9CA3AF;
+  margin: 0;
+}
+
+.chart-placeholder-wrap {
+  height: 80px;
+  display: flex;
+  align-items: center;
+}
+
+.faturamento-graph-svg {
+  width: 100%;
+  height: 100%;
+}
+
+.action-items-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.action-list-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: #172036;
+  border: 1px solid #1F2937;
+  border-radius: 10px;
+  color: #F3F4F6;
+  font-size: 12.5px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.action-list-item:hover {
+  background: #1F2937;
+  border-color: #374151;
+}
+
+.action-item-icon {
+  color: #F59E0B;
+}
+
+.action-item-content {
+  flex: 1;
+}
+
+/* Bottom Assistant Banner */
+.fitness-assistant-banner {
+  background: linear-gradient(90deg, #4C1D95 0%, #6D28D9 100%);
+  border-radius: 16px;
+  padding: 20px 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0 8px 24px rgba(109, 40, 217, 0.3);
+}
+
+.assistant-banner-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.assistant-rocket-icon {
+  font-size: 28px;
+}
+
+.assistant-banner-text h4 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #FFFFFF;
+}
+
+.assistant-banner-text p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #DDD6FE;
+}
+
+.assistant-cta-btn {
+  background: #FFFFFF;
+  color: #6D28D9;
+  border: none;
+  border-radius: 10px;
+  padding: 10px 20px;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+  transition: all 0.15s ease-in-out;
+}
+
+.assistant-cta-btn:hover {
+  background: #F3F4F6;
+  transform: translateY(-1px);
+}
+
+/* Nutrition, Assessments, Reports, Messages Module Styling */
+.nutrition-crn-badge {
+  margin-top: 6px;
+}
+
+.badge-crn-approved {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #10B981;
+  background: rgba(16, 185, 129, 0.12);
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+
+.badge-crn-pending {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #F59E0B;
+  background: rgba(245, 158, 11, 0.12);
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+
+/* Scoped module visibility */
+.live-content[data-active-area="assessments"] [data-module]:not([data-module="assessments"]),
+.live-content[data-active-area="nutrition"] [data-module]:not([data-module="nutrition"]),
+.live-content[data-active-area="reports"] [data-module]:not([data-module="reports"]),
+.live-content[data-active-area="messages"] [data-module]:not([data-module="messages"]) {
+  display: none !important;
+}
+
+/* Responsive adjustments */
+@media (max-width: 1024px) {
+  .fitness-kpi-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .fitness-middle-section {
+    grid-template-columns: 1fr;
+  }
+  .fitness-lower-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 900px) {
+  .studio-sidebar {
+    position: fixed;
+    left: -260px;
+    top: 0;
+    bottom: 0;
+    transition: left 0.25s ease;
+  }
+  .studio-sidebar.is-open {
+    left: 0;
+  }
+  .studio-sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    z-index: 99;
+  }
+  .studio-sidebar-close {
+    display: block;
+  }
+  .studio-mobile-toggle {
+    display: block;
+  }
+  .studio-topbar {
+    padding: 0 16px;
+  }
+  .studio-main-viewport .live-shell {
+    padding: 16px;
+  }
+}
+
+
+/* Group-session attendance call */
+.session-attendance-card{grid-template-columns:minmax(0,1fr);gap:12px}
+.session-attendance-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;min-width:0}
+.session-attendance-heading>div{min-width:0;display:grid;gap:5px}
+.session-attendance-heading small{color:#667085}
+.session-attendance-session-status,.session-attendance-status{display:inline-flex;align-items:center;width:max-content;border-radius:999px;padding:4px 9px;font-size:11px;font-weight:700;background:#f2f4f7;color:#475467}
+.session-attendance-session-status.is-completed{background:#ecfdf3;color:#027a48}
+.session-attendance-session-status.is-cancelled{background:#fef3f2;color:#b42318}
+.session-attendance-summary{display:flex;flex-wrap:wrap;gap:8px 14px;color:#667085;font-size:12px}
+.session-attendance-summary span{display:inline-flex;align-items:center;gap:5px}
+.session-attendance-summary .is-present{color:#027a48}
+.session-attendance-summary .is-absent{color:#b42318}
+.session-attendance-summary .is-pending{color:#9a6700}
+.session-attendance-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.session-attendance-actions button,.session-attendance-student-actions button,.session-attendance-cancel{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:34px;padding:7px 10px;border:1px solid #d0d5dd;border-radius:8px;background:#fff;color:#344054;font-size:12px;font-weight:650;cursor:pointer}
+.session-attendance-actions button:disabled,.session-attendance-student-actions button:disabled,.session-attendance-cancel:disabled{opacity:.55;cursor:not-allowed}
+.session-attendance-actions .attendance-bulk-present{border-color:#abefc6;background:#ecfdf3;color:#027a48}
+.session-attendance-actions .attendance-bulk-absent{border-color:#fecdca;background:#fef3f2;color:#b42318}
+.session-attendance-actions .attendance-close-button{border-color:#16845b;background:#16845b;color:#fff}
+.attendance-closed-note{font-size:12px;font-weight:700;color:#027a48}
+.session-attendance-roster{display:grid;gap:12px;padding-top:12px;border-top:1px solid #eaecf0}
+.session-attendance-enroll{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,1fr) auto;gap:8px;align-items:end}
+.session-attendance-enroll label{font-size:12px;font-weight:650;color:#475467}
+.session-attendance-enroll select{width:100%;min-height:36px;padding:7px 9px;border:1px solid #d0d5dd;border-radius:8px;background:#fff}
+.session-attendance-list{display:grid;gap:8px;list-style:none;margin:0;padding:0}
+.session-attendance-student{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #f2f4f7}
+.session-attendance-student-info{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0}
+.session-attendance-student-info strong{font-size:13px;color:#101828}
+.session-attendance-status.is-attended{background:#ecfdf3;color:#027a48}
+.session-attendance-status.is-no_show{background:#fef3f2;color:#b42318}
+.session-attendance-status.is-booked{background:#fffaeb;color:#b54708}
+.session-attendance-status.is-waitlisted{background:#eff8ff;color:#175cd3}
+.session-attendance-student-actions{display:flex;flex-wrap:wrap;gap:6px}
+.session-attendance-student-actions button{min-height:30px;padding:5px 8px;font-size:11px}
+.session-attendance-student-actions button:first-child.is-selected{border-color:#abefc6;background:#ecfdf3;color:#027a48}
+.session-attendance-student-actions button:last-child.is-selected{border-color:#fecdca;background:#fef3f2;color:#b42318}
+.session-attendance-cancel{min-height:30px;padding:5px 8px;font-size:11px;color:#b42318}
+@media(max-width:640px){.session-attendance-enroll{grid-template-columns:1fr}.session-attendance-student{align-items:flex-start;flex-direction:column}.session-attendance-student-actions{width:100%}.session-attendance-student-actions button{flex:1}.session-attendance-heading{flex-direction:column}}
+
+/* Receivables overview inspired by practical trainer workflows. */
+.receivables-overview{margin:0 0 22px;padding:20px;min-width:0}
+.receivables-overview-header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:16px}
+.receivables-overview-header h3{margin:0;font-size:18px;color:var(--text-primary,#17251f)}
+.receivables-overview-header p{margin:6px 0 0;color:var(--text-secondary,#667085);font-size:13px}
+.receivables-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.receivables-summary>div{display:flex;flex-direction:column;gap:5px;padding:14px;border:1px solid var(--border-color,#e5e7eb);border-radius:12px;min-width:0}
+.receivables-summary span,.receivables-summary small{font-size:12px;color:var(--text-secondary,#667085)}
+.receivables-summary strong{font-size:21px;overflow-wrap:anywhere;color:var(--text-primary,#17251f)}
+.receivables-summary .is-overdue strong{color:#b42318}
+.receivables-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:0}
+.receivables-list li{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:13px 0;border-top:1px solid var(--border-color,#e5e7eb)}
+.receivable-details{display:flex;flex-direction:column;gap:4px;min-width:0}
+.receivable-details strong{font-size:14px;color:var(--text-primary,#17251f)}
+.receivable-details span,.receivable-details small{font-size:12px;color:var(--text-secondary,#667085);overflow-wrap:anywhere}
+.receivable-details small{color:#b42318}
+.receivable-actions{display:flex;flex-direction:column;align-items:flex-end;gap:8px;flex-shrink:0}
+.receivable-actions>strong{font-size:14px}
+.receivable-actions button{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--border-color,#d0d5dd);border-radius:9px;padding:8px 10px;background:transparent;color:var(--text-primary,#17251f);font:inherit;font-size:12px;cursor:pointer}
+.receivable-actions button:hover{background:var(--surface-hover,#f3f4f6)}
+.receivables-empty,.receivables-footnote{font-size:12px;color:var(--text-secondary,#667085);margin:10px 0 0}
+@media(max-width:600px){.receivables-overview{padding:15px}.receivables-overview-header{flex-direction:column}.receivables-summary strong{font-size:18px}.receivables-list li{align-items:flex-start;gap:10px}.receivable-actions button{max-width:145px;text-align:center}}

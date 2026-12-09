@@ -3,13 +3,17 @@ import { useCallback, useEffect } from "react";
 export type KovianLanguage = "pt" | "en";
 export type KovianLocale = "pt-BR" | "en-US" | "en-GB" | "en-CA";
 
+function resolveLanguage(locale: KovianLocale): KovianLanguage {
+  return locale.startsWith("en") ? "en" : "pt";
+}
+
 export function useKovianLanguage() {
   const locale: KovianLocale = "pt-BR";
   const language: KovianLanguage = "pt";
 
   useEffect(() => {
     if (typeof document !== "undefined") document.documentElement.lang = locale;
-  }, []);
+  }, [locale]);
 
   // The first release is intentionally Brazilian Portuguese only.
   const changeLocale = useCallback((_next: KovianLocale) => undefined, []);
@@ -40,5 +44,15 @@ export function useKovianLanguage() {
     return new Intl.DateTimeFormat(locale, options).format(date);
   }, []);
 
-  return { language, locale, changeLanguage, changeLocale, t, formatMoney, formatNumber, formatDateTime, formatDate } as const;
+  return {
+    language: language as KovianLanguage,
+    locale: locale as KovianLocale,
+    changeLanguage,
+    changeLocale,
+    t,
+    formatMoney,
+    formatNumber,
+    formatDateTime,
+    formatDate,
+  } as const;
 }

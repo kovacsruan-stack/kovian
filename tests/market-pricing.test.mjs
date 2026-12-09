@@ -7,7 +7,6 @@ const landing = readFileSync(new URL("../src/LandingPage.tsx", import.meta.url),
 const controller = readFileSync(new URL("../apps/api/src/main/java/com/kovian/api/publicapi/PublicRegionController.java", import.meta.url), "utf8");
 const security = readFileSync(new URL("../apps/api/src/main/java/com/kovian/api/security/SecurityConfig.java", import.meta.url), "utf8");
 const billing = readFileSync(new URL("../apps/api/src/main/java/com/kovian/api/billing/StripeBillingController.java", import.meta.url), "utf8");
-const billingMigration = readFileSync(new URL("../apps/api/src/main/resources/db/migration/V3__tenant_billing_and_stripe_events.sql", import.meta.url), "utf8");
 const config = readFileSync(new URL("../apps/api/src/main/resources/application.yml", import.meta.url), "utf8");
 const regionTests = readFileSync(new URL("../apps/api/src/test/java/com/kovian/api/publicapi/PublicRegionControllerTest.java", import.meta.url), "utf8");
 
@@ -26,13 +25,12 @@ test("country resolution groups Europe while keeping the US and Canada distinct"
   assert.match(market, /locale.startsWith\("pt"\)/);
 });
 
-test("landing page selects regional currency and supports manual country override", () => {
+test("landing page selects regional currency and fixed price books", () => {
   assert.match(landing, /detectMarket\(\)/);
-  assert.match(landing, /kovian-market-country/);
-  assert.match(landing, /selectMarket/);
   assert.match(landing, /\(billingInterval === "year" \? market\.annualPrices : market\.prices\)\[plan\.code as keyof typeof market\.prices\]/);
   assert.match(landing, /market\.currency/);
-  assert.match(landing, /changeLocale\(detected\.language === "pt" \? "pt-BR" : localeForMarket\(detected\.country\)\)/);
+  assert.match(market, /getMarketConfig/);
+  assert.match(market, /getMarketByCurrency/);
 });
 
 test("public region endpoint trusts country headers only behind explicit trusted proxy configuration", () => {
@@ -46,11 +44,9 @@ test("public region endpoint trusts country headers only behind explicit trusted
 
 const i18n = readFileSync(new URL("../src/lib/i18n.ts", import.meta.url), "utf8");
 
-test("automatic language defaults to the browser locale until a user preference exists", () => {
-  assert.match(i18n, /const savedLocale = window\.localStorage\.getItem\(LOCALE_STORAGE_KEY\)/);
-  assert.match(i18n, /savedLanguage === "en"/);
-  assert.match(i18n, /savedLanguage === "pt"/);
-  assert.match(i18n, /localeFromBrowser\(navigator\.language\)/);
+test("first release defaults to Brazilian Portuguese locale while market detection preserves browser language fallback", () => {
+  assert.match(i18n, /const locale: KovianLocale = "pt-BR"/);
+  assert.match(i18n, /const language: KovianLanguage = "pt"/);
   assert.match(landing, /marketFromBrowserLanguage\(typeof navigator !== "undefined" \? navigator\.language : "pt-BR"\)/);
 });
 
@@ -92,7 +88,6 @@ test("annual price books are centralized for all regions and are not derived fro
   assert.doesNotMatch(market, /exchangeRate|convertCurrency|fetchExchangeRate/i);
 });
 
-
 test("Stripe billing uses tenant-scoped authorization, server-side lookup keys and signed webhooks", () => {
   assert.match(billing, /resolveActiveMembership\(jwt, slug\)/);
   assert.match(billing, /requireBillingRole/);
@@ -122,7 +117,6 @@ test("geo-detected market preserves an explicit supported browser language", () 
   assert.match(market, /const language = browserLocale\.startsWith\("pt"\) \? "pt" : browserLocale\.startsWith\("en"\) \? "en" : market\.language/);
 });
 
-
 test("international checkout supports BRL, EUR and USD via /billing/checkout-session without trusting browser prices", () => {
   const api = readFileSync(new URL("../src/lib/api.ts", import.meta.url), "utf8");
   const gate = readFileSync(new URL("../src/AuthGate.tsx", import.meta.url), "utf8");
@@ -142,7 +136,6 @@ test("document language metadata follows the selected locale for accessibility",
   assert.match(i18n, /document\.documentElement\.lang = locale/);
   assert.match(i18n, /\}, \[locale\]\)/);
 });
-
 
 test("API unit tests cover untrusted and trusted country-header handling", () => {
   assert.match(regionTests, /ignoresClientSuppliedCountryHeadersUnlessTrustedEdgeIsEnabled/);

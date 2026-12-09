@@ -36,6 +36,7 @@ import org.springframework.web.server.ResponseStatusException;
 /** Tenant-scoped, approval-gated entry point for KOVI's governed tools. */
 @RestController
 @RequestMapping("/api/tenants/{tenantSlug}/kovi")
+@com.kovian.api.tenant.TenantScoped
 public class KoviToolController {
     private static final Set<String> REQUEST_ROLES = Set.of("OWNER", "ADMIN", "MANAGER", "STAFF");
     private static final Set<String> APPROVER_ROLES = Set.of("OWNER", "ADMIN");

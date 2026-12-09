@@ -1,7 +1,18 @@
--- Backend-only interim hardening for Supabase's exposed public schema.
--- RLS is enabled across application tables in public, while browser roles are denied direct table/sequence/function access.
+-- Baseline hardening for browser-facing roles in the public schema.
+-- Application tables receive RLS; browser roles receive no direct table, sequence or function privileges.
+-- FORCE RLS and the unprivileged kovian_runtime role are applied by later migrations (V33+).
 -- Keep Flyway metadata outside this policy sweep: Flyway holds a lock on its history table during migration.
--- The Java API's database owner currently bypasses RLS; do not switch the API to a non-owner runtime role until tenant policies and SET LOCAL tenant context are implemented and tested.
+
+DO $roles$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+        CREATE ROLE anon NOLOGIN;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+        CREATE ROLE authenticated NOLOGIN;
+    END IF;
+END
+$roles$;
 
 DO $migration$
 DECLARE
