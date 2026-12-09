@@ -44,3 +44,9 @@ Aplicação e componentes da plataforma de gestão KOVIAN. Não confundir com `k
 
 ## Regra de manutenção
 Ao criar ou mover uma pasta de primeiro nível, atualize esta tabela, os READMEs e os workflows que dependem do caminho.
+
+## Descrições complementares
+
+- [Guia de diretórios](REPOSITORY_DIRECTORY_GUIDE.md) — finalidade das pastas principais e dos subdiretórios funcionais.
+- [Catálogo de arquivos da raiz](ROOT_FILE_CATALOG.md) — descrição dos arquivos de configuração e entrada da raiz.
+- As áreas funcionais mantêm READMEs locais bilíngues com finalidade, conteúdo e cuidados de manutenção.
