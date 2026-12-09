@@ -81,3 +81,14 @@ Consulte o [índice da documentação técnica em português](docs/README.md) ou
 ## Instruções de desenvolvimento
 
 Antes de contribuir, leia o [AGENTS.md](AGENTS.md) e o [índice da documentação](docs/README.md). As instruções registram comandos de validação, limites de segurança e critérios para reorganizar arquivos sem quebrar o projeto.
+
+## Ecossistema KOVIAN centralizado
+
+Os quatro projetos de origem agora estão organizados neste repositório em [migration/reference-projects/](migration/reference-projects/), sem substituir a aplicação canônica existente:
+
+- [KOVIAN Fitness](migration/reference-projects/kovian-fitness/)
+- [KOVIAN Finance](migration/reference-projects/kovian-finance/)
+- [KOVI AI](migration/reference-projects/kovi-ai/)
+- [KOVIAN Google Studio](migration/reference-projects/kovian-google-studio/)
+
+Consulte o [índice da centralização](migration/README.md), o [plano arquitetural](docs/MONOREPO_MIGRATION_PLAN.md) e a [auditoria de importação](migration/IMPORT_AUDIT_2026-12-09.md). Os diretórios são snapshots de referência; a integração funcional dos domínios continua sendo validada separadamente.
